@@ -25,6 +25,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - decir que no hay datos → `EmptyState`
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
+- saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
 - pedir confirmación antes de algo irreversible → `useConfirm` (o `ConfirmDialog`)
@@ -280,6 +281,13 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Piezas internas:** la campana (`ActionBell`), la tarjeta de llegada y el panel son piezas internas del centro de avisos y no se exportan; las monta el shell. Una app no las usa directamente.
 - **API:** `actionNotices: () => ({ notices, failed, retry? })`, con avisos `{ id, severity, icon, label, title, body?, figure?, chip?, count?, due?, action?, secondary? }`, `severity` `danger`, `warning` o `info` y acciones `{ label, to | href | run }`; `useQuietActionNotices(active)`: mientras `active`, un aviso nuevo no tapa la pantalla y solo late la campana; `useActionCenter()` lee su estado y lo abre (`total`, `openPanel(id?)`…); `connectActionCenter(source)` lo llama el shell, no una pantalla.
 - **Ionic:** `ion-button`, `ion-badge` e `ion-chip` en la campana; `ion-modal`, `ion-list` e `ion-item` en el panel.
+
+### `useOnline`
+`import { useOnline } from '@erplora/ui/components'`
+- **Para qué sirve:** saber si el dispositivo tiene red (`navigator.onLine` y los eventos `online` y `offline` de la ventana) mientras vive el componente que lo pide, para avisar en cuanto se pierde, antes de que falle nada.
+- **Úsalo cuando** una pantalla dice que está sin conexión («Reconectando…», una tecla que se apaga) o deja de ofrecer lo que necesita internet.
+- **No lo uses cuando** hay que saber si contesta el servidor: con red, un servidor caído o una red que no sale a internet siguen dando `true`; eso lo dice el estado de `useLive` (`reconnecting`) o el error de la orden.
+- **API:** `useOnline()` devuelve una ref de solo lectura, `true` con red; deja de escuchar al terminar su componente o su ámbito.
 
 ### `InlineFeedback`
 `import { InlineFeedback } from '@erplora/ui/components'`

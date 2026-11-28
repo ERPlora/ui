@@ -1,5 +1,6 @@
 // One folder per component, each re-exported here. `format` holds the shared formatters (dates, money, quantities and
-// the typed decimal mark) that the components and the pages use, so nothing formats by hand.
+// the typed decimal mark) that the components and the pages use, so nothing formats by hand; `useOnline`, whether the
+// device has a network link, for a screen that says so the moment it is lost.
 export * from './InlineFeedback';
 export * from './EmptyState';
 export * from './DataTable';
@@ -25,3 +26,4 @@ export * from './AlignedCardGrid';
 export * from './YouTubeEmbed';
 export * from './FloorPlan';
 export * from './Chart';
+export { useOnline } from './online';
