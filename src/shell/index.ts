@@ -113,4 +113,5 @@ export type { ShellI18n, ShellI18nOptions, ShellLocale } from './i18n';
 export { default as AppPage } from './AppPage.vue';
 export { default as AppTopbar } from './AppTopbar.vue';
 export { default as HubIcon } from './HubIcon.vue';
+export { default as TopbarButton } from './TopbarButton.vue';
 export { default as WebOnly } from './WebOnly.vue';
