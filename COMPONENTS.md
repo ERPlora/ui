@@ -353,10 +353,18 @@ habla de un sitio concreto de la pantalla → en línea.
 `import { AppTopbar, useTopbarMenu } from '@erplora/ui/shell'`
 - **Para qué sirve:** la barra superior del shell: el botón del menú (solo donde el shell pinta el menú lateral; sin sesión, o en una pantalla con su propio marco, queda oculto), título, sección, Atrás, las acciones de la vista, «Mis apps» (con la barra lateral del Hub), la pieza de barra del proyecto (`chrome.topbar` de `createShell`, el botón del asistente) y la campana del centro de avisos (con `createShell({ actionNotices })`). En el teléfono (hasta 767 px) la derecha lleva como mucho dos botones y la campana es uno de ellos, del tamaño de un botón (su número, en una insignia sobre su esquina). A cualquier ancho el título ocupa lo que pide su texto y queda centrado mientras cabe; solo se corta con «…» cuando llega a los botones.
 - **El «⋮»:** el «⋮» único de la barra en el teléfono. Cuando las acciones de la vista, «Mis apps» y la pieza del proyecto no caben junto a la campana, o la vista trae dos o más acciones, van todas a él, una fila cada una; una app no pone su propio botón de «más».
-- **Úsalo cuando** una vista monta su propio `ion-page` y no puede usar `AppPage`; `useTopbarMenu` solo lo llama la pieza de barra del proyecto.
+- **Úsalo cuando** una vista monta su propio `ion-page` y no puede usar `AppPage`; `useTopbarMenu` lo llama una acción de la barra que tiene que pintarse distinto dentro del «⋮» (la de solo icono es `TopbarButton`, que ya lo hace).
 - **No lo uses cuando** es una pantalla normal → `AppPage`, que ya la pinta.
 - **API:** props `title`, `section`, `backHref`, `titleIsHeading`; slot `actions`. `useTopbarMenu()` devuelve el menú cuando la pieza está listada en el «⋮» (`undefined` en la barra): la pieza se pinta entonces como fila con su nombre y abre lo suyo con `closeThen(action)`, que espera a que el menú se haya ido.
 - **Ionic:** `ion-header`, `ion-toolbar`, `ion-buttons`, `ion-menu-button`, `ion-title`, `ion-button`, `ion-popover`.
+
+### `TopbarButton`
+`import { TopbarButton } from '@erplora/ui/shell'`
+- **Para qué sirve:** una acción de la barra cuyo icono se entiende solo (la papelera de un detalle, el asistente): en la barra, el icono solo, con su etiqueta como nombre accesible y como título; dentro del «⋮» de la barra en el teléfono, una fila con su icono y su texto, como las demás opciones de un menú, que actúa cuando el menú ya se ha ido (un diálogo abierto mientras el menú se va pierde el teclado).
+- **Úsalo cuando** una acción va en el slot `actions` de `AppPage` (o de `AppTopbar`), o es la pieza de barra del proyecto, y su icono dice lo que hace.
+- **No lo uses cuando** el icono no lo dice solo («Guardar», «Ver planes») → un `ion-button` con su texto; es una acción de una fila de lista → las acciones de `DataTable`.
+- **API:** props `icon` (`juego:nombre` registrado), `label`, `color`, `pressed` (lo hace un interruptor que dice si está encendido con `aria-pressed`; sin él no lo dice); evento `press`; sus demás atributos (`data-testid`, una clase) van al botón.
+- **Ionic:** `ion-button`, con `HubIcon`.
 
 ### `WebOnly`, `vWebOnly`
 `import { WebOnly, vWebOnly } from '@erplora/ui/shell'`
