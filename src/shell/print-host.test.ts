@@ -19,6 +19,24 @@ class FakeSocket extends FakePrintSocket {
 
 const READY = { type: 'ready', deviceId: DEVICE, roles: ['receipt'], heartbeatSeconds: 30 };
 
+const RECEIPT_JOB = {
+  type: 'job',
+  jobId: 'job-1',
+  role: 'receipt',
+  kind: 'document',
+  documentType: 'receipt',
+  document: { total: '1.00' },
+  copyDocument: null,
+  format: 'receipt',
+  html: '',
+  copies: 1,
+  openDrawer: false,
+  printerId: 'printer-1',
+  target: 'network:10.0.0.9:9100',
+  paperWidth: 80,
+  attempts: 1,
+};
+
 /** What `document.visibilityState` says from now on, told to the page as the browser tells it. */
 function pageIs(state: DocumentVisibilityState): void {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
@@ -121,23 +139,7 @@ describe('createPrintHost', () => {
     const socket = FakeSocket.made[0];
     socket.onopen?.();
     socket.receive({ type: 'ready', deviceId: DEVICE, roles: ['receipt'], heartbeatSeconds: 30 });
-    socket.receive({
-      type: 'job',
-      jobId: 'job-1',
-      role: 'receipt',
-      kind: 'document',
-      documentType: 'receipt',
-      document: { total: '1.00' },
-      copyDocument: null,
-      format: 'receipt',
-      html: '',
-      copies: 1,
-      openDrawer: false,
-      printerId: 'printer-1',
-      target: 'network:10.0.0.9:9100',
-      paperWidth: 80,
-      attempts: 1,
-    });
+    socket.receive(RECEIPT_JOB);
     await settle();
     expect(invoke).toHaveBeenCalledWith('erplora_print', {
       printerId: 'network:10.0.0.9:9100',
@@ -161,9 +163,9 @@ describe('createPrintHost', () => {
 });
 
 describe('createPrintHost: back in front', () => {
-  function host() {
+  function host(invoke = vi.fn(async () => null)) {
     return createPrintHost({
-      bridge: { invoke: vi.fn(async () => null) },
+      bridge: { invoke },
       deviceId: DEVICE,
       url: 'wss://bar.erplora.com/ws/print',
       openSocket: (url) => new FakeSocket(url),
@@ -204,6 +206,46 @@ describe('createPrintHost: back in front', () => {
     printing.resume();
     expect(FakeSocket.made).toHaveLength(2);
     expect(FakeSocket.made[0].closed).toBe(true);
+  });
+
+  it('nothing the connection it gave up says later counts: it prints nothing, and its close neither closes the new one nor opens a third', async () => {
+    const invoke = vi.fn(async () => null);
+    const printing = host(invoke);
+    printing.update(['printer-1']);
+    const gone = FakeSocket.made[0];
+    printing.resume();
+    const back = FakeSocket.made[1];
+    gone.receive(READY);
+    gone.receive(RECEIPT_JOB);
+    await settle();
+    // The browser tells the page that the socket it closed is gone only later, with the new one already trying.
+    gone.drop();
+    vi.advanceTimersByTime(60_000);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(back.sent).toEqual([]);
+    expect(back.closed).toBe(false);
+    expect(FakeSocket.made).toHaveLength(2);
+  });
+
+  it('what it printed and the hub never acknowledged is confirmed before it claims again, so it does not come out twice', async () => {
+    const printing = host();
+    printing.update(['printer-1']);
+    const socket = FakeSocket.made[0];
+    socket.open();
+    socket.receive(READY);
+    socket.receive(RECEIPT_JOB);
+    await settle();
+    // The paper is out; the connection drops before the hub acknowledges it.
+    socket.drop();
+    printing.resume();
+    const back = FakeSocket.made[1];
+    back.open();
+    back.receive(READY);
+    expect(back.sent).toEqual([
+      { type: 'hello', deviceId: DEVICE, printers: ['printer-1'] },
+      { type: 'done', jobId: 'job-1' },
+      { type: 'claim', role: 'receipt' },
+    ]);
   });
 
   it('an open connection is kept: coming back opens nothing and sends nothing', () => {
