@@ -80,7 +80,7 @@ export type { AskToNotifyDeps } from './notice-permission';
 export { createDevicePrinter } from './device-printer';
 export type { DevicePrinterDeps } from './device-printer';
 export { createPrintHost, printChannelUrl, usePrintHost } from './print-host';
-export type { PrintHost, PrintHostDeps, UsePrintHostOptions } from './print-host';
+export type { HostSocket, PrintHost, PrintHostDeps, UsePrintHostOptions } from './print-host';
 export { connectActionCenter, useActionCenter, useQuietActionNotices } from './action-center/center';
 export type { ActionCenter } from './action-center/center';
 export type { NoticeActionSlot } from './action-center/actions';

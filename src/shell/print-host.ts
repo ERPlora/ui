@@ -1,8 +1,10 @@
 // Inside the installed app, on a device set up to print, keeps the hub's `/ws/print` open (`print-channel.ts`) and
 // turns every job into paper with the app's commands (`device-printer.ts`). It follows the printers of the device's
-// registration: it says hello again when they change and closes the channel when there are none. A browser opens
-// nothing: there is no printer it could reach, and a device that took jobs it cannot print would burn their five
-// hand-outs. Refusals and failed prints only go to the log: this runs unattended, and the queue shows the rest.
+// registration: it says hello again when they change and closes the channel when there are none. Back in front after
+// a while away, a channel that lost its connection connects again at once instead of waiting its next try (up to
+// 30 s). A browser opens nothing: there is no printer it could reach, and a device that took jobs it cannot print
+// would burn their five hand-outs. Refusals and failed prints only go to the log: this runs unattended, and the queue
+// shows the rest.
 import { onBeforeUnmount, type Ref, watch } from 'vue';
 
 import { useLiveClient } from '../sdk/live-client';
@@ -27,18 +29,28 @@ export function printChannelUrl(location: PageLocation): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/print`;
 }
 
+/** The socket the host opens; the browser's `WebSocket` fits it, and its `readyState` says whether it is still open. */
+export interface HostSocket extends PrintSocket {
+  readonly readyState: number;
+}
+
+/** `WebSocket.OPEN`. */
+const OPEN = 1;
+
 export interface PrintHostDeps {
   bridge: Pick<NativeBridge, 'invoke'>;
   /** The device's own id (`X-Device-Id`). */
   deviceId: string;
   url: string;
-  openSocket?: (url: string) => PrintSocket;
+  openSocket?: (url: string) => HostSocket;
   onDrawerFailed?: (job: PrintJob, error: unknown) => void;
 }
 
 export interface PrintHost {
   /** The printers of the device's registration; `null`, `undefined` or none = it prints nothing here. */
   update(printers: readonly string[] | null | undefined): void;
+  /** The page is in front again: a channel that is not connected connects now, its wait skipped. */
+  resume(): void;
   stop(): void;
 }
 
@@ -50,7 +62,9 @@ function log(event: PrintChannelEvent): void {
 
 export function createPrintHost(deps: PrintHostDeps): PrintHost {
   const print = createDevicePrinter({ invoke: deps.bridge.invoke, onDrawerFailed: deps.onDrawerFailed });
+  const openSocket = deps.openSocket ?? ((url: string) => new WebSocket(url) as unknown as HostSocket);
   let channel: PrintChannel | null = null;
+  let socket: HostSocket | null = null;
   let current = '';
 
   function stop(): void {
@@ -74,9 +88,16 @@ export function createPrintHost(deps: PrintHostDeps): PrintHost {
         deviceId: deps.deviceId,
         printers: ids,
         print,
-        openSocket: deps.openSocket,
+        openSocket: (url) => (socket = openSocket(url)),
         onEvent: log,
       });
+      channel.start();
+    },
+    resume() {
+      if (!channel?.running() || socket?.readyState === OPEN) return;
+      // Starting again skips the wait and claims every function once the hub says ready; what it printed and the hub
+      // had not acknowledged is still confirmed first.
+      channel.stop();
       channel.start();
     },
     stop,
@@ -101,6 +122,13 @@ export function usePrintHost(printers: Ref<readonly string[] | null | undefined>
     url: printChannelUrl(window.location),
     onDrawerFailed: options.onDrawerFailed,
   });
+  const backInFront = () => {
+    if (document.visibilityState === 'visible') host.resume();
+  };
+  document.addEventListener('visibilitychange', backInFront);
   watch(printers, (next) => host.update(next), { immediate: true });
-  onBeforeUnmount(() => host.stop());
+  onBeforeUnmount(() => {
+    document.removeEventListener('visibilitychange', backInFront);
+    host.stop();
+  });
 }

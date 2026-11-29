@@ -1,17 +1,18 @@
-import { mount } from '@vue/test-utils';
+import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LIVE_CLIENT_KEY, type LiveClient } from '../sdk/live-client';
-import type { PrintSocket } from '../sdk/print-channel';
-import { createPrintHost, printChannelUrl, usePrintHost } from './print-host';
+import { createPrintHost, type HostSocket, printChannelUrl, usePrintHost } from './print-host';
 
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
 
-class FakeSocket implements PrintSocket {
+class FakeSocket implements HostSocket {
   static made: FakeSocket[] = [];
   sent: Record<string, unknown>[] = [];
   closed = false;
+  /** `WebSocket`'s: 0 connecting, 1 open, 3 closed. */
+  readyState = 0;
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: unknown }) => void) | null = null;
   onclose: ((event: { code: number }) => void) | null = null;
@@ -28,6 +29,22 @@ class FakeSocket implements PrintSocket {
   receive(frame: Record<string, unknown>): void {
     this.onmessage?.({ data: JSON.stringify(frame) });
   }
+  open(): void {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  drop(code = 1006): void {
+    this.readyState = 3;
+    this.onclose?.({ code });
+  }
+}
+
+const READY = { type: 'ready', deviceId: DEVICE, roles: ['receipt'], heartbeatSeconds: 30 };
+
+/** What `document.visibilityState` says from now on, told to the page as the browser tells it. */
+function pageIs(state: DocumentVisibilityState): void {
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+  document.dispatchEvent(new Event('visibilitychange'));
 }
 
 const settle = async () => {
@@ -38,7 +55,11 @@ beforeEach(() => {
   FakeSocket.made = [];
 });
 
+enableAutoUnmount(afterEach);
+
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   delete (window as { __TAURI__?: unknown }).__TAURI__;
 });
@@ -161,6 +182,80 @@ describe('createPrintHost', () => {
   });
 });
 
+describe('createPrintHost: back in front', () => {
+  function host() {
+    return createPrintHost({
+      bridge: { invoke: vi.fn(async () => null) },
+      deviceId: DEVICE,
+      url: 'wss://bar.erplora.com/ws/print',
+      openSocket: (url) => new FakeSocket(url),
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  it('a channel that lost its connection while away connects again at once and claims, without waiting its turn', () => {
+    const printing = host();
+    printing.update(['printer-1']);
+    // Away from the app the connection drops and every try fails, so each wait is twice the last: the next is 8 s.
+    FakeSocket.made[0].drop();
+    for (const wait of [1_000, 2_000, 4_000]) {
+      vi.advanceTimersByTime(wait);
+      FakeSocket.made.at(-1)!.drop();
+    }
+    expect(FakeSocket.made).toHaveLength(4);
+    printing.resume();
+    expect(FakeSocket.made).toHaveLength(5);
+    const back = FakeSocket.made[4];
+    back.open();
+    back.receive(READY);
+    expect(back.sent).toEqual([
+      { type: 'hello', deviceId: DEVICE, printers: ['printer-1'] },
+      { type: 'claim', role: 'receipt' },
+    ]);
+    // The try it skipped opens nothing more.
+    vi.advanceTimersByTime(8_000);
+    expect(FakeSocket.made).toHaveLength(5);
+  });
+
+  it('a connection still trying (it started while away) gives way to a new one', () => {
+    const printing = host();
+    printing.update(['printer-1']);
+    printing.resume();
+    expect(FakeSocket.made).toHaveLength(2);
+    expect(FakeSocket.made[0].closed).toBe(true);
+  });
+
+  it('an open connection is kept: coming back opens nothing and sends nothing', () => {
+    const printing = host();
+    printing.update(['printer-1']);
+    const socket = FakeSocket.made[0];
+    socket.open();
+    socket.receive(READY);
+    const sent = socket.sent.length;
+    printing.resume();
+    expect(FakeSocket.made).toHaveLength(1);
+    expect(socket.closed).toBe(false);
+    expect(socket.sent).toHaveLength(sent);
+  });
+
+  it('opens nothing for a device that prints nothing here, nor for a channel the hub refused for good', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const printing = host();
+    printing.resume();
+    expect(FakeSocket.made).toEqual([]);
+    printing.update(['printer-1']);
+    FakeSocket.made[0].drop(4404);
+    printing.resume();
+    expect(FakeSocket.made).toHaveLength(1);
+    printing.update(null);
+    printing.resume();
+    expect(FakeSocket.made).toHaveLength(1);
+  });
+});
+
 describe('usePrintHost', () => {
   function mountHost(printers: Ref<readonly string[] | null | undefined>, onDrawerFailed = vi.fn()) {
     const client = { deviceId: DEVICE } as unknown as LiveClient;
@@ -214,5 +309,24 @@ describe('usePrintHost', () => {
     await settle();
     expect(onDrawerFailed).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'j' }), 'printer_unreachable');
     expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'j', error: 'printer_unreachable' });
+  });
+
+  it('inside the app, coming back to the front reconnects a channel that dropped while away, until unmounted', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('WebSocket', FakeSocket);
+    (window as { __TAURI__?: unknown }).__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const wrapper = mountHost(ref(['printer-1']));
+    await nextTick();
+    pageIs('hidden');
+    FakeSocket.made[0].drop();
+    expect(FakeSocket.made).toHaveLength(1);
+    pageIs('visible');
+    expect(FakeSocket.made).toHaveLength(2);
+    wrapper.unmount();
+    const listener = added.mock.calls.find(([type]) => type === 'visibilitychange')?.[1];
+    expect(listener).toBeDefined();
+    expect(removed).toHaveBeenCalledWith('visibilitychange', listener);
   });
 });
