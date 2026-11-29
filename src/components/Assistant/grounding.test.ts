@@ -88,7 +88,7 @@ describe('a change claimed', () => {
   });
 
   it('a read that ran is no write', () => {
-    expect(notices('Se ha actualizado el precio.', [ran('ok', 'query')])).toEqual(['claimed_change']);
+    expect(notices('He actualizado el precio.', [ran('ok', 'query')])).toEqual(['claimed_change']);
   });
 
   it('is caught in English as well', () => {

@@ -3,8 +3,10 @@
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
 //   through. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
 //   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause and what a
-//   named source says claim nothing. When a write was tried and did not go through, a headline in the participle and
-//   what the person should now see claim it too;
+//   named source says claim nothing. In a turn that read data and tried no write, a change reported with no one
+//   saying who made it is how the records read («cuyo cliente se ha borrado»): only the assistant speaking of what it
+//   did, or an answer that says it is done, claims. When a write was tried and did not go through, a headline in the
+//   participle and what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
 // - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
@@ -133,11 +135,57 @@ function expectsEffect(clause: string): boolean {
   return EXPECTED.some((pattern) => pattern.test(clause));
 }
 
-/**
- * Whether some clause says the assistant made a change in this turn (see `claimed_change` above); `tried`: a write of
- * the turn was tried and did not go through.
- */
-function claimsChange(answer: string, tried: boolean): boolean {
+/** What ran in the turn, as far as a claim goes. */
+interface Turn {
+  /** A write was tried and did not go through. */
+  tried: boolean;
+  /** Data was read and no write was tried: a change told with no one saying who made it may be what was read. */
+  readOnly: boolean;
+}
+
+/** What the sentence of a clause, and the clauses before it, say. */
+interface Context {
+  /** The sentence is a question. */
+  asked: boolean;
+  /** The sentence says what a source says. */
+  news: boolean;
+  /** The sentence before was an instruction. */
+  stepBefore: boolean;
+  instructed: boolean;
+  supposed: boolean;
+  /** The answer said it is done, in this sentence or the one before. */
+  done: boolean;
+}
+
+/** Whether `clause` tells a change as done with no one saying who made it, and its answer stands by it. */
+function toldDone(clause: string, context: Context, turn: Turn): boolean {
+  if (context.news || context.instructed || context.supposed || (turn.readOnly && !context.done)) return false;
+  const reported = hit(DONE, clause);
+  if (reported !== null && !SUPPOSITION.test(reported)) return true;
+  const state = hit(STATE, clause);
+  return state !== null && !SUPPOSITION.test(state) && (context.done || NOW.test(state));
+}
+
+/** Whether `clause` says the assistant made a change in this turn. */
+function clauseClaims(clause: string, context: Context, turn: Turn): boolean {
+  if (hit(OWN, clause) !== null || toldDone(clause, context, turn)) return true;
+  if (!turn.tried || context.asked || context.instructed || context.supposed) return false;
+  return headline(clause) || (!context.stepBefore && expectsEffect(clause));
+}
+
+/** Whether some clause of `sentence` says the assistant made a change in this turn; `context` follows its clauses. */
+function sentenceClaims(sentence: string, context: Context, turn: Turn): boolean {
+  for (const clause of sentence.split(CLAUSE)) {
+    context.instructed ||= INSTRUCTION.test(clause);
+    if (clauseClaims(clause, context, turn)) return true;
+    context.supposed ||= SUPPOSITION.test(clause);
+    context.done ||= SAYS_DONE.test(clause);
+  }
+  return false;
+}
+
+/** Whether some clause says the assistant made a change in this turn (see `claimed_change` above). */
+function claimsChange(answer: string, turn: Turn): boolean {
   const text = answer.replace(WEB_ADDRESS, ADDRESS);
   const sourced = closesWithSources(text);
   let saidDone = false;
@@ -150,24 +198,10 @@ function claimsChange(answer: string, tried: boolean): boolean {
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    let instructed = false;
-    let supposed = false;
-    let done = saidDone;
-    for (const clause of sentence.split(CLAUSE)) {
-      if (hit(OWN, clause) !== null) return true;
-      instructed ||= INSTRUCTION.test(clause);
-      const reported = hit(DONE, clause);
-      if (reported !== null && !news && !instructed && !supposed && !SUPPOSITION.test(reported)) return true;
-      const state = hit(STATE, clause);
-      if (state !== null && !news && !instructed && !supposed && !SUPPOSITION.test(state) && (done || NOW.test(state))) {
-        return true;
-      }
-      if (tried && !asked && !instructed && !supposed && (headline(clause) || (!stepBefore && expectsEffect(clause)))) return true;
-      supposed ||= SUPPOSITION.test(clause);
-      done ||= SAYS_DONE.test(clause);
-    }
+    const context = { asked, news, stepBefore, instructed: false, supposed: false, done: saidDone };
+    if (sentenceClaims(sentence, context, turn)) return true;
     saidDone = SAYS_DONE.test(sentence);
-    stepBefore = instructed;
+    stepBefore = context.instructed;
   }
   return false;
 }
@@ -198,7 +232,8 @@ export function groundingNotices(input: {
   const found: GroundingNotice[] = [];
   const wrote = input.executed.some((row) => row.kind === 'command' && row.outcome === 'ok');
   const tried = input.executed.some((row) => row.kind === 'command');
-  if (!wrote && claimsChange(input.answer, tried)) found.push('claimed_change');
+  const looked = input.executed.some((row) => row.kind === 'query' && row.outcome === 'ok');
+  if (!wrote && claimsChange(input.answer, { tried, readOnly: looked && !tried })) found.push('claimed_change');
   const read = `${input.results.join('\n')}\n${input.question}`.toLowerCase();
   const ids = input.answer.replace(WEB_ADDRESS, ' ').match(UUID) ?? [];
   if (ids.some((id) => !read.includes(id.toLowerCase()))) found.push('unread_id');
