@@ -1,36 +1,9 @@
 // A fake socket and fake timers stand in for the server here; the e2e drives the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createPrintChannel, type PrintChannelEvent, type PrintSocket } from './print-channel';
+import { FakePrintSocket as FakeSocket } from './__tests__/fake-print-socket';
+import { createPrintChannel, openBrowserPrintSocket, type PrintChannelEvent } from './print-channel';
 import { MAX_ERROR_LENGTH, type PrintJob } from './print-job';
-
-class FakeSocket implements PrintSocket {
-  sent: Record<string, unknown>[] = [];
-  closed = false;
-  onopen: (() => void) | null = null;
-  onmessage: ((event: { data: unknown }) => void) | null = null;
-  onclose: ((event: { code: number }) => void) | null = null;
-  onerror: ((event: unknown) => void) | null = null;
-  constructor(readonly url: string) {}
-  send(data: string): void {
-    this.sent.push(JSON.parse(data) as Record<string, unknown>);
-  }
-  close(): void {
-    this.closed = true;
-  }
-  open(): void {
-    this.onopen?.();
-  }
-  receive(frame: Record<string, unknown> | string): void {
-    this.onmessage?.({ data: typeof frame === 'string' ? frame : JSON.stringify(frame) });
-  }
-  drop(code = 1006): void {
-    this.onclose?.({ code });
-  }
-  types(): unknown[] {
-    return this.sent.map((frame) => frame.type);
-  }
-}
 
 const URL = 'wss://bar.erplora.com/ws/print';
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
@@ -100,6 +73,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('print channel: connecting', () => {
@@ -438,5 +412,22 @@ describe('print channel: closing and reconnecting', () => {
     finish();
     await settle();
     expect(socket.sent).toHaveLength(before);
+  });
+});
+
+describe('print channel: the browser socket', () => {
+  it("is the browser's WebSocket to the hub, which says whether it is still open", () => {
+    const opened: string[] = [];
+    class BrowserSocket {
+      readyState = 1;
+      constructor(url: string) {
+        opened.push(url);
+      }
+    }
+    vi.stubGlobal('WebSocket', BrowserSocket);
+    const socket = openBrowserPrintSocket(URL);
+    expect(opened).toEqual([URL]);
+    expect(socket).toBeInstanceOf(BrowserSocket);
+    expect(socket.readyState).toBe(1);
   });
 });

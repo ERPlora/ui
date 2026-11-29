@@ -75,6 +75,7 @@ export {
   type Overlay,
 } from "./optimistic";
 export {
+  type BrowserPrintSocket,
   createPrintChannel,
   type PrintChannel,
   type PrintChannelEvent,
