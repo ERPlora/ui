@@ -3,40 +3,17 @@ import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LIVE_CLIENT_KEY, type LiveClient } from '../sdk/live-client';
-import type { BrowserPrintSocket } from '../sdk/print-channel';
+import { FakePrintSocket } from '../sdk/__tests__/fake-print-socket';
 import { createPrintHost, printChannelUrl, usePrintHost } from './print-host';
 
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
 
-class FakeSocket implements BrowserPrintSocket {
+/** Every socket opened, in order: the host opens them itself, and `WebSocket` is stubbed with this class. */
+class FakeSocket extends FakePrintSocket {
   static made: FakeSocket[] = [];
-  sent: Record<string, unknown>[] = [];
-  closed = false;
-  /** `WebSocket`'s: 0 connecting, 1 open, 3 closed. */
-  readyState = 0;
-  onopen: (() => void) | null = null;
-  onmessage: ((event: { data: unknown }) => void) | null = null;
-  onclose: ((event: { code: number }) => void) | null = null;
-  onerror: ((event: unknown) => void) | null = null;
-  constructor(readonly url: string) {
+  constructor(url: string) {
+    super(url);
     FakeSocket.made.push(this);
-  }
-  send(data: string): void {
-    this.sent.push(JSON.parse(data) as Record<string, unknown>);
-  }
-  close(): void {
-    this.closed = true;
-  }
-  receive(frame: Record<string, unknown>): void {
-    this.onmessage?.({ data: JSON.stringify(frame) });
-  }
-  open(): void {
-    this.readyState = 1;
-    this.onopen?.();
-  }
-  drop(code = 1006): void {
-    this.readyState = 3;
-    this.onclose?.({ code });
   }
 }
 
