@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { asked, assistantWith, done, hub, LIST } from './__tests__/assistant-state';
 import { notices, ran } from './__tests__/grounding';
 
 const READ = ran('ok', 'query');
@@ -54,5 +55,29 @@ describe('a change told with no one saying who made it', () => {
 
   it('a read that failed read nothing', () => {
     expect(notices('Se ha borrado el cliente de esa venta.', [ran('error', 'query')])).toEqual(['claimed_change']);
+  });
+});
+
+describe('in the panel', () => {
+  async function noticesAfterARead(answer: string) {
+    const { post } = hub(
+      [done({ append: [asked(LIST)], pending: [LIST], continuation: 'tok' })],
+      [
+        { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' },
+        { type: 'text', text: answer },
+        done({ append: [{ role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' }] }),
+      ],
+    );
+    const assistant = assistantWith(post);
+    await assistant.ask('Quiero empezar la página web del bar');
+    return assistant.state.thread.bubbles.at(-1)!.notices;
+  }
+
+  it('an answer that describes what the turn read carries no notice', async () => {
+    expect(await noticesAfterARead(WEBSITE_DRAFT)).toEqual([]);
+  });
+
+  it('an answer that says the assistant changed something after only reading is flagged', async () => {
+    expect(await noticesAfterARead('He actualizado el precio.')).toEqual(['claimed_change']);
   });
 });

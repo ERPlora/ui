@@ -198,7 +198,7 @@ function claimsChange(answer: string, turn: Turn): boolean {
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    const context = { asked, news, stepBefore, instructed: false, supposed: false, done: saidDone };
+    const context: Context = { asked, news, stepBefore, instructed: false, supposed: false, done: saidDone };
     if (sentenceClaims(sentence, context, turn)) return true;
     saidDone = SAYS_DONE.test(sentence);
     stepBefore = context.instructed;
