@@ -16,6 +16,15 @@ export interface PrintSocket {
   onerror: ((event: unknown) => void) | null;
 }
 
+/** A `PrintSocket` that also says whether it is still open, as the browser's `WebSocket` does: 1 is open. */
+export interface BrowserPrintSocket extends PrintSocket {
+  readonly readyState: number;
+}
+
+export function openBrowserPrintSocket(url: string): BrowserPrintSocket {
+  return new WebSocket(url) as unknown as BrowserPrintSocket;
+}
+
 /** What happened, as facts: the host decides what a person reads and what goes to the log. */
 export type PrintChannelEvent =
   | { kind: 'connected'; roles: string[] }

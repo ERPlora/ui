@@ -11,10 +11,11 @@ import { useLiveClient } from '../sdk/live-client';
 import { type NativeBridge, nativeBridge } from './native-bridge';
 import { createDevicePrinter } from './device-printer';
 import {
+  type BrowserPrintSocket,
   createPrintChannel,
+  openBrowserPrintSocket,
   type PrintChannel,
   type PrintChannelEvent,
-  type PrintSocket,
 } from '../sdk/print-channel';
 import type { PrintJob } from '../sdk/print-job';
 
@@ -29,11 +30,6 @@ export function printChannelUrl(location: PageLocation): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/print`;
 }
 
-/** The socket the host opens; the browser's `WebSocket` fits it, and its `readyState` says whether it is still open. */
-export interface HostSocket extends PrintSocket {
-  readonly readyState: number;
-}
-
 /** `WebSocket.OPEN`. */
 const OPEN = 1;
 
@@ -42,7 +38,7 @@ export interface PrintHostDeps {
   /** The device's own id (`X-Device-Id`). */
   deviceId: string;
   url: string;
-  openSocket?: (url: string) => HostSocket;
+  openSocket?: (url: string) => BrowserPrintSocket;
   onDrawerFailed?: (job: PrintJob, error: unknown) => void;
 }
 
@@ -62,9 +58,9 @@ function log(event: PrintChannelEvent): void {
 
 export function createPrintHost(deps: PrintHostDeps): PrintHost {
   const print = createDevicePrinter({ invoke: deps.bridge.invoke, onDrawerFailed: deps.onDrawerFailed });
-  const openSocket = deps.openSocket ?? ((url: string) => new WebSocket(url) as unknown as HostSocket);
+  const openSocket = deps.openSocket ?? openBrowserPrintSocket;
   let channel: PrintChannel | null = null;
-  let socket: HostSocket | null = null;
+  let socket: BrowserPrintSocket | null = null;
   let current = '';
 
   function stop(): void {

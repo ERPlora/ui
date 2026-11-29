@@ -3,11 +3,12 @@ import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LIVE_CLIENT_KEY, type LiveClient } from '../sdk/live-client';
-import { createPrintHost, type HostSocket, printChannelUrl, usePrintHost } from './print-host';
+import type { BrowserPrintSocket } from '../sdk/print-channel';
+import { createPrintHost, printChannelUrl, usePrintHost } from './print-host';
 
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
 
-class FakeSocket implements HostSocket {
+class FakeSocket implements BrowserPrintSocket {
   static made: FakeSocket[] = [];
   sent: Record<string, unknown>[] = [];
   closed = false;

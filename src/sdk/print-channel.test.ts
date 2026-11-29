@@ -1,7 +1,7 @@
 // A fake socket and fake timers stand in for the server here; the e2e drives the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createPrintChannel, type PrintChannelEvent, type PrintSocket } from './print-channel';
+import { createPrintChannel, openBrowserPrintSocket, type PrintChannelEvent, type PrintSocket } from './print-channel';
 import { MAX_ERROR_LENGTH, type PrintJob } from './print-job';
 
 class FakeSocket implements PrintSocket {
@@ -100,6 +100,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('print channel: connecting', () => {
@@ -438,5 +439,22 @@ describe('print channel: closing and reconnecting', () => {
     finish();
     await settle();
     expect(socket.sent).toHaveLength(before);
+  });
+});
+
+describe('print channel: the browser socket', () => {
+  it("is the browser's WebSocket to the hub, which says whether it is still open", () => {
+    const opened: string[] = [];
+    class BrowserSocket {
+      readyState = 1;
+      constructor(url: string) {
+        opened.push(url);
+      }
+    }
+    vi.stubGlobal('WebSocket', BrowserSocket);
+    const socket = openBrowserPrintSocket(URL);
+    expect(opened).toEqual([URL]);
+    expect(socket).toBeInstanceOf(BrowserSocket);
+    expect(socket.readyState).toBe(1);
   });
 });
