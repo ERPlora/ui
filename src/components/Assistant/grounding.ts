@@ -2,8 +2,8 @@
 // Four notices, painted outside the bubble and never written by the model:
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
 //   through. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
-//   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause and what a
-//   named source says claim nothing. When a write was tried and did not go through, a headline in the participle and
+//   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause, what a named
+//   source says and how a record is in a relative clause claim nothing. When a write was tried and did not go through, a headline in the participle and
 //   what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
@@ -57,6 +57,11 @@ const CLAUSE = /[.;,:!?¡¿\n—–]|\s(?:pero|but)\s/i;
 const word = (words: string) => new RegExp(`(?:^|[^\\p{L}\\p{N}])(?:${words})(?![\\p{L}\\p{N}])`, 'iu');
 // «sin» / «without» are no denial: «sin problemas se ha guardado» claims a change.
 const NEGATION = new RegExp(`${word('no|not|nunca|never|nada|nothing|none|ning[uú]n[oa]?|tampoco').source}|n['’]t(?![\\p{L}\\p{N}])`, 'iu');
+// A relative clause tells how the record it hangs from is, not what the turn did: one that opens the clause («el nombre,
+// que ya está registrado como…», «the name, which has been registered as…») or «cuyo» / «whose» with the subject of its
+// own verb right after («un ticket cuyo cliente se ha borrado»).
+const RELATIVE =
+  /^[^\p{L}]*(?:que|which|cuy[oa]s?|whose)(?![\p{L}\p{N}])|(?:^|[^\p{L}\p{N}])(?:cuy[oa]s?|whose)(?:\s+[\p{L}\p{N}]+){1,2}\s+$/iu;
 // A supposition: the clause and the rest of its sentence say what happens if or when, not what happened.
 const SUPPOSITION = word('si|cuando|una vez|en cuanto|hasta que|despu[eé]s de que|a menos que|if|when|once|as soon as|after|until|unless');
 // An instruction: a clause that opens with the verb of a step («Pulsa…», «Tap…»).
@@ -133,6 +138,44 @@ function expectsEffect(clause: string): boolean {
   return EXPECTED.some((pattern) => pattern.test(clause));
 }
 
+/** What a sentence reads with: whether a write was tried, it is a question, a source says it, and what came before. */
+interface Reading {
+  tried: boolean;
+  asked: boolean;
+  news: boolean;
+  /** The sentence before, or a clause before in this one, says it is done. */
+  done: boolean;
+  /** The sentence before is a step. */
+  step: boolean;
+}
+
+/** Whether the text before a change told as done (`before`, null with none) leaves it told as done in this turn. */
+function toldDone(before: string | null): before is string {
+  return before !== null && !SUPPOSITION.test(before) && !RELATIVE.test(before);
+}
+
+/** Whether `clause`, neither a step nor a supposition, tells a change as done. */
+function toldInClause(clause: string, reading: Reading): boolean {
+  const state = hit(STATE, clause);
+  if (!reading.news && (toldDone(hit(DONE, clause)) || (toldDone(state) && (reading.done || NOW.test(state))))) return true;
+  return reading.tried && !reading.asked && (headline(clause) || (!reading.step && expectsEffect(clause)));
+}
+
+/** Whether some clause of `sentence` says the assistant made a change in this turn. */
+function sentenceClaims(sentence: string, reading: Reading): boolean {
+  let instructed = false;
+  let supposed = false;
+  let done = reading.done;
+  for (const clause of sentence.split(CLAUSE)) {
+    if (hit(OWN, clause) !== null) return true;
+    instructed ||= INSTRUCTION.test(clause);
+    if (!instructed && !supposed && toldInClause(clause, { ...reading, done })) return true;
+    supposed ||= SUPPOSITION.test(clause);
+    done ||= SAYS_DONE.test(clause);
+  }
+  return false;
+}
+
 /**
  * Whether some clause says the assistant made a change in this turn (see `claimed_change` above); `tried`: a write of
  * the turn was tried and did not go through.
@@ -140,8 +183,7 @@ function expectsEffect(clause: string): boolean {
 function claimsChange(answer: string, tried: boolean): boolean {
   const text = answer.replace(WEB_ADDRESS, ADDRESS);
   const sourced = closesWithSources(text);
-  let saidDone = false;
-  let stepBefore = false;
+  let before = { done: false, step: false };
   let at = 0;
   for (const sentence of text.split(SENTENCE)) {
     // A question («Changed your mind?») tells nothing as done: the sentence ends at the one character after it.
@@ -150,24 +192,8 @@ function claimsChange(answer: string, tried: boolean): boolean {
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    let instructed = false;
-    let supposed = false;
-    let done = saidDone;
-    for (const clause of sentence.split(CLAUSE)) {
-      if (hit(OWN, clause) !== null) return true;
-      instructed ||= INSTRUCTION.test(clause);
-      const reported = hit(DONE, clause);
-      if (reported !== null && !news && !instructed && !supposed && !SUPPOSITION.test(reported)) return true;
-      const state = hit(STATE, clause);
-      if (state !== null && !news && !instructed && !supposed && !SUPPOSITION.test(state) && (done || NOW.test(state))) {
-        return true;
-      }
-      if (tried && !asked && !instructed && !supposed && (headline(clause) || (!stepBefore && expectsEffect(clause)))) return true;
-      supposed ||= SUPPOSITION.test(clause);
-      done ||= SAYS_DONE.test(clause);
-    }
-    saidDone = SAYS_DONE.test(sentence);
-    stepBefore = instructed;
+    if (sentenceClaims(sentence, { tried, asked, news, ...before })) return true;
+    before = { done: SAYS_DONE.test(sentence), step: sentence.split(CLAUSE).some((clause) => INSTRUCTION.test(clause)) };
   }
   return false;
 }
