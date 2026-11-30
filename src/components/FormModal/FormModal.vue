@@ -520,6 +520,9 @@ ion-modal.ep-form-modal .ep-form-modal__body {
   max-height: 70vh;
   overflow-y: auto;
 }
+ion-modal.ep-form-modal .ep-form-modal__body :is(ion-input, ion-textarea, ion-select) {
+  scroll-margin-top: var(--ion-padding, 16px); /* a refusal scrolls to it: its floating label sticks out above */
+}
 ion-modal.ep-form-modal .ep-form-modal__error {
   margin-bottom: 16px;
 }
