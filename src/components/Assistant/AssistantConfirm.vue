@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// A normal write says its action (by the host's verb, `AssistantConfig.verbKey`), its app and its first data in one
+// A normal write says its action (by the host's verb, `AssistantConfig.verbKey`), its app and all its data in one
 // line (with no datum to show, its action and its app alone), and runs with one click; a dangerous one
 // (`risk="high"`) lists every datum by its name and asks to type the word in the person's language, or how many
 // records, before it runs (the server checks what was typed again). When its app declares a preview, it first says
