@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { type NativeBridge, NOT_THE_LINKED_HUB } from './native-bridge';
-import { ANDROID_NOTIFICATIONS, askToNotify, noticesAllowed, PRIMER_ANSWERED_KEY } from './notice-permission';
+import {
+  ANDROID_NOTIFICATIONS,
+  askNoticesAgain,
+  askToNotify,
+  noticesAllowed,
+  openAppSettings,
+  PRIMER_ANSWERED_KEY,
+} from './notice-permission';
 import { app, memory } from './__tests__/device-notices';
 
 /** The installed app, answering Android's `check_permissions` with `status()`. */
@@ -51,6 +58,82 @@ describe('noticesAllowed — what Android says about the notices', () => {
     const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
 
     await expect(noticesAllowed(android(landingOnce(REFUSED)), wait)).resolves.toBe(false);
+    expect(wait).toHaveBeenCalledWith(250);
+  });
+
+  it('a screen can ask it with no wait of its own', async () => {
+    await expect(noticesAllowed(android(() => REFUSED))).resolves.toBe(false);
+  });
+});
+
+describe("askNoticesAgain — asking Android again, on the person's behalf", () => {
+  const REQUEST = 'plugin:erplora-android|request_permissions';
+  const requests = (bridge: { invoke: ReturnType<typeof vi.fn> }) =>
+    bridge.invoke.mock.calls.filter(([command]) => command === REQUEST);
+
+  it.each([
+    ['allowed in the dialog', { [ANDROID_NOTIFICATIONS]: true }, true],
+    ['refused again, or the dialog no longer shows', REFUSED, false],
+    ['not said', null, null],
+  ])('asks for the notices only and says what Android says now: %s', async (_case, answer, said) => {
+    const bridge = app({ [REQUEST]: () => answer });
+
+    await expect(askNoticesAgain(bridge, now)).resolves.toBe(said);
+    expect(requests(bridge).map(([, args]) => args)).toEqual([{ permissions: [ANDROID_NOTIFICATIONS] }]);
+  });
+
+  it('unknown when Android cannot be asked, and nothing breaks', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bridge = app({
+      [REQUEST]: () => {
+        throw new Error('activity gone');
+      },
+    });
+
+    await expect(askNoticesAgain(bridge, now)).resolves.toBeNull();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('waits while the app says the hub is still landing, then asks', async () => {
+    const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
+    const bridge = app({ [REQUEST]: landingOnce({ [ANDROID_NOTIFICATIONS]: true }) });
+
+    await expect(askNoticesAgain(bridge, wait)).resolves.toBe(true);
+    expect(wait).toHaveBeenCalledWith(250);
+  });
+});
+
+describe("openAppSettings — the app's own page in the device settings", () => {
+  const OPEN = 'plugin:erplora-android|open_app_settings';
+
+  it('opens it', async () => {
+    const bridge = app();
+
+    await expect(openAppSettings(bridge, now)).resolves.toBe(true);
+    expect(bridge.invoke).toHaveBeenCalledWith(OPEN);
+  });
+
+  it.each([
+    ['an app older than the command', 'command open_app_settings not found'],
+    ['a device without that page', 'app_settings_unavailable'],
+  ])('says it could not on %s', async (_case, refusal) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const bridge = app({
+      [OPEN]: () => {
+        throw new Error(refusal);
+      },
+    });
+
+    await expect(openAppSettings(bridge, now)).resolves.toBe(false);
+    warn.mockRestore();
+  });
+
+  it('waits while the app says the hub is still landing, then opens it', async () => {
+    const wait = vi.fn<(ms: number) => Promise<void>>(async () => {});
+    const bridge = app({ [OPEN]: landingOnce(null) });
+
+    await expect(openAppSettings(bridge, wait)).resolves.toBe(true);
     expect(wait).toHaveBeenCalledWith(250);
   });
 });
