@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "src/components/Assistant/grounding.ts": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "src/components/Assistant/guide.ts": {
     "max-params": {
       "count": 1
