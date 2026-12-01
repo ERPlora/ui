@@ -189,13 +189,12 @@ function readsAlone(field: AssistantField): boolean {
   return field.kind === 'list' && field.named === true;
 }
 
-/** A normal write in one line: its first three data, the empty ones left out. The first, what the write is about (its
+/** A normal write in one line: every datum it sends, the empty ones left out. The first, what the write is about (its
  *  record or its name), by its value when it reads alone; every other by its name too, as the dangerous lines say
  *  them: the minimum price is not the price, nor the new time the old one. */
 export function cardLine(card: AssistantCard, format: CardFormat): string {
   return card.fields
     .filter((field) => field.kind !== 'empty')
-    .slice(0, 3)
     .map((field, index) => (index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format)))
     .join(' · ');
 }
