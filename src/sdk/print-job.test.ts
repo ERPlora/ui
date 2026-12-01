@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { errorText, jobOf, MAX_ERROR_LENGTH } from './print-job';
+import { deliveryOf, errorText, jobOf, MAX_ERROR_LENGTH, PRINT_OUTCOME_UNKNOWN } from './print-job';
 
 const JOB = {
   jobId: 'j1',
@@ -31,6 +31,23 @@ const FRAME_PROFILE = {
 
 /** The same profile as the installed app's printing commands take it. */
 const PROFILE = { paperWidth: 58, printMode: 'text', graphicCommand: 'column', encoding: 'cp850', codeTable: 2, autoCut: false };
+
+describe('deliveryOf', () => {
+  it('says unknown only for the app\'s own code of a job cut off with part of it written', () => {
+    expect(PRINT_OUTCOME_UNKNOWN).toBe('print_outcome_unknown');
+    expect(deliveryOf('print_outcome_unknown')).toBe('unknown');
+  });
+
+  it('reads the code, never the words: anything else reached nothing', () => {
+    expect([
+      deliveryOf('printer_unreachable'),
+      deliveryOf('print_outcome_unknown: 192.168.1.50 cut off'),
+      deliveryOf(new Error('print_outcome_unknown')),
+      deliveryOf({ code: 'print_outcome_unknown' }),
+      deliveryOf(undefined),
+    ]).toEqual(['not_sent', 'not_sent', 'not_sent', 'not_sent', 'not_sent']);
+  });
+});
 
 describe('errorText', () => {
   it('keeps a string, an Error by its message, and anything else as JSON', () => {

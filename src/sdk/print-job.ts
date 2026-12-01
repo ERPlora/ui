@@ -40,6 +40,17 @@ export interface PrintJob {
   attempts: number;
 }
 
+/** The installed app's code for a job it cut off with part of it already written: nobody knows whether it came out. */
+export const PRINT_OUTCOME_UNKNOWN = 'print_outcome_unknown';
+
+/** What reached the printer of a job that failed, as the hub's `failed` frame says it (`printing`'s `delivery`). */
+export type Delivery = 'not_sent' | 'unknown';
+
+/** Read from the app's code, never from its words: the app rejects with the bare code (`HardwareError`). */
+export function deliveryOf(error: unknown): Delivery {
+  return error === PRINT_OUTCOME_UNKNOWN ? 'unknown' : 'not_sent';
+}
+
 /** The longest error the hub keeps (`printing`'s `DeviceError`): a longer one would be refused as a bad frame. */
 export const MAX_ERROR_LENGTH = 500;
 

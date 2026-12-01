@@ -229,6 +229,7 @@ describe('print channel: printing', () => {
       type: 'failed',
       jobId: 'job-1',
       error: 'printer_unreachable: 192.168.1.50:9100 did not answer',
+      delivery: 'not_sent',
     });
     expect(socket.sent.filter((frame) => frame.type === 'claim')).toHaveLength(1);
     expect(events).toContainEqual({
@@ -240,6 +241,19 @@ describe('print channel: printing', () => {
     socket.receive({ type: 'ack', jobId: 'job-1', requeued: true });
     socket.receive({ type: 'wake', role: 'receipt' });
     expect(socket.sent.at(-1)).toEqual({ type: 'claim', role: 'receipt' });
+  });
+
+  it('a print cut off with part of it written says so: the hub leaves the job for a person, never sends it again', async () => {
+    print.mockRejectedValue('print_outcome_unknown');
+    const { socket } = connected();
+    socket.receive(job());
+    await settle();
+    expect(socket.sent.at(-1)).toEqual({
+      type: 'failed',
+      jobId: 'job-1',
+      error: 'print_outcome_unknown',
+      delivery: 'unknown',
+    });
   });
 
   it('tells an Error by its message, anything else as text, and never more than the hub keeps', async () => {
