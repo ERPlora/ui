@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FakePrintSocket as FakeSocket } from './__tests__/fake-print-socket';
+import { printJob } from './__tests__/print-job-fixture';
 import { createPrintChannel, openBrowserPrintSocket, type PrintChannelEvent } from './print-channel';
 import { MAX_ERROR_LENGTH, type PrintJob } from './print-job';
 
@@ -9,24 +10,7 @@ const URL = 'wss://bar.erplora.com/ws/print';
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
 
 function job(overrides: Partial<PrintJob> = {}): Record<string, unknown> {
-  return {
-    type: 'job',
-    jobId: 'job-1',
-    role: 'receipt',
-    kind: 'document',
-    documentType: 'receipt',
-    document: { total: '12.00' },
-    copyDocument: null,
-    format: 'receipt',
-    html: '',
-    copies: 1,
-    openDrawer: false,
-    printerId: 'printer-1',
-    target: 'network:192.168.1.50:9100',
-    paperWidth: 80,
-    attempts: 1,
-    ...overrides,
-  };
+  return { type: 'job', ...printJob(overrides) };
 }
 
 /** Lets the print promise and its follow-ups settle. */
