@@ -172,3 +172,11 @@ onBeforeUnmount(() => {
     </ion-footer>
   </ion-page>
 </template>
+
+<style scoped>
+/* The box a page measures a height by (`cqh`), never the screen (`vh`), which in Chrome on a tablet also counts the
+   address bar. Ionic's ion-content already contains its size. */
+ion-content {
+  container-type: size;
+}
+</style>
