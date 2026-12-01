@@ -50,7 +50,7 @@ const hubChrome = computed(() => Boolean(sidebar) && chromeVisible.value);
 const piece = computed(() => (chromeVisible.value ? chrome?.topbar : undefined));
 const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
 /** The title as it reads, with its section: the tooltip of a title the bar has to end in «…». */
-const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' '));
+const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' · '));
 const appsOpen = ref(false);
 
 /** The window width at or below which the end of the bar folds into «⋮». */

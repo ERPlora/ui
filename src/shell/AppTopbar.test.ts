@@ -67,7 +67,8 @@ describe('AppTopbar', () => {
   });
 
   it('holds the whole title, with its section, in its tooltip: past two lines the bar ends it in «…»', () => {
-    expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title').attributes('title')).toBe('Billing Invoices');
+    // As it reads: the bar's stylesheet puts «· » before the section.
+    expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title').attributes('title')).toBe('Billing · Invoices');
     expect(mountTopbar({ title: 'Billing' }).get('ion-title').attributes('title')).toBe('Billing');
   });
 
