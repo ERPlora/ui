@@ -23,6 +23,8 @@ export interface AssistantField {
   named?: boolean;
   /** A value of a closed list («Claro», «50 m»): it says which option was chosen, never which datum it is. */
   choice?: boolean;
+  /** A colour as `#rrggbb` its schema declares: its code goes beside its swatch, as the form that asks for it paints it. */
+  colour?: boolean;
 }
 
 export interface AssistantCard {
@@ -185,17 +187,32 @@ export function fieldLines(fields: readonly AssistantField[], format: CardFormat
  *  names. A figure, an amount, a yes or no or a value of a closed list says nothing of what it is, and an object's
  *  values would run into the line's own. */
 function readsAlone(field: AssistantField): boolean {
-  if (field.kind === 'text') return field.choice !== true && !isFigure(field.value);
+  if (field.kind === 'text') return field.choice !== true && field.colour !== true && !isFigure(field.value);
   return field.kind === 'list' && field.named === true;
 }
 
-/** A normal write in one line: every datum it sends, the empty ones left out. The first, what the write is about (its
- *  record or its name), by its value when it reads alone; every other by its name too, as the dangerous lines say
- *  them: the minimum price is not the price, nor the new time the old one. */
-export function cardLine(card: AssistantCard, format: CardFormat): string {
+/** A datum of a normal write's line in words, and the colour whose swatch goes beside them (a datum marked `colour`). */
+export interface CardPart {
+  text: string;
+  colour?: string;
+}
+
+/** A normal write's line datum by datum: every datum it sends, the empty ones left out. The first, what the write is
+ *  about (its record or its name), by its value when it reads alone; every other by its name too, as the dangerous
+ *  lines say them: the minimum price is not the price, nor the new time the old one. */
+export function cardParts(card: AssistantCard, format: CardFormat): CardPart[] {
   return card.fields
     .filter((field) => field.kind !== 'empty')
-    .map((field, index) => (index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format)))
+    .map((field, index) => {
+      const text = index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format);
+      return field.colour === true && typeof field.value === 'string' ? { text, colour: field.value } : { text };
+    });
+}
+
+/** A normal write in one line (`cardParts`), its data one after another. */
+export function cardLine(card: AssistantCard, format: CardFormat): string {
+  return cardParts(card, format)
+    .map((part) => part.text)
     .join(' · ');
 }
 
