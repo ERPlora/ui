@@ -75,7 +75,14 @@ export { isOlderAppRefusal, nativeBridge, NOT_THE_LINKED_HUB } from './native-br
 export type { NativeBridge } from './native-bridge';
 export { createNoticeListening, KEEP_LISTENING_COMMAND, NOTICE_LISTENING_COPY_KEYS } from './notice-listening';
 export type { NoticeListening, NoticeListeningDeps } from './notice-listening';
-export { ANDROID_NOTIFICATIONS, askToNotify, PRIMER_ANSWERED_KEY } from './notice-permission';
+export {
+  ANDROID_NOTIFICATIONS,
+  askNoticesAgain,
+  askToNotify,
+  noticesAllowed,
+  openAppSettings,
+  PRIMER_ANSWERED_KEY,
+} from './notice-permission';
 export type { AskToNotifyDeps } from './notice-permission';
 export { createDevicePrinter } from './device-printer';
 export type { DevicePrinterDeps } from './device-printer';
