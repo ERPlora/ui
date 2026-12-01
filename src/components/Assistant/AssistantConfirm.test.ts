@@ -69,6 +69,30 @@ describe('AssistantConfirm', () => {
     expect(document.querySelector('[data-testid="assistant-confirm"] .assistant-confirm-text')?.textContent?.trim()).toBe(said);
   });
 
+  it('a colour goes by its name and its code, its swatch painted beside it as its form paints it', async () => {
+    const colour: AssistantCard = {
+      ...NORMAL,
+      operation: 'staff.member.update',
+      app: 'staff',
+      app_name: 'Personal',
+      action: 'update',
+      fields: [
+        { name: 'member', label: 'Miembro del personal', kind: 'text', value: 'Ana Martín' },
+        { name: 'color', label: 'Color', kind: 'text', value: '#800080', colour: true },
+      ],
+    };
+    await card(colour);
+    const line = document.querySelector<HTMLElement>('[data-testid="assistant-confirm"] .assistant-confirm-text');
+    expect(line?.textContent?.trim()).toBe('Cambiar en Personal: Ana Martín · Color: #800080');
+    const swatches = [...(line?.querySelectorAll<HTMLElement>('.assistant-confirm-swatch') ?? [])];
+    expect(swatches.map((swatch) => [swatch.style.background, swatch.getAttribute('aria-hidden')])).toEqual([
+      ['#800080', 'true'],
+    ]);
+    document.body.innerHTML = '';
+    await card(NORMAL);
+    expect(document.querySelectorAll('[data-testid="assistant-confirm"] .assistant-confirm-swatch')).toHaveLength(0);
+  });
+
   it('a dangerous one: every datum by its name, how many, and what to type before it runs', async () => {
     const { wrapper, dialog } = await card(HIGH);
     expect(dialog.props('tone')).toBe('danger');

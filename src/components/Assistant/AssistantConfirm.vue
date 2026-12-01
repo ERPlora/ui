@@ -3,15 +3,15 @@
 // line (with no datum to show, its action and its app alone), and runs with one click; a dangerous one
 // (`risk="high"`) lists every datum by its name and asks to type the word in the person's language, or how many
 // records, before it runs (the server checks what was typed again). When its app declares a preview, it first says
-// what will happen. Nothing runs on Cancel or Escape. It opens after mounting,
+// what will happen. A colour on the line goes beside its swatch, as its form paints it. Nothing runs on Cancel or Escape. It opens after mounting,
 // because Ionic presents a modal only once it is in the page, and the last card stays painted while the dialog closes.
 import { IonButton } from '@ionic/vue';
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
+import { I18nT, useI18n } from 'vue-i18n';
 
 import { ConfirmDialog } from '../ConfirmDialog';
 import type { Money } from '../format/money';
-import { type AssistantCard, cardLine, fieldLines } from './card';
+import { type AssistantCard, cardParts, fieldLines } from './card';
 import { assistantConfig, verbKeyOf } from './config';
 
 const props = defineProps<{ card: AssistantCard | null; more: boolean; money?: Money }>();
@@ -35,14 +35,14 @@ watch(() => props.card, follow);
 const high = computed(() => shown.value?.risk === 'high');
 const format = computed(() => ({ locale: locale.value, money: props.money ?? shown.value?.money ?? undefined, t }));
 const action = computed(() => (shown.value ? t(verbKeyOf(config, shown.value.operation)) : ''));
+/** A normal write's line, datum by datum; none on a dangerous one, which lists them. */
+const parts = computed(() => (shown.value && !high.value ? cardParts(shown.value, format.value) : []));
+/** The sentence of a card with no line: a dangerous one, or a normal one with no datum to show. */
 const message = computed(() => {
   const card = shown.value;
   if (!card) return '';
-  if (high.value) return t('assistant.card.highMessage', { action: action.value, app: card.app_name });
-  const line = cardLine(card, format.value);
-  return line
-    ? t('assistant.card.message', { action: action.value, app: card.app_name, line })
-    : t('assistant.card.bareMessage', { action: action.value, app: card.app_name });
+  const key = high.value ? 'assistant.card.highMessage' : 'assistant.card.bareMessage';
+  return t(key, { action: action.value, app: card.app_name });
 });
 const lines = computed(() => fieldLines(shown.value?.fields ?? [], format.value));
 /** What it will do: a dangerous card only (a normal one is a single line). */
@@ -70,7 +70,37 @@ function decide(accepted: boolean, stop = false): void {
     @confirm="decide(true)"
     @cancel="decide(false)"
   >
-    <p class="assistant-confirm-text">
+    <I18nT
+      v-if="parts.length"
+      keypath="assistant.card.message"
+      tag="p"
+      scope="global"
+      class="assistant-confirm-text"
+    >
+      <template #action>
+        {{ action }}
+      </template>
+      <template #app>
+        {{ shown?.app_name }}
+      </template>
+      <template #line>
+        <template
+          v-for="(part, index) in parts"
+          :key="index"
+        >
+          {{ index ? ' · ' : '' }}{{ part.text }}<span
+            v-if="part.colour"
+            class="assistant-confirm-swatch"
+            :style="{ background: part.colour }"
+            aria-hidden="true"
+          />
+        </template>
+      </template>
+    </I18nT>
+    <p
+      v-else
+      class="assistant-confirm-text"
+    >
       {{ message }}
     </p>
     <p
@@ -113,6 +143,15 @@ function decide(accepted: boolean, stop = false): void {
 .assistant-confirm-text {
   margin: 0 0 8px;
   overflow-wrap: anywhere;
+}
+.assistant-confirm-swatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-inline-start: 0.3em;
+  border: 1px solid var(--ion-border-color, #e5e3dd);
+  border-radius: 50%;
+  vertical-align: -0.1em;
 }
 .assistant-confirm-preview {
   margin: 4px 0 12px;
