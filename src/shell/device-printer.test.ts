@@ -1,29 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PrintJob } from '../sdk/print-job';
+import { printJob as job } from '../sdk/__tests__/print-job-fixture';
 import { NOT_THE_LINKED_HUB } from './native-bridge';
 import { createDevicePrinter } from './device-printer';
-
-function job(overrides: Partial<PrintJob> = {}): PrintJob {
-  return {
-    jobId: 'job-1',
-    role: 'receipt',
-    kind: 'document',
-    documentType: 'receipt',
-    document: { total: '12.00' },
-    copyDocument: null,
-    format: 'receipt',
-    html: '',
-    copies: 1,
-    openDrawer: false,
-    printerId: 'printer-1',
-    target: 'network:192.168.1.50:9100',
-    paperWidth: 80,
-    profile: null,
-    attempts: 1,
-    ...overrides,
-  };
-}
 
 const noWait = async () => {};
 
