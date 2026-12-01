@@ -4,8 +4,9 @@
 // the hub keeps it in the queue. A drawer that does not open after the paper came out does not fail the job, since
 // the hub would print the ticket again; it is reported through `onDrawerFailed`, like a drawer-only job that fails.
 // The printer's profile goes with the paper and the test page; a job without one leaves it out, and the app prints as
-// it always did.
-import type { PrintJob } from '../sdk/print-job';
+// it always did. Once a copy came out, a later one that fails leaves the whole job unknown (`PrintedInPart`): sent
+// again, it would print a second original.
+import { PrintedInPart, type PrintJob } from '../sdk/print-job';
 import { afterTheLoad, type NativeBridge, whileTheHubLands } from './native-bridge';
 
 export interface DevicePrinterDeps {
@@ -45,7 +46,11 @@ export function createDevicePrinter(deps: DevicePrinterDeps): (job: PrintJob) =>
     }
     for (let copy = 0; copy < Math.max(1, job.copies); copy += 1) {
       const data = copy === 0 ? job.document : (job.copyDocument ?? job.document);
-      await run('erplora_print', withProfile(job, { printerId: job.target, documentType: job.documentType, data, jobId: job.jobId }));
+      try {
+        await run('erplora_print', withProfile(job, { printerId: job.target, documentType: job.documentType, data, jobId: job.jobId }));
+      } catch (error) {
+        throw copy === 0 ? error : new PrintedInPart(error);
+      }
     }
   }
 

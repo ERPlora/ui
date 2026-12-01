@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakePrintSocket as FakeSocket } from './__tests__/fake-print-socket';
 import { printJob } from './__tests__/print-job-fixture';
 import { createPrintChannel, openBrowserPrintSocket, type PrintChannelEvent } from './print-channel';
-import { MAX_ERROR_LENGTH, type PrintJob } from './print-job';
+import { MAX_ERROR_LENGTH, PrintedInPart, type PrintJob } from './print-job';
 
 const URL = 'wss://bar.erplora.com/ws/print';
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
@@ -254,6 +254,14 @@ describe('print channel: printing', () => {
       error: 'print_outcome_unknown',
       delivery: 'unknown',
     });
+  });
+
+  it('a job whose first copy came out and a later one failed says so with its own words', async () => {
+    print.mockRejectedValue(new PrintedInPart('printer_unreachable'));
+    const { socket } = connected();
+    socket.receive(job());
+    await settle();
+    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'job-1', error: 'printer_unreachable', delivery: 'unknown' });
   });
 
   it('tells an Error by its message, anything else as text, and never more than the hub keeps', async () => {

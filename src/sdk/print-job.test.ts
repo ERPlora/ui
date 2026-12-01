@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deliveryOf, errorText, jobOf, MAX_ERROR_LENGTH, PRINT_OUTCOME_UNKNOWN } from './print-job';
+import { deliveryOf, errorText, jobOf, MAX_ERROR_LENGTH, PRINT_OUTCOME_UNKNOWN, PrintedInPart } from './print-job';
 
 const JOB = {
   jobId: 'j1',
@@ -36,6 +36,12 @@ describe('deliveryOf', () => {
   it('says unknown only for the app\'s own code of a job cut off with part of it written', () => {
     expect(PRINT_OUTCOME_UNKNOWN).toBe('print_outcome_unknown');
     expect(deliveryOf('print_outcome_unknown')).toBe('unknown');
+  });
+
+  it('a job that already printed part of its copies is unknown, and keeps the words of what failed', () => {
+    const failure = new PrintedInPart('printer_unreachable: 192.168.1.50:9100');
+    expect([deliveryOf(failure), errorText(failure)]).toEqual(['unknown', 'printer_unreachable: 192.168.1.50:9100']);
+    expect(errorText(new PrintedInPart(new Error('out of paper')))).toBe('out of paper');
   });
 
   it('reads the code, never the words: anything else reached nothing', () => {

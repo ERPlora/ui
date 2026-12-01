@@ -46,9 +46,18 @@ export const PRINT_OUTCOME_UNKNOWN = 'print_outcome_unknown';
 /** What reached the printer of a job that failed, as the hub's `failed` frame says it (`printing`'s `delivery`). */
 export type Delivery = 'not_sent' | 'unknown';
 
+/** A job that failed after one of its copies came out: printed again, it would bring a second original. It keeps the
+ *  app's words of what failed. */
+export class PrintedInPart extends Error {
+  constructor(cause: unknown) {
+    super(errorText(cause), { cause });
+    this.name = 'PrintedInPart';
+  }
+}
+
 /** Read from the app's code, never from its words: the app rejects with the bare code (`HardwareError`). */
 export function deliveryOf(error: unknown): Delivery {
-  return error === PRINT_OUTCOME_UNKNOWN ? 'unknown' : 'not_sent';
+  return error === PRINT_OUTCOME_UNKNOWN || error instanceof PrintedInPart ? 'unknown' : 'not_sent';
 }
 
 /** The longest error the hub keeps (`printing`'s `DeviceError`): a longer one would be refused as a bad frame. */
