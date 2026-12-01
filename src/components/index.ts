@@ -26,4 +26,5 @@ export * from './AlignedCardGrid';
 export * from './YouTubeEmbed';
 export * from './FloorPlan';
 export * from './Chart';
+export * from './PaperQrImage';
 export { useOnline } from './online';
