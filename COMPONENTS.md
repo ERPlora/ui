@@ -343,7 +343,7 @@ habla de un sitio concreto de la pantalla → en línea.
 
 ### `AppPage`
 `import { AppPage } from '@erplora/ui/shell'`
-- **Para qué sirve:** el marco de toda pantalla: la barra superior con título, Atrás y acciones, un solo `ion-content` con los márgenes del shell y las pestañas de sección abajo. Las pestañas reparten el ancho por igual; la que tiene una palabra más larga toma lo que necesita y las demás le ceden el sitio, así que cinco caben enteras en un teléfono; solo si no caben ni así, la tira se desliza de lado dejando asomar la siguiente.
+- **Para qué sirve:** el marco de toda pantalla: la barra superior con título, Atrás y acciones, un solo `ion-content` con los márgenes del shell y las pestañas de sección abajo. Las pestañas reparten el ancho por igual; la que tiene una palabra más larga toma lo que necesita y las demás le ceden el sitio, así que cinco caben enteras en un teléfono; solo si no caben ni así, la tira se desliza de lado dejando asomar la siguiente. Su `ion-content` es la caja con la que una pantalla mide un alto (`cqh`), nunca la pantalla del dispositivo.
 - **Úsalo cuando** siempre, como raíz de cada página de una app del Hub o del panel del SaaS.
 - **No lo uses cuando** el contenido va en un diálogo → `FormModal`; nunca un `ion-page` o `ion-header` propios en una pantalla normal.
 - **API:** props `title`, `backHref` (enseña Atrás: vista de detalle), `contentLayout` (`fluid`, `detail`, `detail-fill`, `fill` para una lista `DataTable fill`), `headingOnScreen`, `tabs` con `v-model:tab`, `tabsLabel`; slots por defecto, `actions` (en la barra; en el teléfono, al «⋮» de `AppTopbar` cuando no caben) y `footer`.
@@ -553,6 +553,12 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
   coloca Ionic con el parche de `@ionic/core` de `patches/` (el arreglo que trae Ionic 9.0.5), que el Hub aplica desde
   `packages/ui/patches/`; se quita al pasar a Ionic 9.
+- Ningún alto ni tope de alto se mide por la pantalla (`vh`, `dvh`, `svh`…): en el Chrome de una tableta o un móvil
+  `vh` cuenta también la franja de la barra de direcciones y crece con el tamaño de la interfaz, y una ventana medida
+  así sale más alta que la página, con su «×» o sus botones cortados. Una ventana o una hoja se mide por la caja de su
+  `ion-modal` (`--max-height: calc(100% - 32px)` o un porcentaje), con `::part(content)` y su página en columna y
+  `min-height: 0`, para que el contenido encoja y se desplace dentro; lo demás, por lo que lo contiene o, dentro de una
+  pantalla, por su contenido (`cqh` del `ion-content` de `AppPage`). Lo comprueba `src/screen-heights.test.ts`.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,
