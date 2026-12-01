@@ -19,6 +19,19 @@ const JOB = {
   attempts: 3,
 };
 
+/** The printer's profile as the hub writes it: only the frame's own keys are camelCased. */
+const FRAME_PROFILE = {
+  paper_width: 58,
+  print_mode: 'text',
+  graphic_command: 'column',
+  encoding: 'cp850',
+  code_table: 2,
+  auto_cut: false,
+};
+
+/** The same profile as the installed app's printing commands take it. */
+const PROFILE = { paperWidth: 58, printMode: 'text', graphicCommand: 'column', encoding: 'cp850', codeTable: 2, autoCut: false };
+
 describe('errorText', () => {
   it('keeps a string, an Error by its message, and anything else as JSON', () => {
     expect([errorText('No paper'), errorText(new Error('Printer offline')), errorText({ code: 7 })]).toEqual([
@@ -47,7 +60,19 @@ describe('errorText', () => {
 
 describe('jobOf', () => {
   it('reads every field of a job frame', () => {
-    expect(jobOf({ type: 'job', ...JOB })).toEqual(JOB);
+    expect(jobOf({ type: 'job', ...JOB, profile: FRAME_PROFILE })).toEqual({ ...JOB, profile: PROFILE });
+  });
+
+  it("takes the printer's profile under the names the app's commands use, none when the frame has none", () => {
+    expect([jobOf({ profile: null }).profile, jobOf({ profile: 'text' }).profile, jobOf({ profile: [] }).profile]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    const noTable = jobOf({ profile: { ...FRAME_PROFILE, code_table: null, auto_cut: true } }).profile;
+    expect([noTable?.codeTable, noTable?.autoCut]).toEqual([null, true]);
+    const odd = jobOf({ profile: { paper_width: 'wide', print_mode: 1, code_table: 1.5, auto_cut: 'yes' } }).profile;
+    expect(odd).toEqual({ paperWidth: 0, printMode: '', graphicCommand: '', encoding: '', codeTable: null, autoCut: false });
   });
 
   it('fills what the frame leaves out: a document on a receipt, one copy, no drawer', () => {
@@ -65,6 +90,7 @@ describe('jobOf', () => {
       printerId: '',
       target: '',
       paperWidth: 0,
+      profile: null,
       attempts: 0,
     });
   });

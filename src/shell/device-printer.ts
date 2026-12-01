@@ -3,6 +3,8 @@
 // (RD 1619/2012 art. 14.4). There is no fallback: this runs unattended, so every refusal of the app fails the job and
 // the hub keeps it in the queue. A drawer that does not open after the paper came out does not fail the job, since
 // the hub would print the ticket again; it is reported through `onDrawerFailed`, like a drawer-only job that fails.
+// The printer's profile goes with the paper and the test page; a job without one leaves it out, and the app prints as
+// it always did.
 import type { PrintJob } from '../sdk/print-job';
 import { afterTheLoad, type NativeBridge, whileTheHubLands } from './native-bridge';
 
@@ -12,6 +14,10 @@ export interface DevicePrinterDeps {
   onDrawerFailed?: (job: PrintJob, error: unknown) => void;
   /** Between the attempts while the app says the hub is still landing (tests). */
   wait?: (ms: number) => Promise<void>;
+}
+
+function withProfile(job: PrintJob, args: Record<string, unknown>): Record<string, unknown> {
+  return job.profile === null ? args : { ...args, profile: job.profile };
 }
 
 export function createDevicePrinter(deps: DevicePrinterDeps): (job: PrintJob) => Promise<void> {
@@ -39,7 +45,7 @@ export function createDevicePrinter(deps: DevicePrinterDeps): (job: PrintJob) =>
     }
     for (let copy = 0; copy < Math.max(1, job.copies); copy += 1) {
       const data = copy === 0 ? job.document : (job.copyDocument ?? job.document);
-      await run('erplora_print', { printerId: job.target, documentType: job.documentType, data, jobId: job.jobId });
+      await run('erplora_print', withProfile(job, { printerId: job.target, documentType: job.documentType, data, jobId: job.jobId }));
     }
   }
 
@@ -50,7 +56,7 @@ export function createDevicePrinter(deps: DevicePrinterDeps): (job: PrintJob) =>
         break;
       case 'test_page':
         if (job.format === 'a4') await run('print_document', { html: job.html });
-        else await run('erplora_test_print', { printerId: job.target, data: job.document });
+        else await run('erplora_test_print', withProfile(job, { printerId: job.target, data: job.document }));
         break;
       case 'drawer':
         try {

@@ -1,5 +1,19 @@
 // A print job as the hub hands it in a `job` frame, and the device's error as the hub keeps it in a `failed` one.
 
+/** The printer's print profile, as the installed app's printing commands take it (`profile`): what it composes the
+ *  ESC/POS paper with. */
+export interface PrintProfile {
+  paperWidth: number;
+  /** `graphic` (the paper as an image) or `text`. */
+  printMode: string;
+  /** How graphic mode draws the image: `raster` (GS v 0), `graphics` (GS ( L) or `column` (ESC *). */
+  graphicCommand: string;
+  encoding: string;
+  /** The `n` of `ESC t n`; `null` selects no table. */
+  codeTable: number | null;
+  autoCut: boolean;
+}
+
 /** A job as the hub hands it in a `job` frame, camelCased. */
 export interface PrintJob {
   jobId: string;
@@ -21,6 +35,8 @@ export interface PrintJob {
   /** The printer as the installed app's commands take it (`network:<ip>:<port>`, `bluetooth:<mac>`, `usb:<queue>`). */
   target: string;
   paperWidth: number;
+  /** None for the system printer, which prints A4 pages through the computer's dialog. */
+  profile: PrintProfile | null;
   attempts: number;
 }
 
@@ -43,10 +59,30 @@ export function errorText(error: unknown): string {
   return text.slice(0, MAX_ERROR_LENGTH);
 }
 
+function recordOf(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+}
+
+function textOf(source: Record<string, unknown>, key: string): string {
+  return typeof source[key] === 'string' ? (source[key] as string) : '';
+}
+
+// The hub camelCases only the frame's own keys: the profile inside it keeps the hub's names.
+function profileOf(value: unknown): PrintProfile | null {
+  const profile = recordOf(value);
+  if (profile === null) return null;
+  return {
+    paperWidth: Number(profile.paper_width) || 0,
+    printMode: textOf(profile, 'print_mode'),
+    graphicCommand: textOf(profile, 'graphic_command'),
+    encoding: textOf(profile, 'encoding'),
+    codeTable: Number.isInteger(profile.code_table) ? (profile.code_table as number) : null,
+    autoCut: profile.auto_cut === true,
+  };
+}
+
 export function jobOf(frame: Record<string, unknown>): PrintJob {
-  const text = (key: string) => (typeof frame[key] === 'string' ? (frame[key] as string) : '');
-  const record = (value: unknown) =>
-    value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  const text = (key: string) => textOf(frame, key);
   return {
     jobId: text('jobId'),
     role: text('role'),
@@ -55,7 +91,7 @@ export function jobOf(frame: Record<string, unknown>): PrintJob {
     // Passed on as it came: a document that is not an object is not repaired into an empty one, the printer refuses it
     // and the hub is told (a corrupt row shows instead of cutting blank paper).
     document: (frame.document ?? {}) as Record<string, unknown>,
-    copyDocument: record(frame.copyDocument),
+    copyDocument: recordOf(frame.copyDocument),
     format: text('format') || 'receipt',
     html: text('html'),
     copies: Number.isInteger(frame.copies) && (frame.copies as number) > 0 ? (frame.copies as number) : 1,
@@ -63,6 +99,7 @@ export function jobOf(frame: Record<string, unknown>): PrintJob {
     printerId: text('printerId'),
     target: text('target'),
     paperWidth: Number(frame.paperWidth) || 0,
+    profile: profileOf(frame.profile),
     attempts: Number(frame.attempts) || 0,
   };
 }
