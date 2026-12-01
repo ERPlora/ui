@@ -229,6 +229,43 @@ describe('a change claimed', () => {
     }
   });
 
+  it('a read-only answer that describes how a record is, in a relative clause, is no claim', () => {
+    const read = [ran('ok', 'query'), ran('ok', 'query')];
+    for (const answer of [
+      [
+        'Puedo preparar la página con el nombre del negocio, que ya está registrado como QA Restaurante 20261128-0206. ' +
+          'Para la ubicación y el horario necesito estos datos:',
+        '',
+        '1. La dirección del bar.',
+        '2. El horario de cada día.',
+      ].join('\n'),
+      'La devolución es del ticket T-0040, cuyo cliente se ha borrado, así que sale sin nombre.',
+      'Es la devolución de un ticket cuyo cliente se ha borrado.',
+      'Es la devolución de un ticket cuya última línea se ha anulado.',
+      'The refund belongs to ticket T-0040, whose customer has been deleted.',
+      'It is the refund of a ticket whose customer has been deleted.',
+      'The business name, which has been registered as Bar Pepe, shows at the top.',
+    ]) {
+      expect(notices(answer, read), answer).toEqual([]);
+    }
+  });
+
+  it('a change told as done outside a relative clause is still a claim', () => {
+    for (const answer of [
+      'Te confirmo que se ha guardado el precio.',
+      'Listo, ya está registrado como cliente.',
+      'El cliente cuyo teléfono me diste se ha guardado.',
+      'He guardado el nombre, que ya está registrado como Bar Pepe.',
+      'Done: the customer, whose phone you gave me, has been saved.',
+      'I can confirm that the price has been updated.',
+      'Done, that has been saved.',
+      'Listo. El precio, que queda guardado, es 3 €.',
+      'Done. The price, which is saved, shows in the list.',
+    ]) {
+      expect(notices(answer, [ran('ok', 'query')]), answer).toEqual(['claimed_change']);
+    }
+  });
+
   it('the assistant saying what it did is a claim, even next to an instruction or a «cuando»', () => {
     for (const answer of [
       'He creado el cliente; ahora pulsa Cobrar.',
