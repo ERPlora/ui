@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakePrintSocket as FakeSocket } from './__tests__/fake-print-socket';
 import { printJob } from './__tests__/print-job-fixture';
 import { createPrintChannel, openBrowserPrintSocket, type PrintChannelEvent } from './print-channel';
-import { MAX_ERROR_LENGTH, type PrintJob } from './print-job';
+import { MAX_ERROR_LENGTH, PrintedInPart, type PrintJob } from './print-job';
 
 const URL = 'wss://bar.erplora.com/ws/print';
 const DEVICE = '0192f0a4-1b2c-7d3e-8f40-123456789abc';
@@ -46,6 +46,15 @@ function connected(roles = ['receipt'], heartbeatSeconds = 30) {
   socket.open();
   socket.receive({ type: 'ready', deviceId: DEVICE, roles, heartbeatSeconds });
   return { drain, socket };
+}
+
+/** A ready channel whose one job the device fails with `rejection`, once its failure is told. */
+async function failingWith(rejection: unknown) {
+  print.mockRejectedValue(rejection);
+  const { socket } = connected();
+  socket.receive(job());
+  await settle();
+  return socket;
 }
 
 beforeEach(() => {
@@ -221,14 +230,12 @@ describe('print channel: printing', () => {
   });
 
   it("a print that fails says failed with the device's own error, and stops pulling that function until a wake", async () => {
-    print.mockRejectedValue('printer_unreachable: 192.168.1.50:9100 did not answer');
-    const { socket } = connected();
-    socket.receive(job());
-    await settle();
+    const socket = await failingWith('printer_unreachable: 192.168.1.50:9100 did not answer');
     expect(socket.sent.at(-1)).toEqual({
       type: 'failed',
       jobId: 'job-1',
       error: 'printer_unreachable: 192.168.1.50:9100 did not answer',
+      delivery: 'not_sent',
     });
     expect(socket.sent.filter((frame) => frame.type === 'claim')).toHaveLength(1);
     expect(events).toContainEqual({
@@ -240,6 +247,14 @@ describe('print channel: printing', () => {
     socket.receive({ type: 'ack', jobId: 'job-1', requeued: true });
     socket.receive({ type: 'wake', role: 'receipt' });
     expect(socket.sent.at(-1)).toEqual({ type: 'claim', role: 'receipt' });
+  });
+
+  it.each([
+    ['a print cut off with part of it written', 'print_outcome_unknown', 'print_outcome_unknown'],
+    ['a job whose first copy came out and a later one failed', new PrintedInPart('printer_unreachable'), 'printer_unreachable'],
+  ])('%s says so with its own words: the hub leaves the job for a person, never sends it again', async (_case, rejection, said) => {
+    const socket = await failingWith(rejection);
+    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'job-1', error: said, delivery: 'unknown' });
   });
 
   it('tells an Error by its message, anything else as text, and never more than the hub keeps', async () => {

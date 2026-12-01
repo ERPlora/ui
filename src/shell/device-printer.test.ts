@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { printJob as job } from '../sdk/__tests__/print-job-fixture';
+import { deliveryOf, errorText } from '../sdk/print-job';
 import { NOT_THE_LINKED_HUB } from './native-bridge';
 import { createDevicePrinter } from './device-printer';
 
@@ -80,6 +81,29 @@ describe('device printer: documents', () => {
       'printer_unreachable: 192.168.1.50:9100',
     );
     expect(invoke).toHaveBeenCalledOnce();
+  });
+
+  it.each(['print_outcome_unknown', 'printer_unreachable: 192.168.1.50:9100'])(
+    'once a copy came out, copy 2 of 3 failing with %s leaves the whole job unknown, with the app\'s words, and copy 3 is never tried',
+    async (said) => {
+      let copy = 0;
+      const { invoke, print } = printer(async () => {
+        copy += 1;
+        if (copy === 2) throw said;
+        return null;
+      });
+      const failure = await print(job({ copies: 3, copyDocument: { duplicate: true } })).catch((error: unknown) => error);
+      expect([errorText(failure), deliveryOf(failure)]).toEqual([said, 'unknown']);
+      expect(invoke).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('a first copy that does not connect leaves the job as it was: nothing came out', async () => {
+    const { print } = printer(async () => {
+      throw 'printer_unreachable';
+    });
+    const failure = await print(job({ copies: 3, copyDocument: { duplicate: true } })).catch((error: unknown) => error);
+    expect([failure, deliveryOf(failure)]).toEqual(['printer_unreachable', 'not_sent']);
   });
 
   it('a kind it does not know fails with its name: the queue shows why', async () => {

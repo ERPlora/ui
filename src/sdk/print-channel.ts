@@ -4,7 +4,7 @@
 // 1 s doubling up to 30 s. It never reconnects into a refusal: a close in 4400–4499 (session ended, device not set up,
 // printing off…) or a beat that says the device prints for nothing stops it for good.
 import { backoffDelay } from './backoff';
-import { errorText, jobOf, type PrintJob } from './print-job';
+import { deliveryOf, errorText, jobOf, type PrintJob } from './print-job';
 
 /** The part of a WebSocket the channel uses; the browser's `WebSocket` fits it. */
 export interface PrintSocket {
@@ -178,7 +178,7 @@ export function createPrintChannel(options: PrintChannelOptions): PrintChannel {
       tell({ kind: 'print_failed', jobId: job.jobId, role: job.role, message });
       if (socket !== on) return;
       busy.delete(job.role);
-      send({ type: 'failed', jobId: job.jobId, error: message }, { type: 'failed' });
+      send({ type: 'failed', jobId: job.jobId, error: message, delivery: deliveryOf(error) }, { type: 'failed' });
       // Not claimed again until the next wake or reconnect: a printer out of paper would otherwise spin
       // claim → fail → claim and burn the job's five hand-outs in a moment.
       return;

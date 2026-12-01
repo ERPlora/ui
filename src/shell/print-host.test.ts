@@ -328,7 +328,7 @@ describe('usePrintHost', () => {
     socket.receive({ type: 'job', jobId: 'j', role: 'receipt', kind: 'drawer', target: 'network:10.0.0.9:9100' });
     await settle();
     expect(onDrawerFailed).toHaveBeenCalledWith(expect.objectContaining({ jobId: 'j' }), 'printer_unreachable');
-    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'j', error: 'printer_unreachable' });
+    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'j', error: 'printer_unreachable', delivery: 'not_sent' });
   });
 
   it('inside the app, coming back to the front reconnects a channel that dropped while away, until unmounted', async () => {
