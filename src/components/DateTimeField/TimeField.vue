@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // A time of a form. `v-model` is `HH:MM` ('' or null for none): shown on the clock of the app's language (24 hours
-// or AM/PM) and picked in Ionic's time wheel, in a popover in the middle of the screen.
+// or AM/PM) with the text `formatTimeOfDay` paints in a list, and picked in Ionic's time wheel, in a popover in the
+// middle of the screen.
 import { computed } from 'vue';
 
+import { formatTimeOfDay, isoTime } from '../format/timeOfDay';
 import { useComponentLocale } from '../locale';
 import PickerField from './PickerField.vue';
-import { formatTime, isoTime, minuteValues, todayAt } from './pickerValues';
+import { minuteValues, todayAt } from './pickerValues';
 
 const props = defineProps<{
   /** The time, `HH:MM`; '' or null for none. */
@@ -32,7 +34,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [time: string] }>();
 
 const locale = useComponentLocale();
-const text = computed(() => formatTime(props.modelValue ?? '', locale.value));
+const text = computed(() => formatTimeOfDay(isoTime(props.modelValue), locale.value));
 const minutes = computed(() => minuteValues(props.minuteStep));
 </script>
 

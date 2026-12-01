@@ -201,20 +201,28 @@ async function open(app: MyApp): Promise<void> {
 </template>
 
 <style scoped>
-/* Ionic's auto-height sheet: as tall as its tiles, scrolling past 80% of the screen. Ionic Vue wraps
-   the content in a `.ion-page` of its own (no scope attribute): reached with :deep. */
+/* Ionic's auto-height sheet: as tall as its tiles up to 80% of the page it covers, never of the screen, whose `vh` in
+   Chrome on a tablet also counts the address bar. Ionic's wrapper is a column its page shrinks into, so the tiles scroll
+   under the title. Ionic Vue wraps the content in a `.ion-page` of its own (no scope attribute): reached with :deep. */
 .apps-launcher-sheet {
   --height: auto;
+  --max-height: 80%;
+}
+
+.apps-launcher-sheet::part(content) {
+  display: flex;
+  flex-direction: column;
 }
 
 .apps-launcher-sheet :deep(.ion-page) {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   contain: content;
 }
 
 .apps-launcher-body {
-  max-height: 80vh;
   overflow: auto;
   padding: 4px 12px calc(16px + var(--ion-safe-area-bottom, 0px));
 }

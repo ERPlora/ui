@@ -341,7 +341,35 @@ describe('the lines of a dangerous write', () => {
 });
 
 describe('the one line of a normal write', () => {
-  it('says its first data, never the empty ones', () => {
+  // A new product left out its category and its code, twenty new tables their seats and their shape: the line said
+  // only its first three data, and who confirmed did not see what the assistant had chosen for them.
+  it('says every datum it sends, however many, each by its name after the first', () => {
+    const datum = (name: string, label: string, value: unknown, kind: AssistantField['kind'] = 'text'): AssistantField => ({ name, label, kind, value });
+    const product = card({
+      fields: [
+        datum('name', 'Nombre', 'Tarta de la abuela QA'),
+        datum('price', 'Precio', 550, 'money'),
+        datum('tax_category_key', 'Categoría fiscal', 'Restauración — comida · 10 %'),
+        datum('sku', 'SKU', 'TARTA-ABUELA'),
+        { ...datum('category_ids', 'Categorías', ['Postres'], 'list'), named: true },
+      ],
+    });
+    expect(cardLine(product, said(es))).toBe(
+      'Tarta de la abuela QA · Precio: 5,50\u00a0€ · Categoría fiscal: Restauración — comida · 10 % · SKU: TARTA-ABUELA · Categorías: Postres',
+    );
+    const tables = card({
+      fields: [
+        datum('zone', 'Zona', 'Sala'),
+        datum('count', 'Recuento', 20),
+        datum('start_number', 'Primer número', 9),
+        datum('capacity', 'Aforo', 4),
+        { ...datum('shape', 'Forma', 'Cuadrada'), choice: true },
+      ],
+    });
+    expect(cardLine(tables, said(es))).toBe('Sala · Recuento: 20 · Primer número: 9 · Aforo: 4 · Forma: Cuadrada');
+  });
+
+  it('says its data, never the empty ones', () => {
     expect(cardLine(card(), opts)).toBe('Corte caballero · assistant.card.fields.price: 15,00\u00a0€ · Online: assistant.card.yes');
   });
 

@@ -1,11 +1,12 @@
 // `formatTimeOfDay`: a wall-clock time as the person's language writes it in a sentence, the same short time
-// `formatDateTime` puts after its date. Whitespace is normalised: ICU versions differ on the space before «PM».
+// `formatDateTime` puts after its date. `isoTime`: the `HH:MM` a TimeField holds for a time of the server. Whitespace is
+// normalised: ICU versions differ on the space before «PM».
 import { describe, expect, it } from 'vitest';
 
 import * as components from '../index';
 import { formatDateTime } from './dateTime';
 import * as barrel from './index';
-import { formatTimeOfDay } from './timeOfDay';
+import { formatTimeOfDay, isoTime } from './timeOfDay';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 
@@ -45,5 +46,23 @@ describe('formatTimeOfDay', () => {
 
   it('an unsupported or malformed locale falls back to English instead of throwing', () => {
     expect(plain(formatTimeOfDay('18:00', 'not a locale!'))).toBe('6:00 PM');
+  });
+});
+
+describe('isoTime: the time a TimeField holds, out of a time of the server or a value of ion-datetime', () => {
+  it('is exported from its folder and from @erplora/ui/components', () => {
+    expect(isoTime).toBeTypeOf('function');
+    expect(barrel.isoTime).toBe(isoTime);
+    expect(components.isoTime).toBe(isoTime);
+  });
+
+  it('keeps hours and minutes, alone, with seconds or after a day', () => {
+    expect(isoTime('14:30')).toBe('14:30');
+    expect(isoTime('09:05:00')).toBe('09:05');
+    expect(isoTime('2026-11-21T07:45:00')).toBe('07:45');
+  });
+
+  it('is empty for no value or something that is not a time', () => {
+    for (const value of [undefined, null, '', '2026-11-21', ['14:30'], 'noon']) expect(isoTime(value), String(value)).toBe('');
   });
 });

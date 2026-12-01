@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { ionIconSrc } from '../../shell/icons';
@@ -11,12 +11,45 @@ import type { DataTableColumn } from './types';
 const sync = vi.hoisted(() => vi.fn());
 vi.mock('./searchbarName', () => ({ syncSearchbarInputName: sync }));
 
-beforeEach(() => {
-  sync.mockClear();
+/** Timers started during the test and not yet run or stopped: Node keeps them after the file's page is torn down. */
+const running = new Set<unknown>();
+let timerSpies: MockInstance[] = [];
+
+// Vue's development build starts a 3 s timer when it creates its renderer, at the first mount, to wait for the
+// devtools. It touches no page, and it starts here rather than inside the first test.
+beforeAll(() => {
+  mountToolbar().unmount();
 });
 
-afterEach(() => {
+beforeEach(() => {
+  sync.mockClear();
+  running.clear();
+  const start = globalThis.setTimeout;
+  const stop = globalThis.clearTimeout;
+  timerSpies = [
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((callback: (...args: unknown[]) => void, ms?: number, ...args: unknown[]) => {
+      const timer = start(() => {
+        running.delete(timer);
+        callback(...args);
+      }, ms);
+      running.add(timer);
+      return timer;
+    }) as typeof setTimeout),
+    vi.spyOn(globalThis, 'clearTimeout').mockImplementation((timer) => {
+      running.delete(timer);
+      stop(timer);
+    }),
+  ];
+});
+
+afterEach(async () => {
   document.body.replaceChildren();
+  await settle();
+  timerSpies.forEach((spy) => spy.mockRestore());
+  // Ionic's search box starts a 300 ms timer once it has loaded and stops it when it leaves the page. A box taken off
+  // before it finished loading starts it afterwards, so it outlives the test: when the file ends first, it fires on a
+  // torn-down page and fails the run with «requestAnimationFrame is not defined».
+  expect(running.size).toBe(0);
 });
 
 type Row = Record<string, unknown>;
@@ -87,6 +120,8 @@ describe('DataTableToolbar', () => {
 
   it('the search box shows the query with «Search…» or the page’s own hint, and hands over what is typed', async () => {
     const t = mountToolbar({ hasSearch: true, search: 'lun' });
+    // Lets Ionic finish loading the box before the test takes it off the page (see the check after each test).
+    await settle();
     const box = el(t, '.data-table__search > ion-searchbar');
     expect([box?.value, box?.placeholder, box?.debounce, box?.getAttribute('data-testid')]).toEqual(['lun', 'Search…', 250, 'bills-search']);
     await t.setProps({ searchPlaceholder: 'Search menus…' });

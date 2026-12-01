@@ -78,6 +78,17 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     expect(whiteSpace).toBe('normal');
   });
 
+  /** The content shrinks to the window: a column down to the body, which scrolls and has no cap of its own (happy-dom
+   *  leaves a property no rule declares empty, where a browser says `none`). */
+  function expectContentShrinks(host: Record<string, string>, body: Record<string, string>): void {
+    expect(host.display).toBe('flex');
+    expect(host['flex-direction']).toBe('column');
+    expect(host['min-height']).toBe('0');
+    expect(body['overflow-y']).toBe('auto');
+    expect(body['min-height']).toBe('0');
+    expect(body['max-height']).toMatch(/^(?:none)?$/);
+  }
+
   /** The dialog's stylesheet applied in a window `width` px wide (happy-dom computes the media
    *  queries, not the layout), on the DOM FormModal and Ionic render. */
   async function styleAt(width: number, phoneLayout: string, size = 'md', height = 844) {
@@ -116,11 +127,7 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     // The sheet's rounded top (--ep-radius-sheet-top, 18px 18px 0 0 without the theme).
     expect(modal['--border-radius']).toBe('18px 18px 0 0');
     // The content shrinks to the sheet, so the body scrolls instead of being cut off.
-    expect(host.display).toBe('flex');
-    expect(host['min-height']).toBe('0');
-    expect(body['overflow-y']).toBe('auto');
-    expect(body['min-height']).toBe('0');
-    expect(body['max-height']).toBe('none');
+    expectContentShrinks(host, body);
   });
 
   it('a confirmation (`phoneLayout: card`) stays the centred card below 640px: never a sheet', async () => {
@@ -143,9 +150,7 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     expect(modal['--max-height']).toBe('100%');
     expect(modal['--border-radius']).toBe('0');
     for (const [name, part] of Object.entries({ host, content, form, body })) expect(part['flex-grow'], name).toBe('1');
-    expect(body['overflow-y']).toBe('auto');
-    expect(body['min-height']).toBe('0');
-    expect(body['max-height']).toBe('none');
+    expectContentShrinks(host, body);
     expect(footer['padding-bottom']).toBe('calc(16px + 34px)');
   });
 
@@ -168,16 +173,13 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
   });
 
   // A tablet in landscape is a low screen (1280×761 CSS px). A footer of six actions wraps into three rows, and with
-  // only the body capped (70vh) the buttons fell past the bottom of the dialog, cut off. The content shrinks to the
-  // dialog, so the fields scroll between the title and the buttons, which always show.
+  // only the body capped the buttons fell past the bottom of the dialog, cut off. The content shrinks to the dialog,
+  // so the fields scroll between the title and the buttons, which always show. The body has no cap of its own: one in
+  // `vh` grew past the page with Chrome's address bar and the interface size.
   it('from 640px the content shrinks to the dialog, so a tall footer stays inside it on a low screen', async () => {
     const { modal, host, body } = await styleAt(1280, 'sheet', 'md', 761);
     expect(modal['--max-height']).toBe('calc(100% - 32px)');
-    expect(host.display).toBe('flex');
-    expect(host['flex-direction']).toBe('column');
-    expect(host['min-height']).toBe('0');
-    expect(body['overflow-y']).toBe('auto');
-    expect(body['min-height']).toBe('0');
+    expectContentShrinks(host, body);
   });
 
   // The window is capped by the page it opens on, never by the viewport: in Chrome on an Android tablet or phone `vh`
@@ -190,6 +192,24 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     expect(caps).toEqual(['calc(100% - 32px)', 'calc(100% - 32px)', '100%', '90%', '100%', '100%']);
     expect(STYLE).not.toMatch(/--max-height:[^;]*v[hwbi]|--max-width:[^;]*v[hwbi]/);
     expect(STYLE).toMatch(/ion-modal\.ep-form-modal::part\(content\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+  });
+
+  // A refusal scrolls the first marked field to the top edge of the body (`block: 'nearest'`), and an outlined field
+  // floats its label over its top border, outside its box: at 375×667 «SKU» showed only its lower half. The field
+  // keeps above it the room the body's padding gives its first field, wherever it sits in the form's grid.
+  it('a field the refusal scrolls to keeps room above it for its floating label', async () => {
+    const win = new Window({ width: 375, height: 667 });
+    win.document.head.innerHTML = `<style>${STYLE}</style>`;
+    win.document.body.innerHTML = `
+      <ion-modal class="ep-form-modal" data-phone-layout="sheet">
+        <div class="ep-form-modal__body ion-padding">
+          <div class="grid"><ion-input></ion-input><ion-select></ion-select><ion-textarea></ion-textarea></div>
+        </div>
+      </ion-modal>`;
+    const fields = [...win.document.querySelectorAll('ion-input, ion-select, ion-textarea')];
+    const margins = fields.map((field) => win.getComputedStyle(field).getPropertyValue('scroll-margin-top'));
+    await win.happyDOM.close();
+    expect(margins).toEqual(['16px', '16px', '16px']);
   });
 
   // Ionic drops the backdrop and the shadow of a modal opened over another one (`ion-modal.modal-default.show-modal

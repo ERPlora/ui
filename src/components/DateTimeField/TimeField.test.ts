@@ -1,8 +1,9 @@
-// TimeField: a time of a form, `v-model` `HH:MM` ('' or null for none). It shows the time on the clock of the app's
-// language and picks it in Ionic's time wheel, never the device's.
+// TimeField: a time of a form, `v-model` `HH:MM` ('' or null for none). It shows the time as the app's language writes
+// it, the same short time `formatTimeOfDay` paints in a list, and picks it in Ionic's time wheel, never the device's.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { formatTimeOfDay } from '../format';
 import { mountPicker } from './__tests__/pickers';
 import PickerField from './PickerField.vue';
 import TimeField from './TimeField.vue';
@@ -25,9 +26,18 @@ afterEach(() => {
 });
 
 describe('TimeField', () => {
-  it('shows the time on the clock of the app language', async () => {
-    expect((await setup()).control().value).toMatch(/^02:30\sPM$/);
+  it('shows the time on the clock of the app language, as a list writes it: no zero before the hour', async () => {
+    expect((await setup()).control().value).toMatch(/^2:30\sPM$/);
     expect((await setup({}, 'es')).control().value).toBe('14:30');
+    expect((await setup({ modelValue: '09:05' }, 'es')).control().value).toBe('9:05');
+  });
+
+  it('writes the very text formatTimeOfDay paints for the same time, so a field and its row read alike', async () => {
+    for (const locale of ['en', 'es']) {
+      for (const time of ['00:30', '09:00', '18:00']) {
+        expect((await setup({ modelValue: time }, locale)).control().value, `${locale} ${time}`).toBe(formatTimeOfDay(time, locale));
+      }
+    }
   });
 
   it('shows nothing for no time', async () => {

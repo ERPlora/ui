@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { firstDayOfWeek, formatDay, formatTime, isoDay, isoTime, minuteValues, todayAt } from './pickerValues';
+import { firstDayOfWeek, formatDay, isoDay, minuteValues, todayAt } from './pickerValues';
 
 describe('isoDay: the day an ion-datetime answers, as the field keeps it', () => {
   it('keeps a day and drops the time Ionic adds to it', () => {
@@ -10,18 +10,6 @@ describe('isoDay: the day an ion-datetime answers, as the field keeps it', () =>
 
   it('is empty for no value or something that is not a day', () => {
     for (const value of [undefined, null, '', '14:30', ['2026-11-23'], 'tomorrow']) expect(isoDay(value), String(value)).toBe('');
-  });
-});
-
-describe('isoTime: the time an ion-datetime answers, as the field keeps it', () => {
-  it('keeps hours and minutes, alone or after a day', () => {
-    expect(isoTime('14:30')).toBe('14:30');
-    expect(isoTime('09:05:00')).toBe('09:05');
-    expect(isoTime('2026-11-21T07:45:00')).toBe('07:45');
-  });
-
-  it('is empty for no value or something that is not a time', () => {
-    for (const value of [undefined, null, '', '2026-11-21', ['14:30'], 'noon']) expect(isoTime(value), String(value)).toBe('');
   });
 });
 
@@ -35,18 +23,6 @@ describe('formatDay: the day as the person reads it', () => {
   it('is empty for no day, and a broken language tag falls back to English', () => {
     expect(formatDay('', 'es')).toBe('');
     expect(formatDay('2026-11-23', 'not a tag')).toBe('11/23/2026');
-  });
-});
-
-describe('formatTime: the time as the person reads it', () => {
-  it('uses the clock of the language: 24 hours in Spanish, AM/PM in English', () => {
-    expect(formatTime('14:30', 'es')).toBe('14:30');
-    expect(formatTime('14:30', 'en')).toMatch(/^02:30\sPM$/);
-    expect(formatTime('09:05', 'es')).toBe('09:05');
-  });
-
-  it('is empty for no time', () => {
-    expect(formatTime('', 'es')).toBe('');
   });
 });
 

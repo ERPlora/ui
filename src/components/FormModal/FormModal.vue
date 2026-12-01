@@ -517,8 +517,10 @@ ion-modal.ep-form-modal .ep-form-modal__form {
 }
 ion-modal.ep-form-modal .ep-form-modal__body {
   min-height: 0;
-  max-height: 70vh;
   overflow-y: auto;
+}
+ion-modal.ep-form-modal .ep-form-modal__body :is(ion-input, ion-textarea, ion-select) {
+  scroll-margin-top: var(--ion-padding, 16px); /* a refusal scrolls to it: its floating label sticks out above */
 }
 ion-modal.ep-form-modal .ep-form-modal__error {
   margin-bottom: 16px;
@@ -585,9 +587,6 @@ ion-modal.ep-form-modal ion-select::part(text) {
   ion-modal.ep-form-modal[data-phone-layout='fullscreen']
     :is(.ion-delegate-host, .ep-form-modal__content, .ep-form-modal__form, .ep-form-modal__body) {
     flex: 1 1 auto;
-  }
-  ion-modal.ep-form-modal:not([data-phone-layout='card']) .ep-form-modal__body {
-    max-height: none;
   }
   ion-modal.ep-form-modal:not([data-phone-layout='card']) .ep-form-modal__footer {
     padding-bottom: calc(var(--ion-padding, 16px) + var(--ion-safe-area-bottom, 0px));
