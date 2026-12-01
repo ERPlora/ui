@@ -153,7 +153,7 @@ describe('MoneyInput: once its money is known', () => {
   it('«1.250» gives both readings, in the field’s currency', async () => {
     const s = await setup({ money: PLN, modelValue: '1.250', showError: true });
     expect(s.errorText()).toBe(
-      `This amount can be read in two ways: «1.250» could be ${formatMoney(125000, 'en', PLN)} or ${formatMoney(125, 'en', PLN)}. Write the decimals so there is no doubt.`,
+      `This amount can be read in two ways: “1.250” could be ${formatMoney(125000, 'en', PLN)} or ${formatMoney(125, 'en', PLN)}. Write the decimals so there is no doubt.`,
     );
     expect(s.errorText()).toContain('zł');
   });
