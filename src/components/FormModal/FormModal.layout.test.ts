@@ -192,6 +192,24 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     expect(STYLE).toMatch(/ion-modal\.ep-form-modal::part\(content\)\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
   });
 
+  // A refusal scrolls the first marked field to the top edge of the body (`block: 'nearest'`), and an outlined field
+  // floats its label over its top border, outside its box: at 375×667 «SKU» showed only its lower half. The field
+  // keeps above it the room the body's padding gives its first field, wherever it sits in the form's grid.
+  it('a field the refusal scrolls to keeps room above it for its floating label', async () => {
+    const win = new Window({ width: 375, height: 667 });
+    win.document.head.innerHTML = `<style>${STYLE}</style>`;
+    win.document.body.innerHTML = `
+      <ion-modal class="ep-form-modal" data-phone-layout="sheet">
+        <div class="ep-form-modal__body ion-padding">
+          <div class="grid"><ion-input></ion-input><ion-select></ion-select><ion-textarea></ion-textarea></div>
+        </div>
+      </ion-modal>`;
+    const fields = [...win.document.querySelectorAll('ion-input, ion-select, ion-textarea')];
+    const margins = fields.map((field) => win.getComputedStyle(field).getPropertyValue('scroll-margin-top'));
+    await win.happyDOM.close();
+    expect(margins).toEqual(['16px', '16px', '16px']);
+  });
+
   // Ionic drops the backdrop and the shadow of a modal opened over another one (`ion-modal.modal-default.show-modal
   // ~ ion-modal.modal-default` in its core.css), a rule made for windows of one size that cover each other. The card is
   // narrower than a sheet (600px wide on a tablet) and the phone's sheet is only as tall as its fields, so what is behind

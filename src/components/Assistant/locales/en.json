@@ -26,7 +26,7 @@
     "goTo": "Go to {name}",
     "handedFile": {
       "download": "Download {name}",
-      "gone": "The file «{name}» is no longer here: ask for it again to download it."
+      "gone": "The file “{name}” is no longer here: ask for it again to download it."
     },
     "retry": "Try again",
     "signIn": "Sign in again",
