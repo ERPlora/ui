@@ -66,6 +66,11 @@ describe('AppTopbar', () => {
     expect(mountTopbar({ title: 'Billing' }).find('.topbar-section').exists()).toBe(false);
   });
 
+  it('holds the whole title, with its section, in its tooltip: past two lines the bar ends it in «…»', () => {
+    expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title').attributes('title')).toBe('Billing Invoices');
+    expect(mountTopbar({ title: 'Billing' }).get('ion-title').attributes('title')).toBe('Billing');
+  });
+
   it('drops the heading role when the view paints its own <h1>', () => {
     const title = mountTopbar({ titleIsHeading: false }).get('ion-title');
     expect(title.attributes('role')).toBeUndefined();
@@ -158,6 +163,16 @@ describe('AppTopbar: a long title never covers the buttons', () => {
     // with room to spare beside the buttons; groups of a fixed width put it off centre beside the bell's pill.
     expect(declarations('.app-topbar ion-toolbar.ios::part(content)')).toBe('flex: 0 1 auto;');
     expect(css).not.toMatch(/@media/);
+  });
+
+  it('takes a title longer than the room between the buttons on to a second line, then «…»', () => {
+    // On a phone «Vista previa de la página de reservas» needs 291 px and the buttons leave it 174: on one line it
+    // could not be read. Up to two lines fit in the bar's 44 px; a longer one keeps its tooltip.
+    const lines = declarations('.topbar-title');
+    for (const rule of ['display: -webkit-box;', '-webkit-box-orient: vertical;', '-webkit-line-clamp: 2;', 'overflow: hidden;', 'white-space: normal;']) {
+      expect(lines).toContain(rule);
+    }
+    expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title > .topbar-title').text().replace(/\s+/g, ' ')).toBe('Billing Invoices');
   });
 
   it('scopes the rules to this component, and they reach the rendered title and button groups', () => {
