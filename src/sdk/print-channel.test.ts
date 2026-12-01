@@ -48,6 +48,15 @@ function connected(roles = ['receipt'], heartbeatSeconds = 30) {
   return { drain, socket };
 }
 
+/** A ready channel whose one job the device fails with `rejection`, once its failure is told. */
+async function failingWith(rejection: unknown) {
+  print.mockRejectedValue(rejection);
+  const { socket } = connected();
+  socket.receive(job());
+  await settle();
+  return socket;
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
   sockets = [];
@@ -221,10 +230,7 @@ describe('print channel: printing', () => {
   });
 
   it("a print that fails says failed with the device's own error, and stops pulling that function until a wake", async () => {
-    print.mockRejectedValue('printer_unreachable: 192.168.1.50:9100 did not answer');
-    const { socket } = connected();
-    socket.receive(job());
-    await settle();
+    const socket = await failingWith('printer_unreachable: 192.168.1.50:9100 did not answer');
     expect(socket.sent.at(-1)).toEqual({
       type: 'failed',
       jobId: 'job-1',
@@ -243,25 +249,12 @@ describe('print channel: printing', () => {
     expect(socket.sent.at(-1)).toEqual({ type: 'claim', role: 'receipt' });
   });
 
-  it('a print cut off with part of it written says so: the hub leaves the job for a person, never sends it again', async () => {
-    print.mockRejectedValue('print_outcome_unknown');
-    const { socket } = connected();
-    socket.receive(job());
-    await settle();
-    expect(socket.sent.at(-1)).toEqual({
-      type: 'failed',
-      jobId: 'job-1',
-      error: 'print_outcome_unknown',
-      delivery: 'unknown',
-    });
-  });
-
-  it('a job whose first copy came out and a later one failed says so with its own words', async () => {
-    print.mockRejectedValue(new PrintedInPart('printer_unreachable'));
-    const { socket } = connected();
-    socket.receive(job());
-    await settle();
-    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'job-1', error: 'printer_unreachable', delivery: 'unknown' });
+  it.each([
+    ['a print cut off with part of it written', 'print_outcome_unknown', 'print_outcome_unknown'],
+    ['a job whose first copy came out and a later one failed', new PrintedInPart('printer_unreachable'), 'printer_unreachable'],
+  ])('%s says so with its own words: the hub leaves the job for a person, never sends it again', async (_case, rejection, said) => {
+    const socket = await failingWith(rejection);
+    expect(socket.sent.at(-1)).toEqual({ type: 'failed', jobId: 'job-1', error: said, delivery: 'unknown' });
   });
 
   it('tells an Error by its message, anything else as text, and never more than the hub keeps', async () => {
