@@ -7,6 +7,7 @@ import { h, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { componentCss, declaration } from '../components/__tests__/themeContrast';
 import AppPage from './AppPage.vue';
 import AppTopbar from './AppTopbar.vue';
 import HubIcon from './HubIcon.vue';
@@ -38,6 +39,14 @@ describe('AppPage (the single layout of the shell screens)', () => {
   it('keeps the content strictly between topbar and footer (fullscreen off: the rounded card of polish.css)', () => {
     const content = mountPage().get('ion-content').element as HTMLElement & { fullscreen?: boolean };
     expect(content.fullscreen).toBe(false);
+  });
+
+  // What a page measures by the height it has on view (`cqh`), never by the screen's (`vh`), which in Chrome on a
+  // tablet also counts the address bar. Ionic's ion-content already contains its size, so being a container changes
+  // nothing of its layout. happy-dom lays nothing out: this reads the rule.
+  it('its content is the box a page measures heights by (a size container, for `cqh`)', () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppPage.vue'));
+    expect(declaration(css, 'ion-content', 'container-type')).toBe('size');
   });
 
   it('forwards backHref and the heading opt-out to the topbar', () => {

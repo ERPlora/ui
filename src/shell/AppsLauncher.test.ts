@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('./toast', () => ({ toast }));
 
 import { IonModalStub, ionModalStubOf } from '../components/FormModal/__tests__/ionModalStub';
-import { componentCss, declaration } from '../components/__tests__/themeContrast';
+import { componentCss, declaration, vars } from '../components/__tests__/themeContrast';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
@@ -146,6 +146,20 @@ describe('AppsLauncher (the topbar door to the apps: «My apps» sheet, nav laun
     const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppsLauncher.vue'));
     expect(declaration(css, '.apps-launcher-name', 'overflow-wrap')).toBe('normal');
     expect(declaration(css, '.apps-launcher-name', 'text-overflow')).toBe('ellipsis');
+  });
+
+  // In Chrome on a tablet `vh` also counts the address bar and grows with the interface size: a sheet capped by it
+  // came out taller than the page, its ✕ cut off. The sheet is capped by the page it covers, Ionic's wrapper (the
+  // `content` part) is a column and its page shrinks into it, so the tiles scroll under the title.
+  it('the sheet is as tall as its tiles up to a share of the page, never of the screen, and the tiles scroll inside', () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppsLauncher.vue'));
+    expect(vars(css, '.apps-launcher-sheet')).toEqual({ '--height': 'auto', '--max-height': '80%' });
+    expect(declaration(css, '.apps-launcher-sheet::part(content)', 'display')).toBe('flex');
+    expect(declaration(css, '.apps-launcher-sheet::part(content)', 'flex-direction')).toBe('column');
+    expect(declaration(css, '.apps-launcher-sheet :deep(.ion-page)', 'display')).toBe('flex');
+    expect(declaration(css, '.apps-launcher-sheet :deep(.ion-page)', 'min-height')).toBe('0');
+    expect(declaration(css, '.apps-launcher-body', 'overflow')).toBe('auto');
+    expect(declaration(css, '.apps-launcher-body', 'max-height')).toBeUndefined();
   });
 
   it('a tile opens its app and closes the sheet', async () => {
