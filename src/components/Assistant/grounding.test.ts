@@ -259,6 +259,8 @@ describe('a change claimed', () => {
       'Done: the customer, whose phone you gave me, has been saved.',
       'I can confirm that the price has been updated.',
       'Done, that has been saved.',
+      'Listo. El precio, que queda guardado, es 3 €.',
+      'Done. The price, which is saved, shows in the list.',
     ]) {
       expect(notices(answer, [ran('ok', 'query')]), answer).toEqual(['claimed_change']);
     }

@@ -3,8 +3,8 @@
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
 //   through. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
 //   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause, what a named
-//   source says and how a record is in a relative clause claim nothing. When a write was tried and did not go through, a headline in the participle and
-//   what the person should now see claim it too;
+//   source says and a change reported in a relative clause, which tells how a record is, claim nothing. When a write
+//   was tried and did not go through, a headline in the participle and what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
 // - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
@@ -149,15 +149,18 @@ interface Reading {
   step: boolean;
 }
 
-/** Whether the text before a change told as done (`before`, null with none) leaves it told as done in this turn. */
-function toldDone(before: string | null): before is string {
-  return before !== null && !SUPPOSITION.test(before) && !RELATIVE.test(before);
+/** Whether a change was told (`before`: the text before it in its clause, null with none) and not as a supposition. */
+function told(before: string | null): before is string {
+  return before !== null && !SUPPOSITION.test(before);
 }
 
 /** Whether `clause`, neither a step nor a supposition, tells a change as done. */
 function toldInClause(clause: string, reading: Reading): boolean {
+  const reported = hit(DONE, clause);
   const state = hit(STATE, clause);
-  if (!reading.news && (toldDone(hit(DONE, clause)) || (toldDone(state) && (reading.done || NOW.test(state))))) return true;
+  // How things stay after «Listo» is the turn's own change, in a relative clause too.
+  const stays = told(state) && (reading.done || NOW.test(state));
+  if (!reading.news && ((told(reported) && !RELATIVE.test(reported)) || stays)) return true;
   return reading.tried && !reading.asked && (headline(clause) || (!reading.step && expectsEffect(clause)));
 }
 
