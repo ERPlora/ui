@@ -48,6 +48,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   componente es de cada app
 - el plano de mesas: el plano / el teléfono / la carga / el resumen de la zona / las zonas → `FloorTile` /
   `FloorCards` / `FloorSkeleton` / `FloorSummary` / `FloorZoneTabs`; una mesa dibujada fuera del plano → `TableGlyph`
+- un código QR en un papel que se imprime (el de VeriFactu de un tique o de una factura) → `PaperQrImage`
 - un vídeo de YouTube que no pide nada a Google hasta pulsarlo → `YouTubeEmbed`
 - el chat del asistente → `AssistantPanel`, `AssistantButton`, `AssistantEmpty`; un texto en Markdown que enlaza a
   pantallas de la app → `AssistantMarkdown`
@@ -434,6 +435,16 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 - **No lo uses cuando** son las secciones de una pantalla → `tabs` de `AppPage`.
 - **API:** props `zones` (`FloorZoneTab[]`), `active` (el id o `null`), `label`; evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
 - **Ionic:** `ion-segment` desplazable, `ion-segment-button`, `ion-label`.
+
+## Papel impreso
+
+### `PaperQrImage`
+`import { PaperQrImage } from '@erplora/ui/components'`
+- **Para qué sirve:** el código QR de un papel que se imprime (el tique, la factura A4), a 35 mm de lado. El QR de VeriFactu tiene que medir de 30 a 40 mm de punto negro a punto negro (Orden HAC/1177/2024, art. 21.1); la imagen trae un margen blanco de dos módulos por lado que no cuenta, y el código queda en 32 a 33 mm. Todos los QR de un papel llevan el mismo tamaño.
+- **Úsalo cuando** un papel imprimible lleva un QR: el de VeriFactu o el de pedir la factura completa.
+- **No lo uses cuando** el QR se lee en la pantalla (el de abrir la app en el móvil) o es una hoja de QR para recortar, con su propio tamaño.
+- **API:** props `src` (la imagen, una URL `data:`) y `alt` (qué es el código, para quien no lo ve). El papel solo le pone el hueco alrededor, con su clase.
+- **Ionic:** ninguno (un `img`).
 
 ## Vídeo
 
