@@ -49,6 +49,8 @@ const hubChrome = computed(() => Boolean(sidebar) && chromeVisible.value);
 /** The project's piece of the bar (the assistant), behind the same gate. */
 const piece = computed(() => (chromeVisible.value ? chrome?.topbar : undefined));
 const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
+/** The title as it reads, with its section: the tooltip of a title the bar has to end in «…». */
+const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' '));
 const appsOpen = ref(false);
 
 /** The window width at or below which the end of the bar folds into «⋮». */
@@ -137,12 +139,15 @@ function goBack(): void {
       <ion-title
         :role="titleIsHeading ? 'heading' : undefined"
         :aria-level="titleIsHeading ? '1' : undefined"
+        :title="wholeTitle"
       >
-        {{ title }}
-        <span
-          v-if="section"
-          class="topbar-section"
-        >{{ section }}</span>
+        <span class="topbar-title">
+          {{ title }}
+          <span
+            v-if="section"
+            class="topbar-section"
+          >{{ section }}</span>
+        </span>
       </ion-title>
 
       <ion-buttons slot="end">
@@ -197,7 +202,8 @@ function goBack(): void {
    the toolbar's row, between the button groups, where its own `.toolbar-title` cuts it with «…».
    The title's box takes what its text needs and both groups share the rest alike (never less than their buttons
    need): centred on the bar while it fits, whatever each group holds (the bell grows into a pill), and a longer one
-   takes all the room the buttons leave, cut with «…» only past it, as iOS's navigation bar does. Equal thirds cut
+   takes all the room the buttons leave and goes on to a second line, as Material's medium top app bar does; only
+   past two lines it ends in «…», with the whole title in its tooltip. Equal thirds cut
    «Configuración de VeriFactu · Configuración» at 820 and 1280 px with room to spare beside the buttons. */
 .app-topbar ion-toolbar.ios::part(content) {
   flex: 0 1 auto;
@@ -215,5 +221,15 @@ function goBack(): void {
 .app-topbar ion-title.ios {
   position: relative;
   padding-inline: 4px;
+}
+
+/* Ionic's own box keeps its title on one line: the text wraps inside it, in two lines that fit the bar's 44 px. */
+.topbar-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.2;
 }
 </style>
