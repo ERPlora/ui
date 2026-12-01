@@ -19,6 +19,7 @@ function job(overrides: Partial<PrintJob> = {}): PrintJob {
     printerId: 'printer-1',
     target: 'network:192.168.1.50:9100',
     paperWidth: 80,
+    profile: null,
     attempts: 1,
     ...overrides,
   };
@@ -41,6 +42,32 @@ describe('device printer: documents', () => {
         'erplora_print',
         { printerId: 'network:192.168.1.50:9100', documentType: 'receipt', data: { total: '12.00' }, jobId: 'job-1' },
       ],
+    ]);
+  });
+
+  it("passes the printer's profile to every copy and to the test page, and leaves it out when the job has none", async () => {
+    const profile = { paperWidth: 58, printMode: 'text', graphicCommand: 'raster', encoding: 'cp850', codeTable: 2, autoCut: true };
+    const { invoke, print } = printer();
+    await print(job({ profile, copies: 2, copyDocument: { total: '12.00', duplicate: true } }));
+    await print(job({ profile, kind: 'test_page', document: { locale: 'es' } }));
+    await print(job({ kind: 'test_page', document: { locale: 'es' } }));
+    expect(invoke.mock.calls).toEqual([
+      [
+        'erplora_print',
+        { printerId: 'network:192.168.1.50:9100', documentType: 'receipt', data: { total: '12.00' }, jobId: 'job-1', profile },
+      ],
+      [
+        'erplora_print',
+        {
+          printerId: 'network:192.168.1.50:9100',
+          documentType: 'receipt',
+          data: { total: '12.00', duplicate: true },
+          jobId: 'job-1',
+          profile,
+        },
+      ],
+      ['erplora_test_print', { printerId: 'network:192.168.1.50:9100', data: { locale: 'es' }, profile }],
+      ['erplora_test_print', { printerId: 'network:192.168.1.50:9100', data: { locale: 'es' } }],
     ]);
   });
 
