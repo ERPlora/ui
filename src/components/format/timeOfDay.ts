@@ -1,9 +1,10 @@
 // `formatTimeOfDay`: a wall-clock time (`HH:MM`, as the server keeps a schedule's time) as the person's language
 // writes it in a sentence — «6:00 PM», «18:00» —, the same short time `formatDateTime` writes after its date. What is
-// no time stays as it came.
+// no time stays as it came. `isoTime`: the `HH:MM` a TimeField holds for a time of the server (`09:00:00`).
 
 const FALLBACK_LOCALE = 'en';
 const TIME = /^(\d{2}):(\d{2})(?::\d{2})?$/;
+const FIELD_TIME = /^(?:\d{4}-\d{2}-\d{2}T)?(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -29,4 +30,10 @@ export function formatTimeOfDay(time: string, locale: string): string {
   const minutes = Number(match[2]);
   if (hours > 23 || minutes > 59) return time;
   return formatter(locale).format(Date.UTC(1970, 0, 1, hours, minutes));
+}
+
+/** `HH:MM` of a time, alone, with its seconds or after a day (what ion-datetime answers); `''` for none. */
+export function isoTime(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return FIELD_TIME.exec(value)?.[1] ?? '';
 }

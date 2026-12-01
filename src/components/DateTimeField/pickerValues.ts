@@ -1,10 +1,10 @@
-// What DateField and TimeField keep and show: the ISO day or time out of what ion-datetime answers, the same
-// value written in the person's language, where the calendar of that language starts its week and the minutes a
-// time picker offers.
+// What DateField and TimeField keep and show: the ISO day out of what ion-datetime answers, the day written in the
+// person's language, where the calendar of that language starts its week and the minutes a time picker offers. The time
+// a TimeField holds and shows comes from the shared formatters (`isoTime`, `formatTimeOfDay`).
+import { isoTime } from '../format/timeOfDay';
 
 const FALLBACK_LOCALE = 'en';
 const DAY = /^(\d{4}-\d{2}-\d{2})(?:T|$)/;
-const TIME = /^(?:\d{4}-\d{2}-\d{2}T)?(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
 
 function matched(value: unknown, pattern: RegExp): string {
   if (typeof value !== 'string') return '';
@@ -14,11 +14,6 @@ function matched(value: unknown, pattern: RegExp): string {
 /** `YYYY-MM-DD` of a value of ion-datetime (which adds the time it shows to a picked day); `''` for none. */
 export function isoDay(value: unknown): string {
   return matched(value, DAY);
-}
-
-/** `HH:MM` of a value of ion-datetime (alone, or after the day it adds when the field had none); `''` for none. */
-export function isoTime(value: unknown): string {
-  return matched(value, TIME);
 }
 
 function format(locale: string, options: Intl.DateTimeFormatOptions, at: number): string {
@@ -35,13 +30,6 @@ export function formatDay(day: string, locale: string): string {
   if (!isoDay(day)) return '';
   const [year, month, date] = day.split('-').map(Number);
   return format(locale, { day: '2-digit', month: '2-digit', year: 'numeric' }, Date.UTC(year, month - 1, date));
-}
-
-/** The time on the clock of `locale`: «14:30» in Spanish, «02:30 PM» in English. */
-export function formatTime(time: string, locale: string): string {
-  if (!isoTime(time)) return '';
-  const [hours, minutes] = time.split(':').map(Number);
-  return format(locale, { hour: '2-digit', minute: '2-digit' }, Date.UTC(1970, 0, 1, hours, minutes));
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
