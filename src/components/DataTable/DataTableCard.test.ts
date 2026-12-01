@@ -198,8 +198,14 @@ describe('a field line on a card', () => {
 });
 
 describe('a long name in a card head', () => {
-  it('wraps between words, never inside one', () => {
-    expect(source).toMatch(/\.data-table__card-title \{[^}]*overflow-wrap: break-word/);
+  it('breaks a word wider than the card at its edge, also inside the slot of the title column', () => {
+    // `anywhere`, unlike `break-word`, also lowers the narrowest width of what a slot paints in the title (a name in
+    // an inline-flex beside a tag): a long email no longer keeps that box wider than the card and spills past its side.
+    expect(source).toMatch(/\.data-table__card-title \{[^}]*overflow-wrap: anywhere/);
+    expect(source).not.toMatch(/\.data-table__card-title \{[^}]*overflow-wrap: break-word/);
+  });
+
+  it('keeps the identity breaking only what does not fit, since it also sizes a list column', () => {
     expect(identitySource).toMatch(/\.data-table__identity-title \{[^}]*overflow-wrap: break-word/);
     expect(identitySource).not.toContain('overflow-wrap: anywhere');
   });
