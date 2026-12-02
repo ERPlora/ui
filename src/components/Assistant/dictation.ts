@@ -9,8 +9,9 @@ import { useI18n } from 'vue-i18n';
 
 import { useLiveClient } from '../../sdk/live-client';
 import { nativeBridge } from '../../shell/native-bridge';
+import { base64Of } from '../MessageComposer';
 import { assistantConfig } from './config';
-import { base64Of, browserVoice, canDictate, type Recording, recordVoice, type VoiceEnv } from './input';
+import { browserVoice, canDictate, type Recording, recordVoice, type VoiceEnv } from './input';
 import { useAssistant } from './state';
 
 /** A dictation is transcribed up to 2 MB of audio. */

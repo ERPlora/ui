@@ -1,0 +1,206 @@
+<script setup lang="ts">
+// The conversation of a customer with ERPlora's support, the same in the panel of erplora.com and in the Hub. It only
+// paints: the page gives the messages, oldest first, and sends what is written. It takes the height of what holds it: the
+// conversation scrolls inside and the box stays at the bottom.
+import { IonButton, IonSpinner } from '@ionic/vue';
+import { computed, useTemplateRef } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+import { EmptyState } from '../EmptyState';
+import { InlineFeedback } from '../InlineFeedback';
+import en from './locales/en.json';
+import es from './locales/es.json';
+import SupportChatComposer from './SupportChatComposer.vue';
+import SupportChatMessage from './SupportChatMessage.vue';
+import { dayLabel, threadDays } from './thread';
+import type { SupportChatAttachment, SupportChatMessage as Message, SupportChatSend } from './types';
+import { useThreadScroll } from './useThreadScroll';
+
+const props = withDefaults(
+  defineProps<{
+    /** The messages, oldest first. */
+    messages: readonly Message[];
+    /** The first messages, or earlier ones, are on their way. */
+    loading?: boolean;
+    /** The last load failed; what was on screen stays. */
+    failed?: boolean;
+    /** There are messages before the first one. */
+    hasMore?: boolean;
+    /** The mailbox support reads, offered when the chat fails; '' offers none. */
+    supportEmail?: string;
+    /** The address the server gives an attachment at. */
+    attachmentUrl: (attachment: SupportChatAttachment) => string;
+    /** Sends a message: resolves once it is kept; a rejection leaves what was written in the box. */
+    send: SupportChatSend;
+  }>(),
+  { loading: false, failed: false, hasMore: false, supportEmail: '' },
+);
+
+const emit = defineEmits<{
+  retry: [];
+  loadMore: [];
+  /** A picture or a file is pressed. A browser opens or downloads its link by itself; the installed app does neither, so
+   *  there the page stops the click and saves the file. */
+  openAttachment: [attachment: SupportChatAttachment, event: MouseEvent];
+}>();
+
+const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
+
+const log = useTemplateRef<HTMLElement>('log');
+const thread = useTemplateRef<HTMLElement>('thread');
+const { stick } = useThreadScroll(log, thread, () => props.messages.map((message) => message.id));
+
+const days = computed(() => {
+  const now = new Date();
+  const words = { locale: locale.value, today: t('supportChat.today'), yesterday: t('supportChat.yesterday') };
+  return threadDays(props.messages).map((day) => ({ ...day, label: dayLabel(day.date, now, words) }));
+});
+</script>
+
+<template>
+  <section
+    class="support-chat"
+    data-testid="support-chat"
+  >
+    <div
+      v-if="!messages.length && loading"
+      class="support-chat__middle"
+      role="status"
+      data-testid="support-chat-loading"
+    >
+      <ion-spinner
+        name="crescent"
+        aria-hidden="true"
+      />
+      <span>{{ t('supportChat.loading') }}</span>
+    </div>
+    <EmptyState
+      v-else-if="!messages.length && !failed"
+      class="support-chat__middle"
+      icon="ion:chatbubbles-outline"
+      data-testid="support-chat-empty"
+      :heading="t('supportChat.emptyHeading')"
+      :message="t('supportChat.emptyMessage')"
+    />
+    <div
+      v-else
+      ref="log"
+      class="support-chat__log"
+      role="log"
+      aria-live="polite"
+      tabindex="0"
+      :aria-busy="loading"
+      :aria-label="t('supportChat.label')"
+    >
+      <div
+        ref="thread"
+        class="support-chat__thread"
+      >
+        <InlineFeedback
+          v-if="failed && !loading"
+          tone="danger"
+          role="alert"
+          data-testid="support-chat-failed"
+        >
+          {{ t('supportChat.failed') }}
+          <template v-if="supportEmail">
+            {{ t('supportChat.byEmail', { email: supportEmail }) }}
+          </template>
+          <template #actions>
+            <ion-button
+              data-testid="support-chat-retry"
+              @click="emit('retry')"
+            >
+              {{ t('supportChat.retry') }}
+            </ion-button>
+          </template>
+        </InlineFeedback>
+        <ion-button
+          v-if="hasMore"
+          class="support-chat__earlier"
+          fill="clear"
+          size="small"
+          data-testid="support-chat-earlier"
+          :disabled="loading"
+          @click="emit('loadMore')"
+        >
+          {{ t('supportChat.earlier') }}
+        </ion-button>
+        <template
+          v-for="day in days"
+          :key="day.key"
+        >
+          <p
+            class="support-chat__day"
+            data-testid="support-chat-day"
+          >
+            {{ day.label }}
+          </p>
+          <SupportChatMessage
+            v-for="item in day.items"
+            :key="item.message.id"
+            :class="{ 'support-chat__first': item.first }"
+            :message="item.message"
+            :first="item.first"
+            :attachment-url="attachmentUrl"
+            @open-attachment="(attachment, event) => emit('openAttachment', attachment, event)"
+          />
+        </template>
+      </div>
+    </div>
+    <SupportChatComposer
+      :send="send"
+      :support-email="supportEmail"
+      @sent="stick"
+    />
+  </section>
+</template>
+
+<style scoped>
+.support-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.support-chat__middle {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--ep-text-muted, #646b78);
+}
+.support-chat__log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.support-chat__log:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: -2px;
+}
+.support-chat__thread {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 4px 12px;
+}
+.support-chat__earlier {
+  align-self: center;
+}
+.support-chat__day {
+  align-self: center;
+  margin: 12px 0 4px;
+  color: var(--ep-text-muted, #646b78);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.support-chat__first {
+  margin-top: 8px;
+}
+</style>

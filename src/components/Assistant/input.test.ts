@@ -3,9 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AssistantToolFile } from './config';
 import {
   acceptOf,
-  base64Of,
   canDictate,
-  enterSends,
   fileProblem,
   MAX_FILE_BYTES,
   MAX_QUESTION_BYTES,
@@ -16,21 +14,6 @@ import {
 
 const MB = 1024 * 1024;
 const file = (name: string, type: string, size = 10) => ({ name, type, size });
-
-describe('enterSends', () => {
-  const key = (fields: Partial<KeyboardEvent>) => ({ key: 'Enter', shiftKey: false, isComposing: false, ...fields }) as KeyboardEvent;
-
-  it('Enter sends; Shift+Enter, a composition or another key do not', () => {
-    expect(enterSends(key({}), false)).toBe(true);
-    expect(enterSends(key({ shiftKey: true }), false)).toBe(false);
-    expect(enterSends(key({ isComposing: true }), false)).toBe(false);
-    expect(enterSends(key({ key: 'a' }), false)).toBe(false);
-  });
-
-  it('on a touch screen Enter is a new line: the send button sends', () => {
-    expect(enterSends(key({}), true)).toBe(false);
-  });
-});
 
 describe('files', () => {
   it('the types erplora.com reads, by type or by extension when the browser gives none', () => {
@@ -89,10 +72,6 @@ describe('files', () => {
     });
     // What erplora.com reads keeps its own limit beside it.
     expect(fileProblem(file('big.pdf', 'application/pdf', 8 * MB + 1), 0, [ZIP])?.key).toBe('assistant.files.tooLarge');
-  });
-
-  it('reads a file as base64, without the data: prefix', async () => {
-    expect(await base64Of(new Blob(['hola'], { type: 'text/plain' }))).toBe('aG9sYQ==');
   });
 });
 

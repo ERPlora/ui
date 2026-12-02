@@ -51,6 +51,10 @@ describe('ION_ICONS (registered with addIcons by createShell)', () => {
       // Employees' tabs: «Roles» and «Approvals».
       'shield-checkmark-outline',
       'finger-print-outline',
+      // The box of a chat and the files of its messages.
+      'attach-outline',
+      'send',
+      'document-outline',
     ]) {
       expect(ION_ICONS, name).toHaveProperty(name);
     }

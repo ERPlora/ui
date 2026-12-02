@@ -17,6 +17,7 @@ import lucideMailCheck from '~icons/lucide/mail-check';
 import lucideMailOpen from '~icons/lucide/mail-open';
 import lucideMonitorDown from '~icons/lucide/monitor-down';
 import lucidePanelLeft from '~icons/lucide/panel-left';
+import lucidePaperclip from '~icons/lucide/paperclip';
 import lucidePencil from '~icons/lucide/pencil';
 import lucideReceipt from '~icons/lucide/receipt';
 import lucideRefreshCw from '~icons/lucide/refresh-cw';
@@ -57,6 +58,7 @@ export const SET_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'lucide:mail-open': svgUrl(lucideMailOpen),
   'lucide:monitor-down': svgUrl(lucideMonitorDown),
   'lucide:panel-left': svgUrl(lucidePanelLeft),
+  'lucide:paperclip': svgUrl(lucidePaperclip),
   'lucide:pencil': svgUrl(lucidePencil),
   'lucide:receipt': svgUrl(lucideReceipt),
   'lucide:refresh-cw': svgUrl(lucideRefreshCw),
