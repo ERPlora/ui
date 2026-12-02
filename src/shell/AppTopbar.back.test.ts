@@ -1,10 +1,14 @@
 // The topbar's Back with the shell's Home on (the hub): Ionic's back button, icon only, at the left end of the bar on
 // every screen but Home, going to the screen the screen hangs from unless the person came down from another one.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { componentCss, declaration } from '../components/__tests__/themeContrast';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
 import AppTopbar from './AppTopbar.vue';
 import { createShellI18n } from './i18n';
@@ -93,6 +97,13 @@ describe('AppTopbar Back, with the shell\'s Home (the hub)', () => {
     expect([button.attributes('aria-label'), button.attributes('title')]).toEqual(['Back', 'Back']);
     const es = back(mountTopbar({}, { locale: 'es' }).wrapper);
     expect([es.attributes('aria-label'), es.attributes('title')]).toEqual(['Atrás', 'Atrás']);
+  });
+
+  // happy-dom lays nothing out: this reads the rule (the e2e of the hub measures the box).
+  it("is as big a target as the bar's other icon buttons, not Ionic's iOS arrow alone (24 px wide)", () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppTopbar.vue'));
+    const rule = (property: string) => declaration(css, '.app-topbar ion-back-button', property);
+    expect([rule('--min-width'), rule('--min-height')]).toEqual(['38px', '40px']);
   });
 
   it('nothing in the bar goes unnamed', () => {

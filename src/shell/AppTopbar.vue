@@ -235,6 +235,14 @@ async function back(): Promise<void> {
   padding-inline: 4px;
 }
 
+/* Ionic's iOS back button is as wide as its arrow: the size of the bar's other icon buttons, arrow centred. */
+.app-topbar ion-back-button {
+  --min-width: 38px;
+  --min-height: 40px;
+  --icon-margin-start: 0;
+  --icon-margin-end: 0;
+}
+
 /* Ionic's own box keeps its title on one line: the text wraps inside it, in two lines that fit the bar's 44 px. */
 .topbar-title {
   display: -webkit-box;
