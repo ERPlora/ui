@@ -66,6 +66,15 @@ describe('SupportChatMessage', () => {
     }
   });
 
+  it('the agent’s avatar is on the first of a row; the next ones keep its place, so their bubbles line up', () => {
+    const first = bubble();
+    expect(first.find('.support-chat-message__avatar .user-avatar').exists()).toBe(true);
+    const next = bubble({}, { first: false });
+    expect(next.find('.support-chat-message__avatar').exists()).toBe(true);
+    expect(next.find('.user-avatar').exists()).toBe(false);
+    expect(bubble({ author: 'customer', author_name: 'Ana' }).find('.support-chat-message__avatar').exists()).toBe(false);
+  });
+
   // Placed by the page instead, the hidden texts of a long conversation lengthen it past its box.
   it('what only a screen reader hears is placed inside its message', () => {
     const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'SupportChatMessage.vue'));
