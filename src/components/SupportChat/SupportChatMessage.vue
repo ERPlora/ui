@@ -147,6 +147,8 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
   --bubble-link: var(--ep-primary-text, #0b5f8a);
   /* The muted grey alone falls just under AA on the tints of some palettes; a touch of the text colour lifts it. */
   --bubble-muted: color-mix(in srgb, var(--ep-text-muted, #646b78) 85%, var(--bubble-text));
+  /* It holds its text for the screen reader, which would otherwise lengthen the page. */
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
@@ -202,6 +204,7 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
 .support-chat-message__image img,
 .support-chat-message__video {
   display: block;
+  align-self: flex-start;
   width: auto;
   max-width: 100%;
   height: auto;

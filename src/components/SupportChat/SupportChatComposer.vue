@@ -202,6 +202,13 @@ async function submit(): Promise<void> {
   padding-top: 8px;
   border-top: 1px solid var(--ep-border, #e7e9ee);
 }
+/* Written one-handed, at a counter: every button takes a finger. */
+.support-chat-composer :deep(.message-composer__attach),
+.support-chat-composer :deep(.message-composer__send) {
+  width: 44px;
+  min-height: 44px;
+  font-size: 1.4rem;
+}
 .support-chat-composer__files {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
@@ -256,8 +263,8 @@ async function submit(): Promise<void> {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--ep-radius-sm, 10px);

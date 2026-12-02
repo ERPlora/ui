@@ -3,7 +3,7 @@
 // nothing: the chat that uses it holds the text and the files. Enter sends on a keyboard; Shift+Enter, and Enter on a
 // touch screen, are a new line.
 import { IonButton, IonSpinner, IonTextarea } from '@ionic/vue';
-import { useTemplateRef } from 'vue';
+import { nextTick, useTemplateRef } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { enterSends } from './input';
@@ -69,7 +69,9 @@ function onPicked(event: Event): void {
   if (files.length) emit('files', files);
 }
 
+/** Once the box shows the text it was given: Ionic copies it as it is when it takes the cursor on a touch screen. */
 async function focus(): Promise<void> {
+  await nextTick();
   await box.value?.$el.setFocus?.();
 }
 

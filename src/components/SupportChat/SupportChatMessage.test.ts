@@ -1,7 +1,11 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createShellI18n } from '../../shell/i18n';
+import { componentCss, declaration } from '../__tests__/themeContrast';
 import SupportChatMessage from './SupportChatMessage.vue';
 import type { SupportChatAttachment, SupportChatMessage as Message } from './types';
 
@@ -60,6 +64,13 @@ describe('SupportChatMessage', () => {
       expect(wrapper.find(id('author')).exists()).toBe(false);
       expect(wrapper.get('.support-chat-message__reader').text()).toBe(who);
     }
+  });
+
+  // Placed by the page instead, the hidden texts of a long conversation lengthen it past its box.
+  it('what only a screen reader hears is placed inside its message', () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'SupportChatMessage.vue'));
+    expect(declaration(css, '.support-chat-message__reader', 'position')).toBe('absolute');
+    expect(declaration(css, '.support-chat-message', 'position')).toBe('relative');
   });
 
   it('keeps the lines of a text and links its web addresses, in another tab', () => {

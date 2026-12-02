@@ -131,4 +131,16 @@ describe('MessageComposer', () => {
     await (wrapper.vm as unknown as { focus: () => Promise<void> }).focus();
     expect(setFocus).toHaveBeenCalledOnce();
   });
+
+  // On a touch screen Ionic shows a copy of the box while its keyboard opens: focused before it is emptied, the copy
+  // keeps on screen for a second the message that was just sent.
+  it('takes the cursor once it shows the text it was given', async () => {
+    const wrapper = composer({ modelValue: 'Hello' });
+    const box = part(wrapper, 'input').element as Box;
+    const shown: unknown[] = [];
+    Object.assign(box, { setFocus: async () => void shown.push(box.value) });
+    void wrapper.setProps({ modelValue: '' });
+    await (wrapper.vm as unknown as { focus: () => Promise<void> }).focus();
+    expect(shown).toEqual(['']);
+  });
 });

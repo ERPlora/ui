@@ -12,15 +12,26 @@ export function useThreadScroll(
   ids: () => readonly string[],
 ) {
   let following = true;
+  let lastTop = 0;
   let observer: ResizeObserver | null = null;
 
-  function follow(): void {
-    if (following && box.value) box.value.scrollTop = box.value.scrollHeight;
+  function goTo(element: HTMLElement, top: number): void {
+    element.scrollTop = top;
+    lastTop = element.scrollTop;
   }
 
+  function follow(): void {
+    if (following && box.value) goTo(box.value, box.value.scrollHeight);
+  }
+
+  /** Only going up stops following: the thread also grows between a scroll of ours and the browser telling it. */
   function onScroll(): void {
     const element = box.value;
-    if (element) following = element.scrollHeight - element.scrollTop - element.clientHeight <= AT_THE_END;
+    if (!element) return;
+    const atTheEnd = element.scrollHeight - element.scrollTop - element.clientHeight <= AT_THE_END;
+    if (atTheEnd) following = true;
+    else if (element.scrollTop < lastTop) following = false;
+    lastTop = element.scrollTop;
   }
 
   function detach(element: HTMLElement | null | undefined): void {
@@ -53,7 +64,7 @@ export function useThreadScroll(
       if (!element || following) return;
       const below = element.scrollHeight - element.scrollTop;
       await nextTick();
-      element.scrollTop = element.scrollHeight - below;
+      goTo(element, element.scrollHeight - below);
     },
   );
 

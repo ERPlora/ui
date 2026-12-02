@@ -80,6 +80,17 @@ describe('useThreadScroll', () => {
     expect(observed).toHaveLength(2);
   });
 
+  // The browser tells a scroll a frame later: by then a picture may have grown under it, and nobody went up to read.
+  it('its own scroll, told once a picture has grown, does not stop it', async () => {
+    const t = await thread(numbers(1, 10));
+    t.scrollTo(700);
+    t.ids.value = numbers(1, 15);
+    await nextTick();
+    t.element().dispatchEvent(new Event('scroll'));
+    t.grow();
+    expect(t.element().scrollTop).toBe(1500);
+  });
+
   it('a person reading further up is not moved by a new message', async () => {
     const t = await thread(numbers(1, 10));
     t.scrollTo(200);
