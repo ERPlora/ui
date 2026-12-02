@@ -1,26 +1,18 @@
 <script setup lang="ts">
-// Enter sends on a keyboard; Shift+Enter, and Enter on a touch screen, are a new line. A refusal (type, size,
-// microphone, an empty dictation) is one line above the box until the next try. A dictation lands in the box after what
-// was written and is never sent by itself. What is written outlives the panel (it is the assistant's `draft`).
-import { IonButton, IonIcon, IonSpinner, IonTextarea } from '@ionic/vue';
-import { computed, shallowRef, useTemplateRef } from 'vue';
+// The assistant's box (`MessageComposer`), with its microphone, the files it reads and «Stop» while it answers. A
+// refusal (type, size, microphone, an empty dictation) is one line above the box until the next try. A dictation lands in
+// the box after what was written and is never sent by itself. What is written outlives the panel (it is the assistant's
+// `draft`).
+import { IonButton, IonIcon, IonSpinner } from '@ionic/vue';
+import { computed, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { base64Of, MessageComposer } from '../MessageComposer';
 import { useDictation } from './dictation';
 import { ASSISTANT_ICONS } from './icons';
 import { assistantConfig } from './config';
-import {
-  acceptOf,
-  base64Of,
-  browserVoice,
-  bytesOf,
-  enterSends,
-  fileProblem,
-  mimeOf,
-  type Problem,
-  type VoiceEnv,
-} from './input';
+import { acceptOf, browserVoice, bytesOf, fileProblem, mimeOf, type Problem, type VoiceEnv } from './input';
 import { useAssistant } from './state';
 
 const props = withDefaults(defineProps<{ offline: boolean; voice?: VoiceEnv }>(), { voice: () => browserVoice() });
@@ -31,7 +23,6 @@ const state = assistant.state;
 
 const toolFiles = assistantConfig().toolFiles ?? [];
 const accept = acceptOf(toolFiles);
-const picker = useTemplateRef<HTMLInputElement>('picker');
 const problem = shallowRef<Problem | null>(null);
 const dictation = useDictation({
   voice: () => props.voice,
@@ -43,39 +34,13 @@ const { available: canDictate, recording, transcribing } = dictation;
 
 const canSend = computed(() => !props.offline && !state.busy && (state.draft.trim() !== '' || state.files.length > 0));
 
-function onInput(event: CustomEvent<{ value?: string | null }>): void {
-  state.draft = event.detail.value ?? '';
-}
-
-function coarse(): boolean {
-  try {
-    return globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
-  } catch {
-    return false;
-  }
-}
-
 function send(): void {
   if (!canSend.value) return;
   problem.value = null;
   void assistant.ask(state.draft);
 }
 
-function onKeydown(event: KeyboardEvent): void {
-  if (!enterSends(event, coarse())) return;
-  event.preventDefault();
-  send();
-}
-
-function choose(): void {
-  problem.value = null;
-  picker.value?.click();
-}
-
-async function onPicked(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-  input.value = '';
+async function attach(picked: File[]): Promise<void> {
   let total = state.files.reduce((sum, file) => sum + bytesOf(file.data), 0);
   let refused: Problem | null = null;
   for (const file of picked) {
@@ -106,71 +71,62 @@ function toggleMic(): void {
 </script>
 
 <template>
-  <div class="assistant-composer">
-    <p
-      v-if="problem"
-      class="assistant-composer-problem"
-      role="alert"
-      data-testid="assistant-composer-problem"
-    >
-      {{ t(problem.key, problem.values) }}
-    </p>
-    <ul
-      v-if="state.files.length"
-      class="assistant-composer-files"
-    >
-      <li
-        v-for="(file, index) in state.files"
-        :key="`${index}-${file.name}`"
-        class="assistant-composer-file"
+  <MessageComposer
+    v-model="state.draft"
+    class="assistant-composer"
+    testid="assistant"
+    name="assistant-message"
+    attach-icon="lucide:paperclip"
+    send-icon="lucide:send"
+    :label="t('assistant.placeholder')"
+    :maxlength="16000"
+    :attach-label="t('assistant.attach')"
+    :send-label="t('assistant.send')"
+    :can-send="canSend"
+    :attach-disabled="state.busy"
+    :accept="accept"
+    @send="send"
+    @files="attach"
+  >
+    <template #above>
+      <p
+        v-if="problem"
+        class="assistant-composer-problem"
+        role="alert"
+        data-testid="assistant-composer-problem"
       >
-        <ion-icon
-          :src="ASSISTANT_ICONS.attach"
-          aria-hidden="true"
-        />
-        <span
-          class="assistant-composer-file-name"
-          data-testid="assistant-file"
-        >{{ file.name }}</span>
-        <button
-          type="button"
-          class="assistant-composer-file-remove"
-          :aria-label="t('assistant.removeFile')"
-          :data-testid="`assistant-file-remove-${index}`"
-          @click="remove(index)"
+        {{ t(problem.key, problem.values) }}
+      </p>
+      <ul
+        v-if="state.files.length"
+        class="assistant-composer-files"
+      >
+        <li
+          v-for="(file, index) in state.files"
+          :key="`${index}-${file.name}`"
+          class="assistant-composer-file"
         >
-          <HubIcon name="ion:close-outline" />
-        </button>
-      </li>
-    </ul>
-    <div class="assistant-composer-row">
-      <input
-        ref="picker"
-        type="file"
-        class="assistant-composer-picker"
-        multiple
-        :accept="accept"
-        tabindex="-1"
-        aria-hidden="true"
-        data-testid="assistant-attach-input"
-        @change="onPicked"
-      >
-      <ion-button
-        fill="clear"
-        size="small"
-        color="medium"
-        class="assistant-composer-tool"
-        data-testid="assistant-attach"
-        :disabled="state.busy"
-        :aria-label="t('assistant.attach')"
-        @click="choose"
-      >
-        <ion-icon
-          slot="icon-only"
-          :src="ASSISTANT_ICONS.attach"
-          aria-hidden="true"
-        />
-      </ion-button>
+          <ion-icon
+            :src="ASSISTANT_ICONS.attach"
+            aria-hidden="true"
+          />
+          <span
+            class="assistant-composer-file-name"
+            data-testid="assistant-file"
+          >{{ file.name }}</span>
+          <button
+            type="button"
+            class="assistant-composer-file-remove"
+            :aria-label="t('assistant.removeFile')"
+            :data-testid="`assistant-file-remove-${index}`"
+            @click="remove(index)"
+          >
+            <HubIcon name="ion:close-outline" />
+          </button>
+        </li>
+      </ul>
+    </template>
+    <template #tools>
       <ion-button
         v-if="canDictate"
         fill="clear"
@@ -195,37 +151,14 @@ function toggleMic(): void {
           aria-hidden="true"
         />
       </ion-button>
-      <ion-textarea
-        name="assistant-message"
-        class="assistant-composer-input"
-        data-testid="assistant-input"
-        :value="state.draft"
-        :placeholder="t('assistant.placeholder')"
-        :aria-label="t('assistant.placeholder')"
-        :auto-grow="true"
-        :rows="1"
-        :maxlength="16000"
-        enterkeyhint="send"
-        @ion-input="onInput"
-        @keydown="onKeydown"
-      />
+    </template>
+    <template
+      v-if="state.busy"
+      #send
+    >
       <ion-button
-        v-if="!state.busy"
-        class="assistant-composer-send"
-        data-testid="assistant-send"
-        :disabled="!canSend"
-        :aria-label="t('assistant.send')"
-        @click="send"
-      >
-        <HubIcon
-          slot="icon-only"
-          name="lucide:send"
-        />
-      </ion-button>
-      <ion-button
-        v-else
         fill="outline"
-        class="assistant-composer-send"
+        class="assistant-composer-stop"
         data-testid="assistant-stop"
         :aria-label="t('assistant.stop')"
         @click="assistant.stop()"
@@ -236,14 +169,12 @@ function toggleMic(): void {
           aria-hidden="true"
         />
       </ion-button>
-    </div>
-  </div>
+    </template>
+  </MessageComposer>
 </template>
 
 <style scoped>
 .assistant-composer {
-  display: grid;
-  gap: 6px;
   padding: 8px 10px calc(8px + var(--ion-safe-area-bottom, 0px));
   border-top: 1px solid var(--ion-border-color, #e5e7eb);
   background: var(--ion-card-background, var(--ion-background-color, #fff));
@@ -290,35 +221,13 @@ function toggleMic(): void {
   color: inherit;
   cursor: pointer;
 }
-.assistant-composer-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-}
-.assistant-composer-picker {
-  display: none;
-}
 .assistant-composer-tool {
   flex: none;
   margin: 0;
   --padding-start: 6px;
   --padding-end: 6px;
 }
-.assistant-composer-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0 4px;
-  --background: var(--ion-color-light, #f4f5f8);
-  --padding-start: 12px;
-  --padding-end: 12px;
-  --padding-top: 10px;
-  --padding-bottom: 10px;
-  --border-radius: 10px;
-  border-radius: 10px;
-  max-height: 160px;
-  overflow-y: auto;
-}
-.assistant-composer-send {
+.assistant-composer-stop {
   flex: none;
   margin: 0;
   min-height: 42px;

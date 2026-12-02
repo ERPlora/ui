@@ -13,7 +13,7 @@ describe('SET_ICONS', () => {
   it('are the baked icons of the other Iconify sets, frozen and resolved by their full set:name', () => {
     expect(Object.isFrozen(SET_ICONS)).toBe(true);
     expect(Object.keys(SET_ICONS)).toEqual(
-      expect.arrayContaining(['lucide:panel-left', 'mdi:cart', 'material-symbols:point-of-sale']),
+      expect.arrayContaining(['lucide:panel-left', 'lucide:paperclip', 'mdi:cart', 'material-symbols:point-of-sale']),
     );
     for (const [name, src] of Object.entries(SET_ICONS)) {
       expect(name).toMatch(/^(?:lucide|mdi|material-symbols):[a-z0-9-]+$/);
