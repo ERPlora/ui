@@ -1,0 +1,25 @@
+{
+  "supportChat": {
+    "label": "Conversation with support",
+    "loading": "Loading the conversation…",
+    "failed": "The conversation could not be loaded.",
+    "byEmail": "If it keeps failing, write to us at {email}.",
+    "retry": "Try again",
+    "emptyHeading": "How can we help you?",
+    "emptyMessage": "Write to us here. A person will answer you in this chat and by email.",
+    "earlier": "See earlier messages",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "you": "You",
+    "agent": "ERPlora support",
+    "placeholder": "Write a message…",
+    "attach": "Attach files",
+    "remove": "Remove {name}",
+    "send": "Send",
+    "sending": "Sending…",
+    "sendFailed": "The message could not be sent. What you wrote is still here: try again.",
+    "tooMany": "A message takes up to {count} files. {name} was not attached.",
+    "tooLarge": "The files of a message take up to {size} in all. {name} was not attached.",
+    "unreadable": "{name} could not be read. Remove it and attach it again."
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "supportChat": {
+    "label": "Conversación con soporte",
+    "loading": "Cargando la conversación…",
+    "failed": "No se ha podido cargar la conversación.",
+    "byEmail": "Si sigue fallando, escríbenos a {email}.",
+    "retry": "Reintentar",
+    "emptyHeading": "¿En qué podemos ayudarte?",
+    "emptyMessage": "Escríbenos aquí. Te contestará una persona, en este chat y por correo.",
+    "earlier": "Ver mensajes anteriores",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "you": "Tú",
+    "agent": "Soporte de ERPlora",
+    "placeholder": "Escribe un mensaje…",
+    "attach": "Adjuntar archivos",
+    "remove": "Quitar {name}",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sendFailed": "No se ha podido enviar el mensaje. Lo que has escrito sigue aquí: inténtalo de nuevo.",
+    "tooMany": "Un mensaje admite hasta {count} archivos. {name} no se ha adjuntado.",
+    "tooLarge": "Los archivos de un mensaje admiten hasta {size} en total. {name} no se ha adjuntado.",
+    "unreadable": "No se ha podido leer {name}. Quítalo y adjúntalo otra vez."
+  }
+}
