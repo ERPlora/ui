@@ -299,3 +299,11 @@ describe('ION_ICONS: play and location-outline (the in-app help window)', () => 
     ]);
   });
 });
+
+// The support chat in the user menu of the Hub and of the SaaS's panel, beside «Report a problem» (chatbubbles-outline).
+describe('ION_ICONS: headset-outline («Support» of the user menu)', () => {
+  it('registers it by its kebab-case Ionicons name, as ion: names resolve', async () => {
+    const ionicons = await import('ionicons/icons');
+    expectRegisteredIonicons([['headset-outline', ionicons.headsetOutline]]);
+  });
+});
