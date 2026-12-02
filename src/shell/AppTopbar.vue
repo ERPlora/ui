@@ -7,16 +7,17 @@
 // leave the title as «Flo…» at 390 px), they all go into one «⋮» («More actions»). Material's top app bar, Apple's
 // navigation bars and Polaris' page header roll them up the same way. There the bell takes the room of one button,
 // its count a badge on its corner: its pill left «Automatizaci…» at 375 px beside «⋮» and the project's help.
-import { IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
-import { Comment, computed, Fragment, onBeforeUnmount, ref, Text, useSlots, type VNode } from 'vue';
+import { IonBackButton, IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
+import { Comment, computed, Fragment, inject, onBeforeUnmount, ref, Text, useSlots, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
+import { goBack, type IonicNavigation, parentPath } from './topbar-back';
 import TopbarMore from './TopbarMore.vue';
 
 const props = withDefaults(
@@ -26,22 +27,28 @@ const props = withDefaults(
     /** The section on screen (the active tab of the page), said after the title, muted. */
     section?: string;
     /**
-     * Passing it makes the view a detail one and shows Back; it is where Back goes on a deep link (no
-     * history inside the app). A screen of a module (its root) has none.
+     * Where Back goes when the person did not come down from another screen. With the shell's Home (the hub) Back is on
+     * every screen but Home and this defaults to the screen it hangs from; without it (the SaaS) only a screen that
+     * passes it has Back.
      */
     backHref?: string;
+    /** Asked before Back leaves (unsaved changes): `false` keeps the screen. */
+    beforeBack?: () => boolean | Promise<boolean>;
     /**
      * Is this title the main heading of the screen? `true` by default: a screen opts
      * OUT only when it already paints its own `<h1>`; two level-1 headings is the twin defect.
      */
     titleIsHeading?: boolean;
   }>(),
-  { section: undefined, backHref: undefined, titleIsHeading: true },
+  { section: undefined, backHref: undefined, beforeBack: undefined, titleIsHeading: true },
 );
 
 const { t } = useI18n();
 const router = useRouter();
-const { sidebar, chrome, actionNotices } = useShellConfig();
+const route = useRoute();
+const { sidebar, chrome, actionNotices, home, homePath } = useShellConfig();
+/** Ionic's router, provided app-wide by the shell's (absent where a test mounts the bar alone). */
+const ionic = inject<IonicNavigation | null>('navManager', null);
 const chromeVisible = useChromeVisible();
 
 /** The hub's chrome of the bar (rail toggle, «My apps»): with its sidebar, behind the gate. */
@@ -81,10 +88,17 @@ function folded(): boolean {
   return actions > 1 || actions + others > 2;
 }
 
-function goBack(): void {
-  // With history inside the app, go back; on a deep link, to `backHref`.
-  if (window.history.state?.back) router.back();
-  else if (props.backHref) void router.push(props.backHref);
+const backTarget = computed(() => {
+  if (props.backHref) return props.backHref;
+  if (!home || route.path === homePath) return undefined;
+  return parentPath(router, route, homePath);
+});
+
+async function back(): Promise<void> {
+  const to = backTarget.value;
+  if (!to || !ionic) return;
+  if (props.beforeBack && !(await props.beforeBack())) return;
+  goBack(ionic, to, { homePath, previous: window.history.state?.back });
 }
 </script>
 
@@ -92,6 +106,18 @@ function goBack(): void {
   <ion-header class="ion-no-border app-topbar">
     <ion-toolbar>
       <ion-buttons slot="start">
+        <!-- Ionic's button for its look; the click is ours (it replaces Ionic's) so the page is asked first and Home
+             is never stacked twice. -->
+        <ion-back-button
+          v-if="backTarget"
+          data-testid="topbar-back"
+          text=""
+          icon="arrow-back-outline"
+          :default-href="backTarget"
+          :aria-label="t('topbar.back')"
+          :title="t('topbar.back')"
+          @click="back"
+        />
         <!-- Seen only where the shell has its side menu (the same gate): elsewhere it opened nothing. Shown and
              hidden, never added or removed: the bar keeps its children while a session comes or goes. `auto-hide`
              off: Ionic hides the button until its `ion-menu` registers, which happens after the screen is
@@ -103,20 +129,7 @@ function goBack(): void {
           :auto-hide="false"
           :aria-label="t('topbar.menu')"
         />
-        <!-- An empty `backHref` is no `backHref`. -->
-        <ion-button
-          v-if="backHref"
-          fill="clear"
-          data-testid="topbar-back"
-          :aria-label="t('topbar.back')"
-          @click="goBack"
-        >
-          <HubIcon
-            slot="icon-only"
-            name="ion:arrow-back-outline"
-          />
-        </ion-button>
-        <!-- After Back: folds the pinned menu to a rail of icons and opens it
+        <!-- Folds the pinned menu to a rail of icons and opens it
              again. Desktop only (polish.css hides .rail-toggle below lg, where the drawer rules). -->
         <ion-button
           v-if="hubChrome"

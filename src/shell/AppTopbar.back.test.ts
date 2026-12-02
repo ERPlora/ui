@@ -1,0 +1,146 @@
+// The topbar's Back with the shell's Home on (the hub): Ionic's back button, icon only, at the left end of the bar on
+// every screen but Home, going to the screen the screen hangs from unless the person came down from another one.
+import { flushPromises, mount } from '@vue/test-utils';
+import { ref } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { unnamedButtons, unnamedIcons } from '../testing/a11y';
+import AppTopbar from './AppTopbar.vue';
+import { createShellI18n } from './i18n';
+import { createShellSession, SESSION_KEY, type SessionMe } from './session';
+import { SHELL_CONFIG_KEY, type ShellConfig } from './shell-config';
+
+const ME: SessionMe = {
+  user: { id: 'u1', label: 'Ana Pérez' },
+  permissions: ['demo.view'],
+  menu: [{ id: 'demo', label: 'Demo', items: [{ path: '/demo/items', label: 'Items', icon: 'ion:flask-outline' }] }],
+  apps: [{ label: 'demo', state: 'on' }],
+  language: 'en',
+};
+const HUB: Partial<ShellConfig> = { homePath: '/', home: true, sidebar: { groups: [] } };
+const SAAS: Partial<ShellConfig> = { homePath: '/dashboard' };
+
+let router: Router;
+
+beforeEach(async () => {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: ['/', '/dashboard', '/demo/items', '/demo/items/:id', '/settings'].map((path) => ({
+      path,
+      component: { template: '<div />' },
+      meta: { auth: true },
+    })),
+  });
+  await router.push('/demo/items');
+});
+
+/** Ionic's router as the shell's provides it app-wide (`navManager`), recording what Back asked of it. */
+function ionicRouter(canGoBack = false) {
+  return {
+    canGoBack: vi.fn(() => canGoBack),
+    goBack: vi.fn(),
+    handleNavigate: vi.fn(),
+    handleNavigateBack: vi.fn(),
+  };
+}
+
+function mountTopbar(props: Record<string, unknown> = {}, { config = HUB, locale = 'en', nav = ionicRouter() } = {}) {
+  const wrapper = mount(AppTopbar, {
+    props: { title: 'Items', ...props },
+    global: {
+      plugins: [router, createShellI18n({ locale })],
+      provide: {
+        navManager: nav,
+        [SHELL_CONFIG_KEY as symbol]: { homePath: '/', ...config },
+        [SESSION_KEY as symbol]: createShellSession(ref(ME), ref('live')),
+      },
+    },
+  });
+  return { wrapper, nav };
+}
+
+const back = (wrapper: ReturnType<typeof mountTopbar>['wrapper']) => wrapper.find('ion-back-button[data-testid="topbar-back"]');
+
+describe('AppTopbar Back, with the shell\'s Home (the hub)', () => {
+  it('is on every screen but Home: the root of an app, a screen of the platform, a detail', async () => {
+    for (const path of ['/demo/items', '/settings', '/demo/items/1']) {
+      await router.push(path);
+      expect(back(mountTopbar().wrapper).exists(), path).toBe(true);
+    }
+    await router.push('/');
+    expect(back(mountTopbar({ title: 'Home' }).wrapper).exists()).toBe(false);
+  });
+
+  it("is Ionic's back button with its arrow alone: no «Back» text, named to the ear and on hover, in the user language", () => {
+    const button = back(mountTopbar().wrapper);
+    const host = button.element as HTMLElement & { text?: string; icon?: string };
+    expect(host.text).toBe('');
+    expect(host.icon).toBe('arrow-back-outline');
+    expect([button.attributes('aria-label'), button.attributes('title')]).toEqual(['Back', 'Back']);
+    const es = back(mountTopbar({}, { locale: 'es' }).wrapper);
+    expect([es.attributes('aria-label'), es.attributes('title')]).toEqual(['Atrás', 'Atrás']);
+  });
+
+  it('nothing in the bar goes unnamed', () => {
+    const { wrapper } = mountTopbar();
+    expect(unnamedIcons(wrapper.element)).toEqual([]);
+    expect(unnamedButtons(wrapper.element)).toEqual([]);
+  });
+
+  it('sits at the left end of the bar, the menu button beside it', () => {
+    const start = mountTopbar().wrapper.get('ion-buttons[slot="start"]');
+    const order = start
+      .findAll('ion-back-button, ion-menu-button, [data-testid="topbar-rail"]')
+      .map((el) => el.attributes('data-testid') ?? 'menu');
+    expect(order).toEqual(['topbar-back', 'menu', 'topbar-rail']);
+  });
+
+  it('falls back on the screen it hangs from, read off the routes; a page may still name its own', async () => {
+    expect(back(mountTopbar().wrapper).attributes('default-href')).toBe('/');
+    await router.push('/demo/items/1');
+    expect(back(mountTopbar().wrapper).attributes('default-href')).toBe('/demo/items');
+    expect(back(mountTopbar({ backHref: '/settings' }).wrapper).attributes('default-href')).toBe('/settings');
+  });
+
+  it('on the root of an app goes Home through Ionic, and only once a click', async () => {
+    const { wrapper, nav } = mountTopbar({}, { nav: ionicRouter(true) });
+    await back(wrapper).trigger('click');
+    await flushPromises();
+    expect(nav.handleNavigate).toHaveBeenCalledExactlyOnceWith('/', 'pop', 'back');
+    expect(nav.goBack).not.toHaveBeenCalled();
+    expect(nav.handleNavigateBack).not.toHaveBeenCalled();
+  });
+
+  it('on a detail it came down to, back to where it came from', async () => {
+    await router.push('/demo/items/1');
+    const { wrapper, nav } = mountTopbar({}, { nav: ionicRouter(true) });
+    await back(wrapper).trigger('click');
+    await flushPromises();
+    expect(nav.goBack).toHaveBeenCalledOnce();
+    expect(nav.handleNavigate).not.toHaveBeenCalled();
+  });
+
+  it('asks the page first (`beforeBack`): it stays when the page says no, and goes when it says yes', async () => {
+    const answer = vi.fn(async () => false);
+    const { wrapper, nav } = mountTopbar({ beforeBack: answer });
+    await back(wrapper).trigger('click');
+    await flushPromises();
+    expect(answer).toHaveBeenCalledOnce();
+    expect(nav.handleNavigate).not.toHaveBeenCalled();
+    answer.mockResolvedValue(true);
+    await back(wrapper).trigger('click');
+    await flushPromises();
+    expect(nav.handleNavigate).toHaveBeenCalledExactlyOnceWith('/', 'pop', 'back');
+  });
+});
+
+describe('AppTopbar Back, without the shell\'s Home (the SaaS panel)', () => {
+  it('only on a screen that names where it goes (`backHref`)', async () => {
+    expect(back(mountTopbar({}, { config: SAAS }).wrapper).exists()).toBe(false);
+    await router.push('/demo/items/1');
+    expect(back(mountTopbar({}, { config: SAAS }).wrapper).exists()).toBe(false);
+    const { wrapper } = mountTopbar({ backHref: '/demo/items' }, { config: SAAS });
+    expect(back(wrapper).attributes('default-href')).toBe('/demo/items');
+  });
+});

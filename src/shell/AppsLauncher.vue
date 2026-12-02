@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The «My apps» sheet lists the same apps as the Home grid (`useMyApps`). With the shell's Home on (the
-// hub) «Home» goes first whatever state the list is in, because a screen of an app has no Back and this
-// sheet is the way out of it. An app's page is a lazy chunk: one that did not arrive is handled by the
+// hub) «Home» goes first whatever state the list is in. An app's page is a lazy chunk: one that did not arrive is handled by the
 // shell router (`view-load.ts`); a page that fails for any other reason is said here, naming the app.
 // On a phone the bar lists «My apps» in its «⋮»: there the launcher paints no button and opens through `open`.
 import {
