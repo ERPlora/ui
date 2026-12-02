@@ -19,6 +19,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
 - cuántos de algo (− n +) → `QuantityStepper`
+- elegir de un toque una entre unas pocas opciones (una duración, una hora libre, una propina) → `ChoiceGroup` con sus
+  `ChoiceButton`
 - elegir un día / una hora / un día y una hora juntos → `DateField` / `TimeField` / `DateTimeField`
 - enseñar un importe, una fecha, una hora del reloj o una cantidad (con su unidad) → `formatMoney`, `formatDateTime`,
   `formatTimeOfDay`, `formatQuantity` (`quantityWithUnit`)
@@ -169,6 +171,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** es un importe → `MoneyInput`; es un número de una página de ajustes → `SettingsNumberField`.
 - **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled`, `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
 - **Ionic:** `ion-button`.
+
+### `ChoiceGroup`, `ChoiceButton`
+`import { ChoiceButton, ChoiceGroup } from '@erplora/ui/components'`
+- **Para qué sirve:** elegir de un toque una entre unas pocas opciones. `ChoiceButton` es cada opción: un botón grande (48 px de alto) que dice si es la elegida (`aria-pressed`), nunca envía un formulario y puede llevar una marca en su esquina. `ChoiceGroup` es el conjunto: un grupo con nombre para el lector de pantalla y las opciones en columnas del mismo ancho, tantas como caben (tres en un teléfono, una fila en una tableta en vertical), así que cinco o seis opciones se reparten en filas iguales; debajo (`below`) va lo que abre la opción elegida (un importe que se teclea) o una nota, y deja su propio espacio con lo que sigue.
+- **Úsalo cuando** se elige entre pocas opciones fijas que se ven todas a la vez: las propinas sugeridas del cobro, una duración, una hora libre.
+- **No lo uses cuando** las opciones son muchas o salen del servidor sin límite → `Combo`; se cambia una cantidad → `QuantityStepper`; se cambia de vista o de pestaña → `ion-segment`.
+- **API:** `ChoiceGroup`: `label` (el nombre del grupo); slots por defecto (las opciones) y `below`. `ChoiceButton`: `pressed`, `marked` (la marca de la esquina; la página dice qué significa); lo demás (`disabled`, `data-testid`, `aria-label`, `click`) pasa al botón.
+- **Ionic:** ninguno: un `button` nativo con los tokens `--ep-*`.
 
 ### `DateField`, `TimeField`, `DateTimeField`
 `import { DateField, DateTimeField, TimeField } from '@erplora/ui/components'`
