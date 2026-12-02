@@ -3,14 +3,13 @@
 // read without moving it.
 import { nextTick, onBeforeUnmount, type Ref, watch } from 'vue';
 
+type Box = Readonly<Ref<HTMLElement | null>>;
+
 /** How far from the end still counts as being at it, in pixels. */
 const AT_THE_END = 40;
 
-export function useThreadScroll(
-  box: Readonly<Ref<HTMLElement | null>>,
-  content: Readonly<Ref<HTMLElement | null>>,
-  ids: () => readonly string[],
-) {
+/** Keeps `box` at its end while nobody goes up. */
+function useFollowedEnd(box: Box, content: Box) {
   let following = true;
   let lastTop = 0;
   let observer: ResizeObserver | null = null;
@@ -34,45 +33,55 @@ export function useThreadScroll(
     lastTop = element.scrollTop;
   }
 
-  function detach(element: HTMLElement | null | undefined): void {
-    element?.removeEventListener('scroll', onScroll);
-    observer?.disconnect();
-    observer = null;
+  function attach(element: HTMLElement): void {
+    element.addEventListener('scroll', onScroll, { passive: true });
+    observer = new ResizeObserver(follow);
+    observer.observe(element);
+    if (content.value) observer.observe(content.value);
+    follow();
   }
+
+  function detach(element: HTMLElement): void {
+    element.removeEventListener('scroll', onScroll);
+    observer?.disconnect();
+  }
+
+  function stick(): void {
+    following = true;
+    follow();
+  }
+
+  return { attach, detach, goTo, stick, isFollowing: () => following };
+}
+
+export function useThreadScroll(box: Box, content: Box, ids: () => readonly string[]) {
+  const end = useFollowedEnd(box, content);
 
   // The thread may appear after the chat: it waits for its messages.
   watch(
     box,
     (element, before) => {
-      detach(before);
-      if (!element) return;
-      element.addEventListener('scroll', onScroll, { passive: true });
-      observer = new ResizeObserver(follow);
-      observer.observe(element);
-      if (content.value) observer.observe(content.value);
-      follow();
+      if (before) end.detach(before);
+      if (element) end.attach(element);
     },
     { immediate: true, flush: 'post' },
   );
-  onBeforeUnmount(() => detach(box.value));
+  onBeforeUnmount(() => {
+    if (box.value) end.detach(box.value);
+  });
 
   // Runs before the new messages are painted, while the box still measures what it did.
   watch(
     () => ids()[0],
     async () => {
       const element = box.value;
-      if (!element || following) return;
+      if (!element || end.isFollowing()) return;
       const below = element.scrollHeight - element.scrollTop;
       await nextTick();
-      goTo(element, element.scrollHeight - below);
+      end.goTo(element, element.scrollHeight - below);
     },
   );
 
-  /** Goes to the end and follows it from there. */
-  function stick(): void {
-    following = true;
-    follow();
-  }
-
-  return { stick };
+  /** `stick` goes to the end and follows it from there. */
+  return { stick: end.stick };
 }

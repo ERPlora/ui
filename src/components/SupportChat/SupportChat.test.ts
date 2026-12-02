@@ -107,10 +107,13 @@ describe('SupportChat', () => {
     expect(wrapper.find(id('failed')).exists()).toBe(false);
   });
 
-  it('a failure with messages on screen keeps them, with the notice above', () => {
+  it('a failure with messages on screen keeps them, with the notice above until it is tried again', async () => {
     const wrapper = chat({ failed: true, messages: MESSAGES, supportEmail: '' });
     expect(wrapper.findAll(id('message'))).toHaveLength(4);
     expect(wrapper.get(id('failed')).text()).not.toContain('escríbenos');
+    await wrapper.setProps({ loading: true });
+    expect(wrapper.findAll(id('message'))).toHaveLength(4);
+    expect(wrapper.find(id('failed')).exists()).toBe(false);
   });
 
   it('asks for the earlier messages when there are, once at a time', async () => {
@@ -134,10 +137,13 @@ describe('SupportChat', () => {
   it('what is sent goes to the page, and the conversation shows its end', async () => {
     const send = vi.fn(async () => undefined);
     const wrapper = chat({ messages: MESSAGES, send });
+    await flushPromises();
     const log = wrapper.get('[role="log"]').element;
     Object.defineProperty(log, 'scrollHeight', { value: 900, configurable: true });
-    log.scrollTop = 100;
-    log.dispatchEvent(new Event('scroll'));
+    for (const top of [500, 100]) {
+      log.scrollTop = top;
+      log.dispatchEvent(new Event('scroll'));
+    }
     wrapper.get(id('input')).element.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'Hola' } }));
     await flushPromises();
     await wrapper.get(id('send')).trigger('click');

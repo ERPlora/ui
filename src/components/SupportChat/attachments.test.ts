@@ -46,6 +46,11 @@ describe('takeFiles', () => {
     expect(result).toEqual({ taken: [small], refusal: { key: 'tooLarge', name: 'video.mov' } });
   });
 
+  it('counts together the files picked at once', () => {
+    const picked = [file('a.mov', 12 * MB), file('b.mov', 12 * MB)];
+    expect(takeFiles(picked, [])).toEqual({ taken: picked.slice(0, 1), refusal: { key: 'tooLarge', name: 'b.mov' } });
+  });
+
   it('refuses the sixth file', () => {
     const picked = [1, 2, 3].map((n) => file(`${n}.png`, 10));
     const held = [4, 5, 6].map((n) => file(`${n}.png`, 10));

@@ -75,7 +75,7 @@ describe('textParts', () => {
   });
 
   it('only a web address: any other scheme stays as text', () => {
-    for (const text of ['javascript:alert(1)', 'data:text/html,x', 'erplora.com', 'https://']) {
+    for (const text of ['javascript:alert(1)', 'javascript://x%0aalert(1)', 'ftp://x.es/y', 'data:text/html,x', 'erplora.com', 'https://']) {
       expect(textParts(text)).toEqual([{ text }]);
     }
   });
