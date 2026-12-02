@@ -9,13 +9,14 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
+import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
 import { IonPopoverStub } from './__tests__/ionPopoverStub';
 import AppTopbar from './AppTopbar.vue';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import HubIcon from './HubIcon.vue';
 import { createShellI18n } from './i18n';
 import { createShellSession, SESSION_KEY, type SessionMe } from './session';
-import { SHELL_CONFIG_KEY, type ShellConfig } from './shell-config';
+import { SHELL_CONFIG_KEY } from './shell-config';
 import { railCollapsed } from './sidebar';
 import UserMenuPopover from './UserMenuPopover.vue';
 
@@ -90,31 +91,11 @@ describe('AppTopbar', () => {
     expect(mountTopbar({}).find('[data-testid="topbar-back"]').exists()).toBe(false);
   });
 
-  it('back button: goes to backHref on a deep link (no history inside the app)', async () => {
+  it('back button: named, and nothing in the bar goes unnamed (where it goes and how: AppTopbar.back.test.ts)', () => {
     const wrapper = mountTopbar({ backHref: '/demo/items' });
-    const back = wrapper.get('[data-testid="topbar-back"]');
-    expect(back.attributes('aria-label')).toBe('Back');
-    expect((back.get('ion-icon').element as HTMLElement & { name?: string }).name).toBe('arrow-back-outline');
-    await back.trigger('click');
-    await router.isReady();
-    await new Promise((r) => setTimeout(r));
-    expect(router.currentRoute.value.path).toBe('/demo/items');
-  });
-
-  it('back button: named by the button, its arrow decorative; nothing in the bar goes unnamed', () => {
-    const wrapper = mountTopbar({ backHref: '/demo/items' });
-    expect(wrapper.get('[data-testid="topbar-back"] ion-icon').attributes('aria-hidden')).toBe('true');
+    expect(wrapper.get('[data-testid="topbar-back"]').attributes('aria-label')).toBe('Back');
     expect(unnamedIcons(wrapper.element)).toEqual([]);
     expect(unnamedButtons(wrapper.element)).toEqual([]);
-  });
-
-  it('back button: goes back in history when there is a previous screen', async () => {
-    window.history.replaceState({ back: '/' }, '');
-    const back = vi.spyOn(router, 'back').mockImplementation(() => {});
-    const push = vi.spyOn(router, 'push');
-    await mountTopbar({ backHref: '/demo/items' }).get('[data-testid="topbar-back"]').trigger('click');
-    expect(back).toHaveBeenCalledOnce();
-    expect(push).not.toHaveBeenCalled();
   });
 
   it('renders the view actions at the end of the toolbar', () => {
@@ -188,18 +169,12 @@ describe('AppTopbar: a long title never covers the buttons', () => {
   });
 });
 
-// The topbar with the hub's sidebar: the drawer button below lg, Back only on a detail (`backHref`:
-// never on the screens of a module), the rail toggle from lg, the title centred and, at the end, the
-// view's actions and «My apps». The person lives at the top of the side menu, not in the bar.
+// The topbar with the hub's sidebar: Back on every screen but Home (AppTopbar.back.test.ts), the drawer button below
+// lg, the rail toggle from lg, the title centred and, at the end, the view's actions and «My apps». The person lives
+// at the top of the side menu, not in the bar.
 describe("AppTopbar with the hub's sidebar", () => {
-  const ME: SessionMe = {
-    user: { id: 'u1', label: 'Ana Pérez' },
-    permissions: ['demo.view'],
-    menu: [{ id: 'demo', label: 'Demo', items: [{ path: '/demo/items', label: 'Items', icon: 'ion:flask-outline' }] }],
-    apps: [{ label: 'demo', state: 'on' }],
-    language: 'en',
-  };
-  const HUB: Partial<ShellConfig> = { homePath: '/', home: true, sidebar: { groups: [] } };
+  const ME = HUB_ME;
+  const HUB = HUB_CONFIG;
 
   let hubRouter: Router;
 
@@ -238,7 +213,7 @@ describe("AppTopbar with the hub's sidebar", () => {
     });
   }
 
-  /** What the start group holds, in order: the menu button, Back and the rail toggle. */
+  /** What the start group holds, in order: Back, the menu button and the rail toggle. */
   const startOrder = (wrapper: ReturnType<typeof mountHubTopbar>) =>
     wrapper
       .get('ion-buttons[slot="start"]')
@@ -254,22 +229,13 @@ describe("AppTopbar with the hub's sidebar", () => {
     expect(en.attributes('aria-label')).toBe('Open menu');
   });
 
-  it('on a screen of a module: the drawer button and the rail toggle; no Back', () => {
-    expect(startOrder(mountHubTopbar())).toEqual(['menu', 'topbar-rail']);
+  it('on a screen of a module: Back at the left end, then the drawer button and the rail toggle', () => {
+    expect(startOrder(mountHubTopbar())).toEqual(['topbar-back', 'menu', 'topbar-rail']);
   });
 
-  it('nor Back on Home', async () => {
+  it('no Back on Home', async () => {
     await hubRouter.push('/');
     expect(startOrder(mountHubTopbar({ title: 'Home' }))).toEqual(['menu', 'topbar-rail']);
-  });
-
-  it('Back on a detail (backHref), between the drawer button and the rail toggle', async () => {
-    await hubRouter.push('/demo/items/1');
-    const wrapper = mountHubTopbar({ backHref: '/demo/items' });
-    expect(startOrder(wrapper)).toEqual(['menu', 'topbar-back', 'topbar-rail']);
-    await wrapper.get('[data-testid="topbar-back"]').trigger('click');
-    await flushPromises();
-    expect(hubRouter.currentRoute.value.path).toBe('/demo/items');
   });
 
   it('the rail toggle folds the pinned menu to its icons and opens it again, saying which', async () => {

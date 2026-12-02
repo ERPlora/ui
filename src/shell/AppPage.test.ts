@@ -49,9 +49,11 @@ describe('AppPage (the single layout of the shell screens)', () => {
     expect(declaration(css, 'ion-content', 'container-type')).toBe('size');
   });
 
-  it('forwards backHref and the heading opt-out to the topbar', () => {
-    const topbar = mountPage({ backHref: '/demo/items', headingOnScreen: true }).findComponent(AppTopbar);
+  it('forwards backHref, what Back asks first and the heading opt-out to the topbar', () => {
+    const beforeBack = () => true;
+    const topbar = mountPage({ backHref: '/demo/items', beforeBack, headingOnScreen: true }).findComponent(AppTopbar);
     expect(topbar.props('backHref')).toBe('/demo/items');
+    expect(topbar.props('beforeBack')).toBe(beforeBack);
     expect(topbar.props('titleIsHeading')).toBe(false);
   });
 

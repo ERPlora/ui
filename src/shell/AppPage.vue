@@ -23,8 +23,10 @@ const props = withDefaults(
   defineProps<{
     /** Title of the view (to AppTopbar), and its level-1 heading unless `headingOnScreen`. */
     title: string;
-    /** Fallback href of Back; when passed the topbar shows Back (detail view). */
+    /** Where Back goes when the person did not come down from another screen (AppTopbar's `backHref`). */
     backHref?: string;
+    /** Asked before Back leaves the screen (unsaved changes): `false` keeps it. */
+    beforeBack?: () => boolean | Promise<boolean>;
     /** Inner layout: fluid for data/tables; `detail`/`detail-fill` for reading, forms and settings;
      *  `fill` for a list page whose DataTable `fill` takes the height left between topbar and tabbar. */
     contentLayout?: 'fluid' | 'detail' | 'detail-fill' | 'fill';
@@ -35,7 +37,7 @@ const props = withDefaults(
     /** Accessible name of the tab strip («Billing sections»); default «Sections». */
     tabsLabel?: string;
   }>(),
-  { backHref: undefined, contentLayout: 'fluid', headingOnScreen: false, tabs: () => [], tabsLabel: undefined },
+  { backHref: undefined, beforeBack: undefined, contentLayout: 'fluid', headingOnScreen: false, tabs: () => [], tabsLabel: undefined },
 );
 
 /** The active tab id (`v-model:tab`); tabs with `to` take it from the route instead. */
@@ -112,6 +114,7 @@ onBeforeUnmount(() => {
       :title="title"
       :section="section"
       :back-href="backHref"
+      :before-back="beforeBack"
       :title-is-heading="!headingOnScreen"
     >
       <template
