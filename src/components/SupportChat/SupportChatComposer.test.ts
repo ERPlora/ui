@@ -186,6 +186,16 @@ describe('SupportChatComposer', () => {
     expect(wrapper.find(id('send-failed')).exists()).toBe(false);
   });
 
+  it('a reason that already says the address of support does not say it twice', async () => {
+    const reason = 'No hemos podido enviar tu mensaje. Escríbenos directamente a help@erplora.test.';
+    const wrapper = composer(async () => {
+      throw new ApiError(503, 'base.support_message_not_sent', reason);
+    });
+    await type(wrapper, 'Hola');
+    await pressSend(wrapper);
+    expect(wrapper.get(id('send-failed')).text()).toBe(reason);
+  });
+
   it('a failure that is no answer of the server says the message did not leave, and is logged', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const wrapper = composer(async () => {
