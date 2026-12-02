@@ -91,7 +91,8 @@ function failureText(reason: unknown): string {
   if (reason instanceof UnreadableFile) return reason.message;
   if (!(reason instanceof ApiError)) console.error('SupportChat: the message did not leave', reason);
   const why = reason instanceof ApiError ? reason.message : t('supportChat.sendFailed');
-  return props.supportEmail ? `${why} ${t('supportChat.byEmail', { email: props.supportEmail })}` : why;
+  if (!props.supportEmail || why.includes(props.supportEmail)) return why;
+  return `${why} ${t('supportChat.byEmail', { email: props.supportEmail })}`;
 }
 
 async function submit(): Promise<void> {

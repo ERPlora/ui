@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The parent owns whether it is open; picking an entry, signing out or Ionic dismissing it (backdrop,
 // Escape) emits `dismiss`.
-import { IonContent, IonItem, IonLabel, IonList, IonPopover, IonSegment, IonSegmentButton } from '@ionic/vue';
+import { IonContent, IonItem, IonLabel, IonList, IonPopover, IonSegment, IonSegmentButton, menuController } from '@ionic/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -38,8 +38,10 @@ const THEME_CHOICES: Array<{ mode: ThemeMode; icon: string; labelKey: string }> 
   { mode: 'system', icon: 'ion:contrast-outline', labelKey: 'userMenu.themeSystem' },
 ];
 
+/** Below the pinned menu, the person's card is in the drawer, which would stay over the screen it opens. */
 function go(path: string): void {
   emit('dismiss');
+  void menuController.close();
   void router.push(path);
 }
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { menuController } from '@ionic/vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -71,6 +72,13 @@ const rows = (wrapper: ReturnType<typeof mountPopover>) =>
   wrapper.findAll('[data-stub="ion-popover"] ion-item').map((row) => row.attributes('data-testid'));
 
 describe('UserMenuPopover (the user menu, under the person at the top of the side menu)', () => {
+  it.each(['user-menu-account', 'user-menu-help'])('%s closes the drawer it was opened from, or it would cover its screen', async (entry) => {
+    const close = vi.spyOn(menuController, 'close').mockResolvedValue(true);
+    await mountPopover().get(`[data-testid="${entry}"]`).trigger('click');
+    expect(close).toHaveBeenCalledOnce();
+    close.mockRestore();
+  });
+
   it("lists the project's entries, Help, the theme and Sign out; nothing while closed", () => {
     expect(rows(mountPopover())).toEqual([
       'user-menu-account',
