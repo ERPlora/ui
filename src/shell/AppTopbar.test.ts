@@ -9,13 +9,14 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
+import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
 import { IonPopoverStub } from './__tests__/ionPopoverStub';
 import AppTopbar from './AppTopbar.vue';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import HubIcon from './HubIcon.vue';
 import { createShellI18n } from './i18n';
 import { createShellSession, SESSION_KEY, type SessionMe } from './session';
-import { SHELL_CONFIG_KEY, type ShellConfig } from './shell-config';
+import { SHELL_CONFIG_KEY } from './shell-config';
 import { railCollapsed } from './sidebar';
 import UserMenuPopover from './UserMenuPopover.vue';
 
@@ -168,18 +169,12 @@ describe('AppTopbar: a long title never covers the buttons', () => {
   });
 });
 
-// The topbar with the hub's sidebar: the drawer button below lg, Back only on a detail (`backHref`:
-// never on the screens of a module), the rail toggle from lg, the title centred and, at the end, the
-// view's actions and «My apps». The person lives at the top of the side menu, not in the bar.
+// The topbar with the hub's sidebar: Back on every screen but Home (AppTopbar.back.test.ts), the drawer button below
+// lg, the rail toggle from lg, the title centred and, at the end, the view's actions and «My apps». The person lives
+// at the top of the side menu, not in the bar.
 describe("AppTopbar with the hub's sidebar", () => {
-  const ME: SessionMe = {
-    user: { id: 'u1', label: 'Ana Pérez' },
-    permissions: ['demo.view'],
-    menu: [{ id: 'demo', label: 'Demo', items: [{ path: '/demo/items', label: 'Items', icon: 'ion:flask-outline' }] }],
-    apps: [{ label: 'demo', state: 'on' }],
-    language: 'en',
-  };
-  const HUB: Partial<ShellConfig> = { homePath: '/', home: true, sidebar: { groups: [] } };
+  const ME = HUB_ME;
+  const HUB = HUB_CONFIG;
 
   let hubRouter: Router;
 

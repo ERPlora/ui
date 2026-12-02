@@ -12,17 +12,10 @@ import { componentCss, declaration } from '../components/__tests__/themeContrast
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
 import AppTopbar from './AppTopbar.vue';
 import { createShellI18n } from './i18n';
-import { createShellSession, SESSION_KEY, type SessionMe } from './session';
+import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
+import { createShellSession, SESSION_KEY } from './session';
 import { SHELL_CONFIG_KEY, type ShellConfig } from './shell-config';
 
-const ME: SessionMe = {
-  user: { id: 'u1', label: 'Ana Pérez' },
-  permissions: ['demo.view'],
-  menu: [{ id: 'demo', label: 'Demo', items: [{ path: '/demo/items', label: 'Items', icon: 'ion:flask-outline' }] }],
-  apps: [{ label: 'demo', state: 'on' }],
-  language: 'en',
-};
-const HUB: Partial<ShellConfig> = { homePath: '/', home: true, sidebar: { groups: [] } };
 const SAAS: Partial<ShellConfig> = { homePath: '/dashboard' };
 
 let router: Router;
@@ -49,7 +42,7 @@ function ionicRouter(canGoBack = false) {
   };
 }
 
-function mountTopbar(props: Record<string, unknown> = {}, { config = HUB, locale = 'en', nav = ionicRouter() } = {}) {
+function mountTopbar(props: Record<string, unknown> = {}, { config = HUB_CONFIG, locale = 'en', nav = ionicRouter() } = {}) {
   const wrapper = mount(AppTopbar, {
     props: { title: 'Items', ...props },
     // In the document, as in the app: Ionic's components only run their own DOM work once connected.
@@ -59,7 +52,7 @@ function mountTopbar(props: Record<string, unknown> = {}, { config = HUB, locale
       provide: {
         navManager: nav,
         [SHELL_CONFIG_KEY as symbol]: { homePath: '/', ...config },
-        [SESSION_KEY as symbol]: createShellSession(ref(ME), ref('live')),
+        [SESSION_KEY as symbol]: createShellSession(ref(HUB_ME), ref('live')),
       },
     },
   });
