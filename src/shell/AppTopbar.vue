@@ -89,8 +89,10 @@ function folded(): boolean {
 }
 
 // Read once, on the screen the bar opened on: Ionic keeps a page mounted under the next one, and its Back stays its own
-// (Back added to or taken from Ionic's `ion-buttons` while mounted is lost besides).
-const ownParent = home && route.path !== homePath ? parentPath(router, route, homePath) : undefined;
+// (Back added to or taken from Ionic's `ion-buttons` while mounted is lost besides). A screen with its own frame
+// (`meta.chrome: false`, a customer's public page) hangs from no screen of the shell.
+const inShell = home && route.meta.chrome !== false && route.path !== homePath;
+const ownParent = inShell ? parentPath(router, route, homePath) : undefined;
 const backTarget = computed(() => props.backHref || ownParent);
 
 async function back(): Promise<void> {

@@ -23,11 +23,14 @@ let router: Router;
 beforeEach(async () => {
   router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/dashboard', '/demo/items', '/demo/items/:id', '/settings'].map((path) => ({
-      path,
-      component: { template: '<div />' },
-      meta: { auth: true },
-    })),
+    routes: [
+      ...['/', '/dashboard', '/demo/items', '/demo/items/:id', '/settings'].map((path) => ({
+        path,
+        component: { template: '<div />' },
+        meta: { auth: true },
+      })),
+      { path: '/p/:slug/invoice/:code', component: { template: '<div />' }, meta: { auth: false, chrome: false } },
+    ],
   });
   await router.push('/demo/items');
 });
@@ -69,6 +72,12 @@ describe('AppTopbar Back, with the shell\'s Home (the hub)', () => {
     }
     await router.push('/');
     expect(back(mountTopbar({ title: 'Home' }).wrapper).exists()).toBe(false);
+  });
+
+  it("not on a screen with its own frame (a customer's public page): Home is not hers to go back to", async () => {
+    await router.push('/p/a/invoice/K7');
+    expect(back(mountTopbar({ title: 'Invoice' }).wrapper).exists()).toBe(false);
+    expect(back(mountTopbar({ title: 'Invoice', backHref: '/demo/items' }).wrapper).exists()).toBe(true);
   });
 
   it('belongs to the screen its bar opened on: a page Ionic keeps under the next one keeps its own Back', async () => {
