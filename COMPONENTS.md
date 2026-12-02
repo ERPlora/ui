@@ -18,6 +18,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - elegir uno entre muchos, o buscarlo en el servidor → `Combo`
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
+- una dirección para copiar y compartir, con su botón de copiar → `CopyField`
 - cuántos de algo (− n +) → `QuantityStepper`
 - elegir de un toque una entre unas pocas opciones (una duración, una hora libre, una propina) → `ChoiceGroup` con sus
   `ChoiceButton`
@@ -205,6 +206,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** hacen falta varias imágenes o adjuntos: aún no hay componente, y se avisa antes de crear uno.
 - **API:** `v-model` (`{ id, url }` o `null`), `label`, `upload(file)` (sube y devuelve la imagen guardada), `accept`, `maxBytes` (5 MB), `disabled`, `testid`.
 - **Ionic:** `ion-item`, `ion-thumbnail`, `ion-label`, `ion-note`, `ion-button`, `ion-spinner`.
+
+### `CopyField`
+`import { CopyField } from '@erplora/ui/components'`
+- **Para qué sirve:** una dirección para compartir (la de la página web del negocio, la de pedir para recoger) tal como se pega, con su botón de copiar al lado: solo el icono, con «Copiar enlace» como nombre accesible y título. Si el aparato no deja copiar (sin portapapeles o con el permiso denegado), debajo dice «No se pudo copiar el enlace: selecciónalo y cópialo a mano.», y la dirección sigue ahí para seleccionarla.
+- **Úsalo cuando** la persona tiene que llevarse una dirección a otro sitio: su web, las redes, un mensaje.
+- **No lo uses cuando** el valor es un secreto que se enseña una sola vez (una clave de la API): ese tiene su propio aviso.
+- **API:** props `value` (lo que se copia) y `testid` (prefijo de `-url`, `-copy` y `-copy-error`); evento `copied` con la confirmación («Enlace copiado») en el idioma de la persona, para el toast de la página (`@copied="toastSuccess"`).
+- **Ionic:** `ion-button`.
 
 ## Cifras, importes y fechas
 

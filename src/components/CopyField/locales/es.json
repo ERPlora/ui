@@ -1,0 +1,7 @@
+{
+  "copyField": {
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "failed": "No se pudo copiar el enlace: selecciónalo y cópialo a mano."
+  }
+}
