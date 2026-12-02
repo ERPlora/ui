@@ -205,6 +205,13 @@ describe("the component catalog", () => {
     expect(names).not.toContain("shell:toast");
   });
 
+  it("has one place to write to support, SupportChat, and no dialog to report a problem", () => {
+    const names = libraryExports().map(({ name }) => name);
+
+    expect(names).toContain("SupportChat");
+    expect(names.filter((name) => name.startsWith("ReportProblem"))).toEqual([]);
+  });
+
   it("has an entry for every component the library exports", () => {
     const catalogued = new Set(readCatalog().flatMap(({ names }) => names));
     const missing = libraryExports()

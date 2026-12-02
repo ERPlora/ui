@@ -6,7 +6,7 @@ import { menuController } from '@ionic/vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 const toastError = vi.hoisted(() => vi.fn());
 vi.mock('./toast', () => ({ toastError }));
@@ -14,7 +14,7 @@ vi.mock('./toast', () => ({ toastError }));
 import { createShellI18n } from './i18n';
 import { applySurface } from './surface';
 import { resetUserThemePreferences, themeMode } from './theme';
-import { type ShellUserMenu, USER_MENU_KEY } from './user-menu';
+import { type ShellUserMenu, type ShellUserMenuItem, USER_MENU_KEY } from './user-menu';
 import UserMenuPopover from './UserMenuPopover.vue';
 
 /** `ion-popover` presents itself only in a real browser: the stub shows its content while open. */
@@ -56,9 +56,9 @@ afterEach(() => {
   applySurface('web');
 });
 
-function mountPopover(menu: ShellUserMenu = MENU, isOpen = true, onDismiss?: () => void) {
+function mountPopover(menu: ShellUserMenu = MENU, isOpen = true) {
   return mount(UserMenuPopover, {
-    props: { isOpen, onDismiss },
+    props: { isOpen },
     attrs: { class: 'sidebar-user-popover' },
     global: {
       plugins: [router, createShellI18n({ locale: 'en' })],
@@ -136,9 +136,9 @@ describe('UserMenuPopover (the user menu, under the person at the top of the sid
 });
 
 describe('UserMenuPopover: an entry that leaves the app', () => {
-  const REPORT = 'https://erplora.com/report-a-problem';
+  const ACCOUNT = 'https://erplora.com/dashboard/account';
   const OUT: ShellUserMenu = {
-    items: [{ id: 'report', labelKey: 'userMenu.help', icon: 'ion:chatbubbles-outline', href: REPORT }],
+    items: [{ id: 'account', labelKey: 'userMenu.help', icon: 'ion:person-outline', href: ACCOUNT }],
   };
   type TauriWindow = { __TAURI__?: { core: { invoke: (cmd: string, args?: unknown) => Promise<unknown> } } };
 
@@ -148,15 +148,15 @@ describe('UserMenuPopover: an entry that leaves the app', () => {
 
   function click(wrapper: ReturnType<typeof mountPopover>): MouseEvent {
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-    wrapper.get('[data-testid="user-menu-report"]').element.dispatchEvent(event);
+    wrapper.get('[data-testid="user-menu-account"]').element.dispatchEvent(event);
     return event;
   }
 
   it('in a browser is a link to that address in a new tab, never a route of this app', async () => {
     const wrapper = mountPopover(OUT);
     // Vue hands them to ion-item as properties (it paints its own <a> from them), not as attributes.
-    const row = wrapper.get('[data-testid="user-menu-report"]').element as HTMLElement & { href?: string; target?: string; rel?: string };
-    expect([row.href, row.target, row.rel]).toEqual([REPORT, '_blank', 'noopener']);
+    const row = wrapper.get('[data-testid="user-menu-account"]').element as HTMLElement & { href?: string; target?: string; rel?: string };
+    expect([row.href, row.target, row.rel]).toEqual([ACCOUNT, '_blank', 'noopener']);
     const event = click(wrapper);
     await flushPromises();
     expect(event.defaultPrevented).toBe(false);
@@ -171,7 +171,7 @@ describe('UserMenuPopover: an entry that leaves the app', () => {
     const event = click(wrapper);
     await flushPromises();
     expect(event.defaultPrevented).toBe(true);
-    expect(invoke).toHaveBeenCalledWith('open_external_url', { url: REPORT });
+    expect(invoke).toHaveBeenCalledWith('open_external_url', { url: ACCOUNT });
     expect(router.currentRoute.value.path).toBe('/');
     expect(wrapper.emitted('dismiss')).toHaveLength(1);
     expect(toastError).not.toHaveBeenCalled();
@@ -186,21 +186,11 @@ describe('UserMenuPopover: an entry that leaves the app', () => {
   });
 });
 
-// The menu closes before the action runs, so a dialog the action opens never lands under the popover.
-describe('UserMenuPopover: an entry that runs an action', () => {
-  it('is a button that asks to close the menu, then runs its action once, without moving', async () => {
-    const order: string[] = [];
-    const run = vi.fn(() => order.push('run'));
-    const menu: ShellUserMenu = { items: [{ id: 'report', labelKey: 'userMenu.help', icon: 'ion:chatbubbles-outline', run }] };
-    const wrapper = mountPopover(menu, true, () => order.push('dismiss'));
-    const row = wrapper.get('[data-testid="user-menu-report"]').element as HTMLElement & { href?: string; target?: string; rel?: string };
-    expect([row.href, row.target, row.rel]).toEqual([undefined, undefined, undefined]);
-    await wrapper.get('[data-testid="user-menu-report"]').trigger('click');
-    await flushPromises();
-    expect(run).toHaveBeenCalledOnce();
-    expect(wrapper.emitted('dismiss')).toHaveLength(1);
-    expect(order).toEqual(['dismiss', 'run']);
-    expect(router.currentRoute.value.path).toBe('/');
+describe('ShellUserMenuItem', () => {
+  it('opens a route of this app or an address outside it, and nothing else', () => {
+    expectTypeOf<{ id: string; labelKey: string; icon: string; to: string }>().toExtend<ShellUserMenuItem>();
+    expectTypeOf<{ id: string; labelKey: string; icon: string; href: string }>().toExtend<ShellUserMenuItem>();
+    expectTypeOf<{ id: string; labelKey: string; icon: string; run: () => void }>().not.toExtend<ShellUserMenuItem>();
   });
 });
 

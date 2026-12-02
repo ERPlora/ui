@@ -37,7 +37,6 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   `StatCard`, en una fila `ep-stat-grid`
 - un gráfico: valores por día u hora en barras / en líneas / un ranking de nombres con su barra → `BarChart` /
   `LineChart` / `BarList`
-- informar de un problema sin salir de la app → `ReportProblemModal`
 - la persona / un icono → `UserAvatar` / `HubIcon`
 - el marco de una pantalla (barra superior, Atrás, acciones, pestañas) → `AppPage`
 - las acciones de una pantalla en la barra → el slot `actions` de `AppPage`; en el teléfono van al «⋮» único de la
@@ -324,14 +323,6 @@ habla de un sitio concreto de la pantalla → en línea.
 - **No lo uses cuando** es una etiqueta sin estado (categoría, filtro) → `ion-chip`; el aviso necesita una frase → `InlineFeedback`.
 - **API:** props `label`, `tone` (`success`, `info`, `warning`, `danger`, `neutral`), `dot`, `busy`, `size` (`sm`, `md`), `icon` (`juego:nombre` registrado: se pinta antes del texto en lugar del punto, como forma además del color, y el lector de pantalla no lo lee); slot por defecto en lugar de `label`. Sobre un fondo de color (una tarjeta de cifra viva), la página da con `--status-pill-surface` la superficie sobre la que va el tinte, para que se lea igual que sobre una tarjeta.
 - **Ionic:** ninguno (HTML con los tokens `--ep-*`, contraste AA comprobado).
-
-### `ReportProblemModal`
-`import { ReportProblemModal } from '@erplora/ui/components'`
-- **Para qué sirve:** «Informar de un problema» en un diálogo, sin salir de la app, con los textos y límites de la página del SaaS; al cerrarlo sin enviar guarda el borrador.
-- **Úsalo cuando** la entrada «Informar de un problema» de un menú del Hub o del SaaS.
-- **No lo uses cuando** es el formulario de otra cosa → `FormModal`.
-- **API:** `v-model:open` y `send(report)`, con el que la página llama a su operación.
-- **Ionic:** `ion-modal` (vía `FormModal`), `ion-input`, `ion-textarea`, `ion-button`.
 
 ## Identidad e iconos
 

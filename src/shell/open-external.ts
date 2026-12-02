@@ -1,4 +1,4 @@
-// A link to a page outside the app («My account», «Report a problem», «erplora.com») is a real link
+// A link to a page outside the app («My account», «erplora.com») is a real link
 // (`target="_blank"`, `rel="noopener"`) that a browser opens in a new tab by itself. The installed app's webview opens
 // no window for `target=_blank`, so there the click hands the address to the system browser through the app's
 // `open_external_url`, which only takes our own addresses, and a refusal is shown, never a button that does nothing.
