@@ -48,6 +48,8 @@ function ionicRouter(canGoBack = false) {
 function mountTopbar(props: Record<string, unknown> = {}, { config = HUB, locale = 'en', nav = ionicRouter() } = {}) {
   const wrapper = mount(AppTopbar, {
     props: { title: 'Items', ...props },
+    // In the document, as in the app: Ionic's components only run their own DOM work once connected.
+    attachTo: document.body,
     global: {
       plugins: [router, createShellI18n({ locale })],
       provide: {
@@ -70,6 +72,17 @@ describe('AppTopbar Back, with the shell\'s Home (the hub)', () => {
     }
     await router.push('/');
     expect(back(mountTopbar({ title: 'Home' }).wrapper).exists()).toBe(false);
+  });
+
+  it('belongs to the screen its bar opened on: a page Ionic keeps under the next one keeps its own Back', async () => {
+    await router.push('/');
+    const home = mountTopbar({ title: 'Home' }).wrapper;
+    await router.push('/demo/items');
+    const items = mountTopbar().wrapper;
+    await router.push('/');
+    await flushPromises();
+    expect(back(home).exists()).toBe(false);
+    expect(back(items).exists()).toBe(true);
   });
 
   it("is Ionic's back button with its arrow alone: no «Back» text, named to the ear and on hover, in the user language", () => {

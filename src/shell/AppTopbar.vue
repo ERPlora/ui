@@ -88,11 +88,10 @@ function folded(): boolean {
   return actions > 1 || actions + others > 2;
 }
 
-const backTarget = computed(() => {
-  if (props.backHref) return props.backHref;
-  if (!home || route.path === homePath) return undefined;
-  return parentPath(router, route, homePath);
-});
+// Read once, on the screen the bar opened on: Ionic keeps a page mounted under the next one, and its Back stays its own
+// (Back added to or taken from Ionic's `ion-buttons` while mounted is lost besides).
+const ownParent = home && route.path !== homePath ? parentPath(router, route, homePath) : undefined;
+const backTarget = computed(() => props.backHref || ownParent);
 
 async function back(): Promise<void> {
   const to = backTarget.value;
