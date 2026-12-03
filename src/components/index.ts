@@ -30,4 +30,5 @@ export * from './Chart';
 export * from './PaperQrImage';
 export * from './CopyField';
 export * from './SupportChat';
+export * from './Inbox';
 export { useOnline } from './online';

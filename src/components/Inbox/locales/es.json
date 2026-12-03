@@ -1,0 +1,20 @@
+{
+  "inbox": {
+    "assignedTo": "Asignada a",
+    "choosePerson": "Elige a una persona…",
+    "nobodyMatches": "Nadie coincide",
+    "nobody": "Nadie",
+    "assignToMe": "Asignármela",
+    "unassign": "Quitar asignación",
+    "status": "Estado",
+    "statuses": {
+      "open": "Abierta",
+      "pending": "Pendiente",
+      "closed": "Cerrada"
+    },
+    "note": "Nota interna",
+    "notePlaceholder": "Escribe una nota que solo ve el equipo…",
+    "addNote": "Añadir nota",
+    "deleteNote": "Borrar nota"
+  }
+}

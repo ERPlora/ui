@@ -57,6 +57,9 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   al asistente → `useAssistantPageTools`; un texto en Markdown que enlaza a
   pantallas de la app → `AssistantMarkdown`
 - la conversación de un cliente con el soporte de ERPlora o con un negocio (su chat) → `SupportChat`
+- en una bandeja de conversaciones (la de WhatsApp, la de correo): a quién está asignada / su estado / una nota interna
+  en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; sus
+  filtros son los de `DataTable` (`filterable`, `filterFields`), que en el teléfono salen en una hoja
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
   `ep-prose` en el contenedor del texto
 
@@ -539,6 +542,47 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 - **API:** solo pinta; los datos y las órdenes son de la página. Props `messages` (`SupportChatMessage[]`, del más antiguo al más nuevo, con los campos que contesta el servidor: `id`, `author` (`customer`, `agent`), `author_name`, `text`, `created_at` y `attachments` con `id`, `name`, `content_type` y `size`), `loading` (los primeros mensajes o los anteriores están en camino), `failed` (la última carga falló; lo que ya se veía sigue), `hasMore` (hay mensajes anteriores), `supportEmail` (el buzón que se ofrece cuando algo falla; vacío, ninguno), los textos que son de soporte, cada uno con el de soporte si no se da: `label` (el nombre de la conversación para un lector de pantalla, «Conversación con soporte»), `emptyHeading` y `emptyMessage` (el título y el texto del vacío, «¿En qué podemos ayudarte?» y «Escríbenos aquí…»; `emptyMessage` vacío no pone texto debajo) y `agentName` (quien contesta cuando un mensaje no trae el nombre de la persona, «Soporte de ERPlora»), `attachmentUrl(attachment)` (la dirección de un adjunto en nuestro servidor) y `send(draft)` (`SupportChatDraft`: `text` y `attachments` con `name`, `content_type` y `data` en base64; resuelve cuando el mensaje está guardado y, si rechaza con un `ApiError`, se lee su motivo); eventos `retry`, `load-more` y `open-attachment(attachment, event)`, al pulsar una imagen o un fichero: en un navegador no hace falta escucharlo, porque su enlace ya lo abre o lo descarga; la app instalada no hace ninguna de las dos cosas y su página detiene el clic (`event.preventDefault()`) y guarda el fichero, que el servidor da con su tipo solo si `attachmentKind(content_type)` no es `file` (una imagen o un vídeo de los que se ven en su sitio) y, si lo es, como descarga.
 - **Ionic:** `ion-textarea`, `ion-button`, `ion-spinner`, con `EmptyState`, `InlineFeedback`, `UserAvatar` y `HubIcon`. La fila en la que se escribe es la misma que la del asistente, `src/components/MessageComposer/`, una pieza interna que no se exporta.
 - **Los mensajes que le da la página:** el servidor contesta por páginas (`{ messages, has_more }`) y la página lleva un `SupportChatThread` (`messages` y `hasMore`), que unen `withNewest(thread, page)` (la página más reciente, que sustituye lo que repite y conserva los anteriores ya leídos), `withEarlier(thread, page, first)` (la de antes del mensaje `first`) y `withSent(thread, message)` (el que se acaba de enviar): sin huecos ni repetidos.
+
+## Bandejas de conversaciones
+
+Las piezas que comparten las bandejas del Hub en las que un equipo atiende a sus clientes (la de WhatsApp y la de
+correo): lo que es igual en todas, con sus textos en `en` y `es`. Solo pintan y piden: los datos, los permisos y las
+órdenes son de la página, que también confirma lo que se borra. Lo propio de cada canal (el hilo, el cuadro para
+responder, la ficha del cliente) es de su app. La lista de conversaciones es un `DataTable`, y sus filtros (estado,
+asignada a, sin leer…) son los suyos: un `select` para lo cerrado, un `lookup` para una persona o un cliente (su `load`
+puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el teléfono salen en su hoja, con «Aplicar».
+
+### `InboxAssignee`
+`import { InboxAssignee } from '@erplora/ui/components'`
+- **Para qué sirve:** la línea «Asignada a» de una conversación. Quien puede asignar a cualquiera elige del equipo en un `Combo` que busca mientras se escribe, con la persona que la lleva ya puesta; los demás leen quién la lleva, o «Nadie». **Asignármela** sale salvo que ya sea suya (la página la pide como «solo si está libre», para no quitársela a nadie), y **Quitar asignación**, con alguien asignado, a quien la lleva o puede asignar a cualquiera.
+- **Úsalo cuando** el panel de una conversación de una bandeja dice y cambia a quién está asignada.
+- **No lo uses cuando** se filtra la lista por la persona asignada → el filtro de `DataTable`; se elige a una persona en un formulario → `Combo`.
+- **API:** props `assignee` (`InboxPerson`: `{ id, name }`, o `null`), `me` (el id de quien mira), `canAssign`, `search` (`ComboSearch`: el equipo que puede llevarla, del servidor), `pending` (aparta los botones mientras se guarda), `testid` (prefijo de `-assignee`, el `Combo`; `-assigned`, el nombre; `-assign-me` y `-unassign`); eventos `assign(personId)`, `assignToMe` y `unassign` (también al vaciar el `Combo`).
+- **Ionic:** `ion-button`, con `Combo`.
+
+### `InboxStatusChoice`
+`import { InboxStatusChoice } from '@erplora/ui/components'`
+- **Para qué sirve:** la línea «Estado» de una conversación, con los botones **Abierta**, **Pendiente** (esperando al otro lado) y **Cerrada**, el de su estado marcado. Elegir otro lo pide; el que ya tiene, nada.
+- **Úsalo cuando** el panel de una conversación de una bandeja cambia su estado.
+- **No lo uses cuando** solo se enseña el estado → `StatusPill`; se filtra la lista por estado → el filtro `select` de `DataTable`.
+- **API:** props `status` (`InboxStatus`: `open`, `pending`, `closed`) y `testid` (prefijo de `-choice`, los botones, y `-open`, `-pending` y `-closed`); evento `change(status)`.
+- **Ionic:** `ion-segment` (en `md`), `ion-segment-button`.
+
+### `InboxNote`
+`import { InboxNote } from '@erplora/ui/components'`
+- **Para qué sirve:** una nota interna en el hilo de una conversación, que el otro lado nunca ve: «Nota interna» en una tarjeta amarilla con borde discontinuo, centrada entre los mensajes, con su texto tal como se escribió, su autor y su hora; a quien puede borrarla, la papelera, solo el icono, con «Borrar nota» como nombre accesible y título. Sus textos llegan a AA sobre el amarillo en claro y en oscuro y con cada paleta (lo mide `InboxNote.contrast.test.ts`). No es uno de los tipos de tarjeta: es una entrada del hilo, como un mensaje.
+- **Úsalo cuando** el hilo de una bandeja pinta sus notas entre los mensajes.
+- **No lo uses cuando** es un aviso de la pantalla → `InlineFeedback`; un mensaje del chat → `SupportChat`.
+- **API:** props `text`, `author` (su nombre), `at` (ISO 8601, para el `<time>`), `time` (esa hora como la escribe la página, en el reloj del negocio), `canDelete`, `testid` (el de la nota; su papelera, `<testid>-delete`); evento `delete` (la página pregunta antes de borrar).
+- **Ionic:** `ion-button`, con `HubIcon`.
+
+### `InboxNoteForm`
+`import { InboxNoteForm } from '@erplora/ui/components'`
+- **Para qué sirve:** la pestaña **Nota interna** del cuadro para escribir de una conversación: el campo para una nota que solo ve el equipo y **Añadir nota**, apagado sin texto o mientras se guarda la anterior; Ctrl+Intro (⌘+Intro) también la añade, e Intro solo salta de línea. El motivo de un rechazo sale debajo del campo.
+- **Úsalo cuando** el cuadro para escribir de una bandeja tiene su pestaña de nota interna, junto a la de responder, que es de cada canal.
+- **No lo uses cuando** se escribe al cliente → el cuadro de responder de la app; es un formulario → `FormModal`.
+- **API:** `v-model` (el texto; la página lo vacía cuando la nota queda guardada y al cambiar de conversación), `pending`, `error` (el motivo del rechazo), `maxlength` (5000), `testid` (prefijo de `-note`, el campo; `-note-error` y `-add-note`); evento `submit(text)`, con el texto sin los blancos de los lados.
+- **Ionic:** `ion-textarea` (con contorno, en `md`), `ion-button`, con `InlineFeedback`.
 
 ## Clases de la comanda
 
