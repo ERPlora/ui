@@ -307,3 +307,14 @@ describe('ION_ICONS: headset-outline («Support» of the user menu)', () => {
     expectRegisteredIonicons([['headset-outline', ionicons.headsetOutline]]);
   });
 });
+
+// The button that shows and hides what is typed in a password field of the SaaS's accounts.
+describe('ION_ICONS: eye and eye-off (show and hide a password)', () => {
+  it('registers them by their kebab-case Ionicons name, as ion: names resolve', async () => {
+    const ionicons = await import('ionicons/icons');
+    expectRegisteredIonicons([
+      ['eye', ionicons.eye],
+      ['eye-off', ionicons.eyeOff],
+    ]);
+  });
+});
