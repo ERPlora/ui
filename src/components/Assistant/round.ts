@@ -4,6 +4,7 @@ import type { AssistantCard } from './card';
 import type { AssistantUsage } from './config';
 import type { Executed } from './grounding';
 import type { Bubble, ChatMessage, Thread } from './history';
+import { type OfferedPageTools, pageToolSpecs } from './pageTools';
 import { type Decision, fromTheWeb, type PendingCall, type TurnBody, type TurnFrame } from './stream';
 
 export interface Turn {
@@ -111,14 +112,19 @@ function withoutImageNames(conversation: ChatMessage[]): ChatMessage[] {
 }
 
 /** The request of a round of `turn`, in the conversation of `host.thread`: each attached image with its name only for a
- *  host whose turn takes it (`imageNames`). */
-export function bodyOf(turn: Turn, host: { thread: Thread; imageNames?: boolean }, decision: Decision | undefined): TurnBody {
-  const { thread } = host;
+ *  host whose turn takes it (`imageNames`), and what the open pages offer (`pageTools`), if anything. */
+export function bodyOf(
+  turn: Turn,
+  host: { thread: Thread; imageNames?: boolean; pageTools?: OfferedPageTools },
+  decision: Decision | undefined,
+): TurnBody {
+  const { thread, pageTools } = host;
   const messages = host.imageNames ? thread.conversation : withoutImageNames(thread.conversation);
   const body: TurnBody = { messages, setup: thread.setup };
   if (turn.continuation) body.continuation = turn.continuation;
   if (turn.pending.length) body.pending = turn.pending;
   if (decision) body.decision = decision;
+  if (pageTools?.size) body.page_tools = pageToolSpecs(pageTools);
   return body;
 }
 
