@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 
 import type { AssistantCard } from '../card';
-import { createAssistant } from '../state';
+import { type AssistantDeps, createAssistant } from '../state';
 import type { PendingCall, TurnBody, TurnFrame, TurnOptions } from '../stream';
 import { memoryStorage } from './mount-assistant';
 
@@ -39,7 +39,7 @@ export function hub(...script: (TurnFrame[] | Error)[]) {
   return { post, bodies };
 }
 
-export function assistantWith(post: ReturnType<typeof hub>['post'], storage = memoryStorage(), openStorage = memoryStorage()) {
+export function assistantWith(post: AssistantDeps['post'], storage = memoryStorage(), openStorage = memoryStorage()) {
   const assistant = createAssistant({ post, storage, openStorage, id: (() => { let n = 0; return () => `b${++n}`; })() });
   assistant.forUser('u1');
   assistant.setScreenCheck((path) => path === '/settings');
