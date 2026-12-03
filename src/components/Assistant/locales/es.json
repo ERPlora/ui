@@ -52,6 +52,7 @@
     "errors": {
       "unreachable": "No se pudo contactar con el asistente. Comprueba la conexión y vuelve a intentarlo.",
       "unavailable": "El asistente no está disponible ahora mismo. Vuelve a intentarlo en unos minutos.",
+      "notForBusiness": "El asistente no está disponible para este negocio: contacta con el soporte de ERPlora.",
       "cut": "La respuesta se cortó.",
       "quotaSpent": "Has usado todos los mensajes del asistente de este mes ({used} de {limit}).",
       "noPlan": "Tu plan no incluye el asistente.",
