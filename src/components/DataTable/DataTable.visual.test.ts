@@ -266,6 +266,13 @@ describe('the rules that carry the look', () => {
     expect(rule('.data-table__empty')).toContain('align-items: center');
   });
 
+  it('a state taller than a table that fills its page scrolls inside it, from its top', () => {
+    const states = rule('.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading');
+    expect(states).toMatch(/min-height: 0; overflow: auto/);
+    // A plain `center` would push the top of the notice above the box, where no scroll reaches it.
+    expect(rule('.data-table__empty, .data-table__error, .data-table__loading')).toContain('justify-content: safe center');
+  });
+
   it('fill stretches the states; on a phone the list grows with the page', () => {
     expect(rule('.data-table--fill')).toMatch(/display: flex; flex-direction: column; height: 100%; min-height: 0/);
     expect(rule('.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading')).toContain('flex: 1 1 auto');

@@ -112,8 +112,9 @@ defineSlots<{ empty?: () => unknown }>();
 </template>
 
 <style scoped>
-/* Room in the table for the library's notices; the boxes are theirs. */
-.data-table__empty, .data-table__error, .data-table__loading { display: flex; flex-direction: column; justify-content: center; padding: 2rem 1rem; }
+/* Room in the table for the library's notices; the boxes are theirs. `safe`: one taller than its room starts at
+   the top, where the scroll reaches it, instead of running over the toolbar. */
+.data-table__empty, .data-table__error, .data-table__loading { display: flex; flex-direction: column; justify-content: safe center; padding: 2rem 1rem; }
 /* A page's own empty notice sits in the middle; the failed load's notice keeps the full width. */
 .data-table__empty { align-items: center; }
 .data-table__loading { align-items: center; gap: 0.75rem; padding: 3.5rem 1rem; text-align: center; color: var(--color-muted); }
