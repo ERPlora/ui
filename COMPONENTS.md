@@ -53,7 +53,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   `FloorCards` / `FloorSkeleton` / `FloorSummary` / `FloorZoneTabs`; una mesa dibujada fuera del plano → `TableGlyph`
 - un código QR en un papel que se imprime (el de VeriFactu de un tique o de una factura) → `PaperQrImage`
 - un vídeo de YouTube que no pide nada a Google hasta pulsarlo → `YouTubeEmbed`
-- el chat del asistente → `AssistantPanel`, `AssistantButton`, `AssistantEmpty`; un texto en Markdown que enlaza a
+- el chat del asistente → `AssistantPanel`, `AssistantButton`, `AssistantEmpty`; lo que una pantalla abierta ofrece hacer
+  al asistente → `useAssistantPageTools`; un texto en Markdown que enlaza a
   pantallas de la app → `AssistantMarkdown`
 - la conversación de un cliente con el soporte de ERPlora o con un negocio (su chat) → `SupportChat`
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
@@ -500,6 +501,14 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 - **No lo uses cuando** se quiere abrir desde una pantalla → `useAssistant()`.
 - **API:** sin props.
 - **Ionic:** `ion-button`.
+
+### `useAssistantPageTools`
+`import { useAssistantPageTools } from '@erplora/ui/components'`
+- **Para qué sirve:** las herramientas que la pantalla abierta ofrece al asistente, como las herramientas de cliente de cualquier chat: el modelo las pide y las hace la propia pantalla (proponer una partida en una hoja sin guardar), no el servidor.
+- **Úsalo cuando** lo que pide la persona se aplica en la pantalla que tiene abierta y todavía no está guardado.
+- **No lo uses cuando** es leer o cambiar lo guardado: es una operación del host, que el asistente ya llama, con su tarjeta si escribe.
+- **API:** `useAssistantPageTools(tools)`, en el `setup` de la página, con una lista, una referencia o una función que la da (`AssistantPageTool[]`); lo que la página deja de ofrecer no se pide más. Cada herramienta: `name` (palabras en minúscula unidas por un `_`, `invoice_sheet_propose`; las del host llevan dos), `description` (para el modelo, en inglés), `parameters` (el JSON Schema de sus datos, un objeto) y `run(args, signal)`, que la hace: lo que devuelve lo oye el modelo (un texto tal cual, lo demás en JSON, nada como hecho) y, si lanza un error, oye por qué no se pudo (de un `ApiError`, también sus campos); `signal` se aborta con «Detener». Se ofrecen mientras la página está abierta: no bajo otra que se abre encima ni al cerrarse. Cada ronda del turno lleva en `page_tools` las que haya en ese momento (`name`, `description` y `parameters`); sin ninguna, el turno es el de siempre. La llamada la hace solo la página que la ofreció en esa ronda: si se ha cerrado, no se hace y el modelo lo oye; otra página con una herramienta del mismo nombre no la recibe. De dos abiertas con el mismo nombre, la ofrece la última. El servidor del host tiene que ofrecer al modelo lo que trae `page_tools`, sin ejecutarlo: el resultado llega ya en `messages` y la llamada no vuelve en `pending`.
+- **Ionic:** los avisos de entrar y salir de la página (`onIonViewWillEnter`, `onIonViewDidLeave`).
 
 ### `AssistantEmpty`
 `import { AssistantEmpty } from '@erplora/ui/components'`
