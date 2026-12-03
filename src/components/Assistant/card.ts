@@ -183,12 +183,21 @@ export function fieldLines(fields: readonly AssistantField[], format: CardFormat
   return fields.map((field) => namedText(field, format));
 }
 
+/** A part of a person's name: alone it does not say which one it is, nor that the other stays. */
+const NAME_PARTS = new Set(['first_name', 'last_name']);
+
 /** Whether a datum says what it is by its value alone: a name, a record or a moment in words, or records by their
- *  names. A figure, an amount, a yes or no or a value of a closed list says nothing of what it is, and an object's
- *  values would run into the line's own. */
+ *  names. A figure, an amount, a yes or no, a value of a closed list or a part of a person's name says nothing of what
+ *  it is, and an object's values would run into the line's own. */
 function readsAlone(field: AssistantField): boolean {
-  if (field.kind === 'text') return field.choice !== true && field.colour !== true && !isFigure(field.value);
+  if (field.kind === 'text') return field.choice !== true && field.colour !== true && !NAME_PARTS.has(field.name) && !isFigure(field.value);
   return field.kind === 'list' && field.named === true;
+}
+
+/** Whether a datum shows on a normal write's line: an empty one does not, but a part of a person's name sent as an empty
+ *  text, which the write clears. */
+function showsOnLine(field: AssistantField): boolean {
+  return field.kind !== 'empty' || (NAME_PARTS.has(field.name) && field.value === '');
 }
 
 /** A datum of a normal write's line in words, and the colour whose swatch goes beside them (a datum marked `colour`). */
@@ -197,12 +206,12 @@ export interface CardPart {
   colour?: string;
 }
 
-/** A normal write's line datum by datum: every datum it sends, the empty ones left out. The first, what the write is
+/** A normal write's line datum by datum: every datum it sends that shows (`showsOnLine`). The first, what the write is
  *  about (its record or its name), by its value when it reads alone; every other by its name too, as the dangerous
  *  lines say them: the minimum price is not the price, nor the new time the old one. */
 export function cardParts(card: AssistantCard, format: CardFormat): CardPart[] {
   return card.fields
-    .filter((field) => field.kind !== 'empty')
+    .filter(showsOnLine)
     .map((field, index) => {
       const text = index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format);
       return field.colour === true && typeof field.value === 'string' ? { text, colour: field.value } : { text };
