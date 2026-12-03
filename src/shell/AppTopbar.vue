@@ -54,6 +54,7 @@ const chromeVisible = useChromeVisible();
 /** The hub's chrome of the bar (rail toggle, «My apps»): with its sidebar, behind the gate. */
 const hubChrome = computed(() => Boolean(sidebar) && chromeVisible.value);
 /** The project's piece of the bar (the assistant), behind the same gate. */
+const railLabel = computed(() => (railCollapsed.value ? t('topbar.expandMenu') : t('topbar.collapseMenu')));
 const piece = computed(() => (chromeVisible.value ? chrome?.topbar : undefined));
 const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
 /** The title as it reads, with its section: the tooltip of a title the bar has to end in «…». */
@@ -129,6 +130,7 @@ async function back(): Promise<void> {
           class="menu-toggle"
           :auto-hide="false"
           :aria-label="t('topbar.menu')"
+          :title="t('topbar.menu')"
         />
         <!-- Folds the pinned menu to a rail of icons and opens it
              again. Desktop only (polish.css hides .rail-toggle below lg, where the drawer rules). -->
@@ -137,7 +139,8 @@ async function back(): Promise<void> {
           class="rail-toggle"
           fill="clear"
           data-testid="topbar-rail"
-          :aria-label="railCollapsed ? t('topbar.expandMenu') : t('topbar.collapseMenu')"
+          :aria-label="railLabel"
+          :title="railLabel"
           :aria-expanded="String(!railCollapsed)"
           @click="railCollapsed = !railCollapsed"
         >

@@ -79,6 +79,7 @@ async function open(app: MyApp): Promise<void> {
     v-if="showButton"
     data-testid="topbar-apps"
     :aria-label="t('launcher.title')"
+    :title="t('launcher.title')"
     aria-haspopup="dialog"
     :aria-expanded="String(isOpen)"
     @click="isOpen = true"
@@ -104,6 +105,7 @@ async function open(app: MyApp): Promise<void> {
           <ion-button
             data-testid="apps-launcher-close"
             :aria-label="t('launcher.close')"
+            :title="t('launcher.close')"
             @click="isOpen = false"
           >
             <HubIcon

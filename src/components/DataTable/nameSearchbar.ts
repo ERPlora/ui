@@ -15,7 +15,7 @@ export function nameSearchbar(bar: Searchbar, name: () => string, clearName: () 
     .then(() => bar.getInputElement?.())
     .then((input) => {
       nameElement(input, name());
-      nameElement(bar.querySelector('button.searchbar-clear-button'), clearName());
+      nameElement(bar.querySelector('button.searchbar-clear-button'), clearName(), ['aria-label', 'title']);
     })
     .catch((error: unknown) => {
       // A searchbar torn down while this was in flight has nothing left to name; one still on
@@ -24,6 +24,7 @@ export function nameSearchbar(bar: Searchbar, name: () => string, clearName: () 
     });
 }
 
-function nameElement(element: Element | null | undefined, text: string): void {
-  if (element && element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text);
+function nameElement(element: Element | null | undefined, text: string, attributes = ['aria-label']): void {
+  if (!element) return;
+  for (const attribute of attributes.filter((name) => element.getAttribute(name) !== text)) element.setAttribute(attribute, text);
 }

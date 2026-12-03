@@ -323,6 +323,7 @@ watchEffect(() => {
         slot="end"
         fill="clear"
         :aria-label="t('combo.clear')"
+        :title="t('combo.clear')"
         :data-testid="tid('clear')"
         @click.stop="clear"
       >

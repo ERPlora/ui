@@ -139,6 +139,7 @@ async function signOut(): Promise<void> {
               :key="choice.mode"
               :value="choice.mode"
               :aria-label="t(choice.labelKey)"
+              :title="t(choice.labelKey)"
             >
               <HubIcon :name="choice.icon" />
             </ion-segment-button>

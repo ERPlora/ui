@@ -88,6 +88,7 @@ onBeforeUnmount(() => clearTimeout(pulseTimer));
       :aria-expanded="String(open)"
       data-action-bell
       data-testid="action-bell"
+      :title="mostUrgent ? undefined : accessibleName"
       @click="open ? closePanel() : openPanel()"
     >
       <span class="action-bell__name">{{ accessibleName }}</span>

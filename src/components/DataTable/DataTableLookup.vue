@@ -162,6 +162,7 @@ onBeforeUnmount(() => clearTimeout(typing));
         fill="clear"
         size="small"
         :aria-label="t('lookupClear', { label })"
+        :title="t('lookupClear', { label })"
         :data-testid="tid('-clear')"
         @click="emit('change', '', '')"
       >

@@ -243,10 +243,11 @@ describe("AppTopbar with the hub's sidebar", () => {
     const rail = wrapper.get('[data-testid="topbar-rail"]');
     expect(rail.classes()).toContain('rail-toggle');
     expect(rail.getComponent(HubIcon).props('name')).toBe('lucide:panel-left');
-    expect([rail.attributes('aria-label'), rail.attributes('aria-expanded')]).toEqual(['Collapse menu', 'true']);
+    const said = () => ['aria-label', 'title', 'aria-expanded'].map((name) => rail.attributes(name));
+    expect(said()).toEqual(['Collapse menu', 'Collapse menu', 'true']);
     await rail.trigger('click');
     expect(railCollapsed.value).toBe(true);
-    expect([rail.attributes('aria-label'), rail.attributes('aria-expanded')]).toEqual(['Expand menu', 'false']);
+    expect(said()).toEqual(['Expand menu', 'Expand menu', 'false']);
     await rail.trigger('click');
     expect(railCollapsed.value).toBe(false);
     expect(rail.attributes('aria-label')).toBe('Collapse menu');

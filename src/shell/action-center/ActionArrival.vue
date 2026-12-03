@@ -170,6 +170,7 @@ onBeforeUnmount(() => {
             class="action-arrival__close"
             fill="clear"
             :aria-label="t('actionCenter.arrival.close')"
+            :title="t('actionCenter.arrival.close')"
             @click="settleArrival"
           >
             <HubIcon

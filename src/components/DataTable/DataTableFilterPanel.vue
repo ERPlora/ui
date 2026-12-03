@@ -97,6 +97,7 @@ watch(
         fill="clear"
         size="small"
         :aria-label="label('close')"
+        :title="label('close')"
         :data-testid="tid('filters-close')"
         @click="emit('close')"
       >
