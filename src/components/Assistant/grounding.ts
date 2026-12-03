@@ -1,7 +1,7 @@
 // What the assistant says, checked against what really ran: the panel never trusts what an answer says of itself.
 // Four notices, painted outside the bubble and never written by the model:
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
-//   through. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
+//   through, nor any tool of the open page. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
 //   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause, what a named
 //   source says and a change reported in a relative clause, which tells how a record is, claim nothing. When a write
 //   was tried and did not go through, a headline in the participle and what the person should now see claim it too;
@@ -14,7 +14,8 @@ import { linkPaths, parseMarkdown } from './markdown';
 
 export interface Executed {
   name: string;
-  kind: 'query' | 'command' | '';
+  /** `page`: a tool of the open page, done there. */
+  kind: 'query' | 'command' | 'page' | '';
   outcome: 'ok' | 'error' | 'refused' | 'cancelled';
   app?: string;
   /** Where it happened, as the server names it in the person's language (the platform by its screen). */
@@ -225,8 +226,9 @@ export function groundingNotices(input: {
   screenExists: (path: string) => boolean;
 }): GroundingNotice[] {
   const found: GroundingNotice[] = [];
-  const wrote = input.executed.some((row) => row.kind === 'command' && row.outcome === 'ok');
-  const tried = input.executed.some((row) => row.kind === 'command');
+  const changes = input.executed.filter((row) => row.kind === 'command' || row.kind === 'page');
+  const wrote = changes.some((row) => row.outcome === 'ok');
+  const tried = changes.length > 0;
   if (!wrote && claimsChange(input.answer, tried)) found.push('claimed_change');
   const read = `${input.results.join('\n')}\n${input.question}`.toLowerCase();
   const ids = input.answer.replace(WEB_ADDRESS, ' ').match(UUID) ?? [];

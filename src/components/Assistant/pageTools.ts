@@ -1,0 +1,113 @@
+// The tools the open pages offer the assistant: a page takes part in the chat as the client tools of any chat do. A
+// round of a turn carries what they are, and a call comes back to the page that offered it, which does it there; the
+// model hears what it answers. A page closed meanwhile does nothing, and no other page takes its calls.
+import { ApiError, type FieldErrors } from '../../sdk/errors';
+import type { Executed } from './grounding';
+import type { PendingCall } from './stream';
+
+export interface AssistantPageTool {
+  /** Lower-case words joined by one `_` (`invoice_sheet_propose`): the host's own tools have two. */
+  name: string;
+  /** What it does and when to use it, for the model: in English, as the host's. */
+  description: string;
+  /** The JSON Schema of its arguments, an object. */
+  parameters: Record<string, unknown>;
+  /** Does it on the page. What it answers is what the model hears: a text, or anything else as JSON; an error it
+   *  throws, why it could not, an `ApiError` with its fields. `signal` is aborted by «Stop». */
+  run: (args: Record<string, unknown>, signal: AbortSignal) => unknown;
+}
+
+/** A tool as a turn carries it. */
+export type PageToolSpec = Pick<AssistantPageTool, 'name' | 'description' | 'parameters'>;
+
+/** What an open page offers, read when it is needed: it may change with the page. */
+export interface PageOffer {
+  tools: () => readonly AssistantPageTool[];
+}
+
+/** Each tool offered, by its name, with the page that offers it. */
+export type OfferedPageTools = ReadonlyMap<string, { page: PageOffer; tool: AssistantPageTool }>;
+
+/** How a page answered a call: `content` is what the model hears. */
+export interface PageAnswer {
+  outcome: Executed['outcome'];
+  content: string;
+}
+
+/** The pages open in this tab, the last one opened on top. */
+const openPages = new Set<PageOffer>();
+
+export function offerPageTools(page: PageOffer): void {
+  openPages.add(page);
+}
+
+export function withdrawPageTools(page: PageOffer): void {
+  openPages.delete(page);
+}
+
+/** What the open pages offer now; of two tools with one name, the page opened last offers it. */
+export function offeredPageTools(): OfferedPageTools {
+  return new Map([...openPages].flatMap((page) => page.tools().map((tool) => [tool.name, { page, tool }] as const)));
+}
+
+export function pageToolSpecs(offered: OfferedPageTools): PageToolSpec[] {
+  return [...offered.values()].map(({ tool: { name, description, parameters } }) => ({ name, description, parameters }));
+}
+
+function notDone(outcome: PageAnswer['outcome'], error: { code: string; message: string; fields?: FieldErrors }): PageAnswer {
+  return { outcome, content: JSON.stringify({ error }) };
+}
+
+function closed(): PageAnswer {
+  return notDone('refused', { code: 'assistant.page_closed', message: 'The page that offered this tool is closed: nothing was done.' });
+}
+
+function stopped(): PageAnswer {
+  return notDone('cancelled', { code: 'assistant.stopped', message: 'The person stopped it.' });
+}
+
+function failed(error: unknown): PageAnswer {
+  if (error instanceof ApiError) return notDone('error', { code: error.code, message: error.message, fields: error.fields });
+  const message = error instanceof Error ? error.message : String(error);
+  return notDone('error', { code: 'assistant.page_tool_failed', message });
+}
+
+/** The arguments the model wrote; null when they are no JSON object. */
+function argumentsOf(call: PendingCall): Record<string, unknown> | null {
+  try {
+    const args: unknown = JSON.parse(call.arguments || '{}');
+    return typeof args === 'object' && !Array.isArray(args) ? (args as Record<string, unknown> | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+function contentOf(answered: unknown): string {
+  if (answered === undefined) return 'Done.';
+  return typeof answered === 'string' ? answered : JSON.stringify(answered);
+}
+
+/** What `tool` answers; «Stop» does not wait for it. */
+async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, signal: AbortSignal): Promise<PageAnswer> {
+  const stop = new Promise<PageAnswer>((resolve) => {
+    signal.addEventListener('abort', () => resolve(stopped()), { once: true });
+  });
+  const work = async (): Promise<PageAnswer> => {
+    try {
+      return { outcome: 'ok', content: contentOf(await tool.run(args, signal)) };
+    } catch (error) {
+      return failed(error);
+    }
+  };
+  return Promise.race([work(), stop]);
+}
+
+/** Does `call` on `page`, the one that offered its tool, if it is still open and still offers it. */
+export async function runPageCall(page: PageOffer, call: PendingCall, signal: AbortSignal): Promise<PageAnswer> {
+  if (signal.aborted) return stopped();
+  const tool = openPages.has(page) ? page.tools().find(({ name }) => name === call.name) : undefined;
+  if (!tool) return closed();
+  const args = argumentsOf(call);
+  if (!args) return notDone('error', { code: 'invalid_payload', message: 'The arguments are not a JSON object.' });
+  return answerOf(tool, args, signal);
+}
