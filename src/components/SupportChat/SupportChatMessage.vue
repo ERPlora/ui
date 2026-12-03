@@ -20,6 +20,8 @@ const props = defineProps<{
   first: boolean;
   /** The address the server gives an attachment at. */
   attachmentUrl: (attachment: SupportChatAttachment) => string;
+  /** Who answers when a message does not carry the name of the person. */
+  agentName?: string;
 }>();
 
 const emit = defineEmits<{ openAttachment: [attachment: SupportChatAttachment, event: MouseEvent] }>();
@@ -27,7 +29,7 @@ const emit = defineEmits<{ openAttachment: [attachment: SupportChatAttachment, e
 const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
 
 const byAgent = computed(() => props.message.author === 'agent');
-const agentName = computed(() => props.message.author_name.trim() || t('supportChat.agent'));
+const agentName = computed(() => props.message.author_name.trim() || (props.agentName ?? t('supportChat.agent')));
 const parts = computed(() => textParts(props.message.text));
 
 /** The pictures and videos the browser could not load. */

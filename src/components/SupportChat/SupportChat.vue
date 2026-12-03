@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// The conversation of a customer with ERPlora's support, the same in the panel of erplora.com and in the Hub. It only
-// paints: the page gives the messages, oldest first, and sends what is written. It takes the height of what holds it: the
-// conversation scrolls inside and the box stays at the bottom.
+// The conversation of a customer with ERPlora's support, the same in the panel of erplora.com and in the Hub, or with a
+// business, whose page gives the words that belong to support. It only paints: the page gives the messages, oldest
+// first, and sends what is written. It takes the height of what holds it: the conversation scrolls inside and the box
+// stays at the bottom.
 import { IonButton, IonSpinner } from '@ionic/vue';
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -28,12 +29,29 @@ const props = withDefaults(
     hasMore?: boolean;
     /** The mailbox support reads, offered when the chat fails; '' offers none. */
     supportEmail?: string;
+    /** The name of the conversation for a screen reader; by default, the one with ERPlora's support. */
+    label?: string;
+    /** The empty state's title; by default, support's. */
+    emptyHeading?: string;
+    /** The text under it; by default, support's, and '' shows none. */
+    emptyMessage?: string;
+    /** Who answers when a message does not carry the name of the person; by default, ERPlora's support. */
+    agentName?: string;
     /** The address the server gives an attachment at. */
     attachmentUrl: (attachment: SupportChatAttachment) => string;
     /** Sends a message: resolves once it is kept; a rejection leaves what was written in the box. */
     send: SupportChatSend;
   }>(),
-  { loading: false, failed: false, hasMore: false, supportEmail: '' },
+  {
+    loading: false,
+    failed: false,
+    hasMore: false,
+    supportEmail: '',
+    label: undefined,
+    emptyHeading: undefined,
+    emptyMessage: undefined,
+    agentName: undefined,
+  },
 );
 
 const emit = defineEmits<{
@@ -79,8 +97,8 @@ const days = computed(() => {
       class="support-chat__middle"
       icon="ion:chatbubbles-outline"
       data-testid="support-chat-empty"
-      :heading="t('supportChat.emptyHeading')"
-      :message="t('supportChat.emptyMessage')"
+      :heading="emptyHeading ?? t('supportChat.emptyHeading')"
+      :message="emptyMessage ?? t('supportChat.emptyMessage')"
     />
     <div
       v-else
@@ -90,7 +108,7 @@ const days = computed(() => {
       aria-live="polite"
       tabindex="0"
       :aria-busy="loading"
-      :aria-label="t('supportChat.label')"
+      :aria-label="label ?? t('supportChat.label')"
     >
       <div
         ref="thread"
@@ -142,6 +160,7 @@ const days = computed(() => {
             :class="{ 'support-chat__first': item.first }"
             :message="item.message"
             :first="item.first"
+            :agent-name="agentName"
             :attachment-url="attachmentUrl"
             @open-attachment="(attachment, event) => emit('openAttachment', attachment, event)"
           />
