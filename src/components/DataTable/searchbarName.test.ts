@@ -3,26 +3,8 @@
 // `aria-label="reset"`, in English whatever the person's language.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { FakeIonSearchbar } from './__tests__/fake-searchbar';
 import { syncSearchbarInputName } from './searchbarName';
-
-/** Stand-in for Ionic's `ion-searchbar`: a scoped component whose inner input and clear button carry
- *  constant names, reachable once the async `getInputElement()` resolves. */
-class FakeIonSearchbar extends HTMLElement {
-  private input?: HTMLInputElement;
-  connectedCallback(): void {
-    if (this.input) return;
-    this.input = document.createElement('input');
-    this.input.setAttribute('aria-label', 'search text');
-    const clear = document.createElement('button');
-    clear.className = 'searchbar-clear-button';
-    clear.setAttribute('aria-label', 'reset');
-    this.append(this.input, clear);
-  }
-  async getInputElement(): Promise<HTMLInputElement> {
-    if (!this.input) throw new Error('not rendered');
-    return this.input;
-  }
-}
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
