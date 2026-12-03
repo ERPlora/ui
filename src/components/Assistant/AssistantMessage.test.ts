@@ -215,6 +215,16 @@ describe('AssistantMessage', () => {
   });
 
   it.each([
+    ['en', "The assistant is not available for this business: contact ERPlora's support."],
+    ['es', 'El asistente no está disponible para este negocio: contacta con el soporte de ERPlora.'],
+  ] as const)('a business the assistant does not serve says who to contact, with no «Try again» (%s)', async (locale, sentence) => {
+    const { wrapper } = await mountBubble(answer({ error: 'assistant.not_for_business' }), {}, locale);
+    expect(wrapper.get('[data-testid="assistant-failure"]').text()).toBe(sentence);
+    expect(wrapper.find('[data-testid="assistant-retry"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it.each([
     ['es', 1, 'Demasiadas preguntas seguidas: espera 1 segundo y vuelve a intentarlo.'],
     ['es', 40, 'Demasiadas preguntas seguidas: espera 40 segundos y vuelve a intentarlo.'],
     ['en', 1, 'Too many questions in a row: wait 1 second and try again.'],

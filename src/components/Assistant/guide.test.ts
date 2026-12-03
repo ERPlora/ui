@@ -38,6 +38,10 @@ describe('errorView', () => {
     });
   });
 
+  it('a business the assistant does not serve is no passing failure: it says so, with nothing to try again', () => {
+    expect(errorView('assistant.not_for_business')).toEqual({ key: 'assistant.errors.notForBusiness', recovery: 'none' });
+  });
+
   it('an answer cut half way keeps what was said and offers to try again', () => {
     expect(errorView('assistant.cut')).toEqual({ key: 'assistant.errors.cut', recovery: 'retry' });
   });
