@@ -20,7 +20,7 @@ const PHOTO: SupportChatAttachment = { id: 'p1', name: 'ticket.png', content_typ
 const VIDEO: SupportChatAttachment = { id: 'v1', name: 'screen.mp4', content_type: 'video/mp4', size: 4096 };
 const INVOICE: SupportChatAttachment = { id: 'f1', name: 'invoice.pdf', content_type: 'application/pdf', size: 1536 };
 
-function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?: string } = {}) {
+function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?: string; agentName?: string } = {}) {
   const message: Message = {
     id: 'm1',
     author: 'agent',
@@ -31,7 +31,12 @@ function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?
     ...fields,
   };
   return mount(SupportChatMessage, {
-    props: { message, first: props.first ?? true, attachmentUrl: (attachment: SupportChatAttachment) => `/files/${attachment.id}` },
+    props: {
+      message,
+      first: props.first ?? true,
+      agentName: props.agentName,
+      attachmentUrl: (attachment: SupportChatAttachment) => `/files/${attachment.id}`,
+    },
     attachTo: document.body,
     global: { plugins: [createShellI18n({ locale: props.locale ?? 'es' })] },
   });
@@ -53,6 +58,12 @@ describe('SupportChatMessage', () => {
   it('an agent without a name is support', () => {
     expect(bubble({ author_name: ' ' }).get(id('author')).text()).toBe('Soporte de ERPlora');
     expect(bubble({ author_name: '' }, { locale: 'en' }).get(id('author')).text()).toBe('ERPlora support');
+  });
+
+  it('an agent without a name is who the page says answers', () => {
+    const wrapper = bubble({ author_name: '' }, { agentName: 'Salón Aurora' });
+    expect(wrapper.get(id('author')).text()).toBe('Salón Aurora');
+    expect(wrapper.get('.user-avatar').text()).toBe('SA');
   });
 
   // Who writes is on screen once for a row of messages, and by the side they are on; a screen reader hears it on each.

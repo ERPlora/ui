@@ -87,7 +87,20 @@ describe('SupportChat', () => {
   it('with nothing written yet, invites to write', () => {
     const wrapper = chat();
     expect(wrapper.get(id('empty')).text()).toContain('¿En qué podemos ayudarte?');
+    expect(wrapper.get(id('empty')).text()).toContain('Escríbenos aquí. Te contestará una persona, en este chat y por correo.');
     expect(wrapper.find(id('input')).exists()).toBe(true);
+  });
+
+  // The same window is a business's chat with its customers: the page gives the words that belong to support.
+  it('speaks with the words the page gives for the conversation, the empty state and who answers', async () => {
+    const agentWithoutName = { ...message('b', 2, 'agent'), author_name: '' };
+    const wrapper = chat({ label: 'Conversación con Salón Aurora', agentName: 'Salón Aurora', messages: [agentWithoutName] });
+    expect(wrapper.get('[role="log"]').attributes('aria-label')).toBe('Conversación con Salón Aurora');
+    expect(wrapper.get(id('author')).text()).toBe('Salón Aurora');
+    await wrapper.setProps({ messages: [], emptyHeading: '¿Qué necesitas?', emptyMessage: '' });
+    const empty = wrapper.get(id('empty'));
+    expect(empty.text()).toBe('¿Qué necesitas?');
+    expect(empty.find('.message').exists()).toBe(false);
   });
 
   it('a conversation that does not load says so, offers to try again and the address of support, and one can still write', async () => {
