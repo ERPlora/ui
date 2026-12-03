@@ -11,21 +11,24 @@ export interface ErrorView {
   recovery: Recovery;
 }
 
+function spentView(details: Record<string, unknown>): ErrorView {
+  const limit = Number(details.limit ?? 0);
+  if (limit <= 0) return { key: 'assistant.errors.noPlan', recovery: 'upgrade' };
+  return {
+    key: 'assistant.errors.quotaSpent',
+    values: { used: Number(details.used ?? limit), limit, resetsAt: details.resets_at ?? null },
+    recovery: 'upgrade',
+  };
+}
+
 export function errorView(code: string, details: Record<string, unknown> = {}): ErrorView {
   switch (code) {
     case 'assistant.unreachable':
       return { key: 'assistant.errors.unreachable', recovery: 'retry' };
     case 'assistant.cut':
       return { key: 'assistant.errors.cut', recovery: 'retry' };
-    case 'assistant.quota_exceeded': {
-      const limit = Number(details.limit ?? 0);
-      if (limit <= 0) return { key: 'assistant.errors.noPlan', recovery: 'upgrade' };
-      return {
-        key: 'assistant.errors.quotaSpent',
-        values: { used: Number(details.used ?? limit), limit, resetsAt: details.resets_at ?? null },
-        recovery: 'upgrade',
-      };
-    }
+    case 'assistant.quota_exceeded':
+      return spentView(details);
     case 'assistant.rate_limited':
       // `count`, the seconds to wait: vue-i18n picks the sentence's singular or plural by it (ui#117).
       return { key: 'assistant.errors.rateLimited', values: { count: Number(details.retry_after ?? 60) }, recovery: 'retry' };
@@ -34,6 +37,8 @@ export function errorView(code: string, details: Record<string, unknown> = {}): 
       return { key: 'assistant.errors.tooLarge', recovery: 'new' };
     case 'assistant.too_many_steps':
       return { key: 'assistant.errors.tooManySteps', recovery: 'none' };
+    case 'assistant.not_for_business':
+      return { key: 'assistant.errors.notForBusiness', recovery: 'none' };
     case 'unauthorized':
       return { key: 'assistant.errors.signedOut', recovery: 'signin' };
     default:

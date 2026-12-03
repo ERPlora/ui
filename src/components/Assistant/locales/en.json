@@ -52,6 +52,7 @@
     "errors": {
       "unreachable": "The assistant could not be reached. Check the connection and try again.",
       "unavailable": "The assistant is not available right now. Try again in a few minutes.",
+      "notForBusiness": "The assistant is not available for this business: contact ERPlora's support.",
       "cut": "The answer was cut off.",
       "quotaSpent": "You have used all the assistant's messages of this month ({used} of {limit}).",
       "noPlan": "Your plan does not include the assistant.",
