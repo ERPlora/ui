@@ -191,6 +191,17 @@ describe('createShell: chrome', () => {
   });
 });
 
+// What the 404 offers besides Home.
+describe('createShell: support', () => {
+  it('is provided app-wide, next to the rest of the config', async () => {
+    const { app } = await boot('es', { supportHref: 'mailto:help@erplora.test' });
+    expect(provides(app)[SHELL_CONFIG_KEY as symbol]).toEqual({
+      homePath: '/demo/items',
+      supportHref: 'mailto:help@erplora.test',
+    });
+  });
+});
+
 describe('createShell: action notices', () => {
   it('provides the optional source factory without connecting it before the layer mounts', async () => {
     const actionNotices = vi.fn(() => ({ notices: ref([]), failed: ref(false) }));

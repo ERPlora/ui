@@ -53,6 +53,7 @@ describe('shell catalogues', () => {
       'menu.label',
       'notFound.action',
       'notFound.body',
+      'notFound.support',
       'notFound.title',
       'notInApp.action',
       'notInApp.body',
