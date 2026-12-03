@@ -224,9 +224,11 @@ describe('AssistantComposer', () => {
     await type(m, 'Apunta');
     const mic = m.wrapper.get('[data-testid="assistant-mic"]');
     expect(accessibleName(mic.element)).toBe('Dictar por voz');
+    expect(mic.attributes('title')).toBe('Dictar por voz');
     await mic.trigger('click');
     for (let i = 0; i < 3; i += 1) await flush();
     expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
+    expect(m.wrapper.get('[data-testid="assistant-mic"]').attributes('title')).toBe('Detener la grabación');
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     for (let i = 0; i < 6; i += 1) await flush();
     expect(m.sent).toEqual([{ audio: 'dm96', mime_type: 'audio/webm', language: 'es' }]);

@@ -40,6 +40,7 @@ provide(TOPBAR_MENU_KEY, { closeThen });
     aria-haspopup="true"
     :aria-expanded="String(open)"
     :aria-label="t('topbar.moreActions')"
+    :title="t('topbar.moreActions')"
     @click="show"
   >
     <HubIcon

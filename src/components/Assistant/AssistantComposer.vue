@@ -32,6 +32,10 @@ const dictation = useDictation({
 });
 const { available: canDictate, recording, transcribing } = dictation;
 
+const micLabel = computed(() => {
+  if (recording.value) return t('assistant.stopRecording');
+  return transcribing.value ? t('assistant.transcribing') : t('assistant.dictate');
+});
 const canSend = computed(() => !props.offline && !state.busy && (state.draft.trim() !== '' || state.files.length > 0));
 
 function send(): void {
@@ -118,6 +122,7 @@ function toggleMic(): void {
             type="button"
             class="assistant-composer-file-remove"
             :aria-label="t('assistant.removeFile')"
+            :title="t('assistant.removeFile')"
             :data-testid="`assistant-file-remove-${index}`"
             @click="remove(index)"
           >
@@ -135,7 +140,8 @@ function toggleMic(): void {
         data-testid="assistant-mic"
         :color="recording ? 'danger' : 'medium'"
         :disabled="state.busy || transcribing"
-        :aria-label="recording ? t('assistant.stopRecording') : transcribing ? t('assistant.transcribing') : t('assistant.dictate')"
+        :aria-label="micLabel"
+        :title="micLabel"
         :aria-pressed="recording ? 'true' : 'false'"
         @click="toggleMic"
       >
@@ -161,6 +167,7 @@ function toggleMic(): void {
         class="assistant-composer-stop"
         data-testid="assistant-stop"
         :aria-label="t('assistant.stop')"
+        :title="t('assistant.stop')"
         @click="assistant.stop()"
       >
         <ion-icon

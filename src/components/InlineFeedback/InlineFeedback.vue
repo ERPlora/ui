@@ -104,6 +104,7 @@ function dismiss(): void {
         type="button"
         class="close"
         :aria-label="t('inlineFeedback.dismiss')"
+        :title="t('inlineFeedback.dismiss')"
         @click="dismiss"
       >
         <ion-icon

@@ -25,10 +25,11 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
     expect(testing.registerShellIcons).toBe(icons.registerShellIcons);
   });
 
-  it('carries the accessible-name guardrail: unnamedIcons, unnamedButtons and bareIonIcons', () => {
+  it('carries the accessible-name guardrail: unnamedIcons, unnamedButtons, bareIonIcons and untitledIconButtons', () => {
     expect(testing.unnamedIcons).toBe(a11y.unnamedIcons);
     expect(testing.unnamedButtons).toBe(a11y.unnamedButtons);
     expect(testing.bareIonIcons).toBe(a11y.bareIonIcons);
+    expect(testing.untitledIconButtons).toBe(a11y.untitledIconButtons);
   });
 
   it('carries the happy-dom gaps an app’s test setup fills for Ionic: fillHappyDomGaps', () => {

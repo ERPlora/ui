@@ -92,6 +92,7 @@ function onChange(): void {
       class="ep-quantity__btn"
       :data-testid="`${testid}-minus`"
       :aria-label="decreaseLabel ?? t('quantityStepper.less')"
+      :title="decreaseLabel ?? t('quantityStepper.less')"
       :disabled="lessDisabled"
       @click="step(-1)"
     >
@@ -119,6 +120,7 @@ function onChange(): void {
       class="ep-quantity__btn"
       :data-testid="`${testid}-plus`"
       :aria-label="increaseLabel ?? t('quantityStepper.more')"
+      :title="increaseLabel ?? t('quantityStepper.more')"
       :disabled="moreDisabled"
       @click="step(1)"
     >

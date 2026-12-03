@@ -84,6 +84,7 @@ function onDidDismiss(): void {
             class="action-panel__close"
             fill="clear"
             :aria-label="t('actionCenter.panel.close')"
+            :title="t('actionCenter.panel.close')"
             data-testid="action-panel-close"
             @click="closePanel"
           >

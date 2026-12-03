@@ -114,6 +114,7 @@ function onPointerCancel(): void {
         fill="clear"
         class="ep-toast__close"
         :aria-label="t('toast.close')"
+        :title="t('toast.close')"
         @click="emit('dismiss')"
       >
         <HubIcon

@@ -49,3 +49,67 @@ const A11Y_ATTR = /\s(?::|v-bind:)?(?:aria-hidden|aria-label|aria-labelledby)\b|
 export function bareIonIcons(source: string): string[] {
   return [...source.matchAll(ION_ICON_TAG)].map(([tag]) => tag).filter((tag) => !A11Y_ATTR.test(tag));
 }
+
+/** What a person presses, as a template writes it: `ion-button` or `IonButton`. */
+const PRESSED = ['button', 'a', 'router-link', 'ion-button', 'ion-segment-button', 'ion-fab-button', 'ion-tab-button'];
+/** Painted by Ionic as an icon, without anything inside. */
+const PAINTED_BY_IONIC = ['ion-menu-button', 'ion-back-button'];
+const LINKS = /^(?:a|router-link)$/;
+const ICON = /<(?:HubIcon|hub-icon|ion-icon|IonIcon|svg)(?=[\s/>])/;
+const ICON_ONLY_SLOT = /\sslot="icon-only"/;
+const NAME = /\s(?::|v-bind:)?aria-label(?:ledby)?="[^"]/;
+const TITLE = /\s(?::|v-bind:)?title="[^"]/;
+const BACK_TEXT = /\s(?::|v-bind:)?text="[^"]/;
+const PAINTS_ITSELF = /\sv-(?:text|html)="/;
+/** `v-bind="…"` may carry the name and the title: what it hands over is not in the template. */
+const SPREAD = /\sv-bind="/;
+const ANY_TAG = new RegExp(String.raw`</?[\w-]+(?:${ATTR})*\s*/?>`, 'g');
+/** A text only for the eye (a glyph such as «×»): nobody reads it. */
+const HIDDEN_TEXT = new RegExp(String.raw`<([\w-]+)(?:${ATTR})*?\s+aria-hidden="true"(?:${ATTR})*\s*>[^<]*</\1\s*>`, 'g');
+
+const pascal = (tag: string): string => tag.replace(/(?:^|-)(\w)/g, (_, letter: string) => letter.toUpperCase());
+const spellings = (tag: string): string => (tag.includes('-') ? `${tag}|${pascal(tag)}` : tag);
+
+interface Pressed {
+  tag: string;
+  /** Where it starts in the source. */
+  at: number;
+  opening: string;
+  content: string;
+}
+
+/** Every `tag` of a template source: what it opens with and what it holds. */
+function pressed(source: string, tag: string): Pressed[] {
+  const names = spellings(tag);
+  const element = new RegExp(String.raw`(<(?:${names})(?=[\s/>])(?:${ATTR})*\s*)(?:/>|>([\s\S]*?)</(?:${names})\s*>)`, 'g');
+  return [...source.matchAll(element)].map((match) => {
+    const [whole, start, content] = match;
+    return { tag, at: match.index, opening: content === undefined ? whole : `${start}>`, content: content ?? '' };
+  });
+}
+
+/** What a button paints as text: its words, its interpolations and what a slot brings. */
+const paintedText = (content: string): string =>
+  content.replace(HIDDEN_TEXT, '').replace(/<slot[\s/>]/g, 'slot$&').replace(ANY_TAG, '').trim();
+
+function iconOnly({ tag, opening, content }: Pressed): boolean {
+  if (ICON_ONLY_SLOT.test(content)) return true;
+  if (PAINTS_ITSELF.test(opening) || paintedText(content) !== '') return false;
+  if (tag === 'ion-back-button') return !BACK_TEXT.test(opening);
+  return !LINKS.test(tag) || ICON.test(content);
+}
+
+function titled({ opening, content }: Pressed): boolean {
+  return SPREAD.test(opening) || (TITLE.test(opening) && (NAME.test(opening) || paintedText(content) !== ''));
+}
+
+/** The opening tags, in a template source, of the buttons that are only their icon (or an icon beside a datum, in the
+ *  `icon-only` slot) and lack their accessible name or their title. A link counts when all it holds is an icon. */
+export function untitledIconButtons(source: string): string[] {
+  const template = source.replace(/<!--[\s\S]*?-->/g, '');
+  return [...PRESSED, ...PAINTED_BY_IONIC]
+    .flatMap((tag) => pressed(template, tag))
+    .filter((button) => iconOnly(button) && !titled(button))
+    .sort((one, other) => one.at - other.at)
+    .map(({ opening }) => opening);
+}

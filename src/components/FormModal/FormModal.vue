@@ -330,6 +330,7 @@ function focusFirstField(): void {
             <ion-button
               class="ep-form-modal__close"
               :aria-label="t('formModal.close')"
+              :title="t('formModal.close')"
               :disabled="pending"
               :data-testid="tid('close')"
               @click="cancel"
