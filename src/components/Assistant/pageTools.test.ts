@@ -37,6 +37,12 @@ describe('what a turn carries of the open page', () => {
     expect(bodies[0].page_tools).toEqual([SPEC]);
   });
 
+  it('is nothing else the page keeps on its tool', async () => {
+    const tool = { ...proposeTool(), label: 'Proponer', rows: [4] };
+    const { bodies } = await turnWith(tool, says('Hola.'));
+    expect(bodies[0].page_tools).toEqual([SPEC]);
+  });
+
   it('is what the page offers when each round goes out', async () => {
     const page = openPage(proposeTool());
     const { post, bodies } = hub(asks(LIST), says('Hola.'));
