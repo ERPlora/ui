@@ -6,6 +6,7 @@ import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
 import { groundingNotices } from './grounding';
 import { saveThread, type Thread } from './history';
+import { type OfferedPageTools, offeredPageTools, runPageCall } from './pageTools';
 import { bodyOf, cancelOf, frameReader, markWeb, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
 
@@ -118,14 +119,39 @@ function afterRound(s: TurnContext, current: Turn, said: Round): Next {
   return {};
 }
 
+/** What the open pages offered in a round, and the «Stop» of that round. */
+interface OnPages {
+  offered: OfferedPageTools;
+  signal: AbortSignal;
+}
+
+/** Does on their pages, in the order asked, the calls of the tools they offered in this round: the model hears what each
+ *  answered, and what is left is the host's. «Stop» ends the turn here too, with none of them left unanswered. */
+async function onPages(s: TurnContext, current: Turn, { offered, signal }: OnPages): Promise<boolean> {
+  for (const call of current.pending) {
+    const asked = offered.get(call.name);
+    if (!asked) continue;
+    const { outcome, content } = await runPageCall(asked.page, call, signal);
+    if (s.turn !== current) return false;
+    current.pending = current.pending.filter((other) => other !== call);
+    current.executed.push({ name: call.name, kind: 'page', outcome });
+    current.results.push(content);
+    s.state.thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
+  }
+  if (signal.aborted) finish(s, { stopped: true });
+  return !signal.aborted;
+}
+
 /** One request of the turn and its answer; a turn that another one replaced is left as it is. */
 async function round(s: TurnContext, current: Turn, decision: Decision | undefined): Promise<Next> {
   s.controller = new AbortController();
+  const { signal } = s.controller;
   const said = newRound();
   const onFrame = frameReader(current, said, (usage) => { s.state.usage = usage; });
-  const body = bodyOf(current, { thread: s.state.thread, imageNames: s.imageNames }, decision);
+  const offered = offeredPageTools();
+  const body = bodyOf(current, { thread: s.state.thread, imageNames: s.imageNames, pageTools: offered }, decision);
   try {
-    await send(s, body, { onFrame, signal: s.controller.signal });
+    await send(s, body, { onFrame, signal });
   } catch (error) {
     if (s.turn !== current) return null;
     markWeb(current, said);
@@ -134,7 +160,8 @@ async function round(s: TurnContext, current: Turn, decision: Decision | undefin
   if (s.turn !== current) return null;
   markWeb(current, said);
   if (said.done) settle(current, s.state.thread.conversation, said.done);
-  return afterRound(s, current, said);
+  const next = afterRound(s, current, said);
+  return next && (await onPages(s, current, { offered, signal })) ? next : null;
 }
 
 /** Drives the turn it starts with; between two rounds Vue may run watchers that end it or hand the panel over. */
