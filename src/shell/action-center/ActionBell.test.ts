@@ -45,6 +45,7 @@ describe('ActionBell', () => {
     expect(bell.attributes('aria-expanded')).toBe('false');
     expect(bell.attributes('aria-label')).toBeUndefined();
     expect(bell.get('.action-bell__name').text()).toBe('Notifications, nothing pending');
+    expect(bell.attributes('title')).toBe('Notifications, nothing pending');
     expect(bell.find('ion-badge').exists()).toBe(false);
     expect(bell.find('.action-bell__ring').exists()).toBe(false);
     expect(bell.find('.action-bell__severity').exists()).toBe(false);
@@ -70,6 +71,8 @@ describe('ActionBell', () => {
     expect(bell.get('ion-badge').text()).toBe('4');
     expect(bell.findAllComponents(HubIcon)[1]?.props('name')).toBe('ion:alert-circle');
     expect(bell.get('.action-bell__name').text()).toBe('4 notifications pending. Urgent: Unpaid invoice');
+    // On hover it already opens the card of the most urgent one: a title would paint a second one over it.
+    expect(bell.attributes('title')).toBeUndefined();
   });
 
   it.each([

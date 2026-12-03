@@ -25,6 +25,16 @@ describe('nameSearchbar', () => {
     expect(names(other)).toEqual(['search text', 'reset']);
   });
 
+  it('gives the clear button, which is only its icon, its name as its title, and the input none', async () => {
+    const bar = document.createElement('ion-searchbar');
+    document.body.append(bar);
+
+    nameSearchbar(bar, () => 'Buscar apps', () => 'Borrar búsqueda');
+    await settle();
+
+    expect([...bar.children].map((part) => part.getAttribute('title'))).toEqual([null, 'Borrar búsqueda']);
+  });
+
   it('imports nothing, so a page without Vue does not load it to name its search box', () => {
     expect(source).toContain('export function nameSearchbar');
     expect(source).not.toMatch(/^\s*(?:import|export [^\n]* from)\b/m);

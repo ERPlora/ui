@@ -76,6 +76,7 @@ const recordWord = computed(
         fill="clear"
         :data-testid="tid('page-prev')"
         :aria-label="label('previousPage')"
+        :title="label('previousPage')"
         :disabled="pager.current === 0"
         @click="goTo(pager.current - 1)"
       >
@@ -91,6 +92,7 @@ const recordWord = computed(
         fill="clear"
         :data-testid="tid('page-next')"
         :aria-label="label('nextPage')"
+        :title="label('nextPage')"
         :disabled="pager.current >= pager.pages - 1"
         @click="goTo(pager.current + 1)"
       >
@@ -110,6 +112,7 @@ const recordWord = computed(
         fill="clear"
         :data-testid="tid('page-prev')"
         :aria-label="label('previousPage')"
+        :title="label('previousPage')"
         :disabled="pager.current === 0"
         @click="goTo(pager.current - 1)"
       >
@@ -143,6 +146,7 @@ const recordWord = computed(
         fill="clear"
         :data-testid="tid('page-next')"
         :aria-label="label('nextPage')"
+        :title="label('nextPage')"
         :disabled="pager.current >= pager.pages - 1"
         @click="goTo(pager.current + 1)"
       >

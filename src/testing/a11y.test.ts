@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bareIonIcons, unnamedButtons, unnamedIcons } from './a11y';
+import { bareIonIcons, unnamedButtons, unnamedIcons, untitledIconButtons } from './a11y';
 
 function dom(html: string): HTMLElement {
   const root = document.createElement('div');
@@ -88,5 +88,70 @@ describe('bareIonIcons (the static twin, for a whole tree of templates)', () => 
 
   it('ignores the words in comments and strings that are not tags', () => {
     expect(bareIonIcons('// an ion-icon is role="img"; <ion-icons> is not one')).toEqual([]);
+  });
+});
+
+describe('untitledIconButtons (a button that is only its icon, in a template)', () => {
+  const found = (source: string) => untitledIconButtons(source).map((tag) => tag.replace(/\s+/g, ' '));
+
+  it('returns what paints no text and lacks its name or its title, native or of Ionic', () => {
+    expect(
+      found(`
+        <ion-button :aria-label="t('close')" @click="() => a > b"><HubIcon slot="icon-only" name="ion:close" /></ion-button>
+        <ion-button :title="t('close')"><HubIcon slot="icon-only" name="ion:close" /></ion-button>
+        <ion-button :aria-label="t('close')" title=""><HubIcon name="ion:close" /></ion-button>
+        <ion-button :aria-label="more"><HubIcon slot="end" :name="count > 1 ? 'copy' : 'one'" /></ion-button>
+        <button type="button" aria-label="Menu"><span aria-hidden="true"></span></button>
+        <button type="button" aria-label="Close"><span aria-hidden="true">×</span></button>
+        <ion-segment-button value="dark" :aria-label="t('dark')"><HubIcon name="moon" /></ion-segment-button>
+        <a href="/x" aria-label="X"><svg viewBox="0 0 1 1"></svg></a>
+        <RouterLink to="/x" aria-label="X"><HubIcon name="x" /></RouterLink>
+        <IonFabButton aria-label="Add"><IonIcon :icon="add" /></IonFabButton>`),
+    ).toEqual([
+      `<ion-button :aria-label="t('close')" @click="() => a > b">`,
+      `<ion-button :title="t('close')">`,
+      `<ion-button :aria-label="t('close')" title="">`,
+      '<ion-button :aria-label="more">',
+      '<button type="button" aria-label="Menu">',
+      '<button type="button" aria-label="Close">',
+      `<ion-segment-button value="dark" :aria-label="t('dark')">`,
+      '<a href="/x" aria-label="X">',
+      '<RouterLink to="/x" aria-label="X">',
+      '<IonFabButton aria-label="Add">',
+    ]);
+  });
+
+  it('returns the menu and back buttons Ionic paints as an icon', () => {
+    expect(
+      found(`
+        <ion-menu-button :aria-label="t('menu')" />
+        <ion-back-button text="" :aria-label="t('back')"></ion-back-button>
+        <IonBackButton :text="t('back')" />
+        <ion-menu-button :aria-label="t('menu')" :title="t('menu')" />`),
+    ).toEqual([`<ion-menu-button :aria-label="t('menu')" />`, `<ion-back-button text="" :aria-label="t('back')">`]);
+  });
+
+  it('returns one with a datum beside an icon of the `icon-only` slot, or named by a text nobody sees', () => {
+    expect(
+      found(`
+        <ion-button class="filters" :aria-label="name"><ion-icon slot="icon-only" /><span>{{ count }}</span></ion-button>
+        <ion-button class="bell"><span class="name">{{ name }}</span><HubIcon slot="icon-only" name="bell" /></ion-button>
+        <ion-button :title="name"><span class="name">{{ name }}</span><HubIcon slot="icon-only" name="bell" /></ion-button>`),
+    ).toEqual(['<ion-button class="filters" :aria-label="name">', '<ion-button class="bell">']);
+  });
+
+  it('passes what paints its text, what carries both, and what is no button', () => {
+    expect(
+      found(`
+        <!-- <button><svg /></button> -->
+        <ion-button><HubIcon slot="start" name="add" /> {{ t('add') }}</ion-button>
+        <ion-button><HubIcon slot="start" name="add" /><slot /></ion-button>
+        <button type="button" v-text="label" />
+        <button type="button" aria-label="Close" title="Close"><svg></svg></button>
+        <ion-button v-bind="$attrs"><HubIcon slot="icon-only" name="add" /></ion-button>
+        <a href="/photo"><img alt="A photo" src="/photo.png"></a>
+        <a href="/"><svg></svg> Home</a>
+        <article><svg></svg></article><ion-buttons><HubIcon name="x" /></ion-buttons>`),
+    ).toEqual([]);
   });
 });

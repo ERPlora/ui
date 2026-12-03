@@ -295,6 +295,7 @@ onBeforeUnmount(() => {
           color="medium"
           data-testid="assistant-close"
           :aria-label="t('assistant.close')"
+          :title="t('assistant.close')"
           @click="close"
         >
           <HubIcon

@@ -74,6 +74,9 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No son botones de acción** las baldosas de «Mis apps» y las de producto, servicio y menú del TPV.
 - **Cómo se pinta:** en `DataTable`, una acción con `icon` ya sale así (ver «Acciones de fila»); fuera de él, un
   `ion-button` con `HubIcon` en `slot="icon-only"` y la etiqueta en su `aria-label` y su `title`.
+  Vale para todo lo que se pulsa, también un `button` o un enlace con solo un icono, un `ion-segment-button` y lo que
+  Ionic pinta como icono (`ion-menu-button`, `ion-back-button` sin texto). Lo comprueba en los componentes de la librería
+  `src/a11y.test.ts`, y el Hub y el SaaS lo comprueban en los suyos con `untitledIconButtons` de `@erplora/ui/testing`.
 
 ## Listas y tablas
 

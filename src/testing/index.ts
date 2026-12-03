@@ -1,6 +1,6 @@
 // `@erplora/ui/testing`: helpers for the tests of this package and of the apps (hub, saas). Node
 // only (they read the disk): import them from tests, never from app code.
-export { bareIonIcons, unnamedButtons, unnamedIcons } from './a11y';
+export { bareIonIcons, unnamedButtons, unnamedIcons, untitledIconButtons } from './a11y';
 export { nameElementClasses } from './elementNames';
 export { fillHappyDomGaps } from './happyDom';
 export { iconReferences, isRegisteredIcon, registerShellIcons, scanIcons, scanIconsAsync } from './icons';
