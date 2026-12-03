@@ -377,6 +377,8 @@ const EXTRA: Record<string, string[]> = {
     'box-shadow: var(--ep-shadow-sm)',
     'overflow: hidden',
   ],
+  // A page's own empty notice (a whole sign-up form) ran over the toolbar and the pager (measured in Chromium at 1280x665).
+  '.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading': ['overflow: auto'],
   '.data-table__title': ['letter-spacing: inherit'], // polish.css `h2` never reached the shadow root
   '.data-table__selection-clear': ['padding: revert'], // normalize.css `button { padding: 0 }` neither
   // Ionic clips its native button: the count pill on the corner was cut in half (measured in Chromium).

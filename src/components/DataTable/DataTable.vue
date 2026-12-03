@@ -582,8 +582,8 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
 .data-table--fill .data-table__surface { flex: 1 1 auto; min-height: 0; }
 .data-table--fill .data-table__bar, .data-table--fill .data-table__pager { flex: 0 0 auto; }
 .data-table--fill .data-table__scroll, .data-table--fill .data-table__cards { flex: 1 1 auto; min-height: 0; overflow: auto; }
-/* Without rows only a state block is painted: it fills the gap between toolbar and pager. */
-.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading { flex: 1 1 auto; min-height: 0; }
+/* Without rows only a state block is painted: it fills the gap between toolbar and pager, and scrolls inside it when it is taller. */
+.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* On a phone the list scrolls WITH the page; the box only grows when content follows it. */
 @media (max-width: 640px) {
   .data-table--fill .data-table__surface { flex: 1 0 auto; }
