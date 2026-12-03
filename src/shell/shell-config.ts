@@ -8,6 +8,8 @@ import type { ShellSidebar } from './sidebar';
 export interface ShellConfig {
   /** Path of «Home»: the brand link of the menu and «Go to Home» of the 404. */
   homePath: string;
+  /** Where the 404 sends someone who asks for help (a `mailto:`); unset: the 404 offers Home only. */
+  supportHref?: string;
   /** The shell's Home is on (`createShell({ home: true })`, the hub): «Home» goes first in the menu. */
   home?: boolean;
   /**

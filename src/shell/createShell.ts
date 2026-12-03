@@ -73,6 +73,8 @@ export interface CreateShellOptions {
   loginPath?: string;
   /** Path of «Home» (menu brand, 404). Default `/`. */
   homePath?: string;
+  /** «Contact Support» of the 404: a `mailto:`. Default none: the 404 offers Home only. */
+  supportHref?: string;
   /**
    * The shell's Home (the hub): HomePage at `/`, the apps as a grid, and «Home» first in the menu.
    * Default off (the SaaS has its own landing and its own menu).
@@ -147,6 +149,7 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   provideShellConfig(
     {
       homePath: options.homePath,
+      supportHref: options.supportHref,
       home: options.home,
       sidebar: options.sidebar,
       chrome: options.chrome,

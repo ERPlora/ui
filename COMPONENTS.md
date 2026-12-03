@@ -562,6 +562,9 @@ propio, solo pone las clases sobre las piezas de Ionic.
 impresora del dispositivo, `useMyApps`), que no pinta pantallas; los datos van por `@erplora/ui/sdk` (`useLive`,
 `useCommand`). Los tipos y las constantes de cada componente se importan del mismo sitio que el componente.
 
+La página de una dirección que no existe la pone el shell: «Ir a Inicio» y, si el proyecto da un enlace de soporte
+(`createShell({ supportHref })`, un `mailto:`), «Contactar Soporte» a su lado. Ningún proyecto pinta la suya.
+
 El menú lateral del Hub (`createShell({ sidebar })`) lleva al pie el código QR «Ábrelo en el móvil» y, debajo, la pieza
 del proyecto (`chrome.sidebarFooter`). Las entradas van antes que el pie: si el menú mide menos de 832 px de alto (en
 píxeles de la página, con el tamaño de la interfaz que elige la persona), el código se pliega a una fila que lo enseña en
