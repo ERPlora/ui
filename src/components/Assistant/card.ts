@@ -194,10 +194,16 @@ function readsAlone(field: AssistantField): boolean {
   return field.kind === 'list' && field.named === true;
 }
 
-/** Whether a datum shows on a normal write's line: an empty one does not, but a part of a person's name sent as an empty
- *  text, which the write clears. */
-function showsOnLine(field: AssistantField): boolean {
-  return field.kind !== 'empty' || (NAME_PARTS.has(field.name) && field.value === '');
+/** The billing details of who pays: a change clears the ones it sends empty. */
+const PAYER_DETAILS = new Set([
+  'billing_name', 'tax_id', 'billing_address', 'billing_city', 'billing_postal_code', 'billing_country', 'billing_email',
+]);
+
+/** Whether a datum shows on a normal write's line: an empty one does not, but a part of a person's name or, on a change,
+ *  a detail of a payer sent as an empty text, which the write clears. */
+function showsOnLine(field: AssistantField, action: string): boolean {
+  if (field.kind !== 'empty') return true;
+  return field.value === '' && (NAME_PARTS.has(field.name) || (action === 'update' && PAYER_DETAILS.has(field.name)));
 }
 
 /** A datum of a normal write's line in words, and the colour whose swatch goes beside them (a datum marked `colour`). */
@@ -211,7 +217,7 @@ export interface CardPart {
  *  lines say them: the minimum price is not the price, nor the new time the old one. */
 export function cardParts(card: AssistantCard, format: CardFormat): CardPart[] {
   return card.fields
-    .filter(showsOnLine)
+    .filter((field) => showsOnLine(field, card.action))
     .map((field, index) => {
       const text = index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format);
       return field.colour === true && typeof field.value === 'string' ? { text, colour: field.value } : { text };
