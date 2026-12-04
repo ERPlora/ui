@@ -73,6 +73,7 @@ describe('a change told as done after a read is still a claim', () => {
     for (const answer of [
       'He creado el cliente. No he cambiado nada más.',
       'He creado el cliente y no he cambiado nada de lo demás.',
+      'He creado el cliente y no he cambiado nada.',
       'I created the customer. I have not changed anything else.',
       'Nothing was changed in the list, but I have created the customer.',
     ]) {
