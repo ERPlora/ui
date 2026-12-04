@@ -1,8 +1,10 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { barOfWidth } from './__tests__/bar-width';
+import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { createShellI18n } from './i18n';
 import { createShellSession, SESSION_KEY } from './session';
@@ -17,8 +19,7 @@ async function mountTopbar(
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' }, meta: { auth } }] });
   await router.push('/');
   const me = { user: { id: 'u1', label: 'Ana' }, permissions: [], menu: [], apps: [], language: 'en' };
-  return mount(AppTopbar, {
-    props: { title: 'Home' },
+  return mount(onPage(AppTopbar, { title: 'Home' }), {
     global: {
       plugins: [router, createShellI18n({ locale: 'en' })],
       provide: {
@@ -30,6 +31,8 @@ async function mountTopbar(
 }
 
 describe('AppTopbar: action center', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('paints the bell after the project chrome when actionNotices is configured', async () => {
     const actionNotices = () => ({ notices: ref([]), failed: ref(false) });
     const wrapper = await mountTopbar(actionNotices);
@@ -41,9 +44,10 @@ describe('AppTopbar: action center', () => {
   });
 
   it('paints no bell at any size without actionNotices', async () => {
-    for (const phone of [true, false]) {
-      vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: phone, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList);
+    for (const width of [375, 1280]) {
+      barOfWidth(width);
       const wrapper = await mountTopbar();
+      await flushPromises();
       expect(wrapper.find('[data-testid="action-bell"]').exists()).toBe(false);
       wrapper.unmount();
     }

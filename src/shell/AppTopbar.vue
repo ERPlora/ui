@@ -2,19 +2,21 @@
 // With the hub's sidebar the bar also carries the rail toggle and «My apps» (the modules are not in the
 // menu); both, and the project's piece of the bar (`chrome.topbar`), are authenticated chrome, only
 // behind its gate (useChromeVisible).
-// On a phone (≤767 px) the end of the bar holds two buttons, the bell always one of them: when the view's actions,
-// «My apps» and the project's piece do not fit beside it, or the view brings two or more actions (three text actions
-// leave the title as «Flo…» at 390 px), they all go into one «⋮» («More actions»). Material's top app bar, Apple's
-// navigation bars and Polaris' page header roll them up the same way. There the bell takes the room of one button,
-// its count a badge on its corner: its pill left «Automatizaci…» at 375 px beside «⋮» and the project's help.
+// On a narrow page (useNarrowPage: a phone, or a tablet beside the docked assistant) the end of the bar holds two
+// buttons, the bell always one of them: when the view's actions, «My apps» and the project's piece do not fit beside
+// it, or the view brings two or more actions (three text actions leave the title as «Flo…» at 390 px), they all go into
+// one «⋮» («More actions»). Material's top app bar, Apple's navigation bars and Polaris' page header roll them up the
+// same way. There the bell takes the room of one button, its count a badge on its corner: its pill left
+// «Automatizaci…» at 375 px beside «⋮» and the project's help.
 import { IonBackButton, IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
-import { Comment, computed, Fragment, inject, onBeforeUnmount, ref, Text, useSlots, type VNode } from 'vue';
+import { Comment, computed, Fragment, inject, ref, Text, useSlots, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
+import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
 import { goBack, type IonicNavigation, parentPath } from './topbar-back';
@@ -61,16 +63,7 @@ const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
 const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' · '));
 const appsOpen = ref(false);
 
-/** The window width at or below which the end of the bar folds into «⋮». */
-const PHONE_QUERY = '(max-width: 767px)';
-const phone = ref(false);
-const phoneQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null;
-const onPhoneChange = (event: { matches: boolean }) => (phone.value = event.matches);
-if (phoneQuery) {
-  phone.value = phoneQuery.matches;
-  phoneQuery.addEventListener('change', onPhoneChange);
-}
-onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhoneChange));
+const narrow = useNarrowPage();
 
 const slots = useSlots();
 /** How many actions the view puts in the bar: its rendered nodes, without what a `v-if` left out. */
@@ -83,7 +76,7 @@ function countNodes(nodes: VNode[]): number {
 }
 /** Called while rendering, so it follows what the view's slot shows. */
 function folded(): boolean {
-  if (!phone.value) return false;
+  if (!narrow.value) return false;
   const actions = countNodes(slots.actions?.() ?? []);
   const others = [hubChrome.value, piece.value, bell.value].filter(Boolean).length;
   return actions > 1 || actions + others > 2;
@@ -205,7 +198,7 @@ async function back(): Promise<void> {
         />
         <ActionBell
           v-if="bell"
-          :compact="phone"
+          :compact="narrow"
         />
       </ion-buttons>
     </ion-toolbar>

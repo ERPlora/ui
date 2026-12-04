@@ -9,8 +9,10 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
+import { barOfWidth } from './__tests__/bar-width';
 import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
 import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import HubIcon from './HubIcon.vue';
@@ -342,30 +344,13 @@ describe("AppTopbar with the hub's sidebar", () => {
   });
 });
 
-// Three text actions in the bar leave a detail's title as «Flo…» at 390 px, so on a phone (≤767 px) two
+// Three text actions in the bar leave a detail's title as «Flo…» at 390 px, so on a page 767 px wide or less two
 // or more actions of the view fold into «⋮» («More actions»), which lists them in a popover, as
 // Material's top app bar, Apple's navigation bars and Polaris' page header do; one action, or a wider
-// window, keeps them in the bar.
-describe('AppTopbar: on a phone, two or more actions fold into «More actions» (⋮)', () => {
-  /** A window whose phone query (`max-width: 767px`) answers `phone`, and can be resized. */
-  function screenOf(phone: boolean) {
-    const listeners = new Set<(event: { matches: boolean }) => void>();
-    const query = {
-      matches: phone,
-      media: '(max-width: 767px)',
-      addEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.add(listener),
-      removeEventListener: (_: string, listener: (event: { matches: boolean }) => void) => listeners.delete(listener),
-    };
-    const spy = vi.spyOn(window, 'matchMedia').mockReturnValue(query as unknown as MediaQueryList);
-    return {
-      spy,
-      listeners,
-      resize(next: boolean) {
-        query.matches = next;
-        for (const listener of listeners) listener({ matches: next });
-      },
-    };
-  }
+// page, keeps them in the bar.
+describe('AppTopbar: on a narrow page, two or more actions fold into «More actions» (⋮)', () => {
+  const PHONE = 375;
+  const DESK = 1280;
 
   const ran: string[] = [];
   /** The view's actions, as a page passes them; one hidden by its `v-if` (a comment node). */
@@ -374,40 +359,37 @@ describe('AppTopbar: on a phone, two or more actions fold into «More actions» 
     createCommentVNode('v-if'),
   ];
 
-  function mountBar(slot: () => unknown[], locale = 'en') {
-    return mount(AppTopbar, {
-      props: { title: 'Table 4', backHref: '/demo/items' },
-      slots: { actions: slot },
+  let barWidth: ReturnType<typeof barOfWidth>;
+
+  /** The bar on a page laid out `width` px wide. */
+  async function mountBar(slot: () => unknown[], width: number, locale = 'en') {
+    barWidth = barOfWidth(width);
+    const wrapper = mount(onPage(AppTopbar, { title: 'Table 4', backHref: '/demo/items' }, { actions: slot }), {
       global: { plugins: [router, createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
     });
+    await flushPromises();
+    return wrapper;
   }
 
   beforeEach(() => {
     ran.length = 0;
   });
 
-  it('asks the window whether it is a phone (767 px or less)', () => {
-    const { spy } = screenOf(false);
-    mountBar(actions('edit', 'done'));
-    expect(spy).toHaveBeenCalledWith('(max-width: 767px)');
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('on a phone, three actions leave the bar for «⋮», named in the user language', () => {
-    screenOf(true);
-    const wrapper = mountBar(actions('edit', 'done', 'delete'));
+  it('on a phone-wide page, three actions leave the bar for «⋮», named in the user language', async () => {
+    const wrapper = await mountBar(actions('edit', 'done', 'delete'), PHONE);
     const more = wrapper.get('ion-buttons[slot="end"] [data-testid="topbar-more"]');
     expect(more.attributes('aria-label')).toBe('More actions');
     expect(more.attributes('aria-haspopup')).toBe('true');
     for (const name of ['edit', 'done', 'delete']) expect(wrapper.find(`[data-testid="${name}"]`).exists(), name).toBe(false);
     expect(unnamedButtons(wrapper.element)).toEqual([]);
-    expect(mountBar(actions('edit', 'done'), 'es').get('[data-testid="topbar-more"]').attributes('aria-label')).toBe(
-      'Más acciones',
-    );
+    const es = await mountBar(actions('edit', 'done'), PHONE, 'es');
+    expect(es.get('[data-testid="topbar-more"]').attributes('aria-label')).toBe('Más acciones');
   });
 
   it('«⋮» opens them in a popover, in their order; choosing one runs it and closes the popover', async () => {
-    screenOf(true);
-    const wrapper = mountBar(actions('edit', 'done', 'delete'));
+    const wrapper = await mountBar(actions('edit', 'done', 'delete'), PHONE);
     await wrapper.get('[data-testid="topbar-more"]').trigger('click');
     const menu = wrapper.get('[data-testid="topbar-more-menu"]');
     // A button group, as in the bar: Ionic paints its buttons clear (a menu), not as solid blocks.
@@ -419,41 +401,36 @@ describe('AppTopbar: on a phone, two or more actions fold into «More actions» 
     expect(wrapper.find('[data-testid="topbar-more-menu"]').exists()).toBe(false);
   });
 
-  it('on a phone, a single action stays in the bar (a hidden one does not count)', () => {
-    screenOf(true);
-    const wrapper = mountBar(actions('edit'));
+  it('on a phone-wide page, a single action stays in the bar (a hidden one does not count)', async () => {
+    const wrapper = await mountBar(actions('edit'), PHONE);
     expect(wrapper.find('ion-buttons[slot="end"] [data-testid="edit"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(false);
   });
 
-  it('wider than a phone, every action stays in the bar', () => {
-    screenOf(false);
-    const wrapper = mountBar(actions('edit', 'done', 'delete'));
+  it('on a wider page, every action stays in the bar', async () => {
+    const wrapper = await mountBar(actions('edit', 'done', 'delete'), DESK);
     for (const name of ['edit', 'done', 'delete']) {
       expect(wrapper.find(`ion-buttons[slot="end"] [data-testid="${name}"]`).exists(), name).toBe(true);
     }
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(false);
   });
 
-  it('follows the window: turning into a phone folds them, back to a desk unfolds them', async () => {
-    const screen = screenOf(false);
-    const wrapper = mountBar(actions('edit', 'done'));
-    screen.resize(true);
+  it('follows its page: narrowing to 767 px folds them, widening to 768 px unfolds them', async () => {
+    const wrapper = await mountBar(actions('edit', 'done'), DESK);
+    barWidth.resize(767);
     await flushPromises();
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="edit"]').exists()).toBe(false);
-    screen.resize(false);
+    barWidth.resize(768);
     await flushPromises();
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(false);
     expect(wrapper.find('ion-buttons[slot="end"] [data-testid="edit"]').exists()).toBe(true);
   });
 
-  it('stops listening to the window when it leaves: a bar that is gone never folds or unfolds again', () => {
-    const screen = screenOf(false);
-    const wrapper = mountBar(actions('edit', 'done'));
-    expect(screen.listeners.size).toBe(1);
+  it('stops measuring itself when it leaves: a bar that is gone never folds or unfolds again', async () => {
+    const wrapper = await mountBar(actions('edit', 'done'), DESK);
+    expect(barWidth.observed()).toBe(1);
     wrapper.unmount();
-    // The listener left with the bar: a resize after it reaches no one.
-    expect(screen.listeners.size).toBe(0);
+    expect(barWidth.observed()).toBe(0);
   });
 });
