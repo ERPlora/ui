@@ -1,7 +1,7 @@
 // What the box of every chat does with the keyboard and with a file.
 
 /** Whether the device is worked with a finger: its on-screen keyboard has no Shift+Enter. */
-function touchScreen(): boolean {
+export function touchScreen(): boolean {
   return globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;
 }
 

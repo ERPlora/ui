@@ -25,7 +25,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 type Send = (draft: SupportChatDraft) => Promise<unknown>;
 
@@ -78,6 +81,18 @@ describe('SupportChatComposer', () => {
     expect(box(wrapper).value).toBe('');
     expect(setFocus).toHaveBeenCalledOnce();
     expect(wrapper.emitted('sent')).toHaveLength(1);
+  });
+
+  // Ionic keeps room for the on-screen keyboard under a box that has the cursor, and the keyboard closed on sending.
+  it('on a touch screen the cursor does not go back to the box after sending', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
+    const wrapper = composer();
+    const setFocus = vi.fn(async () => undefined);
+    Object.assign(box(wrapper), { setFocus });
+    await type(wrapper, 'Hola');
+    await pressSend(wrapper);
+    expect([box(wrapper).value, wrapper.emitted('sent')?.length]).toEqual(['', 1]);
+    expect(setFocus).not.toHaveBeenCalled();
   });
 
   it('blank lines are no message, and a text stops at 10,000 characters', async () => {
