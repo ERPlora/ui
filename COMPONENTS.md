@@ -261,7 +261,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** valores por etiqueta (días, horas) en barras verticales sobre una escala redonda desde cero, una barra por serie lado a lado, en los colores de datos (`--ep-data-1` a `--ep-data-6`, los de `StatCard`). Con dos series o más, cada una lleva además su forma (rellena, con contorno, discontinua) y una leyenda las nombra; un valor bajo cero cuelga de la línea del cero y uno que falta no se dibuja. Debajo, la descripción en texto; para el lector de pantalla, la tabla con los mismos valores (el dibujo se le oculta). Pinta su carga, su vacío y su error con «Reintentar». SVG y CSS, sin librería.
 - **Úsalo cuando** un informe o un panel compara importes o recuentos por día, semana o categoría, y hasta seis series.
 - **No lo uses cuando** son valores a lo largo del tiempo continuo (horas de un día, días de un mes) → `LineChart`; un ranking de nombres con su valor → `BarList`; una sola cifra con su evolución → `StatCard` con `sparkline`.
-- **API:** props `labels`, `series` (`{ label, values: (número o null)[], tone? }[]`: sin `tone`, la primera es la serie 1, la segunda la 2…; seis como mucho, más se agrupan antes en «Otros»), `description` (obligatoria: el pie y el nombre de la tabla), `format` (escribe los valores del eje y de la tabla, p. ej. `(v) => formatMoney(v, locale, money)`; por defecto, un número en el idioma de la persona), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`. El aspecto vive en `src/shell/theme/charts.css`, que carga `createShell`, y el brandbook lo enseña con esa misma hoja.
+- **API:** props `labels`, `series` (`{ label, values: (número o null)[], tone? }[]`: sin `tone`, la primera es la serie 1, la segunda la 2…; seis como mucho, más se agrupan antes en «Otros»), `description` (obligatoria: el pie y el nombre de la tabla), `format` (escribe los valores del eje y de la tabla, p. ej. `(v) => formatMoney(v, locale, money)`; por defecto, un número en el idioma de la persona), `highlight` (el índice de la etiqueta que se resalta, como el mes en curso: sus barras conservan el color de su serie y las demás pasan al gris pizarra del tono 6, su etiqueta va en negrita y nunca se salta, y la tabla marca su fila como la actual), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`. El aspecto vive en `src/shell/theme/charts.css`, que carga `createShell`, y el brandbook lo enseña con esa misma hoja.
 - **Ionic:** `ion-skeleton-text` (la carga) e `ion-button` (Reintentar), con `InlineFeedback` para el error.
 
 ### `LineChart`
@@ -269,7 +269,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** valores por etiqueta en líneas sobre una escala redonda desde cero, cada punto sobre el centro de su etiqueta; la primera serie lleva un sombreado suave hasta el cero y cada serie siguiente su propio trazo (discontinuo, punteado) además de su color, con una leyenda. Un valor que falta corta la línea. Descripción, tabla para el lector de pantalla y estados, como `BarChart`.
 - **Úsalo cuando** se sigue una medida a lo largo del tiempo (las ventas por hora de hoy frente al mismo día de la semana anterior).
 - **No lo uses cuando** se comparan categorías sueltas → `BarChart` o `BarList`.
-- **API:** las mismas props y el mismo evento que `BarChart`.
+- **API:** las mismas props y el mismo evento que `BarChart`, salvo `highlight`.
 - **Ionic:** como `BarChart`.
 
 ### `BarList`
@@ -277,7 +277,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** una lista ordenada de nombres, cada uno con su valor escrito y una barra tan larga como su parte del mayor (un valor bajo cero, por su tamaño y en rojo). La lista con nombres y valores es lo que lee el lector de pantalla; las barras son solo para la vista.
 - **Úsalo cuando** se enseña un reparto o un ranking: ventas por canal, productos más vendidos, descuadres por caja.
 - **No lo uses cuando** los valores van por días u horas → `BarChart` o `LineChart`; es el consumo frente a un tope → `UsageMeter`.
-- **API:** props `items` (`{ label, value: número o null, text, tone? }[]`: `text` es el valor ya formateado por la página; sin valor, sin barra), `tone` (el de las filas que no piden uno; 1 por defecto), `description` (opcional, el pie), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`.
+- **API:** props `items` (`{ label, value: número o null, text, tone? }[]`: `text` es el valor ya formateado por la página; sin valor, sin barra), `tone` (el de las filas que no piden uno; 1 por defecto), `description` (opcional, el pie), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`. En un ancho estrecho (el teléfono), cada nombre ocupa su propia línea, entero o con «…» al final de la línea, y debajo van la barra y el valor: un nombre largo («FOSTER FOOD ESPAÑA, S.A.») se lee en vez de quedarse en unas letras.
 - **Ionic:** como `BarChart`.
 
 ## Estados y avisos

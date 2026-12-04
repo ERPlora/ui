@@ -98,6 +98,7 @@ const cell = (value: number | null | undefined): string => (value === null || va
           :key="index"
           class="ep-chart__label"
           :data-skipped="axis.skipped(index) || undefined"
+          :data-highlight="index === highlight || undefined"
           :style="{ left: axis.left(index) }"
         >{{ label }}</span>
       </div>
@@ -121,6 +122,7 @@ const cell = (value: number | null | undefined): string => (value === null || va
           <tr
             v-for="(label, index) in labels"
             :key="index"
+            :aria-current="index === highlight || undefined"
           >
             <th scope="row">
               {{ label }}
