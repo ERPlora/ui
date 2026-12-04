@@ -343,11 +343,11 @@ describe("AppTopbar with the hub's sidebar", () => {
   });
 });
 
-// Three text actions in the bar leave a detail's title as «Flo…» at 390 px, so in a bar 767 px wide or less two
+// Three text actions in the bar leave a detail's title as «Flo…» at 390 px, so on a page 767 px wide or less two
 // or more actions of the view fold into «⋮» («More actions»), which lists them in a popover, as
 // Material's top app bar, Apple's navigation bars and Polaris' page header do; one action, or a wider
-// bar, keeps them in the bar.
-describe('AppTopbar: in a narrow bar, two or more actions fold into «More actions» (⋮)', () => {
+// page, keeps them in the bar.
+describe('AppTopbar: on a narrow page, two or more actions fold into «More actions» (⋮)', () => {
   const PHONE = 375;
   const DESK = 1280;
 
@@ -360,7 +360,7 @@ describe('AppTopbar: in a narrow bar, two or more actions fold into «More actio
 
   let barWidth: ReturnType<typeof barOfWidth>;
 
-  /** The bar laid out `width` px wide. */
+  /** The bar on a page laid out `width` px wide. */
   async function mountBar(slot: () => unknown[], width: number, locale = 'en') {
     barWidth = barOfWidth(width);
     const wrapper = mount(AppTopbar, {
@@ -378,7 +378,7 @@ describe('AppTopbar: in a narrow bar, two or more actions fold into «More actio
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('in a phone-wide bar, three actions leave it for «⋮», named in the user language', async () => {
+  it('on a phone-wide page, three actions leave the bar for «⋮», named in the user language', async () => {
     const wrapper = await mountBar(actions('edit', 'done', 'delete'), PHONE);
     const more = wrapper.get('ion-buttons[slot="end"] [data-testid="topbar-more"]');
     expect(more.attributes('aria-label')).toBe('More actions');
@@ -402,13 +402,13 @@ describe('AppTopbar: in a narrow bar, two or more actions fold into «More actio
     expect(wrapper.find('[data-testid="topbar-more-menu"]').exists()).toBe(false);
   });
 
-  it('in a phone-wide bar, a single action stays in it (a hidden one does not count)', async () => {
+  it('on a phone-wide page, a single action stays in the bar (a hidden one does not count)', async () => {
     const wrapper = await mountBar(actions('edit'), PHONE);
     expect(wrapper.find('ion-buttons[slot="end"] [data-testid="edit"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(false);
   });
 
-  it('in a wider bar, every action stays in it', async () => {
+  it('on a wider page, every action stays in the bar', async () => {
     const wrapper = await mountBar(actions('edit', 'done', 'delete'), DESK);
     for (const name of ['edit', 'done', 'delete']) {
       expect(wrapper.find(`ion-buttons[slot="end"] [data-testid="${name}"]`).exists(), name).toBe(true);
@@ -416,7 +416,7 @@ describe('AppTopbar: in a narrow bar, two or more actions fold into «More actio
     expect(wrapper.find('[data-testid="topbar-more"]').exists()).toBe(false);
   });
 
-  it('follows its own width: narrowing to 767 px folds them, widening to 768 px unfolds them', async () => {
+  it('follows its page: narrowing to 767 px folds them, widening to 768 px unfolds them', async () => {
     const wrapper = await mountBar(actions('edit', 'done'), DESK);
     barWidth.resize(767);
     await flushPromises();

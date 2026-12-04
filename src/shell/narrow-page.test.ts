@@ -1,0 +1,77 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { defineComponent, h, type Ref } from 'vue';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { barOfWidth } from './__tests__/bar-width';
+import { useNarrowPage } from './narrow-page';
+
+// A screen is narrow when the page it is on is 767 px wide or less: a phone, or a tablet beside the docked assistant,
+// which leaves an 820 px window about 460 px. The window does not decide.
+
+let narrow: Ref<boolean>;
+/** A piece of a screen, inside its `.ion-page`. */
+const Piece = defineComponent({
+  setup() {
+    narrow = useNarrowPage();
+    return () => h('span', { 'data-testid': 'piece' });
+  },
+});
+
+async function mountOnPage(width: number) {
+  const width_ = barOfWidth(width);
+  const wrapper = mount(defineComponent(() => () => h('div', { class: 'ion-page', 'data-testid': 'page' }, [h(Piece)])), {
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return { wrapper, width: width_ };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.innerHTML = '';
+});
+
+describe('useNarrowPage: whether the screen on view is as narrow as a phone, by the width of its page', () => {
+  it('a page 460 px wide is narrow, though the window is a tablet’s', async () => {
+    await mountOnPage(460);
+    expect(narrow.value).toBe(true);
+  });
+
+  it('767 px is narrow and 768 px is not, and it follows the page as it changes', async () => {
+    const { width } = await mountOnPage(1280);
+    expect(narrow.value).toBe(false);
+    width.resize(767);
+    expect(narrow.value).toBe(true);
+    width.resize(768);
+    expect(narrow.value).toBe(false);
+  });
+
+  it('measures the page it is on, not its own box', async () => {
+    const observed: Element[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(target: Element) {
+          observed.push(target);
+        }
+        disconnect() {}
+      },
+    );
+    const wrapper = mount(defineComponent(() => () => h('div', { class: 'ion-page', 'data-testid': 'page' }, [h(Piece)])));
+    await flushPromises();
+    expect(observed).toEqual([wrapper.get('[data-testid="page"]').element]);
+  });
+
+  it('a page Ionic keeps hidden under the next one (no width) stays as it was', async () => {
+    const { width } = await mountOnPage(1280);
+    width.resize(0);
+    expect(narrow.value).toBe(false);
+  });
+
+  it('stops measuring when the screen goes', async () => {
+    const { wrapper, width } = await mountOnPage(460);
+    expect(width.observed()).toBe(1);
+    wrapper.unmount();
+    expect(width.observed()).toBe(0);
+  });
+});

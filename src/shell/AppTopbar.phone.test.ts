@@ -13,7 +13,7 @@ import { createShellSession, SESSION_KEY, type SessionMe } from './session';
 import { SHELL_CONFIG_KEY, type ShellConfig } from './shell-config';
 import { useTopbarMenu } from './topbar-menu';
 
-// In a bar 767 px wide or less (a phone) the end of the bar holds two buttons, the bell always one of them: «My apps», the
+// On a page 767 px wide or less (a phone) the end of the bar holds two buttons, the bell always one of them: «My apps», the
 // project's piece (the assistant) and the view's actions go into one «⋮» when they do not fit beside it. The title
 // keeps its centre.
 /** A cashier of a hub with its point of sale on: one app in «My apps». */
@@ -56,7 +56,7 @@ const DESK = 1280;
 
 let barWidth: ReturnType<typeof barOfWidth>;
 
-/** The bar as wide as `width`, in a window as wide as a tablet's. */
+/** The bar on a page as wide as `width`, in a window as wide as a tablet's. */
 async function mountBar(width: number, config: Partial<ShellConfig>, { actions = [] as string[], locale = 'en' } = {}) {
   vi.spyOn(window, 'matchMedia').mockReturnValue({
     matches: false,
@@ -161,8 +161,8 @@ describe('AppTopbar on a phone: two buttons at the end of the bar, the bell alwa
 
 // Beside the assistant's panel, docked from 768 px, the bar of an 820 px tablet is about 460 px wide and held the back
 // arrow, the menu, the title, the view's actions, «My apps», the piece and the bell: «Nuevo presupuesto» read «Nu e…».
-describe('AppTopbar folds by its own width, not by the window', () => {
-  it('a bar 460 px wide in an 820 px window folds its end into «⋮» beside the bell', async () => {
+describe('AppTopbar folds by the width of its page, not the window', () => {
+  it('on a page 460 px wide in an 820 px window its end folds into «⋮» beside the bell', async () => {
     const bar = await mountBar(460, HUB, { actions: ['edit', 'done'] });
     expect(inBar(bar)).toEqual(['topbar-more', 'action-bell']);
     expect(bar.get('[data-testid="action-bell"]').classes()).toContain('is-compact');

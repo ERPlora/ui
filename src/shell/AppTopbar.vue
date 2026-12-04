@@ -2,21 +2,21 @@
 // With the hub's sidebar the bar also carries the rail toggle and «My apps» (the modules are not in the
 // menu); both, and the project's piece of the bar (`chrome.topbar`), are authenticated chrome, only
 // behind its gate (useChromeVisible).
-// A bar 767 px wide or less (a phone, or a tablet beside the docked assistant) holds two buttons at its end, the bell
-// always one of them: when the view's actions, «My apps» and the project's piece do not fit beside it, or the view
-// brings two or more actions (three text actions leave the title as «Flo…» at 390 px), they all go into one «⋮» («More
-// actions»). Material's top app bar, Apple's navigation bars and Polaris' page header roll them up the same way. There
-// the bell takes the room of one button, its count a badge on its corner: its pill left «Automatizaci…» at 375 px
-// beside «⋮» and the project's help. The bar's own width decides, not the window's: beside the docked assistant an
-// 820 px tablet leaves it about 460 px.
+// On a narrow page (useNarrowPage: a phone, or a tablet beside the docked assistant) the end of the bar holds two
+// buttons, the bell always one of them: when the view's actions, «My apps» and the project's piece do not fit beside
+// it, or the view brings two or more actions (three text actions leave the title as «Flo…» at 390 px), they all go into
+// one «⋮» («More actions»). Material's top app bar, Apple's navigation bars and Polaris' page header roll them up the
+// same way. There the bell takes the room of one button, its count a badge on its corner: its pill left
+// «Automatizaci…» at 375 px beside «⋮» and the project's help.
 import { IonBackButton, IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
-import { Comment, type ComponentPublicInstance, computed, Fragment, inject, onBeforeUnmount, onMounted, ref, Text, useSlots, type VNode } from 'vue';
+import { Comment, computed, Fragment, inject, ref, Text, useSlots, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
+import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
 import { goBack, type IonicNavigation, parentPath } from './topbar-back';
@@ -63,22 +63,7 @@ const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
 const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' · '));
 const appsOpen = ref(false);
 
-/** The width of the bar at or below which its end folds into «⋮». */
-const NARROW_MAX_WIDTH = 767;
-const header = ref<ComponentPublicInstance | null>(null);
-const narrow = ref(false);
-let sizes: ResizeObserver | undefined;
-onMounted(() => {
-  const bar = header.value?.$el as Element | undefined;
-  if (!bar || typeof ResizeObserver === 'undefined') return;
-  sizes = new ResizeObserver(([entry]) => {
-    const { width } = entry.contentRect;
-    // A page Ionic keeps hidden under the next one measures 0: its bar stays as it was.
-    if (width > 0) narrow.value = width <= NARROW_MAX_WIDTH;
-  });
-  sizes.observe(bar);
-});
-onBeforeUnmount(() => sizes?.disconnect());
+const narrow = useNarrowPage();
 
 const slots = useSlots();
 /** How many actions the view puts in the bar: its rendered nodes, without what a `v-if` left out. */
@@ -113,10 +98,7 @@ async function back(): Promise<void> {
 </script>
 
 <template>
-  <ion-header
-    ref="header"
-    class="ion-no-border app-topbar"
-  >
+  <ion-header class="ion-no-border app-topbar">
     <ion-toolbar>
       <ion-buttons slot="start">
         <!-- Ionic's button for its look; the click is ours (it replaces Ionic's) so the page is asked first and Home
