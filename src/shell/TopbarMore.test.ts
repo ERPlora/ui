@@ -81,4 +81,12 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
     expect(declaration(css, '.topbar-more :deep(ion-button)::part(native)', 'display')).toBe('grid');
     expect(declaration(css, '.topbar-more :deep(ion-button)::part(native)', 'justify-content')).toBe('start');
   });
+
+  it('starts a label that wraps to two lines at the start too, beside its icon (not centred)', () => {
+    // Ionic's button centres its text (`text-align: center` on the host, inherited inside): a label that does not fit
+    // one line («Marcar como aceptado» at 390 px) came out as two centred lines. Wrapping stays Ionic's (`normal`).
+    const css = componentCss(`${__dirname}/TopbarMore.vue`);
+    expect(declaration(css, '.topbar-more :deep(ion-button)', 'text-align')).toBe('start');
+    expect(declaration(css, '.topbar-more :deep(ion-button)', 'white-space') ?? 'normal').toBe('normal');
+  });
 });
