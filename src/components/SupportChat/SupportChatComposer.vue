@@ -8,7 +8,7 @@ import { ApiError } from '../../sdk/errors';
 import HubIcon from '../../shell/HubIcon.vue';
 import { formatFileSize } from '../ImageUpload/files';
 import { InlineFeedback } from '../InlineFeedback';
-import { base64Of, MessageComposer } from '../MessageComposer';
+import { base64Of, MessageComposer, touchScreen } from '../MessageComposer';
 import { attachmentKind, type AttachmentKind, MAX_BYTES, MAX_FILES, type Refusal, takeFiles } from './attachments';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -105,7 +105,8 @@ async function submit(): Promise<void> {
     files.value = [];
     text.value = '';
     emit('sent');
-    void composer.value?.focus();
+    // On a touch screen the keyboard closed on sending, and Ionic would keep its room under the box while it has the cursor.
+    if (!touchScreen()) void composer.value?.focus();
   } catch (reason) {
     failure.value = failureText(reason);
   } finally {
