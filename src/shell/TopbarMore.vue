@@ -69,7 +69,8 @@ provide(TOPBAR_MENU_KEY, { closeThen });
 /* One row per entry, each one as wide as the list, its label at the start (Material's menu and iOS's menus lead with
    the label). Ionic centres the label inside `.button-inner`, which spans the whole button and is out of reach
    (`native` is the only part): as a grid that does not stretch its track, `native` sizes that inner box to its label
-   and places it at the start. */
+   and places it at the start. Ionic also centres the text itself, so a label that wraps to two lines needs its own
+   `text-align` to keep both lines at the start, beside the icon. */
 .topbar-more {
   display: flex;
   flex-direction: column;
@@ -80,6 +81,7 @@ provide(TOPBAR_MENU_KEY, { closeThen });
 .topbar-more :deep(ion-button) {
   margin: 0;
   --border-radius: 0;
+  text-align: start;
 }
 
 .topbar-more :deep(ion-button)::part(native) {
