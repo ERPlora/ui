@@ -9,15 +9,15 @@ import { createShellI18n } from '../../shell/i18n';
 import * as components from '../index';
 import BarChart from './BarChart.vue';
 import * as entry from './index';
-import type { ChartProps } from './types';
+import type { BarChartProps } from './types';
 
-const WEEK: ChartProps = {
+const WEEK: BarChartProps = {
   labels: ['Mon', 'Tue', 'Wed'],
   series: [{ label: 'This week', values: [150, 300, 75] }],
   description: 'Sales by day: Tuesday is the highest, 300.',
 };
 
-function mountChart(props: Partial<ChartProps> = {}) {
+function mountChart(props: Partial<BarChartProps> = {}) {
   return mount(BarChart, { props: { ...WEEK, ...props }, global: { plugins: [createShellI18n({ locale: 'en' })] } });
 }
 
@@ -96,6 +96,19 @@ describe('BarChart: the bars', () => {
     const chart = mountChart({ series: many });
     expect(chart.get('.ep-chart__group').findAll('.ep-chart__bar')).toHaveLength(6);
     expect(texts(chart, '.ep-chart__key')).toHaveLength(6);
+  });
+
+  it('highlights one label (the current month): its bar keeps its series’ colour and the others go slate, tone 6', () => {
+    const chart = mountChart({ highlight: 2 });
+    expect(bars(chart).map((bar) => [bar.attributes('data-tone'), bar.attributes('data-pattern')])).toEqual([
+      ['6', 'solid'],
+      ['6', 'solid'],
+      ['1', 'solid'],
+    ]);
+    expect(chart.findAll('.ep-chart__label').map((label) => label.attributes('data-highlight') ?? null)).toEqual([null, null, 'true']);
+    expect(chart.findAll('tbody tr').map((row) => row.attributes('aria-current') ?? null)).toEqual([null, null, 'true']);
+    const toned = mountChart({ series: [{ label: 'Revenue', values: [5, 9, 7], tone: 3 }], highlight: 0 });
+    expect(bars(toned).map((bar) => bar.attributes('data-tone'))).toEqual(['3', '6', '6']);
   });
 
   it('draws a value below zero downwards from the zero line, and none where a value is missing', () => {

@@ -13,12 +13,13 @@ import { type ChartMark, type DrawnSeries, drawnSeries, hasValues } from './mode
 import { niceScale, type Scale } from './scale';
 import type { ChartProps } from './types';
 
-const props = withDefaults(defineProps<ChartProps & { mark: ChartMark }>(), {
+const props = withDefaults(defineProps<ChartProps & { mark: ChartMark; highlight?: number }>(), {
   format: undefined,
   loading: false,
   error: false,
   emptyLabel: undefined,
   testid: undefined,
+  highlight: undefined,
 });
 
 const emit = defineEmits<{ retry: [] }>();
@@ -31,7 +32,7 @@ const series = computed(() => drawnSeries(props.series, props.mark));
 const scale = computed(() => niceScale(series.value.flatMap((item) => item.values)));
 const write = computed(() => props.format ?? ((value: number) => formatQuantity(value, locale.value)));
 const labelBox = ref<HTMLElement>();
-const axis = useAxisLabels(labelBox, () => props.labels);
+const axis = useAxisLabels(labelBox, () => props.labels, () => props.highlight);
 const cell = (value: number | null | undefined): string => (value === null || value === undefined ? '—' : write.value(value));
 </script>
 
