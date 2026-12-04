@@ -83,6 +83,11 @@ describe('charts.css: the look of the charts', () => {
     expect(rulesFor(css, `${at('swatch')}[data-mark='bar'][data-pattern='dashed']`)).toHaveLength(1);
   });
 
+  it('writes a highlighted label of the bottom axis bold, in the text colour rather than muted', () => {
+    expect(valueOf(css, `${at('label')}[data-highlight]`, 'font-weight')).toBe('700');
+    expect(valueOf(css, `${at('label')}[data-highlight]`, 'color')).toBe('var(--ion-text-color)');
+  });
+
   it('lines up the bars of a list: the list sets the columns and every row follows them', () => {
     expect(valueOf(base, at('list'), 'grid-template-columns')).toMatch(/^minmax\(.+\) minmax\(.+\) auto$/);
     expect(valueOf(css, at('row'), 'grid-column')).toBe('1 / -1');
@@ -112,6 +117,17 @@ describe('charts.css: the look of the charts', () => {
     expect(pixels(valueOf(narrow, at('plot'), 'grid-template-rows')?.split(' ')[0])).toBeLessThan(
       pixels(valueOf(base, at('plot'), 'grid-template-rows')?.split(' ')[0])!,
     );
+  });
+
+  it('on a narrow bar list (a phone) gives each name a whole line of its own, its bar and its value under it', () => {
+    const narrow = atRuleBody(css, '@container (max-width');
+    // Two columns: the bar takes what the value leaves, so neither is ever pushed out of the row.
+    expect(valueOf(narrow, at('list'), 'grid-template-columns')).toBe('minmax(0, 1fr) auto');
+    expect(valueOf(narrow, at('name'), 'grid-column')).toBe('1 / -1');
+    // A name longer than the line ends in an ellipsis instead of wrapping, so every row keeps its height.
+    expect(valueOf(base, at('name'), 'white-space')).toBe('nowrap');
+    expect(valueOf(base, at('name'), 'overflow')).toBe('hidden');
+    expect(valueOf(base, at('name'), 'text-overflow')).toBe('ellipsis');
   });
 
   it('writes each label of the bottom axis whole, centred on its place, and hides the ones the chart skips', () => {

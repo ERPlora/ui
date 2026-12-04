@@ -21,37 +21,39 @@ function centres(width: number, widths: readonly number[]): number[] {
   return widths.map((own, index) => Math.max(own / 2, Math.min((index + 0.5) * band, width - own / 2)));
 }
 
-/** Whether every `step`th label, from the first, keeps `gap` from the next one shown; `edges` are each label's left
- *  and right ends. */
-function fits(step: number, edges: readonly (readonly [number, number])[], gap: number): boolean {
-  for (let index = step; index < edges.length; index += step) {
-    if (edges[index - step][1] + gap > edges[index][0]) return false;
+/** Whether every `step`th label, from label `first`, keeps the gap from the next one shown; `edges` are each label's
+ *  left and right ends. */
+function fits(step: number, first: number, edges: readonly (readonly [number, number])[]): boolean {
+  for (let index = first + step; index < edges.length; index += step) {
+    if (edges[index - step][1] + GAP > edges[index][0]) return false;
   }
   return true;
 }
 
-/** Where each label of an axis `width` px wide goes, and which are shown; none before the axis has a width. */
-export function placeLabels(width: number, widths: readonly number[], gap = GAP): LabelPlace[] {
+/** Where each label of an axis `width` px wide goes, and which are shown: every Nth counted from label `anchor` (a
+ *  highlighted one, so it is never skipped), the first by default; none before the axis has a width. */
+export function placeLabels(width: number, widths: readonly number[], anchor = 0): LabelPlace[] {
   if (width <= 0 || widths.length === 0) return [];
   const centre = centres(width, widths);
   const edges = widths.map((own, index) => [centre[index] - own / 2, centre[index] + own / 2] as const);
-  let step = Math.max(1, Math.ceil((Math.max(...widths) + gap) / (width / widths.length)));
-  while (step < widths.length && !fits(step, edges, gap)) step += 1;
-  return widths.map((_own, index) => ({ index, centre: centre[index], shown: index % step === 0 }));
+  let step = Math.max(1, Math.ceil((Math.max(...widths) + GAP) / (width / widths.length)));
+  while (step < widths.length && !fits(step, anchor % step, edges)) step += 1;
+  return widths.map((_own, index) => ({ index, centre: centre[index], shown: Math.abs(index - anchor) % step === 0 }));
 }
 
 /**
  * The labels of `box` (its children, one per label) placed on its measured width, again whenever the box appears,
- * changes size or the labels change. Until it is measured every label is shown at the centre of its band.
+ * changes size or the labels or the highlighted one change. Until it is measured every label is shown at the centre of
+ * its band.
  */
-export function useAxisLabels(box: Ref<HTMLElement | undefined>, labels: () => readonly string[]) {
+export function useAxisLabels(box: Ref<HTMLElement | undefined>, labels: () => readonly string[], highlight: () => number | undefined) {
   const places = shallowRef<LabelPlace[]>([]);
 
   function measure(): void {
     const element = box.value;
     if (!element) return;
     const widths = [...element.children].map((label) => (label as HTMLElement).offsetWidth);
-    places.value = placeLabels(element.clientWidth, widths);
+    places.value = placeLabels(element.clientWidth, widths, highlight());
   }
 
   // The box comes and goes with the chart's states (it is not there while loading): it is watched while it exists.
@@ -66,7 +68,7 @@ export function useAxisLabels(box: Ref<HTMLElement | undefined>, labels: () => r
     measure();
   }
   watch(box, follow, { flush: 'post', immediate: true });
-  watch(() => labels().join('\n'), measure, { flush: 'post' });
+  watch(() => [highlight(), ...labels()].join('\n'), measure, { flush: 'post' });
   onBeforeUnmount(() => observer?.disconnect());
 
   return {

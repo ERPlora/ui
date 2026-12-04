@@ -75,6 +75,27 @@ describe('ChartPlot', () => {
       ['Wed', '30 €', '—'],
     ]);
   });
+
+  it('marks a highlighted label: bold on the axis, and the current row of the table for a screen reader', () => {
+    const marked = (highlight?: number) => {
+      const plot = mount(ChartPlot, {
+        props: { labels: LABELS, series: [{ label: 'Sales', values: [1, 2, 3] }], mark: 'bar', description: 'Sales', highlight },
+        global: { plugins: [createShellI18n({ locale: 'en' })] },
+      });
+      return [
+        plot.findAll('.ep-chart__label').map((label) => label.attributes('data-highlight') ?? null),
+        plot.findAll('tbody tr').map((row) => row.attributes('aria-current') ?? null),
+      ];
+    };
+    expect(marked(2)).toEqual([
+      [null, null, 'true'],
+      [null, null, 'true'],
+    ]);
+    expect(marked()).toEqual([
+      [null, null, null],
+      [null, null, null],
+    ]);
+  });
 });
 
 describe('ChartPlot: the labels along the bottom', () => {
@@ -141,6 +162,19 @@ describe('ChartPlot: the labels along the bottom', () => {
     await nextTick();
     expect(shown(plot)).toHaveLength(12);
     expect(plot.findAll('.ep-chart__label')).toHaveLength(24);
+  });
+
+  it('never skips the highlighted label: every Nth is counted from it', async () => {
+    layOut();
+    const plot = mount(ChartPlot, {
+      props: { labels: HOURS, series: [{ label: 'Sales', values: HOURS.map((_, hour) => hour) }], mark: 'bar', description: 'Sales', highlight: 23 },
+      global: { plugins: [createShellI18n({ locale: 'en' })] },
+    });
+    await nextTick();
+    expect(shown(plot).map((label) => label.text())).toEqual(['03:00', '07:00', '11:00', '15:00', '19:00', '23:00']);
+    await plot.setProps({ highlight: 22 });
+    await nextTick();
+    expect(shown(plot).map((label) => label.text())).toContain('22:00');
   });
 
   it('measures the labels when the chart appears after loading', async () => {
