@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import HubIcon from '../../shell/HubIcon.vue';
+import { useNarrowPage } from '../../shell/narrow-page';
 import { FLOOR_STAT_ICONS, type FloorStat, zoneColor } from './model';
 
 defineProps<{
@@ -10,15 +11,21 @@ defineProps<{
   color?: string | null;
   stats: FloorStat[];
 }>();
+
+// On a narrow page (a phone, or a tablet beside the docked assistant) only the four figures fit.
+const narrow = useNarrowPage();
 </script>
 
 <template>
   <section
-    class="floor-summary"
+    :class="['floor-summary', { 'floor-summary--narrow': narrow }]"
     :aria-label="label"
     :style="{ '--zone-color': zoneColor(color) }"
   >
-    <div class="floor-summary__zone">
+    <div
+      v-if="!narrow"
+      class="floor-summary__zone"
+    >
       <h2>{{ title }}</h2>
       <p data-part="occupied-of">
         {{ subtitle }}
@@ -32,6 +39,7 @@ defineProps<{
         :data-stat="stat.key"
       >
         <HubIcon
+          v-if="!narrow"
           class="floor-summary__icon"
           :name="FLOOR_STAT_ICONS[stat.key]"
         />
@@ -112,30 +120,24 @@ defineProps<{
   font-size: 9px;
   white-space: nowrap;
 }
-@media (max-width: 640px) {
-  .floor-summary {
-    min-height: 70px;
-    margin: 8px 0;
-    padding: 10px;
-    gap: 8px;
-  }
-  .floor-summary__zone,
-  .floor-summary__icon {
-    display: none;
-  }
-  .floor-summary__stats {
-    gap: 5px;
-  }
-  .floor-summary__stat {
-    justify-content: center;
-    gap: 5px;
-    text-align: center;
-  }
-  .floor-summary__stat strong {
-    font-size: 15px;
-  }
-  .floor-summary__stat span {
-    font-size: 8px;
-  }
+.floor-summary--narrow {
+  min-height: 70px;
+  margin: 8px 0;
+  padding: 10px;
+  gap: 8px;
+}
+.floor-summary--narrow .floor-summary__stats {
+  gap: 5px;
+}
+.floor-summary--narrow .floor-summary__stat {
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+.floor-summary--narrow .floor-summary__stat strong {
+  font-size: 15px;
+}
+.floor-summary--narrow .floor-summary__stat span {
+  font-size: 8px;
 }
 </style>

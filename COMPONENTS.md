@@ -450,7 +450,7 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 
 ### `FloorSummary`
 `import { FloorSummary } from '@erplora/ui/components'`
-- **Para qué sirve:** el resumen de una zona: su nombre en su color, cuántas mesas están ocupadas y cada cifra (libres, ocupadas, reservadas, comensales) con su icono.
+- **Para qué sirve:** el resumen de una zona: su nombre en su color, cuántas mesas están ocupadas y cada cifra (libres, ocupadas, reservadas, comensales) con su icono. En una pantalla estrecha (`useNarrowPage`: el teléfono, o la tableta con el panel del asistente abierto) se queda en las cuatro cifras, sin la zona ni los iconos, para que quepan enteras.
 - **Úsalo cuando** encabeza el plano de la zona elegida.
 - **No lo uses cuando** son cifras de uso de un plan → `UsageCounter`.
 - **API:** props `label` (el nombre de la sección), `title`, `subtitle`, `color` (el nombre de un color de Ionic; sin él, `primary`), `stats` (`FloorStat[]`: `key`, `value`, `label`). `zoneColor(color)` da el color CSS de una zona.
