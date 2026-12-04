@@ -277,7 +277,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** una lista ordenada de nombres, cada uno con su valor escrito y una barra tan larga como su parte del mayor (un valor bajo cero, por su tamaño y en rojo). La lista con nombres y valores es lo que lee el lector de pantalla; las barras son solo para la vista.
 - **Úsalo cuando** se enseña un reparto o un ranking: ventas por canal, productos más vendidos, descuadres por caja.
 - **No lo uses cuando** los valores van por días u horas → `BarChart` o `LineChart`; es el consumo frente a un tope → `UsageMeter`.
-- **API:** props `items` (`{ label, value: número o null, text, tone? }[]`: `text` es el valor ya formateado por la página; sin valor, sin barra), `tone` (el de las filas que no piden uno; 1 por defecto), `description` (opcional, el pie), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`. En un ancho estrecho (el teléfono), cada nombre ocupa su propia línea, entero o con «…» al final de la línea, y debajo van la barra y el valor: un nombre largo («FOSTER FOOD ESPAÑA, S.A.») se lee en vez de quedarse en unas letras.
+- **API:** props `items` (`{ label, value: número o null, text, tone? }[]`: `text` es el valor ya formateado por la página; sin valor, sin barra), `tone` (el de las filas que no piden uno; 1 por defecto), `description` (opcional, el pie), `loading`, `error`, `emptyLabel`, `testid`; evento `retry`. En un ancho estrecho (el teléfono), cada nombre ocupa su propia línea, entero o con «…» al final de la línea, y debajo van la barra y el valor: un nombre largo («FOSTER FOOD ESPAÑA, S.A.») se lee en vez de quedarse en unas letras. Un nombre que no cabe termina en «…» y lleva el nombre entero como título.
 - **Ionic:** como `BarChart`.
 
 ## Estados y avisos
