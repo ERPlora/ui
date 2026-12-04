@@ -1,22 +1,30 @@
 // Whether the screen on view is as narrow as a phone's, by the width of its page and not the window's: beside the docked
 // assistant an 820 px tablet leaves the page about 460 px. The bar folds its end into «⋮» by it, and a screen that lays
 // itself out as on a phone (its main button at the foot) follows the same measure, so both change at once.
-import { getCurrentInstance, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { getCurrentInstance, inject, type InjectionKey, onBeforeUnmount, onMounted, provide, ref, type Ref } from 'vue';
 
 /** The width of the page at or below which its screen is narrow. */
 const NARROW_MAX_WIDTH = 767;
 
+/** The answer of the first piece of a screen that asked, shared with all it paints or opens. */
+const NARROW_PAGE: InjectionKey<Ref<boolean>> = Symbol('narrow-page');
+
 /**
  * Whether the page (`.ion-page`) the calling component is on is 767 px wide or less, following it while the component
- * lives. Outside a page, as the content of a popover is, it never turns narrow: the screen that opens it passes it on.
+ * lives. What the screen opens outside its page (the «⋮» of the bar, a popover's content) gets the screen's answer; a
+ * piece with no screen above it never turns narrow.
  */
 export function useNarrowPage(): Ref<boolean> {
+  const inherited = inject(NARROW_PAGE, null);
+  if (inherited) return inherited;
   const narrow = ref(false);
+  provide(NARROW_PAGE, narrow);
   const instance = getCurrentInstance();
   let sizes: ResizeObserver | undefined;
   onMounted(() => {
-    const own = instance?.proxy?.$el as Element | null | undefined;
-    const page = own instanceof Element ? own.closest('.ion-page') : null;
+    // A root left out by its `v-if`, or several roots, leave a placeholder node where the component is.
+    const own = instance?.proxy?.$el as Node | null | undefined;
+    const page = (own instanceof Element ? own : own?.parentElement)?.closest('.ion-page');
     if (!page || typeof ResizeObserver === 'undefined') return;
     sizes = new ResizeObserver(([entry]) => {
       const { width } = entry.contentRect;

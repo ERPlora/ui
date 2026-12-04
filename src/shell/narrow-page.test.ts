@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, type Ref } from 'vue';
+import { defineComponent, h, type Ref, Teleport } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { barOfWidth } from './__tests__/bar-width';
@@ -75,6 +75,38 @@ describe('useNarrowPage: whether the screen on view is as narrow as a phone, by 
     const { width } = await mountOnPage(1280);
     width.resize(0);
     expect(narrow.value).toBe(false);
+  });
+
+  // A piece whose root its `v-if` leaves out at first, as a bar action shown only on a narrow page.
+  it('a piece with nothing painted yet still measures the page around it', async () => {
+    barOfWidth(460);
+    let own: Ref<boolean> | undefined;
+    const Hidden = defineComponent(() => {
+      own = useNarrowPage();
+      return () => (own?.value ? h('button') : null);
+    });
+    mount(defineComponent(() => () => h('div', { class: 'ion-page' }, [h(Hidden)])), { attachTo: document.body });
+    await flushPromises();
+    expect(own?.value).toBe(true);
+  });
+
+  // The rows of the bar's «⋮» and a popover's content are painted outside the page, yet belong to its screen.
+  it('what the screen opens outside its page gets the answer of the screen, measured once', async () => {
+    const width = barOfWidth(460);
+    let opened: Ref<boolean> | undefined;
+    const Opened = defineComponent(() => {
+      opened = useNarrowPage();
+      return () => h('span');
+    });
+    const Screen = defineComponent(() => {
+      narrow = useNarrowPage();
+      return () => h('div', { class: 'ion-page' }, [h(Teleport, { to: 'body' }, [h(Opened)])]);
+    });
+    mount(Screen, { attachTo: document.body });
+    await flushPromises();
+    expect(narrow.value).toBe(true);
+    expect(opened?.value).toBe(true);
+    expect(width.observed()).toBe(1);
   });
 
   it('stops measuring when the screen goes', async () => {
