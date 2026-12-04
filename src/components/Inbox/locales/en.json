@@ -1,0 +1,20 @@
+{
+  "inbox": {
+    "assignedTo": "Assigned to",
+    "choosePerson": "Choose a person…",
+    "nobodyMatches": "Nobody matches",
+    "nobody": "Nobody",
+    "assignToMe": "Assign to me",
+    "unassign": "Remove assignment",
+    "status": "Status",
+    "statuses": {
+      "open": "Open",
+      "pending": "Pending",
+      "closed": "Closed"
+    },
+    "note": "Internal note",
+    "notePlaceholder": "Write a note only the team sees…",
+    "addNote": "Add note",
+    "deleteNote": "Delete note"
+  }
+}
