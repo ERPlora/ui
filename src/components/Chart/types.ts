@@ -30,6 +30,13 @@ export interface ChartProps {
   testid?: string;
 }
 
+/** The bar chart's props: the shared ones and a label to highlight. */
+export interface BarChartProps extends ChartProps {
+  /** The index of the label to highlight (the current month): its bars keep their series' colour, every other label's
+   *  go slate, its label is bold and never skipped, and the table marks its row as the current one. */
+  highlight?: number;
+}
+
 /** A row of a bar list: its name, its value (none when it has no value), that value written by the page and its
  *  colour; without a tone, the list's. */
 export interface BarListItem {

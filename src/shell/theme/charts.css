@@ -5,7 +5,7 @@
  *   .ep-chart[data-kind][data-state]   the figure: bar, line or list; ready, loading, empty or error
  *   [data-tone]                        any mark or key: its colour of data (--ep-data-1 to --ep-data-6)
  *   __legend, __key, __swatch[data-mark][data-pattern]   the names of two series or more, each with its mark's shape
- *   __plot, __axis, __tick, __area, __rules, __rule, __labels, __label[data-skipped]   the value axis, its rules
+ *   __plot, __axis, __tick, __area, __rules, __rule, __labels, __label[data-skipped|data-highlight]   the value axis, its rules
  *                                      and the labels, the ones that do not fit skipped
  *   __bars, __group, __slot, __bar[data-pattern][data-sign]               the bars: filled, outlined or dashed
  *   __lines, __line[data-pattern], __shade, __dot[data-pattern]            the lines: solid, dashed or dotted, and a
@@ -139,6 +139,11 @@
 }
 .ep-chart .ep-chart__label[data-skipped] {
   visibility: hidden;
+}
+/* The highlighted label (the current month) stands out from the muted axis. */
+.ep-chart .ep-chart__label[data-highlight] {
+  color: var(--ion-text-color);
+  font-weight: 700;
 }
 
 /* Bars: one band per label, the series of a label side by side 2 px apart, each bar rounded at its end away from 0. */
@@ -311,14 +316,21 @@
   margin: 0;
 }
 
-/* A narrow chart (a phone): a lower plot and a tighter bar list. */
+/* A narrow chart (a phone): a lower plot, and a bar list whose names each take a whole line, the bar and the value
+ * under it, so a long name («FOSTER FOOD ESPAÑA, S.A.») is read instead of cut to a few letters. */
 @container (max-width: 30rem) {
   .ep-chart .ep-chart__plot {
     grid-template-rows: 10rem auto;
   }
   .ep-chart .ep-chart__list {
-    grid-template-columns: minmax(4rem, 0.8fr) minmax(3rem, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.5rem;
+  }
+  .ep-chart .ep-chart__row {
+    row-gap: 0.25rem;
+  }
+  .ep-chart .ep-chart__name {
+    grid-column: 1 / -1;
   }
 }
 

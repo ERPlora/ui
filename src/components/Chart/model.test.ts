@@ -2,7 +2,7 @@
 // and whether there is anything to draw at all.
 import { describe, expect, it } from 'vitest';
 
-import { drawnSeries, hasValues, percent } from './model';
+import { barTone, drawnSeries, hasValues, percent } from './model';
 
 const series = (count: number) => Array.from({ length: count }, (_, index) => ({ label: `S${index + 1}`, values: [index] }));
 
@@ -34,5 +34,13 @@ describe('hasValues', () => {
 describe('percent', () => {
   it('writes a fraction as a CSS percentage with two decimals at most', () => {
     expect([percent(0.5), percent(1 / 3), percent(0)]).toEqual(['50%', '33.33%', '0%']);
+  });
+});
+
+describe('barTone', () => {
+  it('keeps every bar in its series’ colour, unless a label is highlighted: then the others go slate, tone 6', () => {
+    expect([0, 1, 2].map((index) => barTone(2, index))).toEqual([2, 2, 2]);
+    expect([0, 1, 2].map((index) => barTone(2, index, 1))).toEqual([6, 2, 6]);
+    expect(barTone(1, 0, 0)).toBe(1);
   });
 });

@@ -34,6 +34,11 @@ export const hasValues = (labels: readonly string[], series: readonly ChartSerie
 /** A fraction written as a CSS percentage, for the bars' sizes. */
 export const percent = (fraction: number): string => `${Math.round(fraction * 10000) / 100}%`;
 
+/** The tone of a bar at label `index`: its series' own, unless another label is highlighted, which leaves it slate
+ *  (tone 6) so the highlighted one stands out. */
+export const barTone = (tone: ChartTone, index: number, highlight?: number): ChartTone =>
+  highlight === undefined || index === highlight ? tone : 6;
+
 /** Each label's bars, one per series in the series' order; a missing value keeps its place in the group with no bar. */
 export function barGroups(labels: readonly string[], series: readonly DrawnSeries[], scale: Scale) {
   return labels.map((_label, index) =>

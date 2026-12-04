@@ -55,6 +55,8 @@ describe('ION_ICONS (registered with addIcons by createShell)', () => {
       'attach-outline',
       'send',
       'document-outline',
+      // The documents issued of a revenue report.
+      'documents-outline',
     ]) {
       expect(ION_ICONS, name).toHaveProperty(name);
     }

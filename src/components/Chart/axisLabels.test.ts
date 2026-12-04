@@ -54,4 +54,19 @@ describe('placeLabels', () => {
     expect(placeLabels(0, HOURS)).toEqual([]);
     expect(placeLabels(300, [])).toEqual([]);
   });
+
+  it('counts every Nth from a highlighted label, so the current month is never the one skipped', () => {
+    // Twelve months, «ene» to «dic» at about 26 px, on a phone.
+    const months = Array.from({ length: 12 }, () => 26);
+    const shownFrom = (anchor?: number) =>
+      placeLabels(280, months, anchor)
+        .filter((place) => place.shown)
+        .map(({ index }) => index);
+    expect(shownFrom()).toEqual([0, 2, 4, 6, 8, 10]);
+    expect(shownFrom(11)).toEqual([1, 3, 5, 7, 9, 11]);
+    expect(shownFrom(4)).toEqual([0, 2, 4, 6, 8, 10]);
+    const places = placeLabels(337, HOURS, 23).filter((place) => place.shown);
+    expect(places.map(({ index }) => index)).toEqual([3, 7, 11, 15, 19, 23]);
+    places.slice(1).forEach(({ centre }, n) => expect(centre - 15.5 - (places[n].centre + 15.5)).toBeGreaterThanOrEqual(GAP));
+  });
 });

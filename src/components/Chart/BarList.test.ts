@@ -79,6 +79,10 @@ describe('BarList: the rows', () => {
     ]);
   });
 
+  it('gives each name its whole text as its title, for one a wide row cuts with «…»', () => {
+    expect(mountList().findAll('.ep-chart__name').map((name) => name.attributes('title'))).toEqual(['Dining room', 'Bar', 'Online']);
+  });
+
   it('shows a description under it only when the page gives one', () => {
     expect(mountList().find('figcaption').exists()).toBe(false);
     expect(mountList({ description: 'Sales by channel today' }).get('figcaption').text()).toBe('Sales by channel today');
