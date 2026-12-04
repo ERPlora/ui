@@ -80,4 +80,21 @@ describe('a change told as done after a read is still a claim', () => {
       expect(notices(answer, READ), answer).toEqual(['claimed_change']);
     }
   });
+
+  it('what the assistant says it did itself stays a claim whatever the answer denies after', () => {
+    for (const answer of [
+      'He creado el cliente Ana López. No he cambiado nada.',
+      'He creado el cliente Ana López. Aparte de eso, no he cambiado nada.',
+      'He guardado el precio, no he cambiado nada.',
+      'I have created the customer. Other than that, nothing was changed.',
+    ]) {
+      expect(notices(answer, READ), answer).toEqual(['claimed_change']);
+      expect(notices(answer), answer).toEqual(['claimed_change']);
+    }
+  });
+
+  it('a denial silences nothing when a write was tried and did not go through', () => {
+    const answer = 'Updated the price to 1.50. Apart from that, nothing was changed.';
+    expect(notices(answer, [declined('cancelled')])).toEqual(['claimed_change']);
+  });
 });

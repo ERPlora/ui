@@ -3,9 +3,10 @@
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
 //   through, nor any tool of the open page. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
 //   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause, what a named
-//   source says, a change reported in a relative clause, which tells how a record is, how a turn that only read found
-//   a record («ya está creado») and an answer that says it changed nothing claim nothing. When a write was tried and
-//   did not go through, a headline in the participle and what the person should now see claim it too;
+//   source says, a change reported in a relative clause, which tells how a record is, and how a turn that only read
+//   found a record («ya está creado») claim nothing; nor does a change reported with no one saying who made it, in an
+//   answer that says it changed nothing after a turn that tried no write. When a write was tried and did not go
+//   through, a headline in the participle and what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
 // - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
@@ -47,8 +48,9 @@ const DONE = [
 // reads found the record, as «is already created» does: a claim then only when the answer says it is done or «ahora».
 const ALREADY =
   /\bya\s+est[áa]n?\s+(cread[oa]s?|añadid[oa]s?|anadid[oa]s?|actualizad[oa]s?|cambiad[oa]s?|modificad[oa]s?|guardad[oa]s?|registrad[oa]s?)\b/i;
-// The answer says it changed nothing at all: no notice can tell more. A denial of a part («nada más», «anything else»)
-// leaves the rest of the answer to be read.
+// The answer says it changed nothing at all: a change it reports with no one saying who made it tells how things are.
+// What the assistant says it did itself stays a claim, and a denial of a part («nada más», «anything else») denies
+// nothing.
 const CHANGED_NOTHING =
   /^[^\p{L}]*(?:(?:y|e|and)\s+)?(?:no\s+(?:he|hemos|ha|se\s+ha)\s+(?:cambiado|modificado|tocado)\s+nada|nada\s+(?:ha\s+cambiado|se\s+ha\s+(?:cambiado|modificado|tocado))|(?:i|we)\s+(?:have\s+not|haven['’]t|did\s+not|didn['’]t)\s+(?:change|changed|modify|modified|touch|touched)\s+anything|nothing\s+(?:has\s+been\s+|was\s+|has\s+)?(?:changed|modified|touched))[^\p{L}]*$/iu;
 // How things stay: a claim only when the answer says it is done, in the same clause («ya», «ahora», «now») or in a
@@ -152,6 +154,8 @@ interface Reading {
   tried: boolean;
   /** The turn only read, and its reads went through. */
   onlyRead: boolean;
+  /** The answer says it changed nothing, and the turn tried no write. */
+  denied: boolean;
   asked: boolean;
   news: boolean;
   /** The sentence before, or a clause before in this one, says it is done. */
@@ -189,7 +193,7 @@ function sentenceClaims(sentence: string, reading: Reading): boolean {
   for (const clause of sentence.split(CLAUSE)) {
     if (hit(OWN, clause) !== null) return true;
     instructed ||= INSTRUCTION.test(clause);
-    if (!instructed && !supposed && toldInClause(clause, { ...reading, done })) return true;
+    if (!reading.denied && !instructed && !supposed && toldInClause(clause, { ...reading, done })) return true;
     supposed ||= SUPPOSITION.test(clause);
     done ||= SAYS_DONE.test(clause);
   }
@@ -202,7 +206,7 @@ function sentenceClaims(sentence: string, reading: Reading): boolean {
  */
 function claimsChange(answer: string, turn: Pick<Reading, 'tried' | 'onlyRead'>): boolean {
   const text = answer.replace(WEB_ADDRESS, ADDRESS);
-  if (text.split(CLAUSE).some((clause) => CHANGED_NOTHING.test(clause))) return false;
+  const denied = !turn.tried && text.split(CLAUSE).some((clause) => CHANGED_NOTHING.test(clause));
   const sourced = closesWithSources(text);
   let before = { done: false, step: false };
   let at = 0;
@@ -213,7 +217,7 @@ function claimsChange(answer: string, turn: Pick<Reading, 'tried' | 'onlyRead'>)
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    if (sentenceClaims(sentence, { ...turn, asked, news, ...before })) return true;
+    if (sentenceClaims(sentence, { ...turn, denied, asked, news, ...before })) return true;
     before = { done: SAYS_DONE.test(sentence), step: sentence.split(CLAUSE).some((clause) => INSTRUCTION.test(clause)) };
   }
   return false;
