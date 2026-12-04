@@ -178,13 +178,17 @@ watch(
   { immediate: true },
 );
 
-/** The overlays whose Escape is their own (the card, the report, a menu): never the panel's. */
-const OVERLAYS = 'ion-modal, ion-popover, ion-alert, ion-action-sheet, ion-picker-legacy';
+/** The overlays Ionic closes with Escape itself (the card, the report, a menu). */
+const OVERLAYS = 'ion-modal, ion-popover, ion-alert, ion-action-sheet, ion-loading, ion-picker-legacy';
 
-/** Escape closes the panel wherever the focus is, never from a dialog over it. */
+/** Whether one of them is open: Ionic marks a closed one `overlay-hidden`, and keeps it so until it has gone. */
+function overlayOpen(): boolean {
+  return [...document.querySelectorAll(OVERLAYS)].some((overlay) => !overlay.classList.contains('overlay-hidden'));
+}
+
+/** Escape closes the panel wherever the focus is, but only the top layer: never while a menu or a dialog is open. */
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || event.defaultPrevented || !state.open) return;
-  if (event.target instanceof Element && event.target.closest(OVERLAYS)) return;
+  if (event.key !== 'Escape' || event.defaultPrevented || !state.open || overlayOpen()) return;
   event.preventDefault();
   close();
 }

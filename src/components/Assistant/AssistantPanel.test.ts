@@ -84,6 +84,21 @@ describe('AssistantPanel', () => {
     expect(assistant.state.open).toBe(true);
   });
 
+  // A menu opened with a click leaves the focus on the page, so the Escape that closes it starts outside it.
+  it.each(['ion-popover', 'ion-modal', 'ion-alert', 'ion-action-sheet', 'ion-loading'])(
+    'with an %s open over the page, Escape is only its own, wherever the focus is; once it has closed, Escape closes the panel',
+    async (tag) => {
+      await panel();
+      const overlay = document.createElement(tag);
+      document.body.append(overlay);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(assistant.state.open).toBe(true);
+      overlay.classList.add('overlay-hidden');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(assistant.state.open).toBe(false);
+    },
+  );
+
   it('docked beside the screen from 768 px, pushing it, without a veil', async () => {
     const m = await panel();
     expect(document.documentElement.classList.contains('assistant-docked')).toBe(true);
