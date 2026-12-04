@@ -62,6 +62,15 @@ describe('useNarrowPage: whether the screen on view is as narrow as a phone, by 
     expect(observed).toEqual([wrapper.get('[data-testid="page"]').element]);
   });
 
+  // A piece painted outside the screen, as the content of a popover is, cannot tell: the screen that opens it can.
+  it('outside a page it does not measure, and is never narrow', async () => {
+    const width = barOfWidth(460);
+    mount(Piece, { attachTo: document.body });
+    await flushPromises();
+    expect(width.observed()).toBe(0);
+    expect(narrow.value).toBe(false);
+  });
+
   it('a page Ionic keeps hidden under the next one (no width) stays as it was', async () => {
     const { width } = await mountOnPage(1280);
     width.resize(0);

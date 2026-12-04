@@ -12,6 +12,7 @@ import { unnamedButtons, unnamedIcons } from '../testing/a11y';
 import { barOfWidth } from './__tests__/bar-width';
 import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
 import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import HubIcon from './HubIcon.vue';
@@ -363,9 +364,7 @@ describe('AppTopbar: on a narrow page, two or more actions fold into «More acti
   /** The bar on a page laid out `width` px wide. */
   async function mountBar(slot: () => unknown[], width: number, locale = 'en') {
     barWidth = barOfWidth(width);
-    const wrapper = mount(AppTopbar, {
-      props: { title: 'Table 4', backHref: '/demo/items' },
-      slots: { actions: slot },
+    const wrapper = mount(onPage(AppTopbar, { title: 'Table 4', backHref: '/demo/items' }, { actions: slot }), {
       global: { plugins: [router, createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
     });
     await flushPromises();

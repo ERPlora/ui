@@ -7,6 +7,7 @@ import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import { unnamedButtons } from '../testing/a11y';
 import { barOfWidth } from './__tests__/bar-width';
 import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { createShellI18n } from './i18n';
 import { createShellSession, SESSION_KEY, type SessionMe } from './session';
@@ -64,9 +65,7 @@ async function mountBar(width: number, config: Partial<ShellConfig>, { actions =
     removeEventListener: () => undefined,
   } as unknown as MediaQueryList);
   barWidth = barOfWidth(width);
-  const bar = mount(AppTopbar, {
-    props: { title: 'Home' },
-    slots: { actions: () => actions.map((name) => h('button', { 'data-testid': name }, name)) },
+  const bar = mount(onPage(AppTopbar, { title: 'Home' }, { actions: () => actions.map((name) => h('button', { 'data-testid': name }, name)) }), {
     global: {
       plugins: [router, createShellI18n({ locale })],
       provide: {
