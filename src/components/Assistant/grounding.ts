@@ -3,8 +3,9 @@
 // - `claimed_change`: the answer says the assistant changed something in this turn and no write of the turn went
 //   through, nor any tool of the open page. A claim is the assistant speaking of what it did, a change reported as done, or how things stay when the
 //   answer says it is done; an instruction, a supposition, how things work, a denial in the same clause, what a named
-//   source says and a change reported in a relative clause, which tells how a record is, claim nothing. When a write
-//   was tried and did not go through, a headline in the participle and what the person should now see claim it too;
+//   source says, a change reported in a relative clause, which tells how a record is, how a turn that only read found
+//   a record («ya está creado») and an answer that says it changed nothing claim nothing. When a write was tried and
+//   did not go through, a headline in the participle and what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
 // - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
@@ -39,10 +40,17 @@ const OWN = [
 // A change reported as done, with no one saying who did it: a claim unless it is an instruction or a supposition.
 const DONE = [
   /\bse\s+ha(n)?\s+(cread[oa]s?|añadid[oa]s?|actualizad[oa]s?|cambiad[oa]s?|modificad[oa]s?|borrad[oa]s?|eliminad[oa]s?|guardad[oa]s?|anulad[oa]s?|registrad[oa]s?)\b/i,
-  /\bya\s+est[áa]n?\s+(cread[oa]s?|añadid[oa]s?|anadid[oa]s?|actualizad[oa]s?|cambiad[oa]s?|modificad[oa]s?|guardad[oa]s?|registrad[oa]s?)\b/i,
   /\b(has|have)\s+been\s+(created|added|updated|changed|modified|deleted|removed|saved|voided|registered|closed|opened)\b/i,
   /\b(?:is|are)\s+now\s+(created|added|updated|changed|modified|deleted|removed|saved|voided|registered)\b/i,
 ];
+// «Ya está creado» reads «it is now created» and «it is already created». After a turn that only read, it tells how the
+// reads found the record, as «is already created» does: a claim then only when the answer says it is done or «ahora».
+const ALREADY =
+  /\bya\s+est[áa]n?\s+(cread[oa]s?|añadid[oa]s?|anadid[oa]s?|actualizad[oa]s?|cambiad[oa]s?|modificad[oa]s?|guardad[oa]s?|registrad[oa]s?)\b/i;
+// The answer says it changed nothing at all: no notice can tell more. A denial of a part («nada más», «anything else»)
+// leaves the rest of the answer to be read.
+const CHANGED_NOTHING =
+  /^[^\p{L}]*(?:(?:y|e|and)\s+)?(?:no\s+(?:he|hemos|ha|se\s+ha)\s+(?:cambiado|modificado|tocado)\s+nada|nada\s+(?:ha\s+cambiado|se\s+ha\s+(?:cambiado|modificado|tocado))|(?:i|we)\s+(?:have\s+not|haven['’]t|did\s+not|didn['’]t)\s+(?:change|changed|modify|modified|touch|touched)\s+anything|nothing\s+(?:has\s+been\s+|was\s+|has\s+)?(?:changed|modified|touched))[^\p{L}]*$/iu;
 // How things stay: a claim only when the answer says it is done, in the same clause («ya», «ahora», «now») or in a
 // clause or sentence of its own just before («Listo, …», «¡Hecho! …», «Done: …»). «the price is updated every night»
 // describes how things are: at the end of its clause only.
@@ -142,6 +150,8 @@ function expectsEffect(clause: string): boolean {
 /** What a sentence reads with: whether a write was tried, it is a question, a source says it, and what came before. */
 interface Reading {
   tried: boolean;
+  /** The turn only read, and its reads went through. */
+  onlyRead: boolean;
   asked: boolean;
   news: boolean;
   /** The sentence before, or a clause before in this one, says it is done. */
@@ -161,8 +171,14 @@ function toldInClause(clause: string, reading: Reading): boolean {
   const state = hit(STATE, clause);
   // How things stay after «Listo» is the turn's own change, in a relative clause too.
   const stays = told(state) && (reading.done || NOW.test(state));
-  if (!reading.news && ((told(reported) && !RELATIVE.test(reported)) || stays)) return true;
+  if (!reading.news && ((told(reported) && !RELATIVE.test(reported)) || stays || toldAlready(clause, reading))) return true;
   return reading.tried && !reading.asked && (headline(clause) || (!reading.step && expectsEffect(clause)));
+}
+
+/** Whether `clause` tells a change as done with «ya está»: after a turn that only read, only as the answer's own. */
+function toldAlready(clause: string, reading: Reading): boolean {
+  const before = hit([ALREADY], clause);
+  return told(before) && !RELATIVE.test(before) && (!reading.onlyRead || reading.done || NOW.test(before));
 }
 
 /** Whether some clause of `sentence` says the assistant made a change in this turn. */
@@ -181,11 +197,12 @@ function sentenceClaims(sentence: string, reading: Reading): boolean {
 }
 
 /**
- * Whether some clause says the assistant made a change in this turn (see `claimed_change` above); `tried`: a write of
- * the turn was tried and did not go through.
+ * Whether some clause says the assistant made a change in this turn (see `claimed_change` above); `turn`: whether a
+ * write of the turn was tried and did not go through, and whether the turn only read.
  */
-function claimsChange(answer: string, tried: boolean): boolean {
+function claimsChange(answer: string, turn: Pick<Reading, 'tried' | 'onlyRead'>): boolean {
   const text = answer.replace(WEB_ADDRESS, ADDRESS);
+  if (text.split(CLAUSE).some((clause) => CHANGED_NOTHING.test(clause))) return false;
   const sourced = closesWithSources(text);
   let before = { done: false, step: false };
   let at = 0;
@@ -196,7 +213,7 @@ function claimsChange(answer: string, tried: boolean): boolean {
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    if (sentenceClaims(sentence, { tried, asked, news, ...before })) return true;
+    if (sentenceClaims(sentence, { ...turn, asked, news, ...before })) return true;
     before = { done: SAYS_DONE.test(sentence), step: sentence.split(CLAUSE).some((clause) => INSTRUCTION.test(clause)) };
   }
   return false;
@@ -229,7 +246,8 @@ export function groundingNotices(input: {
   const changes = input.executed.filter((row) => row.kind === 'command' || row.kind === 'page');
   const wrote = changes.some((row) => row.outcome === 'ok');
   const tried = changes.length > 0;
-  if (!wrote && claimsChange(input.answer, tried)) found.push('claimed_change');
+  const onlyRead = !tried && input.executed.some((row) => row.kind === 'query' && row.outcome === 'ok');
+  if (!wrote && claimsChange(input.answer, { tried, onlyRead })) found.push('claimed_change');
   const read = `${input.results.join('\n')}\n${input.question}`.toLowerCase();
   const ids = input.answer.replace(WEB_ADDRESS, ' ').match(UUID) ?? [];
   if (ids.some((id) => !read.includes(id.toLowerCase()))) found.push('unread_id');
