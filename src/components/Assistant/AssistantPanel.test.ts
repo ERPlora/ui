@@ -84,7 +84,7 @@ describe('AssistantPanel', () => {
     expect(assistant.state.open).toBe(true);
   });
 
-  // A menu opened with a click leaves the focus on the page, so the Escape that closes it starts outside it.
+  // While Ionic opens a menu the focus is still on the page: it moves it into the menu only once the menu has opened.
   it.each(['ion-popover', 'ion-modal', 'ion-alert', 'ion-action-sheet', 'ion-loading'])(
     'with an %s open over the page, Escape is only its own, wherever the focus is; once it has closed, Escape closes the panel',
     async (tag) => {
