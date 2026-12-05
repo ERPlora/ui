@@ -320,3 +320,11 @@ describe('ION_ICONS: eye and eye-off (show and hide a password)', () => {
     ]);
   });
 });
+
+// The bar chart choice of a chart that can be drawn as lines, bars or a list with bars.
+describe('ION_ICONS: bar-chart-outline (draw a chart as bars)', () => {
+  it('registers it by its kebab-case Ionicons name, as ion: names resolve', async () => {
+    const ionicons = await import('ionicons/icons');
+    expectRegisteredIonicons([['bar-chart-outline', ionicons.barChartOutline]]);
+  });
+});
