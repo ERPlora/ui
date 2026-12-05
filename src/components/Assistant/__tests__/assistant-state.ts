@@ -23,6 +23,17 @@ export const done = (fields: Partial<Extract<TurnFrame, { type: 'done' }>> = {})
   type: 'done', append: [], pending: [], continuation: null, ...fields,
 });
 
+/** What ran of the read `LIST`, as the round after it says it. */
+export const LIST_RAN: TurnFrame = { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' };
+/** The round after the read `LIST` ran: what ran, then `text`, the model's answer, with the empty rows the read gave. */
+export const afterList = (text: string): TurnFrame[] => [
+  LIST_RAN,
+  { type: 'text', text },
+  done({ append: [{ role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' }, { role: 'assistant', content: text }] }),
+];
+/** The «Cancel» the person gave the card of `CREATE`, as the round after it says it. */
+export const CREATE_CANCELLED: TurnFrame = { type: 'executed', call_id: 'c1', name: 'demo.item.create', app: 'demo', kind: 'command', outcome: 'cancelled', code: '' };
+
 /** The round that stops on the card of `CREATE`, the only write the model asked for. */
 export const onCard = (): TurnFrame[] => [{ type: 'confirm', card: CARD, call: CREATE }, done({ append: [asked(CREATE)], pending: [CREATE] })];
 

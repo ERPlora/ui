@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { watch } from 'vue';
 
 import { ApiError } from '../../sdk/errors';
-import { asked, assistantWith, CARD, CREATE, done, hub, LIST, onCard } from './__tests__/assistant-state';
+import { afterList, asked, assistantWith, CARD, CREATE, CREATE_CANCELLED, done, hub, LIST, LIST_RAN, onCard } from './__tests__/assistant-state';
 import { memoryStorage } from './__tests__/mount-assistant';
 import type { AssistantApproval } from './config';
 import { groundingNotices } from './grounding';
@@ -55,7 +55,7 @@ describe('several things in a row', () => {
     const { post, bodies } = hub(
       [done({ append: [asked(LIST)], pending: [LIST], continuation: 'tok' })],
       [
-        { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' },
+        LIST_RAN,
         { type: 'text', text: 'Lo creo.' },
         done({ append: [{ role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' }, asked(CREATE)], pending: [CREATE], continuation: 'tok2' }),
       ],
@@ -136,11 +136,7 @@ describe('the text of each round, its own paragraph in the same bubble', () => {
   it('two rounds with text are two paragraphs of one bubble; the conversation keeps what the server appended', async () => {
     const { post } = hub(
       [{ type: 'text', text: 'Miro las mesas.' }, done({ append: [asked(LIST)], pending: [LIST], continuation: 'tok' })],
-      [
-        { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' },
-        { type: 'text', text: 'Tienes 3.' },
-        done({ append: [{ role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' }, { role: 'assistant', content: 'Tienes 3.' }] }),
-      ],
+      afterList('Tienes 3.'),
     );
     const storage = memoryStorage();
     const assistant = assistantWith(post, storage);
@@ -171,7 +167,7 @@ describe('the text of each round, its own paragraph in the same bubble', () => {
     const { post } = hub(
       [{ type: 'text', text: 'Diferencia: +137.90 €' }, { type: 'confirm', card: CARD, call: CREATE }, done({ append: [asked(CREATE)], pending: [CREATE] })],
       [
-        { type: 'executed', call_id: 'c1', name: 'demo.item.create', app: 'demo', kind: 'command', outcome: 'cancelled', code: '' },
+        CREATE_CANCELLED,
         { type: 'text', text: 'No lo he hecho.' },
         done(),
       ],

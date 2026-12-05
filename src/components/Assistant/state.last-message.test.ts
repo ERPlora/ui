@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { asked, assistantWith, CARD, CREATE, done, hub, LIST, onCard } from './__tests__/assistant-state';
+import { afterList, asked, assistantWith, CARD, CREATE, CREATE_CANCELLED, done, hub, LIST, onCard } from './__tests__/assistant-state';
 import { memoryStorage } from './__tests__/mount-assistant';
 import { groundingNotices } from './grounding';
 import { parseMarkdown } from './markdown';
@@ -13,11 +13,7 @@ describe('with `lastMessageOnly`, the answer is the last message of the model, t
   it('what it wrote beside the reads it asked for is not left in the bubble; the conversation keeps it for the model', async () => {
     const { post } = hub(
       [{ type: 'text', text: "I need the tables, so I'll list them." }, done({ append: [note("I need the tables, so I'll list them.")], pending: [LIST], continuation: 'tok' })],
-      [
-        { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' },
-        { type: 'text', text: 'Tienes 3.' },
-        done({ append: [{ role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' }, { role: 'assistant', content: 'Tienes 3.' }] }),
-      ],
+      afterList('Tienes 3.'),
     );
     const storage = memoryStorage();
     const assistant = lastOnly(post, storage);
@@ -36,7 +32,7 @@ describe('with `lastMessageOnly`, the answer is the last message of the model, t
       [{ type: 'text', text: 'The pending offer is there. Withdrawing it now.' }, done({ append: [note('The pending offer is there. Withdrawing it now.', CREATE)], pending: [CREATE] })],
       onCard(),
       [
-        { type: 'executed', call_id: 'c1', name: 'demo.item.create', app: 'demo', kind: 'command', outcome: 'cancelled', code: '' },
+        CREATE_CANCELLED,
         { type: 'text', text: 'No lo he hecho.' },
         done(),
       ],
