@@ -80,6 +80,10 @@ export interface AssistantConfig {
    *  tools may keep the image whole (the Hub, in Files): its server names it to the model and gives erplora.com the
    *  part without it. Without it, an image goes as erplora.com takes it, without its name. */
   imageNames?: boolean;
+  /** Whether the answer is the model's last message alone, the one that asks for no tool (erplora.com's panel): what it
+   *  writes beside the tools it asks for is seen while it writes it and leaves the bubble when that round ends. Without
+   *  it, each round writes its own paragraph into the same bubble, as the Hub's summary that goes with a card. */
+  lastMessageOnly?: boolean;
   /** Reads the month's allowance; rejects when it cannot be read (then the panel says nothing of it). */
   usage?: (client: LiveClient) => Promise<AssistantUsage>;
   /** Turns a dictation into words; without it, no microphone. */

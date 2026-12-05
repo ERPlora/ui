@@ -96,7 +96,10 @@ function begin(s: Session, question: string): void {
   const bubble: Bubble = { id: s.id(), role: 'assistant', text: '', files: [], notices: [], done: false, question };
   s.state.thread.bubbles.push(bubble);
   // The reactive copy: what the frames write is what the panel paints.
-  s.turn = { bubble: s.state.thread.bubbles.at(-1)!, question, pending: [], continuation: null, executed: [], results: [], web: false };
+  s.turn = {
+    bubble: s.state.thread.bubbles.at(-1)!, question, pending: [], continuation: null, executed: [], results: [], web: false,
+    lastMessageOnly: s.lastMessageOnly,
+  };
 }
 
 async function ask(s: Session, text: string, options: { setup?: boolean }): Promise<void> {
@@ -178,6 +181,7 @@ export function createAssistant(deps: AssistantDeps) {
     post: deps.post,
     approval: deps.approval,
     imageNames: deps.imageNames,
+    lastMessageOnly: deps.lastMessageOnly,
     storage: deps.storage,
     openStorage: deps.openStorage,
     id: deps.id ?? (() => globalThis.crypto.randomUUID()),
@@ -224,6 +228,7 @@ export function useAssistant(): Assistant {
       post: (body, options) => postTurn(body, { ...options, url: config.turnUrl, elevationToken: config.elevationToken }),
       approval: config.approval,
       imageNames: config.imageNames,
+      lastMessageOnly: config.lastMessageOnly,
       storage: browserStorage('sessionStorage'),
       openStorage: browserStorage('localStorage'),
     });

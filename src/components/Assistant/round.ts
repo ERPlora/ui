@@ -18,6 +18,8 @@ export interface Turn {
   web: boolean | undefined;
   /** The web addresses the host's own tools consulted so far (`done.sources`); none while no round said. */
   sources?: string[];
+  /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
+  lastMessageOnly?: boolean;
 }
 
 type DoneFrame = Extract<TurnFrame, { type: 'done' }>;
@@ -55,6 +57,14 @@ function write(turn: Turn, round: Round, text: string): void {
   turn.bubble.text += text;
 }
 
+/** For a host whose answer is the model's last message alone (`lastMessageOnly`), what a round wrote beside the tools it
+ *  asks for is its working note, often in the English of what it has just read, and leaves the bubble when the round
+ *  ends; the conversation keeps it for the model. */
+function close(turn: Turn, round: Round, frame: DoneFrame): void {
+  round.done = frame;
+  if (turn.lastMessageOnly && frame.pending.length) turn.bubble.text = '';
+}
+
 function failureOf(frame: ErrorFrame): Failure {
   const { code, ...rest } = frame;
   const details: Record<string, unknown> = { ...rest };
@@ -89,7 +99,7 @@ export function frameReader(turn: Turn, round: Round, onUsage: (usage: Assistant
     else if (frame.type === 'usage') onUsage({ used: frame.used, limit: frame.limit, resets_at: frame.resets_at, demo: frame.demo });
     else if (frame.type === 'confirm') round.confirm = { card: frame.card, call: frame.call };
     else if (frame.type === 'error') refuse(round, frame, onUsage);
-    else if (frame.type === 'done') round.done = frame;
+    else if (frame.type === 'done') close(turn, round, frame);
   };
 }
 

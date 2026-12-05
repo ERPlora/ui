@@ -70,6 +70,37 @@ describe("the tab's assistant (`useAssistant`), as the host configured it", () =
   });
 });
 
+describe('a host whose answer is the last message of the model (`lastMessageOnly`)', () => {
+  afterEach(() => {
+    installAssistant(undefined);
+    configureAssistant(undefined);
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  });
+
+  const stream = (...frames: object[]) =>
+    new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+  const round = () => stream(
+    { type: 'text', text: 'Let me check.' },
+    { type: 'done', append: [{ role: 'assistant', content: 'Let me check.', tool_calls: [{ id: 'r1', type: 'function', function: { name: 'demo__item__list', arguments: '{}' } }] }], pending: [{ call_id: 'r1', name: 'demo__item__list', arguments: '{}' }], continuation: 'tok' },
+  );
+  const answer = () => stream({ type: 'text', text: 'Tienes 3.' }, { type: 'done', append: [{ role: 'assistant', content: 'Tienes 3.' }], pending: [], continuation: null });
+
+  it.each([
+    [true, 'Tienes 3.'],
+    [undefined, 'Let me check.\n\nTienes 3.'],
+  ])('gives its turns the option as configured (%s)', async (lastMessageOnly, painted) => {
+    pageConfig();
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(round()).mockResolvedValueOnce(answer());
+    vi.stubGlobal('fetch', fetcher);
+    configureAssistant({ turnUrl: '/api/assistant/turn', lastMessageOnly });
+    const assistant = useAssistant();
+    assistant.forUser('u1');
+    await assistant.ask('¿Cuántas?');
+    expect(assistant.state.thread.bubbles.at(-1)?.text).toBe(painted);
+  });
+});
+
 describe('signing out (`forgetAssistant`)', () => {
   afterEach(() => {
     installAssistant(undefined);

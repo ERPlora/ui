@@ -22,6 +22,39 @@ describe('the frames of a round, written into its turn', () => {
     expect(round.spoke).toBe(true);
   });
 
+  const note = "I need Lucía Ferrer's member id, so I'll check the people in QA Taller.";
+
+  it('by default, what a round wrote beside the tools it asks for stays in the bubble: a host may put there what goes with a card', () => {
+    const turn = aTurn();
+    const read = frameReader(turn, newRound(), vi.fn());
+    read({ type: 'text', text: note });
+    read(done({ append: [{ ...asked(LIST), content: note }], pending: [LIST] }));
+    expect(turn.bubble.text).toBe(note);
+  });
+
+  it('with `lastMessageOnly`, what a round wrote beside the tools it asks for is its working note: seen while written, its `done` takes it out', () => {
+    const turn = { ...aTurn(), lastMessageOnly: true };
+    const round = newRound();
+    const read = frameReader(turn, round, vi.fn());
+    read({ type: 'text', text: note.slice(0, 20) });
+    read({ type: 'text', text: note.slice(20) });
+    expect(turn.bubble.text).toBe(note);
+    read(done({ append: [{ ...asked(LIST), content: note }], pending: [LIST] }));
+    expect(turn.bubble.text).toBe('');
+    expect(round.spoke).toBe(true);
+  });
+
+  it('with `lastMessageOnly`, a round that asks for no tool keeps its text, also one that failed half way', () => {
+    for (const closing of [[], [{ type: 'error', code: 'assistant.provider_failed', retriable: true }]] as const) {
+      const turn = { ...aTurn(), lastMessageOnly: true };
+      const read = frameReader(turn, newRound(), vi.fn());
+      read({ type: 'text', text: 'Tienes 3 negocios.' });
+      for (const frame of closing) read(frame);
+      read(done({ append: [{ role: 'assistant', content: 'Tienes 3 negocios.' }] }));
+      expect(turn.bubble.text).toBe('Tienes 3 negocios.');
+    }
+  });
+
   it('keeps what ran, the card, the failure and the `done` of the round; the usage goes to its listener', () => {
     const turn = aTurn();
     const round = newRound();
