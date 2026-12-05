@@ -130,12 +130,12 @@ describe('several things in a row', () => {
   });
 });
 
-describe('the text of each round, its own paragraph in the same bubble', () => {
-  const paragraphs = (text: string) => parseMarkdown(text).map((block) => block.kind);
+describe('the answer is the last message of the model, the one that asks for no tool', () => {
+  const note = (text: string, call = LIST) => ({ ...asked(call), content: text });
 
-  it('two rounds with text are two paragraphs of one bubble; the conversation keeps what the server appended', async () => {
+  it('what it wrote beside the reads it asked for is not left in the bubble; the conversation keeps it for the model', async () => {
     const { post } = hub(
-      [{ type: 'text', text: 'Miro las mesas.' }, done({ append: [asked(LIST)], pending: [LIST], continuation: 'tok' })],
+      [{ type: 'text', text: "I need the tables, so I'll list them." }, done({ append: [note("I need the tables, so I'll list them.")], pending: [LIST], continuation: 'tok' })],
       [
         { type: 'executed', call_id: 'r1', name: 'demo.item.list', app: 'demo', kind: 'query', outcome: 'ok', code: '' },
         { type: 'text', text: 'Tienes 3.' },
@@ -146,30 +146,20 @@ describe('the text of each round, its own paragraph in the same bubble', () => {
     const assistant = assistantWith(post, storage);
     await assistant.ask('¿Cuántas mesas?');
     const answers = assistant.state.thread.bubbles.filter((b) => b.role === 'assistant');
-    expect(answers.map((b) => b.text)).toEqual(['Miro las mesas.\n\nTienes 3.']);
-    expect(paragraphs(answers[0].text)).toEqual(['paragraph', 'paragraph']);
+    expect(answers.map((b) => b.text)).toEqual(['Tienes 3.']);
     // What goes back to the model is the server's, untouched; the tab keeps the bubble as painted.
     expect(assistant.state.thread.conversation.slice(1)).toEqual([
-      asked(LIST),
+      note("I need the tables, so I'll list them."),
       { role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' },
       { role: 'assistant', content: 'Tienes 3.' },
     ]);
-    expect(assistantWith(hub().post, storage).state.thread.bubbles.at(-1)!.text).toBe('Miro las mesas.\n\nTienes 3.');
+    expect(assistantWith(hub().post, storage).state.thread.bubbles.at(-1)!.text).toBe('Tienes 3.');
   });
 
-  it('the pieces of one round are joined as they come, with nothing between them', async () => {
+  it('what it wrote beside the change that waits on its card is not left either: the answer after the card is', async () => {
     const { post } = hub(
-      [{ type: 'text', text: 'Diferencia: +137' }, { type: 'text', text: '.90 €' }, done({ append: [asked(LIST)], pending: [LIST] })],
-      [{ type: 'text', text: 'No lo he ' }, { type: 'text', text: 'hecho.' }, done()],
-    );
-    const assistant = assistantWith(post);
-    await assistant.ask('cierra la caja');
-    expect(assistant.state.thread.bubbles.at(-1)!.text).toBe('Diferencia: +137.90 €\n\nNo lo he hecho.');
-  });
-
-  it('the round after the card the person answered starts its own paragraph', async () => {
-    const { post } = hub(
-      [{ type: 'text', text: 'Diferencia: +137.90 €' }, { type: 'confirm', card: CARD, call: CREATE }, done({ append: [asked(CREATE)], pending: [CREATE] })],
+      [{ type: 'text', text: 'The pending offer is there. Withdrawing it now.' }, done({ append: [note('The pending offer is there. Withdrawing it now.', CREATE)], pending: [CREATE] })],
+      onCard(),
       [
         { type: 'executed', call_id: 'c1', name: 'demo.item.create', app: 'demo', kind: 'command', outcome: 'cancelled', code: '' },
         { type: 'text', text: 'No lo he hecho.' },
@@ -177,47 +167,46 @@ describe('the text of each round, its own paragraph in the same bubble', () => {
       ],
     );
     const assistant = assistantWith(post);
-    await assistant.ask('cierra la caja');
+    await assistant.ask('retira la propuesta');
+    expect([assistant.state.confirm?.card, assistant.state.thread.bubbles.at(-1)!.text]).toEqual([CARD, '']);
     await assistant.decide(false);
-    expect(assistant.state.thread.bubbles.at(-1)!.text).toBe('Diferencia: +137.90 €\n\nNo lo he hecho.');
+    expect(assistant.state.thread.bubbles.at(-1)!.text).toBe('No lo he hecho.');
   });
 
-  it('a round with no text adds nothing, and the bubble never starts with a separator', async () => {
+  it('the last message is the answer whole, its list and paragraphs as it wrote them', async () => {
     const { post } = hub(
-      [done({ append: [asked(LIST)], pending: [LIST] })],
-      [{ type: 'text', text: '' }, { type: 'text', text: 'Tienes 3.' }, done({ append: [asked(LIST)], pending: [LIST] })],
+      [{ type: 'text', text: '- Mesa 1\n' }, done({ append: [note('- Mesa 1\n')], pending: [LIST] })],
       [{ type: 'text', text: '' }, done({ append: [asked(LIST)], pending: [LIST] })],
-      [done()],
-    );
-    const assistant = assistantWith(post);
-    await assistant.ask('¿Cuántas?');
-    expect(assistant.state.thread.bubbles.at(-1)!.text).toBe('Tienes 3.');
-  });
-
-  it('a round that already ends on a line break gets just what makes it a paragraph, never a double one', async () => {
-    const { post } = hub(
-      [{ type: 'text', text: '- Mesa 1\n' }, done({ append: [asked(LIST)], pending: [LIST] })],
-      [{ type: 'text', text: 'Hay una.\n\n' }, done({ append: [asked(LIST)], pending: [LIST] })],
-      [{ type: 'text', text: '¿Algo más?' }, done()],
+      [{ type: 'text', text: '- Mesa 1\n' }, { type: 'text', text: '\nHay una. ¿Algo más?' }, done()],
     );
     const assistant = assistantWith(post);
     await assistant.ask('lista');
     const text = assistant.state.thread.bubbles.at(-1)!.text;
-    expect(text).toBe('- Mesa 1\n\nHay una.\n\n¿Algo más?');
-    expect(paragraphs(text)).toEqual(['list', 'paragraph', 'paragraph']);
+    expect(text).toBe('- Mesa 1\n\nHay una. ¿Algo más?');
+    expect(parseMarkdown(text).map((block) => block.kind)).toEqual(['list', 'paragraph']);
   });
 
-  it('what it says is checked as before: the paragraph changes no notice', async () => {
-    const rounds = ['Miro.', 'He creado Mesa 4. Ve a [Informes](/reports).'];
+  it('a turn whose last message says nothing is silent, not the working notes before it', async () => {
     const { post } = hub(
-      [{ type: 'text', text: rounds[0] }, done({ append: [asked(LIST)], pending: [LIST] })],
-      [{ type: 'text', text: rounds[1] }, done()],
+      [{ type: 'text', text: 'Let me check.' }, done({ append: [note('Let me check.')], pending: [LIST] })],
+      [done()],
+    );
+    const assistant = assistantWith(post);
+    await assistant.ask('¿Cuántas?');
+    expect(assistant.state.thread.bubbles.at(-1)).toMatchObject({ text: '', done: true });
+  });
+
+  it('what it says is checked on the answer: a working note claims no change', async () => {
+    const answer = 'Ve a [Informes](/reports).';
+    const { post } = hub(
+      [{ type: 'text', text: 'He creado Mesa 4.' }, done({ append: [note('He creado Mesa 4.')], pending: [LIST] })],
+      [{ type: 'text', text: answer }, done()],
     );
     const assistant = assistantWith(post);
     await assistant.ask('crea Mesa 4');
-    const glued = groundingNotices({ answer: rounds.join(''), executed: [], results: [], question: 'crea Mesa 4', screenExists: (path) => path === '/settings' });
-    expect(glued).toEqual(['claimed_change', 'unknown_screen']);
-    expect(assistant.state.thread.bubbles.at(-1)!.notices).toEqual(glued);
+    const checked = groundingNotices({ answer, executed: [], results: [], question: 'crea Mesa 4', screenExists: (path) => path === '/settings' });
+    expect(checked).toEqual(['unknown_screen']);
+    expect(assistant.state.thread.bubbles.at(-1)!.notices).toEqual(checked);
   });
 });
 

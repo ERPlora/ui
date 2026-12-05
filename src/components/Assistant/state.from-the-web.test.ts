@@ -60,7 +60,7 @@ describe('where an answer came from, for its report (ui#103)', () => {
     expect(answer(assistant).web).toBeUndefined();
   });
 
-  it('«Stop» before a round wrote anything keeps what the rounds before it said', async () => {
+  it('«Stop» before a round wrote anything keeps where the rounds before it came from, and none of their working notes', async () => {
     let calls = 0;
     const post = vi.fn((_body: TurnBody, options: TurnOptions) => {
       calls += 1;
@@ -78,7 +78,7 @@ describe('where an answer came from, for its report (ui#103)', () => {
     await vi.waitFor(() => expect(calls).toBe(2));
     assistant.stop();
     await running;
-    expect(answer(assistant)).toMatchObject({ text: 'Miro tus mesas.', stopped: true, web: false });
+    expect(answer(assistant)).toMatchObject({ text: '', stopped: true, web: false });
   });
 
   it('the mark is kept in the tab: after a reload each answer still says it', async () => {

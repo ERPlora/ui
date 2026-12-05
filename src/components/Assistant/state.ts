@@ -1,6 +1,6 @@
 // One per tab: it outlives the panel's component (remounted when the person changes) and a turn goes on while the panel
-// is closed. A question goes out with the whole conversation and its answer arrives into one bubble, from every round
-// of its turn (`./turn`); a write stops on its card until `decide`.
+// is closed. A question goes out with the whole conversation and its answer arrives into one bubble: the model's last
+// message, the one that asks for no tool (`./round`); a write stops on its card until `decide`.
 import { reactive } from 'vue';
 
 import { assistantConfig } from './config';

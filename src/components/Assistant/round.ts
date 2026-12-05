@@ -41,18 +41,17 @@ export function newRound(): Round {
   return { done: null, confirm: null, failure: null, spoke: false };
 }
 
-/** What a round already wrote, ready for the next one to start its own paragraph: a blank line, never two. */
-function asNewParagraph(text: string): string {
-  if (!text || text.endsWith('\n\n')) return text;
-  return text.endsWith('\n') ? `${text}\n` : `${text}\n\n`;
+function write(turn: Turn, round: Round, text: string): void {
+  if (text) round.spoke = true;
+  turn.bubble.text += text;
 }
 
-function write(turn: Turn, round: Round, text: string): void {
-  if (!round.spoke && text) {
-    turn.bubble.text = asNewParagraph(turn.bubble.text);
-    round.spoke = true;
-  }
-  turn.bubble.text += text;
+/** The answer is the model's last message, the one that asks for no tool: what a round wrote beside the tools it asks
+ *  for is its working note, often in the English of the tools it has just read, and leaves the bubble. The conversation
+ *  keeps it for the model. */
+function close(turn: Turn, round: Round, frame: DoneFrame): void {
+  round.done = frame;
+  if (frame.pending.length) turn.bubble.text = '';
 }
 
 function failureOf(frame: ErrorFrame): Failure {
@@ -89,7 +88,7 @@ export function frameReader(turn: Turn, round: Round, onUsage: (usage: Assistant
     else if (frame.type === 'usage') onUsage({ used: frame.used, limit: frame.limit, resets_at: frame.resets_at, demo: frame.demo });
     else if (frame.type === 'confirm') round.confirm = { card: frame.card, call: frame.call };
     else if (frame.type === 'error') refuse(round, frame, onUsage);
-    else if (frame.type === 'done') round.done = frame;
+    else if (frame.type === 'done') close(turn, round, frame);
   };
 }
 
