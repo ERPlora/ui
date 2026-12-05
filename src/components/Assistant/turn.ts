@@ -29,6 +29,8 @@ export interface TurnDeps {
   storage?: Storage;
   /** Whether the host's turn takes each attached image with its name (`AssistantConfig.imageNames`). */
   imageNames?: boolean;
+  /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
+  lastMessageOnly?: boolean;
 }
 
 /** What the assistant shares with its turns: the turn and the request in flight are one for both sides. */

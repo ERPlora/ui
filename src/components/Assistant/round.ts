@@ -18,6 +18,8 @@ export interface Turn {
   web: boolean | undefined;
   /** The web addresses the host's own tools consulted so far (`done.sources`); none while no round said. */
   sources?: string[];
+  /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
+  lastMessageOnly?: boolean;
 }
 
 type DoneFrame = Extract<TurnFrame, { type: 'done' }>;
@@ -41,17 +43,26 @@ export function newRound(): Round {
   return { done: null, confirm: null, failure: null, spoke: false };
 }
 
+/** What a round already wrote, ready for the next one to start its own paragraph: a blank line, never two. */
+function asNewParagraph(text: string): string {
+  if (!text || text.endsWith('\n\n')) return text;
+  return text.endsWith('\n') ? `${text}\n` : `${text}\n\n`;
+}
+
 function write(turn: Turn, round: Round, text: string): void {
-  if (text) round.spoke = true;
+  if (!round.spoke && text) {
+    turn.bubble.text = asNewParagraph(turn.bubble.text);
+    round.spoke = true;
+  }
   turn.bubble.text += text;
 }
 
-/** The answer is the model's last message, the one that asks for no tool: what a round wrote beside the tools it asks
- *  for is its working note, often in the English of the tools it has just read, and leaves the bubble. The conversation
- *  keeps it for the model. */
+/** For a host whose answer is the model's last message alone (`lastMessageOnly`), what a round wrote beside the tools it
+ *  asks for is its working note, often in the English of what it has just read, and leaves the bubble when the round
+ *  ends; the conversation keeps it for the model. */
 function close(turn: Turn, round: Round, frame: DoneFrame): void {
   round.done = frame;
-  if (frame.pending.length) turn.bubble.text = '';
+  if (turn.lastMessageOnly && frame.pending.length) turn.bubble.text = '';
 }
 
 function failureOf(frame: ErrorFrame): Failure {

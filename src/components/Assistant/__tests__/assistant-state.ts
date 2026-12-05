@@ -39,8 +39,8 @@ export function hub(...script: (TurnFrame[] | Error)[]) {
   return { post, bodies };
 }
 
-export function assistantWith(post: AssistantDeps['post'], storage = memoryStorage(), openStorage = memoryStorage()) {
-  const assistant = createAssistant({ post, storage, openStorage, id: (() => { let n = 0; return () => `b${++n}`; })() });
+export function assistantWith(post: AssistantDeps['post'], storage = memoryStorage(), openStorage = memoryStorage(), host: Partial<AssistantDeps> = {}) {
+  const assistant = createAssistant({ ...host, post, storage, openStorage, id: (() => { let n = 0; return () => `b${++n}`; })() });
   assistant.forUser('u1');
   assistant.setScreenCheck((path) => path === '/settings');
   return assistant;
