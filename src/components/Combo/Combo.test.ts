@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import HubIcon from '../../shell/HubIcon.vue';
-import { COUNTRIES, field, key, labelText, mountCombo, native, optionLabels, options, popover, PopoverStub, pressFromPage, resetAfterTest, settle, typeIn, type El } from './__tests__/combo';
+import { COUNTRIES, dismissal, field, key, labelText, mountCombo, native, optionLabels, options, popover, PopoverStub, pressFromPage, resetAfterTest, settle, typeIn, type El } from './__tests__/combo';
 
 afterEach(resetAfterTest);
 
@@ -260,7 +260,7 @@ describe('Combo: the keyboard', () => {
     const w = mountCombo({ modelValue: COUNTRIES[0] });
     await settle();
     await typeIn(w, 'fra');
-    w.getComponent(PopoverStub).vm.$emit('didDismiss');
+    w.getComponent(PopoverStub).vm.$emit('didDismiss', dismissal('backdrop'));
     await settle();
     expect(popover(w).exists()).toBe(false);
     expect((field(w).element as El).value).toBe('España');

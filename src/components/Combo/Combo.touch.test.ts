@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { COUNTRIES, field, key, mountCombo, native, options, popover, PopoverStub, resetAfterTest, settle, typeIn, type El, type Wrapper } from './__tests__/combo';
+import { COUNTRIES, dismissal, field, key, mountCombo, native, options, popover, PopoverStub, resetAfterTest, settle, typeIn, type El, type Wrapper } from './__tests__/combo';
 
 afterEach(resetAfterTest);
 
@@ -25,7 +25,7 @@ describe('Combo: a choice made with a finger', () => {
   /** What Ionic 8 does once a popover is gone (overlays.ts, restoreElementFocus): if nothing has the
    *  focus, it gives it back to what had it when the popover showed — the field. */
   async function ionicGivesTheFocusBack(w: Wrapper) {
-    w.getComponent(PopoverStub).vm.$emit('didDismiss');
+    w.getComponent(PopoverStub).vm.$emit('didDismiss', dismissal());
     await Promise.resolve();
     if (document.activeElement === null || document.activeElement === document.body) native(w).focus();
     await settle();

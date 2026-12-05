@@ -194,10 +194,11 @@ function onFocusIn(): void {
   if (lettingGo) nativeInput.value?.blur();
 }
 
-/** The popover is gone. Ionic gives the focus back right after this event (a microtask): letting go
- *  ends on the next task. */
-function onDidDismiss(): void {
-  dismiss();
+/** The popover is gone. Only a list Ionic closed on its own (a tap outside, the back button) says why with its role;
+ *  one the combo closed was already closed then, and a list opened by typing since is a new one that stays. Ionic
+ *  gives the focus back right after this event (a microtask): letting go ends on the next task. */
+function onDidDismiss(ev: CustomEvent<{ role?: string }>): void {
+  if (ev.detail.role !== undefined) dismiss();
   if (lettingGo) setTimeout(() => (lettingGo = false));
 }
 
