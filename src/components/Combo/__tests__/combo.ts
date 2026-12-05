@@ -17,6 +17,10 @@ export const PopoverStub = defineComponent({
   },
 });
 
+/** The `didDismiss` Ionic sends once a popover is gone. Its role says who closed it: `backdrop` when Ionic did on its
+ *  own (a tap outside, the back button), none when the combo did by setting `is-open` to false. */
+export const dismissal = (role?: string): CustomEvent => new CustomEvent('didDismiss', { detail: { data: undefined, role } });
+
 export const COUNTRIES: ComboOption[] = [
   { id: 'ES', label: 'España', hint: 'ES' },
   { id: 'FR', label: 'Francia', hint: 'FR' },
