@@ -15,13 +15,16 @@ export function textNodes(root: Node): Text[] {
   return root instanceof Text ? [root] : [...root.childNodes].flatMap(textNodes);
 }
 
-/** How wide a run of a text node is as painted: all its boxes, so a run a narrow column breaks over two lines still
- *  counts whole, and a run clipped on one line counts what it would show. */
+/** How wide a run of a text node is as painted: the widest box of each of its lines, added up, so a run a narrow
+ *  column breaks over two lines still counts whole. A run cut by «…» comes as its whole box and, on the same line, the
+ *  part on screen: it counts once, whole. */
 export function runPx(node: Text, start: number, end: number): number {
   const range = document.createRange();
   range.setStart(node, start);
   range.setEnd(node, end);
-  return [...range.getClientRects()].reduce((sum, rect) => sum + rect.width, 0);
+  const lines = new Map<number, number>();
+  for (const rect of range.getClientRects()) lines.set(rect.top, Math.max(lines.get(rect.top) ?? 0, rect.width));
+  return [...lines.values()].reduce((sum, px) => sum + px, 0);
 }
 
 /** Where to find a kind of cell in the box. */

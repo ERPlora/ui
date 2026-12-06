@@ -9,12 +9,14 @@ import { identityCellNeed, useIdentityWidth } from './useIdentityWidth';
 const CHAR_PX = 8;
 
 /** happy-dom lays nothing out: a run of text is 8px a character, on one line or, with `broken`, split over two (as
- *  a column too narrow for a word paints it); an element is as wide as its `data-w`. */
-function layOut({ broken = false } = {}): void {
+ *  a column too narrow for a word paints it) or, with `ellipsis`, cut by «…», which Chromium hands as the run's whole
+ *  box and then the part on screen, on the same line; an element is as wide as its `data-w`. */
+function layOut({ broken = false, ellipsis = false } = {}): void {
   vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
     const width = this.toString().length * CHAR_PX;
-    const boxes = broken && width > 80 ? [{ width: 80 }, { width: width - 80 }] : [{ width }];
-    return boxes as unknown as DOMRectList;
+    if (broken && width > 80) return [{ top: 0, width: 80 }, { top: 20, width: width - 80 }] as unknown as DOMRectList;
+    if (ellipsis) return [{ top: 0, width }, { top: 0, width: Math.min(width, 40) }] as unknown as DOMRectList;
+    return [{ top: 0, width }] as unknown as DOMRectList;
   });
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
     return Number(this.dataset.w ?? 0);
@@ -59,6 +61,11 @@ describe('identityCellNeed: what the first column needs so that no word of the n
 
   it('counts a word whole when the column already breaks it over two lines', () => {
     layOut({ broken: true });
+    expect(identityCellNeed(onPage(nameCell('Automatizaciones', 'Operaciones')))).toBe(16 * CHAR_PX + 40 + 6 + 2 * 4);
+  });
+
+  it('counts a word the column ends in «…» once, though the browser hands its whole box and the part on screen', () => {
+    layOut({ ellipsis: true });
     expect(identityCellNeed(onPage(nameCell('Automatizaciones', 'Operaciones')))).toBe(16 * CHAR_PX + 40 + 6 + 2 * 4);
   });
 
