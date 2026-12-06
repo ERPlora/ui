@@ -31,6 +31,12 @@ function actionsRow(widths: readonly number[], folded: boolean) {
   return h('table', [h('tbody', [h('tr', { class: 'data-table__row' }, [h('td', { class: 'data-table__cell--actions', style: 'padding: 0 8px' }, [strip])])])]);
 }
 
+/** The first cell of each row, painted with no padding: its text is 8px a character (happy-dom lays nothing out). */
+function names(texts: readonly string[]) {
+  const rows = texts.map((text) => h('tr', { class: 'data-table__row' }, [h('th', { class: 'data-table__cell--identity' }, text)]));
+  return rows.length ? [h('table', [h('tbody', rows)])] : [];
+}
+
 const Host = defineComponent({
   props: {
     columns: { type: Array as PropType<DataTableColumn<object>[]>, default: () => COLUMNS },
@@ -38,6 +44,7 @@ const Host = defineComponent({
     fixed: { type: Number, default: 52 },
     actions: { type: Object as PropType<ActionsWidths | null>, default: null },
     cells: { type: Object as PropType<Cells | null>, default: null },
+    names: { type: Array as PropType<string[]>, default: () => [] },
   },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
@@ -52,7 +59,7 @@ const Host = defineComponent({
       h(
         'div',
         { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value) },
-        props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : [],
+        [...(props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : []), ...names(props.names)],
       );
   },
 });
@@ -192,6 +199,35 @@ describe('useColumnFit: the name on a phone', () => {
     expect(fitOf(await mounted({ columns }))).toEqual({ shown: ['name', 'sku'], hidden: [] });
     onPhone(false);
     expect(fitOf(await mounted({ columns }))).toEqual({ shown: ['name'], hidden: ['sku'] });
+  });
+});
+
+describe('useColumnFit: the name never breaks inside a word', () => {
+  beforeEach(() => {
+    observers = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps room for the widest word of the names on screen: a data column leaves before the name splits a word', async () => {
+    width = ALL;
+    // «Electrodomésticos» is 17 characters (136px), wider than the 8rem (128px) the name keeps.
+    expect(fitOf(await mounted({ names: ['Té', 'Hamburguesa'] })).hidden).toEqual([]);
+    expect(fitOf(await mounted({ names: ['Té', 'Electrodomésticos'] })).hidden).toEqual(['notes']);
+  });
+
+  it('on a phone too, where the name keeps less room until a word of it needs more', async () => {
+    const columns = [{ key: 'name', label: 'Name' }, COLUMNS[1]];
+    width = 96 + 80 + 52;
+    onPhone(true);
+    expect(fitOf(await mounted({ columns, names: ['Croissant'] })).hidden).toEqual([]);
+    expect(fitOf(await mounted({ columns, names: ['Administración general'] })).hidden).toEqual(['sku']);
   });
 });
 

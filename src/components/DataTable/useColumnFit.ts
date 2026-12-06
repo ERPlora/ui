@@ -5,6 +5,7 @@ import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColu
 import type { ActionsWidths } from './rowActions';
 import type { DataTableColumn } from './types';
 import { useActionsWidth } from './useActionsWidth';
+import { useIdentityWidth } from './useIdentityWidth';
 import { usePhoneWidth } from './useMediaQuery';
 
 /** The cell of the arrow that opens a row: one 44px button. */
@@ -79,10 +80,12 @@ function useBoxWidth(box: () => HTMLElement | null) {
 
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
  *  out yet (0 px) hides nothing on its own. The row actions take the room they measure; on a phone their buttons
- *  fold into «⋮» when that lets one more data column into the table, and the name keeps less room. */
+ *  fold into «⋮» when that lets one more data column into the table, and the name keeps less room. The name never
+ *  keeps less than its widest word on screen needs: a data column leaves before a word of it breaks. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
+  const { measured: identityPx } = useIdentityWidth(source.box);
   const shownFolded = ref(false);
   const widths = useActionsWidths(source, shownFolded);
 
@@ -92,7 +95,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
       (column, index): FitColumn => ({
         key: column.key,
         priority: column.priority,
-        minWidthPx: index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : minWidthPx(column, false, rem.value),
+        minWidthPx: index === 0 ? Math.max(identityMinWidthPx(column, phone.value, rem.value), identityPx.value) : minWidthPx(column, false, rem.value),
       }),
     ),
     choices: source.placements(),
