@@ -47,7 +47,6 @@ export async function openApp(): Promise<void> {
       { path: '/demo/stats', component: { template: '<div />' }, meta: { auth: true } },
       { path: '/launch', component: { template: '<div />' }, meta: { auth: true, chrome: false } },
       { path: '/account', component: { template: '<div />' }, meta: { auth: true } },
-      { path: '/help', component: { template: '<div />' }, meta: { auth: true } },
       { path: '/store', component: { template: '<div />' }, meta: { auth: true } },
     ],
   });

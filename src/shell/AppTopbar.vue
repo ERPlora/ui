@@ -16,6 +16,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
+import { vNativeAria } from './native-aria';
 import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
@@ -129,12 +130,12 @@ async function back(): Promise<void> {
              again. Desktop only (polish.css hides .rail-toggle below lg, where the drawer rules). -->
         <ion-button
           v-if="hubChrome"
+          v-native-aria="{ 'aria-expanded': String(!railCollapsed) }"
           class="rail-toggle"
           fill="clear"
           data-testid="topbar-rail"
           :aria-label="railLabel"
           :title="railLabel"
-          :aria-expanded="String(!railCollapsed)"
           @click="railCollapsed = !railCollapsed"
         >
           <HubIcon
@@ -213,7 +214,7 @@ async function back(): Promise<void> {
    The title's box takes what its text needs and both groups share the rest alike (never less than their buttons
    need): centred on the bar while it fits, whatever each group holds (the bell grows into a pill), and a longer one
    takes all the room the buttons leave and goes on to a second line, as Material's medium top app bar does; only
-   past two lines it ends in «…», with the whole title in its tooltip. Equal thirds cut
+   past two lines, or on a word wider than that room, it ends in «…», with the whole title in its tooltip. Equal thirds cut
    «Configuración de VeriFactu · Configuración» at 820 and 1280 px with room to spare beside the buttons. */
 .app-topbar ion-toolbar.ios::part(content) {
   flex: 0 1 auto;
@@ -241,13 +242,18 @@ async function back(): Promise<void> {
   --icon-margin-end: 0;
 }
 
-/* Ionic's own box keeps its title on one line: the text wraps inside it, in two lines that fit the bar's 44 px. */
+/* Ionic's own box keeps its title on one line: the text wraps inside it, in two lines that fit the bar's 44 px.
+   Only between words: Ionic's `body` breaks a long word anywhere, which left «Automatizacion» over «es» on a phone.
+   A word wider than the room ends in «…» instead, the whole title in its tooltip. */
 .topbar-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
   white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  text-overflow: ellipsis;
   line-height: 1.2;
 }
 </style>

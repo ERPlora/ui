@@ -55,6 +55,23 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
     expect(menuOf(wrapper).exists()).toBe(false);
   });
 
+  it('a screen reader hears it open and closed: its state reaches the button Ionic draws inside', async () => {
+    const wrapper = mount(TopbarMore, {
+      slots: { default: () => [h('button', 'Edit')] },
+      global: { plugins: [createShellI18n({ locale: 'en' })], stubs: { IonPopover: IonPopoverStub } },
+      attachTo: document.body,
+    });
+    const more = wrapper.get('[data-testid="topbar-more"]');
+    const native = () => more.element.shadowRoot?.querySelector('button');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
+
+    await more.trigger('click');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+    wrapper.getComponent(IonPopoverStub).vm.$emit('didDismiss');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
+    wrapper.unmount();
+  });
+
   it('runs what a row asks with closeThen only once the menu has gone, and only once', async () => {
     const action = vi.fn();
     const wrapper = mountMore(() => [h(laterRow(action))]);

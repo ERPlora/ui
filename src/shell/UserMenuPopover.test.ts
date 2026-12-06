@@ -33,10 +33,9 @@ const PopoverStub = defineComponent({
 
 const MENU: ShellUserMenu = {
   items: [
-    { id: 'account', labelKey: 'userMenu.help', icon: 'ion:person-circle-outline', to: '/account' },
-    { id: 'store', labelKey: 'userMenu.help', icon: 'ion:storefront-outline', to: '/store', webOnly: true },
+    { id: 'account', labelKey: 'sidebar.settings', icon: 'ion:person-circle-outline', to: '/account' },
+    { id: 'store', labelKey: 'sidebar.billing', icon: 'ion:storefront-outline', to: '/store', webOnly: true },
   ],
-  helpPath: '/help',
   logout: vi.fn(),
 };
 
@@ -45,7 +44,7 @@ let router: Router;
 beforeEach(async () => {
   router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/account', '/help', '/store'].map((path) => ({ path, component: { template: '<div />' } })),
+    routes: ['/', '/account', '/store'].map((path) => ({ path, component: { template: '<div />' } })),
   });
   await router.push('/');
 });
@@ -72,18 +71,17 @@ const rows = (wrapper: ReturnType<typeof mountPopover>) =>
   wrapper.findAll('[data-stub="ion-popover"] ion-item').map((row) => row.attributes('data-testid'));
 
 describe('UserMenuPopover (the user menu, under the person at the top of the side menu)', () => {
-  it.each(['user-menu-account', 'user-menu-help'])('%s closes the drawer it was opened from, or it would cover its screen', async (entry) => {
+  it('an entry of this app closes the drawer it was opened from, or it would cover its screen', async () => {
     const close = vi.spyOn(menuController, 'close').mockResolvedValue(true);
-    await mountPopover().get(`[data-testid="${entry}"]`).trigger('click');
+    await mountPopover().get('[data-testid="user-menu-account"]').trigger('click');
     expect(close).toHaveBeenCalledOnce();
     close.mockRestore();
   });
 
-  it("lists the project's entries, Help, the theme and Sign out; nothing while closed", () => {
+  it("lists the project's entries, the theme and Sign out; nothing while closed", () => {
     expect(rows(mountPopover())).toEqual([
       'user-menu-account',
       'user-menu-store',
-      'user-menu-help',
       'user-menu-theme',
       'user-menu-logout',
     ]);
@@ -138,7 +136,7 @@ describe('UserMenuPopover (the user menu, under the person at the top of the sid
 describe('UserMenuPopover: an entry that leaves the app', () => {
   const REPORT = 'https://erplora.com/report-a-problem';
   const OUT: ShellUserMenu = {
-    items: [{ id: 'report', labelKey: 'userMenu.help', icon: 'ion:chatbubbles-outline', href: REPORT }],
+    items: [{ id: 'report', labelKey: 'notFound.support', icon: 'ion:chatbubbles-outline', href: REPORT }],
   };
   type TauriWindow = { __TAURI__?: { core: { invoke: (cmd: string, args?: unknown) => Promise<unknown> } } };
 
@@ -191,7 +189,7 @@ describe('UserMenuPopover: an entry that runs an action', () => {
   it('is a button that asks to close the menu, then runs its action once, without moving', async () => {
     const order: string[] = [];
     const run = vi.fn(() => order.push('run'));
-    const menu: ShellUserMenu = { items: [{ id: 'report', labelKey: 'userMenu.help', icon: 'ion:chatbubbles-outline', run }] };
+    const menu: ShellUserMenu = { items: [{ id: 'report', labelKey: 'notFound.support', icon: 'ion:chatbubbles-outline', run }] };
     const wrapper = mountPopover(menu, true, () => order.push('dismiss'));
     const row = wrapper.get('[data-testid="user-menu-report"]').element as HTMLElement & { href?: string; target?: string; rel?: string };
     expect([row.href, row.target, row.rel]).toEqual([undefined, undefined, undefined]);

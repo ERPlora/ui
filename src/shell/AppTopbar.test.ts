@@ -159,6 +159,14 @@ describe('AppTopbar: a long title never covers the buttons', () => {
     expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title > .topbar-title').text().replace(/\s+/g, ' ')).toBe('Billing Invoices');
   });
 
+  it('breaks the title between words only: a word wider than its room ends in «…», never on two lines', () => {
+    // Ionic's `body` breaks a long word anywhere: on a phone «Automatizaciones» read «Automatizacion» over «es».
+    const lines = declarations('.topbar-title');
+    for (const rule of ['overflow-wrap: normal;', 'word-break: normal;', 'text-overflow: ellipsis;']) {
+      expect(lines).toContain(rule);
+    }
+  });
+
   it('scopes the rules to this component, and they reach the rendered title and button groups', () => {
     expect(styles.length).toBeGreaterThan(0);
     expect(styles.every((style) => style.scoped)).toBe(true);
@@ -199,11 +207,12 @@ describe("AppTopbar with the hub's sidebar", () => {
 
   function mountHubTopbar(
     props: Record<string, unknown> = {},
-    { locale = 'en', me = ME as SessionMe | null, config = HUB, slots = {} } = {},
+    { locale = 'en', me = ME as SessionMe | null, config = HUB, slots = {}, attachTo = undefined as HTMLElement | undefined } = {},
   ) {
     return mount(AppTopbar, {
       props: { title: 'Items', ...props },
       slots,
+      attachTo,
       global: {
         plugins: [hubRouter, createShellI18n({ locale })],
         provide: {
@@ -253,6 +262,19 @@ describe("AppTopbar with the hub's sidebar", () => {
     await rail.trigger('click');
     expect(railCollapsed.value).toBe(false);
     expect(rail.attributes('aria-label')).toBe('Collapse menu');
+  });
+
+  it('a screen reader hears whether the rail toggle has the menu open: its state reaches the button Ionic draws inside', async () => {
+    const wrapper = mountHubTopbar({}, { attachTo: document.body });
+    const rail = wrapper.get('[data-testid="topbar-rail"]');
+    const native = () => rail.element.shadowRoot?.querySelector('button');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+
+    await rail.trigger('click');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
+    await rail.trigger('click');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+    wrapper.unmount();
   });
 
   it('at the end, the view actions and then the apps; no avatar: the person is in the side menu', () => {

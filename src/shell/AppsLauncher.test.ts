@@ -66,10 +66,12 @@ function mountLauncher(
   locale = 'en',
   config: ShellConfig = { homePath: '/' },
   props: Record<string, unknown> = {},
+  attachTo?: HTMLElement,
 ) {
   const session = ref<SessionMe | undefined>(data ?? undefined);
   const wrapper = mount(AppsLauncher, {
     props,
+    attachTo,
     global: {
       plugins: [router, createShellI18n({ locale })],
       provide: { [SESSION_KEY as symbol]: createShellSession(session, ref(status)), [SHELL_CONFIG_KEY as symbol]: config },
@@ -183,6 +185,18 @@ describe('AppsLauncher (the topbar door to the apps: «My apps» sheet, nav laun
     await kitchen.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.path).toBe('/demo/items');
+    wrapper.unmount();
+  });
+
+  it('a screen reader hears it open and closed: its state reaches the button Ionic draws inside', async () => {
+    const { wrapper } = mountLauncher(me(), 'live', 'en', { homePath: '/' }, {}, document.body);
+    const native = () => trigger(wrapper).element.shadowRoot?.querySelector('button');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
+
+    await open(wrapper);
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+    ionModalStubOf(sheet(wrapper).element).dismiss('backdrop');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
     wrapper.unmount();
   });
 

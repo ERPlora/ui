@@ -47,7 +47,6 @@
   },
   "userMenu": {
     "open": "Menú de usuario",
-    "help": "Ayuda",
     "theme": "Tema",
     "themeLight": "Claro",
     "themeDark": "Oscuro",

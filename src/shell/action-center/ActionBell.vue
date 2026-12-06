@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { IonBadge, IonButton, IonChip } from '@ionic/vue';
-import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { cssZoomOf } from '../css-zoom';
 import HubIcon from '../HubIcon.vue';
+import { vNativeAria } from '../native-aria';
 import { useActionCenter } from './center';
 import type { NoticeSeverity } from './types';
 
@@ -54,14 +55,6 @@ function showHover(event: PointerEvent): void {
   hovering.value = true;
 }
 
-function syncExpanded(expanded: boolean): void {
-  const el = bell.value?.$el;
-  el?.setAttribute('aria-expanded', String(expanded));
-  el?.shadowRoot?.querySelector('button')?.setAttribute('aria-expanded', String(expanded));
-}
-onMounted(() => syncExpanded(open.value));
-watch(open, syncExpanded, { flush: 'post' });
-
 watch(pulse, async () => {
   pulsing.value = false;
   clearTimeout(pulseTimer);
@@ -81,11 +74,11 @@ onBeforeUnmount(() => clearTimeout(pulseTimer));
   >
     <ion-button
       ref="bell"
+      v-native-aria="{ 'aria-expanded': String(open) }"
       fill="clear"
       class="action-bell"
       :class="{ 'has-notices': total > 0, 'is-pulsing': pulsing, 'is-compact': compact }"
       :data-severity="topSeverity"
-      :aria-expanded="String(open)"
       data-action-bell
       data-testid="action-bell"
       :title="mostUrgent ? undefined : accessibleName"
