@@ -120,6 +120,9 @@ describe('the search box has a line of its own on a phone and on a tablet', () =
   it('without the spacer, the search takes the whole line and the controls go to the next one, up to 1024 px', () => {
     expect(rule('.data-table__spacer', media('(max-width: 1024px)'))).toContain('display: none');
     expect(rule('.data-table__search', media('(max-width: 1024px)'))).toBe('flex-basis: 100%; max-width: none;');
+    // Same weight as the search's own rule (`flex: 0 1 22rem`): it only wins written after it.
+    const own = '@media (max-width: 1024px) { .data-table__search {';
+    expect(STYLE.indexOf(own)).toBeGreaterThan(STYLE.indexOf('.data-table__search { flex: 0 1 22rem;'));
     // Beside a tablet's selects and buttons the search shrank to its 12rem minimum: a hint of 15 letters, cut.
     expect(STYLE).not.toContain('@media (min-width: 641px) and (max-width: 1024px) { .data-table__search');
   });
@@ -370,7 +373,7 @@ describe('nothing of the table is cut off (measured in Chromium)', () => {
     // A crowded desktop row shrinks the box to its 12rem minimum: without the ellipsis an example text longer than
     // that is cut with no sign (measured in Chromium).
     expect(rule('.data-table__search :deep(.searchbar-input)')).toBe('text-overflow: ellipsis;');
-    // The base rule by its text: `rule()` finds the narrow screens' one first (its @media comes earlier in the file).
+    // The base rule by its text, as the rest of the search's rules.
     expect(STYLE).toContain('.data-table__search { flex: 0 1 22rem; min-width: 12rem; max-width: 24rem; }');
   });
 
