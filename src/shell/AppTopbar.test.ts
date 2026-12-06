@@ -159,6 +159,14 @@ describe('AppTopbar: a long title never covers the buttons', () => {
     expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title > .topbar-title').text().replace(/\s+/g, ' ')).toBe('Billing Invoices');
   });
 
+  it('breaks the title between words only: a word wider than its room ends in «…», never on two lines', () => {
+    // Ionic's `body` breaks a long word anywhere: on a phone «Automatizaciones» read «Automatizacion» over «es».
+    const lines = declarations('.topbar-title');
+    for (const rule of ['overflow-wrap: normal;', 'word-break: normal;', 'text-overflow: ellipsis;']) {
+      expect(lines).toContain(rule);
+    }
+  });
+
   it('scopes the rules to this component, and they reach the rendered title and button groups', () => {
     expect(styles.length).toBeGreaterThan(0);
     expect(styles.every((style) => style.scoped)).toBe(true);
