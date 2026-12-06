@@ -37,7 +37,7 @@ function names(texts: readonly string[]) {
   return rows.length ? [h('table', [h('tbody', rows)])] : [];
 }
 
-/** Rows of cells by column key, painted with no padding: their text is 8px a character (happy-dom lays nothing out). */
+/** Rows of cells by column key, painted with no padding (happy-dom lays nothing out). */
 function valueRows(rows: readonly Record<string, string>[]) {
   const cells = (row: Record<string, string>) =>
     Object.entries(row).map(([key, text]) => h('td', { 'data-column': key }, [h('div', [h('span', { class: 'data-table__text' }, text)])]));
@@ -340,8 +340,9 @@ describe('useColumnFit: how wide each column in the table is', () => {
   beforeEach(() => {
     observers = mockResizeObserver();
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
-    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
-      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    // Each cell's content laid out whole: 8px a character.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { width: (this.textContent ?? '').length * 8 } as DOMRect;
     });
   });
   afterEach(() => {

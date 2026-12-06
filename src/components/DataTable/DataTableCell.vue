@@ -74,7 +74,10 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
 <style scoped>
 .data-table__cell-content { display: flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
 .data-table__cell-content > .data-table__text, .data-table__cell-content > .data-table__identity { flex: 1 1 0; min-width: 0; }
-.data-table__cell-content :deep(.status-pill .status-pill__label) { overflow: visible; text-overflow: clip; white-space: nowrap; }
+.data-table__cell-content :deep(.status-pill .status-pill__label) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+/* While the table measures, its box carries `data-measuring` and the content is laid out whole. */
+[data-measuring] .data-table__cell-content { width: max-content; flex-wrap: nowrap; }
+[data-measuring] .data-table__cell-note { display: none; }
 .data-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table__text--unfolded { white-space: normal; overflow-wrap: anywhere; }
 .data-table__cell-note { flex: 1 0 100%; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }

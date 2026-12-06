@@ -27,9 +27,13 @@ const product = (name: string, sku = 'SKU-1') => ({ id: name, name, sku, stock: 
 const ROWS = [product('Agua mineral', 'SKU-100045'), product('Champán (caja)'), product('Tostada con tomate')];
 
 beforeEach(() => {
-  // happy-dom lays nothing out: a run of text is 8px a character, and the components' styles add no padding.
+  // happy-dom lays nothing out: a text is 8px a character, a word of the name as much as a cell's content laid out
+  // whole, and the components' styles add no padding.
   vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
     return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+  });
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return { width: (this.textContent ?? '').trim().length * 8 } as DOMRect;
   });
 });
 

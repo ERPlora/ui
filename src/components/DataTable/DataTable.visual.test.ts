@@ -369,11 +369,21 @@ describe('the approved record table presentation', () => {
     expect(onIntent).toContain('opacity: 0.35');
   });
 
-  it('never wraps or clips a status label inside a table cell', () => {
+  it('never cuts a status label nor lets it out of its cell: it wraps, and a word wider than the column breaks', () => {
     const label = rule('.data-table__cell-content :deep(.status-pill .status-pill__label)');
-    expect(label).toContain('white-space: nowrap');
+    expect(label).toContain('white-space: normal');
+    expect(label).toContain('overflow-wrap: break-word');
     expect(label).toContain('overflow: visible');
     expect(label).toContain('text-overflow: clip');
+  });
+
+  it('while it measures, lays every cell out whole: on one line, as wide as itself, the switch’s note aside', () => {
+    const content = rule('[data-measuring] .data-table__cell-content');
+    expect(content).toContain('width: max-content');
+    expect(content).toContain('flex-wrap: nowrap');
+    expect(rule('[data-measuring] .data-table__cell-note')).toContain('display: none');
+    expect(rule('[data-measuring] .data-table__head > th > span, [data-measuring] .data-table__sort')).toContain('width: max-content');
+    expect(rule('[data-measuring] .data-table__caret')).toContain('display: inline-flex');
   });
 
   it('reserves no vertical space for infinite scroll until a load is pending', () => {
