@@ -13,7 +13,7 @@ import { me, mountApp, openApp, router, session } from './__tests__/app-shell';
 beforeEach(openApp);
 
 // The person at the top of the side menu is a button that opens an ion-popover with the project's
-// entries, Help, the theme (light, dark, system) and Sign out.
+// entries, the theme (light, dark, system) and Sign out.
 describe('App: user menu', () => {
   afterEach(() => {
     toastError.mockReset();
@@ -24,7 +24,6 @@ describe('App: user menu', () => {
 
   const SAAS_MENU: ShellUserMenu = {
     items: [{ id: 'account', labelKey: 'account.menu', icon: 'ion:person-circle-outline', to: '/account' }],
-    helpPath: '/help',
     logout: vi.fn(),
   };
 
@@ -91,20 +90,18 @@ describe('App: user menu', () => {
     expect(popover(wrapper).exists()).toBe(true);
   });
 
-  it("lists the project's entries, Help, the theme and Sign out, in that order, each with its icon", async () => {
+  it("lists the project's entries, the theme and Sign out, in that order, each with its icon", async () => {
     const wrapper = mountApp(SAAS_MENU);
     await open(wrapper);
     const rows = popover(wrapper).findAll('ion-item');
     expect(rows.map((row) => row.attributes('data-testid'))).toEqual([
       'user-menu-account',
-      'user-menu-help',
       'user-menu-theme',
       'user-menu-logout',
     ]);
-    expect(rows.map((row) => row.get('ion-label').element.innerHTML.trim())).toEqual(['Account', 'Help', 'Theme', 'Sign out']);
+    expect(rows.map((row) => row.get('ion-label').element.innerHTML.trim())).toEqual(['Account', 'Theme', 'Sign out']);
     expect(rows.map((row) => row.findComponent(HubIcon).exists() && row.findComponent(HubIcon).props('name'))).toEqual([
       'ion:person-circle-outline',
-      'ion:help-circle-outline',
       'ion:contrast-outline',
       'ion:log-out-outline',
     ]);
@@ -117,11 +114,6 @@ describe('App: user menu', () => {
     await flushPromises();
     expect(router.currentRoute.value.path).toBe('/account');
     expect(popover(wrapper).exists()).toBe(false);
-
-    await open(wrapper);
-    await popover(wrapper).get('[data-testid="user-menu-help"]').trigger('click');
-    await flushPromises();
-    expect(router.currentRoute.value.path).toBe('/help');
   });
 
   it('the theme row picks light, dark or system, applies it, hands it to the persister and stays open', async () => {
@@ -176,7 +168,7 @@ describe('App: user menu', () => {
     error.mockRestore();
   });
 
-  it('without a project menu there is only the theme: no Help nor Sign out it cannot honour', async () => {
+  it('without a project menu there is only the theme: no Sign out it cannot honour', async () => {
     const wrapper = mountApp();
     await open(wrapper);
     expect(popover(wrapper).findAll('ion-item').map((row) => row.attributes('data-testid'))).toEqual(['user-menu-theme']);

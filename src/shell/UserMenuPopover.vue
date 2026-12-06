@@ -107,19 +107,6 @@ async function signOut(): Promise<void> {
           <ion-label>{{ t(item.labelKey) }}</ion-label>
         </ion-item>
         <ion-item
-          v-if="userMenu.helpPath"
-          button
-          :detail="false"
-          data-testid="user-menu-help"
-          @click="go(userMenu.helpPath)"
-        >
-          <HubIcon
-            slot="start"
-            name="ion:help-circle-outline"
-          />
-          <ion-label>{{ t('userMenu.help') }}</ion-label>
-        </ion-item>
-        <ion-item
           class="user-menu-theme"
           data-testid="user-menu-theme"
         >

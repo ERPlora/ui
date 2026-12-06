@@ -109,7 +109,7 @@ export interface CreateShellOptions {
   surface?: Surface;
   /** `'aa'`: the accessible colours (theme.ts). Default: `DEFAULT_THEME_CONTRAST`. */
   contrast?: ThemeContrast;
-  /** The user menu: the project's entries, Help and Sign out (the theme is always there). */
+  /** The user menu: the project's entries and Sign out (the theme is always there). */
   userMenu?: ShellUserMenu;
   /**
    * Where the script URLs the Trusted Types `default` policy admits may be, each a bare `https://host[:port]` or
