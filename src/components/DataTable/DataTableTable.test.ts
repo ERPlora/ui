@@ -75,6 +75,11 @@ describe('DataTableTable: the records as a real table', () => {
     expect(firstRow.findAll('[data-column]').map((cell) => cell.attributes('data-column'))).toEqual(['name', 'sku']);
   });
 
+  it('the first column’s header is marked as its cells are, so both keep the same side padding', () => {
+    const wrapper = mountTable({ selectable: true });
+    expect(wrapper.findAll('thead th.data-table__cell--identity').map((th) => th.attributes('data-column'))).toEqual(['name']);
+  });
+
   it('a sortable header is a button that sorts its column; the sorted one says how', async () => {
     const wrapper = mountTable();
     const [name, , price] = wrapper.findAll('thead th');

@@ -282,6 +282,13 @@ describe('the approved record table presentation', () => {
     expect(rule('.data-table__expand ion-icon')).toContain('transition: transform var(--ep-transition)');
   });
 
+  it('the first column’s header label starts where its cells’ content does, a date as much as a name', () => {
+    const inline = (body: string) => body.match(/padding-inline: ([^;]+)/)?.[1];
+    const head = rule('.data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort');
+    expect(inline(rule('.data-table__row > .data-table__cell--identity'))).toBe('4px');
+    expect(inline(head)).toBe('4px');
+  });
+
   it('distributes several slot roots in a flex row and wraps the record name without ellipsis', () => {
     const content = rule('.data-table__cell-content');
     expect(content).toContain('display: flex');

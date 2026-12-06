@@ -126,12 +126,12 @@ const colWidth = (column: DataTableColumn<T>): string => {
             />
           </th>
           <th
-            v-for="column in shown"
+            v-for="(column, index) in shown"
             :key="column.key"
             scope="col"
             :data-column="column.key"
             :aria-sort="ariaSort(column)"
-            :class="['data-table__cell', 'data-table__cell--header', alignClass(column)]"
+            :class="['data-table__cell', 'data-table__cell--header', alignClass(column), { 'data-table__cell--identity': index === 0 }]"
           >
             <button
               v-if="isSortable(column)"
@@ -272,6 +272,7 @@ const colWidth = (column: DataTableColumn<T>): string => {
 .data-table__head > .data-table__cell--expand, .data-table__head > .data-table__cell--actions { padding: 0; }
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table__head > th > span { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort { padding-inline: 4px; }
 .data-table__caret { display: none; flex: none; font-size: 13px; opacity: 0.3; }
 .data-table__caret--active { display: inline-flex; opacity: 1; color: var(--primary); }
 .data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
