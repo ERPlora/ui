@@ -4,7 +4,8 @@ import { h, ref } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import DataTable from './DataTable.vue';
-import { byTestId, click, mountTable, PopoverStub, settle, text, viewport } from './__tests__/harness';
+import { PopoverStub } from '../../testing/ionicStandIns';
+import { byTestId, click, mountTable, settle, text, viewport } from './__tests__/harness';
 
 type Row = Record<string, unknown>;
 
@@ -136,7 +137,7 @@ describe('the actions column', () => {
     });
     await settle();
     const cols = [...t.element.querySelectorAll('.data-table__table > colgroup > col')] as HTMLElement[];
-    expect(cols.at(-1)?.style.width).toBe(`${3 * 44 + 2 * 4 + 8}px`);
+    expect(cols.at(-1)?.style.width).toBe(`${3 * 44 + 2 * 4 + 2 * 8}px`);
   });
 
   it('its header is named for assistive tech, never painted', async () => {

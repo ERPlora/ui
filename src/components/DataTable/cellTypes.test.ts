@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellMinWidth, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
+import { cellMinWidth, identityMinWidthPx, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
 
 describe('cellMinWidth: the narrowest a column goes', () => {
   it('is the column’s own minWidth when it says one', () => {
@@ -53,6 +53,27 @@ describe('minWidthPx: the narrowest a column goes, in pixels', () => {
     const fallback = minWidthPx({ key: 'sku', label: 'SKU' }, false, 16);
     expect(minWidthPx({ key: 'sku', label: 'SKU', minWidth: '12ch' }, false, 16)).toBe(fallback);
     expect(minWidthPx({ key: 'name', label: 'Name', minWidth: '12ch' }, true, 16)).toBe(minWidthPx({ key: 'name', label: 'Name' }, true, 16));
+  });
+});
+
+describe('identityMinWidthPx: the room the first column keeps for the record’s name', () => {
+  const name = { key: 'name', label: 'Name' };
+  const withIcon = { ...name, identity: { icon: () => 'ion:person-outline' } };
+
+  it('8rem on a desk and 6rem on a phone, where the name gives more of its room before a data column leaves', () => {
+    expect(identityMinWidthPx(name, false, 16)).toBe(128);
+    expect(identityMinWidthPx(name, true, 16)).toBe(96);
+    expect(identityMinWidthPx(name, true, 20)).toBe(120);
+  });
+
+  it('adds the identity’s 44px icon tile and the 0.75rem after it, so the name keeps its room beside the icon', () => {
+    expect(identityMinWidthPx(withIcon, false, 16)).toBe(128 + 44 + 12);
+    expect(identityMinWidthPx(withIcon, true, 16)).toBe(96 + 44 + 12);
+  });
+
+  it('a column that says its own minWidth keeps it, icon or not, on any screen', () => {
+    expect(identityMinWidthPx({ ...withIcon, minWidth: '10rem' }, true, 16)).toBe(160);
+    expect(identityMinWidthPx({ ...name, minWidth: '10rem' }, false, 16)).toBe(160);
   });
 });
 

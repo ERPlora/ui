@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { actionsCellPx, inlineActions, listRowActions, toneStyle, visibleActions } from './rowActions';
+import { actionsCellPx, actionsCellWidths, inlineActions, listRowActions, toneStyle, visibleActions } from './rowActions';
 import type { DataTableAction, DataTableActionCell } from './types';
 
 type Row = { id: string; paid?: boolean };
@@ -137,6 +137,34 @@ describe('actionsCellPx: the room the row actions take', () => {
   it('a control of the page’s own (`row-actions`) counts as one more button', () => {
     expect(actionsCellPx([cell([action('a')])], 1)).toBeGreaterThanOrEqual(actionsCellPx([cell([action('a')])]) + 44);
     expect(actionsCellPx([], 1)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('keeps the cell’s padding on both sides (half a rem each) beside 44px buttons 4px apart', () => {
+    expect(actionsCellPx([cell([action('a')])])).toBe(44 + 2 * 8);
+    expect(actionsCellPx([cell([action('a')], [action('b')])])).toBe(44 + 4 + 44 + 2 * 8);
+  });
+});
+
+describe('actionsCellWidths: the row actions cell with the rows’ buttons, and folded into «⋮»', () => {
+  const rows: Row[] = [{ id: 'r1' }, { id: 'r2', paid: true }];
+  const fit = { maxInline: 2, extraButtons: 0 };
+  const cellPx = (buttons: number) => buttons * 44 + (buttons - 1) * 4 + 2 * 8;
+
+  it('folded, only «⋮» is left, holding what the buttons did', () => {
+    expect(actionsCellWidths([action('edit'), action('delete')], rows, fit)).toEqual({ buttons: cellPx(2), folded: cellPx(1) });
+  });
+
+  it('a pinned action keeps its button when the rest fold', () => {
+    expect(actionsCellWidths([action('open', { pinned: true }), action('edit'), action('delete')], rows, fit)).toEqual({
+      buttons: cellPx(3),
+      folded: cellPx(2),
+    });
+  });
+
+  it('measures the row that shows most, and counts the page’s own controls in both', () => {
+    const pay = action('pay', { hidden: (row: Row) => row.paid === true });
+    expect(actionsCellWidths([pay], [rows[1]], fit)).toEqual({ buttons: 0, folded: 0 });
+    expect(actionsCellWidths([pay], rows, { ...fit, extraButtons: 1 })).toEqual({ buttons: cellPx(2), folded: cellPx(2) });
   });
 });
 

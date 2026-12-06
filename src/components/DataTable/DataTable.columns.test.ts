@@ -2,9 +2,12 @@
 // row, «+N» counts them and opens the column chooser, and the person's choice wins over the automatic fit.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { byTestId, childRows, clearLayout, click, dataRows, headers, ionChange, layOutBox, mountTable, resize, settle, text, viewport } from './__tests__/harness';
+import { clearLayout, layOutBox, resize } from '../../testing/dataTableLayout';
+import { byTestId, childRows, clearPage, click, dataRows, headers, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
 
-// The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and its padding (52px).
+// The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and the cell's padding
+// on both sides (60px).
+const ACTIONS_PX = 44 + 2 * 8;
 const COLUMNS = [
   { key: 'name', label: 'Name' },
   { key: 'sku', label: 'SKU', minWidth: '5rem', priority: 1 },
@@ -16,7 +19,7 @@ const ROWS = [
   { id: '2', name: 'Luis', sku: 'L-2', price: '9,00 €', notes: 'Heavy' },
 ];
 const ACTIONS = [{ id: 'edit', label: 'Edit', icon: 'create-outline' }];
-const ALL = 128 + 3 * 80 + 52;
+const ALL = 128 + 3 * 80 + ACTIONS_PX;
 const ARROW = 44;
 const table = { rows: ROWS, columns: COLUMNS, actions: ACTIONS, testid: 'items', pageSizeOptions: [] };
 
@@ -39,7 +42,10 @@ async function mounted(props: Record<string, unknown> = {}, width = ALL): Promis
 beforeEach(() => {
   viewport(false);
 });
-afterEach(clearLayout);
+afterEach(() => {
+  clearLayout();
+  clearPage();
+});
 
 describe('the columns that fit the table’s own box', () => {
   it('a box wide enough keeps every column: no arrow and no «+N»', async () => {
@@ -53,7 +59,7 @@ describe('the columns that fit the table’s own box', () => {
     await resize(ALL - 1);
     expect(shown(t)).toEqual(['Name', 'SKU', 'Price']);
     expect(text(more(t))).toBe('+1');
-    await resize(128 + 80 + 52 + ARROW);
+    await resize(128 + 80 + ACTIONS_PX + ARROW);
     expect(shown(t)).toEqual(['Name', 'SKU']);
     expect(text(more(t))).toBe('+2');
     await resize(200);
@@ -66,7 +72,7 @@ describe('the columns that fit the table’s own box', () => {
     const plain = COLUMNS.map((each) => ({ ...each, priority: undefined }));
     const t = await mounted({ columns: [...plain.slice(0, 2), { ...plain[2], priority: 11 }, plain[3]] }, ALL - 1);
     expect(shown(t)).toEqual(['Name', 'SKU', 'Notes']);
-    await resize(128 + 80 + 52 + ARROW);
+    await resize(128 + 80 + ACTIONS_PX + ARROW);
     expect(shown(t)).toEqual(['Name', 'SKU']);
   });
 

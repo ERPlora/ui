@@ -43,14 +43,15 @@ export function inlineActions<T>(actions: readonly DataTableAction<T>[], maxInli
   return candidates.filter((a) => a.pinned === true || room-- > 0);
 }
 
-/** A row button is a 44px target; one that paints its text has room for a short label. */
+/** A row button is a 44px target; one that paints its text has room for a short label until the cell is measured.
+ *  The cell keeps half a rem of padding on each side. */
 const BUTTON_PX = 44;
 const LABELLED_BUTTON_PX = 112;
 const BUTTON_GAP_PX = 4;
-const ACTIONS_CELL_PAD_PX = 8;
+const ACTIONS_CELL_PAD_PX = 2 * 8;
 
-/** The width of the row actions cell: the buttons of the row that shows most, its «⋮» and `extraButtons` of the
- *  page's own (`row-actions`), side by side. */
+/** The width of the row actions cell, as estimated before it is painted and measured: the buttons of the row that
+ *  shows most, its «⋮» and `extraButtons` of the page's own (`row-actions`), side by side. */
 export function actionsCellPx<T>(cells: readonly DataTableActionCell<T>[], extraButtons = 0): number {
   let widest = 0;
   for (const cell of cells.length ? cells : [{ items: [], menu: [] }]) {
@@ -60,6 +61,25 @@ export function actionsCellPx<T>(cells: readonly DataTableActionCell<T>[], extra
     widest = Math.max(widest, width);
   }
   return widest ? widest + ACTIONS_CELL_PAD_PX : 0;
+}
+
+/** The row actions cell, estimated: with the buttons the rows show, and folded into «⋮» (only the pinned keep one). */
+export interface ActionsWidths {
+  buttons: number;
+  folded: number;
+}
+
+export function actionsCellWidths<T>(
+  actions: readonly DataTableAction<T>[],
+  rows: readonly T[],
+  fit: { maxInline: number; extraButtons: number },
+): ActionsWidths {
+  const widthAt = (maxInline: number) =>
+    actionsCellPx(
+      rows.map((row) => listRowActions(actions, row, { maxInline })),
+      fit.extraButtons,
+    );
+  return { buttons: widthAt(fit.maxInline), folded: widthAt(0) };
 }
 
 export function actionLabel<T>(action: DataTableAction<T>, row: T): string {
