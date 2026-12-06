@@ -127,13 +127,21 @@ describe('tokens of the table (`.data-table`)', () => {
     }
   });
 
-  it('has the shell frame (clip) and a fixed 16px radius', () => {
+  it('has the shell frame (shadow, clip) and a fixed 16px radius', () => {
     const root = rule('.data-table');
     expect(root).toContain('display: block');
+    expect(root).toContain('box-shadow: var(--ep-shadow-sm)');
     expect(root).toContain('overflow: hidden');
     expect(root).toContain('--border-radius: 16px');
     expect(root).not.toContain('border-radius: var');
     expect(rule('.data-table__surface')).toContain('border-radius: var(--border-radius)');
+  });
+
+  it('the frame shadow is --ep-shadow-sm, with its light and dark values', () => {
+    expect(values('--ep-shadow-sm')).toEqual([
+      '0 1px 3px rgba(17, 24, 39, 0.06), 0 1px 2px rgba(17, 24, 39, 0.04)',
+      '0 1px 3px rgba(0, 0, 0, 0.5)',
+    ]);
   });
 
   it('the touch floor keeps its fallback', () => {
@@ -233,6 +241,7 @@ describe('the rules that carry the look', () => {
     expect(rule(':where(.data-table) ion-select')).toBe('--border-radius: inherit;');
     expect(rule('.data-table__title')).toContain('letter-spacing: inherit');
     expect(rule('.data-table__selection-clear')).toContain('padding: revert');
+    expect(rule('.data-table :deep(*)')).toBe('scrollbar-width: auto;');
   });
 
   it('the searchbar rules stay WEAKER than Ionic’s own classes', () => {
