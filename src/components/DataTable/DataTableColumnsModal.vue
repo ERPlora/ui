@@ -45,9 +45,11 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 </script>
 
 <template>
+  <!-- A static class only: Vue writes a bound class over the ones Ionic keeps on its overlay, `overlay-hidden` while
+       it is closed, and a closed chooser without it covers the page. -->
   <ion-modal
     :is-open="open"
-    :class="['data-table__columns-modal', { 'data-table__columns-modal--sheet': isMobile }]"
+    class="data-table__columns-modal"
     :aria-labelledby="titleId"
     :breakpoints="isMobile ? [0, 1] : undefined"
     :initial-breakpoint="isMobile ? 1 : undefined"
