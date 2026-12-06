@@ -1,4 +1,4 @@
-import { cssPx, runPx, sidesPx, useCellsWidth } from './useCellsWidth';
+import { cssPx, runPx, sidesPx, textNodes, useCellsWidth } from './useCellsWidth';
 
 const IDENTITY_CELL = 'tr.data-table__row > .data-table__cell--identity';
 /** The pieces a line of text may break between: at a space, and after a hyphen. */
@@ -6,9 +6,7 @@ const WORD = /[^\s-]+-?/g;
 
 function widestWordPx(root: Element): number {
   let widest = 0;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const text = node as Text;
+  for (const text of textNodes(root)) {
     for (const word of text.data.matchAll(WORD)) widest = Math.max(widest, runPx(text, word.index, word.index + word[0].length));
   }
   return widest;

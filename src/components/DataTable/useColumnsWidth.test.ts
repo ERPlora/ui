@@ -1,3 +1,4 @@
+import { IonChip, IonIcon, IonLabel } from '@ionic/vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref, render, type VNode } from 'vue';
@@ -89,6 +90,18 @@ describe('columnCellNeed: what a cell needs to show its content on one line', ()
   it('counts only the padding of an empty cell, and nothing for a cell the table has not filled', () => {
     expect(columnCellNeed(onPage(cell([])))).toBe(2 * 8);
     expect(columnCellNeed(onPage(h('td', { 'data-column': 'x' })))).toBe(0);
+  });
+});
+
+describe('columnCellNeed: what Ionic paints in a page’s slot', () => {
+  beforeEach(() => layOut());
+
+  it('never throws on an ion-chip Ionic has not set up yet, and counts its text once it has', async () => {
+    const chip = h(IonChip, { color: 'warning' }, () => [h(IonIcon, { 'data-w': 16 }), h(IonLabel, null, () => [h('span', 'Not set up')])]);
+    const td = onPage(cell([chip]));
+    expect(() => columnCellNeed(td)).not.toThrow();
+    await vi.waitFor(() => expect(td.querySelector('ion-label')?.classList).toContain('hydrated'));
+    expect(columnCellNeed(td)).toBe(10 * CHAR_PX + 2 * 8);
   });
 });
 

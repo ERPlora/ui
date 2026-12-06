@@ -9,6 +9,12 @@ export function sidesPx(style: CSSStyleDeclaration, edge: 'margin' | 'padding' |
   return cssPx(style[start]) + cssPx(style[end]);
 }
 
+/** The text nodes under a node, in document order. Walked by `childNodes`, never a TreeWalker: one reads `firstChild`,
+ *  which Ionic's scoped elements (an `ion-label`) redefine and, in a test's DOM, leave undefined until they are set up. */
+export function textNodes(root: Node): Text[] {
+  return root instanceof Text ? [root] : [...root.childNodes].flatMap(textNodes);
+}
+
 /** How wide a run of a text node is as painted: all its boxes, so a run a narrow column breaks over two lines still
  *  counts whole, and a run clipped on one line counts what it would show. */
 export function runPx(node: Text, start: number, end: number): number {

@@ -1,17 +1,13 @@
 import { ref } from 'vue';
 
-import { cssPx, runPx, sidesPx, watchCells } from './useCellsWidth';
+import { cssPx, runPx, sidesPx, textNodes, watchCells } from './useCellsWidth';
 
 /** The cells of the table's columns, in its head and its rows; a child row's cells belong to no column. */
 const COLUMN_CELL = 'tr > [data-column]';
 
 /** How wide the text under a node paints on one line, whether the column clips or wraps it. */
 function textPx(root: Node): number {
-  if (root instanceof Text) return runPx(root, 0, root.length);
-  let width = 0;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) width += runPx(node as Text, 0, (node as Text).length);
-  return width;
+  return textNodes(root).reduce((sum, node) => sum + runPx(node, 0, node.length), 0);
 }
 
 /** The identity: its picture or icon tile, the gap after it and its widest line. Its own box fills the cell. */

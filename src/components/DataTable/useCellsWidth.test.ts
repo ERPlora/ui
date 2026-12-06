@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 
 import { mockResizeObserver } from '../../testing/dataTable';
-import { useCellsWidth } from './useCellsWidth';
+import { textNodes, useCellsWidth } from './useCellsWidth';
 
 /** A cell needs 10px for each character of its text, plus what its `data-extra` says. */
 const needOf = (cell: HTMLElement): number => (cell.textContent ?? '').length * 10 + Number(cell.dataset.extra ?? 0);
@@ -81,5 +81,15 @@ describe('useCellsWidth: the widest of a kind of cell, measured as it is painted
     } finally {
       Reflect.deleteProperty(document, 'fonts');
     }
+  });
+});
+
+describe('textNodes: the text under a node', () => {
+  it('is every text node under it, however deep, in document order, and a text node alone is itself', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<span>Paid</span> on <b>12 <i>May</i></b><!-- not text -->';
+    expect(textNodes(root).map((node) => node.data)).toEqual(['Paid', ' on ', '12 ', 'May']);
+    const alone = document.createTextNode('SKU-1');
+    expect(textNodes(alone)).toEqual([alone]);
   });
 });

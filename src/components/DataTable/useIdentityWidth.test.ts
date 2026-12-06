@@ -1,3 +1,4 @@
+import { IonChip, IonLabel } from '@ionic/vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref, render } from 'vue';
@@ -64,6 +65,15 @@ describe('identityCellNeed: what the first column needs so that no word of the n
   it('is 0 while the cell paints no text', () => {
     layOut();
     expect(identityCellNeed(onPage(nameCell('')))).toBe(0);
+  });
+
+  it('never throws on an ion-chip a page’s slot paints before Ionic sets it up, and reads its words once it has', async () => {
+    layOut();
+    const chip = h(IonChip, null, () => [h(IonLabel, null, () => [h('span', 'Sin configurar')])]);
+    const th = onPage(h('th', { class: 'data-table__cell data-table__cell--identity', style: 'padding: 6px 4px' }, [h('div', [chip])]));
+    expect(() => identityCellNeed(th)).not.toThrow();
+    await vi.waitFor(() => expect(th.querySelector('ion-label')?.classList).toContain('hydrated'));
+    expect(identityCellNeed(th)).toBe(10 * CHAR_PX + 2 * 4);
   });
 });
 
