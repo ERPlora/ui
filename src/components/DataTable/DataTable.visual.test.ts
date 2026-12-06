@@ -14,6 +14,7 @@ import {
   cellSource,
   childRowSource,
   columnsModalSource,
+  identitySource,
   pagerSource,
   panelSource,
   rowSource,
@@ -29,7 +30,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const VARIABLES = readFileSync(join(HERE, '../../shell/theme/variables.css'), 'utf8');
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const PARTS = [source, tableViewSource, rowSource, cellSource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, pagerSource, panelSource, selectionSource];
+const PARTS = [source, tableViewSource, rowSource, cellSource, identitySource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, pagerSource, panelSource, selectionSource];
 const STYLE = PARTS
   .map((input) => input.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '')
   .concat(readFileSync(join(HERE, 'controls.css'), 'utf8')).map(stripComments).join(' ').replace(/\s+/g, ' ');
@@ -250,6 +251,102 @@ describe('the rules that carry the look', () => {
     expect(rule(':where(.data-table__search) ion-searchbar.ion-no-border', WEAK)).toBe('--box-shadow: none;');
     expect(rule(':where(.data-table__search) .searchbar-input', WEAK)).toBe('line-height: normal;');
     expect(rule(':where(.data-table__search) .searchbar-clear-button', WEAK)).toBe('font: revert; cursor: revert;');
+  });
+});
+
+describe('the approved record table presentation', () => {
+  it('keeps the head compact and fits the «+N» icon and count in its 44px column', () => {
+    const head = rule('.data-table__head > th');
+    expect(head).toContain('height: 48px');
+    expect(head).toContain('background: var(--ep-surface-muted)');
+    expect(head).toContain('font-variant-numeric: tabular-nums');
+    const more = rule('.data-table__more-columns');
+    expect(more).toContain('width: 100%');
+    expect(more).toContain('margin: 0');
+    expect(more).toContain('--padding-start: 0');
+    expect(more).toContain('--padding-end: 0');
+    expect(rule('.data-table__more-columns::part(native)')).toContain('justify-content: center');
+  });
+
+  it('gives rows one shared density and keeps eight pixels between the arrow and the actions', () => {
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('height: 60px');
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('padding: 6px 8px');
+    expect(rule('.data-table__row > .data-table__cell--expand')).toContain('padding: 0');
+    expect(rule('.data-table__row > .data-table__cell--actions')).toContain('padding-inline-start: 8px');
+    expect(rule('.data-table__expand ion-icon')).toContain('transition: transform var(--ep-transition)');
+  });
+
+  it('distributes several slot roots in a flex row and wraps the record name without ellipsis', () => {
+    const content = rule('.data-table__cell-content');
+    expect(content).toContain('display: flex');
+    expect(content).toContain('align-items: center');
+    expect(content).toContain('flex-wrap: wrap');
+    const identity = rule('.data-table__cell--identity :deep(.data-table__text)');
+    expect(identity).toContain('white-space: normal');
+    expect(identity).toContain('overflow-wrap: break-word');
+    expect(identity).toContain('text-overflow: clip');
+  });
+
+  it('sizes identity media by the table container to leave room for whole words', () => {
+    expect(rule('.data-table')).toContain('container-type: inline-size');
+    expect(rule('.data-table__identity')).toContain('gap: 6px');
+    expect(rule('.data-table__identity-icon')).toContain('width: 40px');
+    const identityCell = rowSource.indexOf('.data-table__row > .data-table__cell--identity { padding-inline: 4px; }');
+    expect(identityCell).toBeGreaterThanOrEqual(0);
+    expect(identityCell).toBeLessThan(rowSource.indexOf('@container (max-width: 600px)'));
+    expect(rowSource).toContain('@container (max-width: 600px)');
+    expect(rowSource).toContain('.data-table__row > .data-table__cell--identity { padding-inline: 2px; }');
+    expect(rowSource).toContain('.data-table__cell--identity :deep(.data-table__identity) { gap: 4px; }');
+    expect(rowSource).toMatch(/@container \(max-width: 600px\) \{[\s\S]*\.data-table__cell--identity :deep\(\.data-table__identity-icon\) \{[^}]*width: 32px/);
+  });
+
+  it('opens an opaque card whose fields respond to their container: one, three, then four columns', () => {
+    const card = rule('.data-table__child-card');
+    expect(card).toContain('container-type: inline-size');
+    expect(card).toContain('border: 1px solid var(--border-color)');
+    expect(card).toContain('border-radius: var(--ep-radius-lg)');
+    expect(card).toContain('background: var(--background)');
+    expect(childRowSource).not.toContain('ep-glass');
+    expect(childRowSource).toContain('@container (min-width: 600px)');
+    expect(childRowSource).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
+    expect(childRowSource).toContain('@container (min-width: 1000px)');
+    expect(childRowSource).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
+  });
+
+  it('paints Automatic as the active choice, a framed preview and a full-height phone sheet', () => {
+    expect(columnsModalSource).toContain("'data-table__automatic--active': automatic");
+    expect(rule('.data-table__automatic--active')).toContain('background: var(--ep-primary-tint)');
+    expect(columnsModalSource).toMatch(/<ion-item\s+button\s+:detail="false"\s+lines="full"\s+:class="\['data-table__automatic'/);
+    expect(columnsModalSource).toContain(':detail="false"');
+    expect(rule('.data-table__automatic')).toContain('text-align: start');
+    expect(rule('.data-table__columns-modal::part(content)')).toContain('display: flex');
+    expect(rule('.data-table__columns-modal::part(content)')).toContain('height: 100%');
+    expect(rule('.data-table__columns')).toContain('flex: 1 1 auto');
+    expect(rule('.data-table__preview-frame')).toContain('border-radius: var(--ep-radius-md)');
+    const phone = rule('.data-table__columns-modal', media('(max-width: 640px)'));
+    expect(phone).toContain('--width: 100%');
+    expect(phone).toContain('--height: 100%');
+    expect(columnsModalSource).toContain(':breakpoints="isMobile ? [0, 1] : undefined"');
+  });
+
+  it('keeps a crowded preview readable with a wider identity track and compact icon', () => {
+    expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
+    expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
+    expect(columnsModalSource).toContain("'data-table__preview--crowded': crowdedPreview");
+    expect(columnsModalSource).toContain("{ width: '16%' }");
+    const icon = rule('.data-table__preview--crowded :deep(.data-table__identity-icon)');
+    expect(icon).toContain('width: 24px');
+    expect(icon).toContain('height: 24px');
+    expect(rule('.data-table__preview--crowded th, .data-table__preview--crowded td')).toContain('padding-inline: 4px');
+  });
+
+  it('loads with a table-shaped skeleton: a head and six divided rows, never cards', () => {
+    expect(TEMPLATE).toContain('class="data-table__skeleton-head"');
+    expect(TEMPLATE).toContain('class="data-table__skeleton-row"');
+    expect(TEMPLATE).not.toContain('data-table__skeleton-card');
+    expect(rule('.data-table__skeleton-table')).toContain('table-layout: fixed');
+    expect(rule('.data-table__skeleton-head')).toContain('background: var(--ep-surface-muted)');
+    expect(rule('.data-table__skeleton-row')).toContain('border-bottom: 1px solid var(--border-color-soft)');
   });
 });
 

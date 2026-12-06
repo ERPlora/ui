@@ -60,7 +60,7 @@ describe('one real table', () => {
     );
     await settle();
     const cell = cellsOf(dataRows(t)[0])[1];
-    expect(cell.querySelector(':scope > b.pill')?.textContent).toBe('Status:open:1:false');
+    expect(cell.querySelector('b.pill')?.textContent).toBe('Status:open:1:false');
     expect(cell.querySelector('[title]'), 'a slot cell gets no title').toBeNull();
   });
 

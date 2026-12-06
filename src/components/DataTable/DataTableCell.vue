@@ -35,42 +35,46 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
 </script>
 
 <template>
-  <DataTableToggle
-    v-if="hasToggle(column.toggle, row)"
-    v-bind="toggleState(column.toggle, row)"
-    @change="emit('toggle', { column: column.key, row, checked: $event })"
-  />
-  <DataTableIdentity
-    v-if="column.identity"
-    :title="text"
-    :icon="column.identity.icon(row)"
-    :subtitle="column.identity.subtitle?.(row)"
-    :testid="column.identity.testid"
-  />
-  <slot
-    v-else-if="column.cell"
-    :name="column.cell"
-    :row="row"
-    :value="value"
-    :column="column"
-    :detail="detail"
-  />
-  <span
-    v-else
-    :class="['data-table__text', { 'data-table__text--unfolded': detail || unfolded }]"
-    :title="text || undefined"
-    @pointerdown="emit('textPointerdown', $event)"
-    @click="emit('textClick', $event)"
-  >{{ text }}</span>
-  <span
-    v-if="note"
-    :class="['data-table__cell-note', `data-table__cell-note--${note.tone}`]"
-  >{{ note.text }}</span>
+  <div class="data-table__cell-content">
+    <DataTableToggle
+      v-if="hasToggle(column.toggle, row)"
+      v-bind="toggleState(column.toggle, row)"
+      @change="emit('toggle', { column: column.key, row, checked: $event })"
+    />
+    <DataTableIdentity
+      v-if="column.identity"
+      :title="text"
+      :icon="column.identity.icon(row)"
+      :subtitle="column.identity.subtitle?.(row)"
+      :testid="column.identity.testid"
+    />
+    <slot
+      v-else-if="column.cell"
+      :name="column.cell"
+      :row="row"
+      :value="value"
+      :column="column"
+      :detail="detail"
+    />
+    <span
+      v-else-if="!hasToggle(column.toggle, row)"
+      :class="['data-table__text', { 'data-table__text--unfolded': detail || unfolded }]"
+      :title="text || undefined"
+      @pointerdown="emit('textPointerdown', $event)"
+      @click="emit('textClick', $event)"
+    >{{ text }}</span>
+    <span
+      v-if="note"
+      :class="['data-table__cell-note', `data-table__cell-note--${note.tone}`]"
+    >{{ note.text }}</span>
+  </div>
 </template>
 
 <style scoped>
+.data-table__cell-content { display: flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; min-width: 0; }
+.data-table__cell-content > .data-table__text, .data-table__cell-content > .data-table__identity { flex: 1 1 0; min-width: 0; }
 .data-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table__text--unfolded { white-space: normal; overflow-wrap: anywhere; }
-.data-table__cell-note { display: block; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.data-table__cell-note { flex: 1 0 100%; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .data-table__cell-note--danger { color: var(--ep-danger-text, var(--ion-color-danger)); }
 </style>

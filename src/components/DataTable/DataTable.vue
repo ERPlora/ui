@@ -428,6 +428,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
   --data-table-sheet-safe-bottom: env(safe-area-inset-bottom, 0px);
 
   display: block;
+  container-type: inline-size;
   color: var(--color);
   font-family: var(--font);
   box-shadow: var(--ep-shadow-sm);

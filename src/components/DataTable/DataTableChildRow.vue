@@ -44,44 +44,55 @@ const name = computed(() => (props.title ? label('rowAction', { action: label('h
       :colspan="span"
       class="data-table__child-cell"
     >
-      <dl
-        class="data-table__fields"
-        :aria-label="name"
-      >
-        <div
-          v-for="column in hidden"
-          :key="column.key"
-          class="data-table__field"
-          :data-field="column.key"
+      <div class="data-table__child-card">
+        <dl
+          class="data-table__fields"
+          :aria-label="name"
         >
-          <dt>{{ column.label }}</dt>
-          <dd>
-            <DataTableCell
-              :column="column"
-              :row="row"
-              detail
-              @toggle="emit('toggle', $event)"
-            >
-              <template
-                v-for="(_, slotName) in $slots"
-                :key="slotName"
-                #[slotName]="slotProps"
+          <div
+            v-for="column in hidden"
+            :key="column.key"
+            class="data-table__field"
+            :data-field="column.key"
+          >
+            <dt>{{ column.label }}</dt>
+            <dd>
+              <DataTableCell
+                :column="column"
+                :row="row"
+                detail
+                @toggle="emit('toggle', $event)"
               >
-                <slot
-                  :name="slotName"
-                  v-bind="slotProps"
-                />
-              </template>
-            </DataTableCell>
-          </dd>
-        </div>
-      </dl>
+                <template
+                  v-for="(_, slotName) in $slots"
+                  :key="slotName"
+                  #[slotName]="slotProps"
+                >
+                  <slot
+                    :name="slotName"
+                    v-bind="slotProps"
+                  />
+                </template>
+              </DataTableCell>
+            </dd>
+          </div>
+        </dl>
+      </div>
     </td>
   </tr>
 </template>
 
 <style scoped>
-.data-table__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.75rem 1rem; margin: 0; }
-.data-table__field { min-width: 0; }
-.data-table__field dd { margin: 0; }
+.data-table__child-cell { padding: 6px 8px; background: var(--ion-background-color); }
+.data-table__child-card { padding: 8px; border: 1px solid var(--border-color); border-radius: var(--ep-radius-lg); background: var(--background); container-type: inline-size; }
+.data-table__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; margin: 0; }
+.data-table__field { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.data-table__field dt { color: var(--ep-text-muted); font-size: 11px; font-weight: 650; }
+.data-table__field dd { min-width: 0; margin: 0; color: var(--color); font-size: 13px; text-align: right; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+@container (min-width: 600px) {
+  .data-table__fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 1000px) {
+  .data-table__fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 </style>

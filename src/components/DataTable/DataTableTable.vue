@@ -83,10 +83,7 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
 <template>
   <div class="data-table__scroll">
     <table class="data-table__table">
-      <caption
-        v-if="caption"
-        class="data-table__sr-only"
-      >
+      <caption class="data-table__sr-only">
         {{ caption }}
       </caption>
       <colgroup>
@@ -167,7 +164,13 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
               />+{{ hidden.length }}
             </ion-button>
             <template v-else>
-              <span aria-hidden="true">+{{ hidden.length }}</span>
+              <span
+                class="data-table__more-columns-value"
+                aria-hidden="true"
+              ><ion-icon
+                :icon="icon(ICONS.columns)"
+                aria-hidden="true"
+              />+{{ hidden.length }}</span>
               <span class="data-table__sr-only">{{ label('moreColumns', { n: hidden.length }) }}</span>
             </template>
           </th>
@@ -254,15 +257,24 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
 
 <style scoped>
 .data-table__scroll { overflow-x: hidden; }
-.data-table__table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.data-table__head > th { position: sticky; top: 0; z-index: 2; padding: 0.5rem; border-bottom: 1px solid var(--border-color); background: linear-gradient(var(--header-background), var(--header-background)), var(--background); color: var(--color-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-align: start; text-transform: uppercase; }
+.data-table__table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--background); font-size: 14px; }
+.data-table__head > th { position: sticky; top: 0; z-index: 2; height: 48px; padding: 2px 0; border-bottom: 1px solid var(--border-color); background: var(--ep-surface-muted); color: var(--ep-text-muted); font-size: 11px; font-weight: 700; line-height: 1.25; text-align: start; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .data-table__head > .data-table__cell--right { text-align: right; }
 .data-table__head > .data-table__cell--center { text-align: center; }
+.data-table__head > .data-table__cell--expand, .data-table__head > .data-table__cell--actions { padding: 0; }
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.data-table__caret { display: inline-flex; font-size: 13px; opacity: 0.3; }
+.data-table__head > th > span { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.data-table__caret { display: inline-flex; flex: none; font-size: 13px; opacity: 0.3; }
 .data-table__caret--active { opacity: 1; color: var(--primary); }
-.data-table__sort { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.data-table__sort > span:first-child { min-width: 0; }
+.data-table__head > .data-table__cell--right .data-table__sort { justify-content: flex-end; }
+.data-table__head > .data-table__cell--right .data-table__caret { order: -1; }
 .data-table__target { min-width: 44px; min-height: 44px; }
+.data-table__more-columns { width: 100%; height: 44px; margin: 0; --padding-start: 0; --padding-end: 0; --color: var(--ep-primary-text); font-size: 11px; }
+.data-table__more-columns::part(native) { justify-content: center; gap: 1px; padding: 0; }
+.data-table__more-columns > ion-icon[slot="start"] { margin: 0; font-size: 12px; }
+.data-table__more-columns-value { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: 44px; color: var(--ep-primary-text); }
 /* Named for assistive tech, not painted. */
 .data-table__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 </style>

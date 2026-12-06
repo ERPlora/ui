@@ -47,6 +47,45 @@ describe('the table never scrolls sideways', () => {
   });
 });
 
+describe('the visual structure around the cells', () => {
+  it('keeps a visually hidden caption when the table has no title', async () => {
+    layOutBox(800);
+    const t = mountTable({ rows: ROWS, columns: NAME });
+    await settle();
+    const caption = t.find('.data-table__table > caption');
+    expect(caption.exists()).toBe(true);
+    expect(caption.classes()).toContain('data-table__sr-only');
+    expect(caption.text()).toBe('');
+  });
+
+  it('puts every root of a cell slot inside the same flex content box', async () => {
+    layOutBox(800);
+    const t = mountTable(
+      { rows: ROWS, columns: [{ key: 'name', label: 'Name', cell: 'name' }] },
+      { slots: { name: '<template #name="{ value }"><strong class="first">{{ value }}</strong><span class="second">Available</span></template>' } },
+    );
+    await settle();
+    const content = t.find('th.data-table__cell--identity > .data-table__cell-content');
+    expect(content.exists()).toBe(true);
+    expect(content.find(':scope > .first').exists()).toBe(true);
+    expect(content.find(':scope > .second').exists()).toBe(true);
+  });
+
+  it('does not print the raw boolean beside the switch that represents it', async () => {
+    layOutBox(800);
+    const t = mountTable({
+      rows: [{ id: 'app', name: 'Invoicing', on: true }],
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'on', label: 'Active', toggle: { checked: (row: { on: boolean }) => row.on, label: () => 'Turn off' } },
+      ],
+    });
+    await settle();
+    const cell = t.find('tbody ion-toggle').element.closest('td');
+    expect(text(cell)).toBe('');
+  });
+});
+
 describe('a phone', () => {
   it('is a window of 640 px or less, whatever the table', async () => {
     const queries: string[] = [];

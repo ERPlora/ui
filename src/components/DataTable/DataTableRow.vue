@@ -154,9 +154,20 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 
 <style scoped>
 .data-table__row { background: var(--background); }
-.data-table__row > td, .data-table__row > th { padding: 0.75rem 0.5rem; border-bottom: 1px solid var(--border-color-soft); font-weight: inherit; text-align: start; vertical-align: middle; overflow: hidden; }
-.data-table__row > .data-table__cell--right { text-align: right; }
+.data-table__row > td, .data-table__row > th { height: 60px; min-width: 0; padding: 6px 8px; border-bottom: 1px solid var(--border-color-soft); font-weight: inherit; text-align: start; vertical-align: middle; overflow: hidden; }
+.data-table__row > .data-table__cell--right { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table__row > .data-table__cell--center { text-align: center; }
+.data-table__row > .data-table__select-cell { padding: 0; text-align: center; }
+.data-table__row > .data-table__cell--expand { padding: 0; text-align: center; }
+.data-table__row > .data-table__cell--actions { padding-inline-start: 8px; padding-inline-end: 0; text-align: right; }
+.data-table__row > .data-table__cell--identity { padding-inline: 4px; }
+.data-table__cell--identity :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+@container (max-width: 600px) {
+  .data-table__row > .data-table__cell--identity { padding-inline: 2px; }
+  .data-table__cell--identity :deep(.data-table__identity) { gap: 4px; }
+  .data-table__cell--identity :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
+}
+.data-table__row--expanded { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 @media (hover: hover) {
   .data-table__row:hover { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 }
@@ -164,6 +175,8 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 .data-table__row--clickable { cursor: pointer; }
 .data-table__row--clickable:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .data-table__target { min-width: 44px; min-height: 44px; }
-.data-table__expand { display: inline-grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.data-table__expand { display: inline-grid; place-items: center; width: 44px; padding: 0; border: 0; background: none; color: var(--ep-text-muted); cursor: pointer; }
+.data-table__expand:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.data-table__expand ion-icon { font-size: 20px; transition: transform var(--ep-transition); }
 .data-table__row--expanded .data-table__expand ion-icon { transform: rotate(180deg); }
 </style>
