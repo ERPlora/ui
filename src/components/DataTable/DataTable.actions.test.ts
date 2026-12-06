@@ -137,7 +137,7 @@ describe('the actions column', () => {
     });
     await settle();
     const cols = [...t.element.querySelectorAll('.data-table__table > colgroup > col')] as HTMLElement[];
-    expect(cols.at(-1)?.style.width).toBe(`${3 * 44 + 2 * 4 + 2 * 8}px`);
+    expect(cols.at(-1)?.style.width).toBe(`${3 * 44 + 2 * 4 + 8}px`);
   });
 
   it('its header is named for assistive tech, never painted', async () => {

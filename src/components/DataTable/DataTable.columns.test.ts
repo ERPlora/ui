@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearLayout, layOutBox, resize } from '../../testing/dataTable';
 import { byTestId, childRows, clearPage, click, dataRows, headers, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
 
-// The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and the cell's padding
-// on both sides (60px).
-const ACTIONS_PX = 44 + 2 * 8;
+// The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and the 8px of padding
+// before it (52px).
+const ACTIONS_PX = 44 + 8;
 const COLUMNS = [
   { key: 'name', label: 'Name' },
   { key: 'sku', label: 'SKU', minWidth: '5rem', priority: 1 },

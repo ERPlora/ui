@@ -44,11 +44,11 @@ export function inlineActions<T>(actions: readonly DataTableAction<T>[], maxInli
 }
 
 /** A row button is a 44px target; one that paints its text has room for a short label until the cell is measured.
- *  The cell keeps half a rem of padding on each side. */
+ *  The cell keeps 8px of padding before its buttons and none after them. */
 const BUTTON_PX = 44;
 const LABELLED_BUTTON_PX = 112;
 const BUTTON_GAP_PX = 4;
-const ACTIONS_CELL_PAD_PX = 2 * 8;
+const ACTIONS_CELL_PAD_PX = 8;
 
 /** The width of the row actions cell, as estimated before it is painted and measured: the buttons of the row that
  *  shows most, its «⋮» and `extraButtons` of the page's own (`row-actions`), side by side. */

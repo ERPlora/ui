@@ -139,16 +139,16 @@ describe('actionsCellPx: the room the row actions take', () => {
     expect(actionsCellPx([], 1)).toBeGreaterThanOrEqual(44);
   });
 
-  it('keeps the cell’s padding on both sides (half a rem each) beside 44px buttons 4px apart', () => {
-    expect(actionsCellPx([cell([action('a')])])).toBe(44 + 2 * 8);
-    expect(actionsCellPx([cell([action('a')], [action('b')])])).toBe(44 + 4 + 44 + 2 * 8);
+  it('keeps the cell’s 8px of padding before 44px buttons 4px apart, as the row paints it, and none after them', () => {
+    expect(actionsCellPx([cell([action('a')])])).toBe(44 + 8);
+    expect(actionsCellPx([cell([action('a')], [action('b')])])).toBe(44 + 4 + 44 + 8);
   });
 });
 
 describe('actionsCellWidths: the row actions cell with the rows’ buttons, and folded into «⋮»', () => {
   const rows: Row[] = [{ id: 'r1' }, { id: 'r2', paid: true }];
   const fit = { maxInline: 2, extraButtons: 0 };
-  const cellPx = (buttons: number) => buttons * 44 + (buttons - 1) * 4 + 2 * 8;
+  const cellPx = (buttons: number) => buttons * 44 + (buttons - 1) * 4 + 8;
 
   it('folded, only «⋮» is left, holding what the buttons did', () => {
     expect(actionsCellWidths([action('edit'), action('delete')], rows, fit)).toEqual({ buttons: cellPx(2), folded: cellPx(1) });
