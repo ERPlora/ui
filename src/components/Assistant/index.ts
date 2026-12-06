@@ -24,7 +24,7 @@ export { ASSISTANT_ICONS } from './icons';
 export { browserVoice } from './input';
 export type { VoiceEnv } from './input';
 export { assistantMessages } from './messages';
-export type { AssistantPageTool } from './pageTools';
+export type { AssistantPageTool, PageCall } from './pageTools';
 export { createAssistant, forgetAssistant, installAssistant, useAssistant } from './state';
 export type { Assistant, AssistantDeps, AssistantState } from './state';
 export type { Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
