@@ -56,14 +56,15 @@ describe('the name beside the data columns', () => {
   it('at 820 px the name keeps its icon and room for a name: the least important data columns leave first', async () => {
     layOutBox(778, 820);
     const rows = ['Croissant', 'Champán (caja)', 'Tostada con tomate'].map(product);
-    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Price', 'Category', 'Status']);
+    // «Edit» folds into «⋮»: that lets the cost in.
+    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Cost', 'Price', 'Category', 'Status']);
   });
 
   it('a word of the name wider than that room makes one more data column leave, instead of breaking the word', async () => {
     layOutBox(778, 820);
     // A word of 32 characters is 256px, more than the 8rem and the icon (184px) the name keeps.
     const rows = ['Croissant', 'Supercalifragilísticoespialidoso'].map(product);
-    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Price', 'Status']);
+    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Price', 'Category', 'Status']);
   });
 
   it('on a 390 px phone, three columns: the actions fold into «⋮» and the 10rem status fits beside the name', async () => {

@@ -117,8 +117,9 @@ function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, numbe
 }
 
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
- *  out yet (0 px) hides nothing on its own. The row actions take the room they measure; on a phone their buttons
- *  fold into «⋮» when that lets one more data column into the table, and the name keeps less room. No column keeps
+ *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
+ *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
+ *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks. Each
  *  data column is as wide as its content within its limits (`widths`). */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
@@ -142,7 +143,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const fitAt = (actionsPx: number): ColumnFit => fitWithArrow(fitInput.value, source.fixedPx() + actionsPx);
   const actionsFolded = computed(() => {
     const { buttons, folded } = actionsWidths.value;
-    return phone.value && fitAt(folded).shown.length > fitAt(buttons).shown.length;
+    return fitAt(folded).shown.length > fitAt(buttons).shown.length;
   });
   // Folding may paint the very same cells (a pinned button alone): nothing in the box changes to measure them again.
   watch(

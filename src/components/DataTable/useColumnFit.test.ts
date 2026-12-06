@@ -266,13 +266,13 @@ describe('useColumnFit: the row actions', () => {
   });
 
   it('take the room they measure once painted, not an estimate: a long label never covers the column before it', async () => {
-    // «View the invoice» measures 163px; the estimate keeps 112px for a labelled button.
+    // A pinned «View the invoice» keeps its button folded or not, and measures 163px; the estimate keeps 112px.
     width = 128 + 3 * 80 + cellPx([112]);
-    const wrapper = mount(Host, { props: { fixed: 0, actions: { buttons: cellPx([112]), folded: cellPx([44]) } }, attachTo: document.body });
+    const wrapper = mount(Host, { props: { fixed: 0, actions: { buttons: cellPx([112]), folded: cellPx([112]) } }, attachTo: document.body });
     await settled();
     expect(actionsPxOf(wrapper)).toBe(cellPx([112]));
     expect(fitOf(wrapper).hidden).toEqual([]);
-    await wrapper.setProps({ cells: { buttons: [163], folded: [44] } });
+    await wrapper.setProps({ cells: { buttons: [163], folded: [163] } });
     await settled();
     expect(actionsPxOf(wrapper)).toBe(cellPx([163]));
     expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku'], hidden: ['price', 'notes'] });
@@ -302,17 +302,28 @@ describe('useColumnFit: the row actions', () => {
     wrapper.unmount();
   });
 
-  it('keep their buttons when folding would show no more columns, on a desk, and with one icon button', async () => {
+  it('keep their buttons when folding would show no more columns, and with one icon button', async () => {
     onPhone(true);
     width = PHONE_BOX;
     const wide = mount(Host, { props: { columns: WIDE_LIST, fixed: 0, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
     const lone = mount(Host, { props: { columns: LIST, fixed: 44, actions: { buttons: cellPx([44]), folded: cellPx([44]) } }, attachTo: document.body });
-    onPhone(false);
-    const desk = mount(Host, { props: { columns: LIST, fixed: 44, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
     await settled();
     expect(fitOf(wide).shown).toEqual(['name', 'status']);
-    expect([foldedOf(wide), foldedOf(lone), foldedOf(desk)]).toEqual([false, false, false]);
-    [wide, lone, desk].forEach((wrapper) => wrapper.unmount());
+    expect([foldedOf(wide), foldedOf(lone)]).toEqual([false, false]);
+    [wide, lone].forEach((wrapper) => wrapper.unmount());
+  });
+
+  it('fold off a phone too when that lets a data column in, and keep their buttons once every column fits beside them', async () => {
+    width = PHONE_BOX;
+    const wrapper = mount(Host, { props: { columns: LIST, fixed: 44, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
+    await settled();
+    expect(foldedOf(wrapper)).toBe(true);
+    expect(fitOf(wrapper).shown).toEqual(['name', 'status']);
+    await resize(128 + 2 * 72 + 88 + 44 + cellPx([44, 44]));
+    await settled();
+    expect(foldedOf(wrapper)).toBe(false);
+    expect(fitOf(wrapper).hidden).toEqual([]);
+    wrapper.unmount();
   });
 
   it('settle after one try when folded they measure wider than estimated and so show no more columns', async () => {
