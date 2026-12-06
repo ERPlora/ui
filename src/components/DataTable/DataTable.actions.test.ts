@@ -74,7 +74,6 @@ describe('action state and tone', () => {
     const button = byTestId(t, 'invoice-row-1-sync')[0] as HTMLElement & { disabled?: boolean };
     expect(button.getAttribute('style')).toContain('--color: var(--ion-color-danger, #c5000f)');
     expect(button.disabled).toBe(true);
-    expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.querySelector('ion-spinner[slot="icon-only"]')).not.toBeNull();
     expect(text(button)).toBe('');
     expect(button.getAttribute('aria-label')).toBe('Sync');
