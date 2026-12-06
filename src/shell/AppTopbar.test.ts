@@ -199,11 +199,12 @@ describe("AppTopbar with the hub's sidebar", () => {
 
   function mountHubTopbar(
     props: Record<string, unknown> = {},
-    { locale = 'en', me = ME as SessionMe | null, config = HUB, slots = {} } = {},
+    { locale = 'en', me = ME as SessionMe | null, config = HUB, slots = {}, attachTo = undefined as HTMLElement | undefined } = {},
   ) {
     return mount(AppTopbar, {
       props: { title: 'Items', ...props },
       slots,
+      attachTo,
       global: {
         plugins: [hubRouter, createShellI18n({ locale })],
         provide: {
@@ -253,6 +254,19 @@ describe("AppTopbar with the hub's sidebar", () => {
     await rail.trigger('click');
     expect(railCollapsed.value).toBe(false);
     expect(rail.attributes('aria-label')).toBe('Collapse menu');
+  });
+
+  it('a screen reader hears whether the rail toggle has the menu open: its state reaches the button Ionic draws inside', async () => {
+    const wrapper = mountHubTopbar({}, { attachTo: document.body });
+    const rail = wrapper.get('[data-testid="topbar-rail"]');
+    const native = () => rail.element.shadowRoot?.querySelector('button');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+
+    await rail.trigger('click');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
+    await rail.trigger('click');
+    await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+    wrapper.unmount();
   });
 
   it('at the end, the view actions and then the apps; no avatar: the person is in the side menu', () => {

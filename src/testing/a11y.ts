@@ -40,7 +40,7 @@ export function unnamedButtons(root: ParentNode): Element[] {
 }
 
 /** One attribute of a tag with its whole value: a `>` inside `@click="() => a > b"` does not end it. */
-const ATTR = String.raw`\s+[^\s=>/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?`;
+export const ATTR = String.raw`\s+[^\s=>/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"']+))?`;
 const ION_ICON_TAG = new RegExp(String.raw`<(?:ion-icon|IonIcon)\b(?:${ATTR})*\s*/?>`, 'g');
 /** Hidden or named, written or bound (`:aria-hidden`), or spread by `v-bind="…"` (HubIcon). */
 const A11Y_ATTR = /\s(?::|v-bind:)?(?:aria-hidden|aria-label|aria-labelledby)\b|\sv-bind\s*=/;

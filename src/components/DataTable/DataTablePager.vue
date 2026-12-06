@@ -3,6 +3,7 @@
 import { IonButton, IonIcon, IonSelect, IonSelectOption } from '@ionic/vue';
 import { computed } from 'vue';
 
+import { vNativeAria } from '../../shell/native-aria';
 import { entityWord, pageList, type PagerState } from './pager';
 import type { DataTableEntityLabel, DataTableLabels } from './types';
 import { usePartChrome } from './usePartChrome';
@@ -132,10 +133,10 @@ const recordWord = computed(
         >…</span>
         <ion-button
           v-else
+          v-native-aria="{ 'aria-current': entry === pager.current + 1 ? 'page' : undefined }"
           fill="clear"
           :class="['data-table__page', { 'data-table__page--current': entry === pager.current + 1 }]"
           :aria-label="label('pageNumber', { page: entry })"
-          :aria-current="entry === pager.current + 1 ? 'page' : undefined"
           @click="goTo(entry - 1)"
         >
           {{ entry }}

@@ -19,6 +19,7 @@ import { useRoute, useRouter } from 'vue-router';
 import EmptyState from '../components/EmptyState/EmptyState.vue';
 import HubIcon from './HubIcon.vue';
 import { type MyApp, useMyApps } from './my-apps';
+import { vNativeAria } from './native-aria';
 import { useSession } from './session';
 import { useShellConfig } from './shell-config';
 import { toast } from './toast';
@@ -77,11 +78,11 @@ async function open(app: MyApp): Promise<void> {
 <template>
   <ion-button
     v-if="showButton"
+    v-native-aria="{ 'aria-expanded': String(isOpen) }"
     data-testid="topbar-apps"
     :aria-label="t('launcher.title')"
     :title="t('launcher.title')"
     aria-haspopup="dialog"
-    :aria-expanded="String(isOpen)"
     @click="isOpen = true"
   >
     <HubIcon

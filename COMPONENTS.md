@@ -82,6 +82,15 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   Ionic pinta como icono (`ion-menu-button`, `ion-back-button` sin texto). Lo comprueba en los componentes de la librería
   `src/a11y.test.ts`, y el Hub y el SaaS lo comprueban en los suyos con `untitledIconButtons` de `@erplora/ui/testing`.
 
+### `vNativeAria`
+`import { vNativeAria } from '@erplora/ui/shell'`
+- **Para qué sirve:** que un lector de pantalla oiga el estado de un botón de Ionic que cambia con la pantalla abierta (abierto o cerrado, la página actual, no disponible). Ionic pasa los `aria-*` de su elemento al botón que pinta dentro solo una vez, al cargarse, y después solo sigue el nombre, `aria-checked` y `aria-pressed` de `ion-button`; la directiva deja el estado en ese botón interno cada vez que cambia.
+- **Úsalo cuando** un `ion-button`, `ion-back-button`, `ion-menu-button`, `ion-fab-button` o un `ion-card` con `button` lleva un estado que cambia: `v-native-aria="{ 'aria-expanded': String(open) }"`, `{ 'aria-current': here ? 'page' : undefined }`; un `ion-card` también su nombre, porque solo lo toma al cargarse.
+- **No lo uses cuando** el botón está desactivado de verdad → `disabled`, que Ionic ya refleja dentro y fuera; el estado no cambia → el atributo escrito tal cual (`aria-haspopup="true"`); es `aria-pressed`, `aria-checked` o el nombre de un `ion-button` → el atributo enlazado, que Ionic sigue.
+- **API:** el valor es un objeto con los `aria-*` (`NativeAria`); `undefined`, o quitar la clave, lo quita del botón. Mientras Ionic no ha cargado el elemento, el estado espera en él y Ionic lo recoge al cargarse.
+- **Lo comprueba** `src/a11y.test.ts`: una plantilla de la librería que enlaza un estado (`aria-expanded`, `aria-current`, `aria-disabled`…) en un botón de Ionic que no lo sigue falla. Qué botones lo copian una sola vez y qué siguen después se lee del propio Ionic.
+- **Ionic:** `ion-button`, `ion-back-button`, `ion-menu-button`, `ion-fab-button`, `ion-card`.
+
 ## Listas y tablas
 
 ### `DataTable`

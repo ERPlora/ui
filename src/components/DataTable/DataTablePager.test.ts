@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createShellI18n } from '../../shell/i18n';
 import { scopedRule } from './__tests__/scoped-rule';
@@ -49,6 +49,21 @@ describe('DataTablePager', () => {
     const current = pageButtons(wrapper).find((b) => b.attributes('aria-current') === 'page');
     expect([current?.text(), current?.classes()]).toEqual(['3', expect.arrayContaining(['data-table__page--current'])]);
     expect(pageButtons(wrapper)[3].attributes('aria-label')).toBe('Page 4');
+  });
+
+  it('a screen reader hears which page is the current one after moving: it reaches the buttons Ionic draws inside', async () => {
+    const wrapper = mount(DataTablePager, {
+      props: { pager: desk(0), windowed: false, phonePaged: false, awaitingRows: false, sizeSelect: false, pageSize: 10, pageSizeOptions: [10, 25] },
+      global: { plugins: [createShellI18n({ locale: 'en' })] },
+      attachTo: document.body,
+    });
+    const current = () =>
+      pageButtons(wrapper).map((page) => page.element.shadowRoot?.querySelector('button')?.getAttribute('aria-current') ?? null);
+    await vi.waitFor(() => expect(current()).toEqual(['page', null, null, null, null, null]));
+
+    await wrapper.setProps({ pager: desk(1) });
+    await vi.waitFor(() => expect(current()).toEqual([null, 'page', null, null, null, null]));
+    wrapper.unmount();
   });
 
   it('asks for a page by its index: a number, previous and next', async () => {

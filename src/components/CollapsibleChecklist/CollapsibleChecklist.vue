@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { IonButton, IonItem, IonLabel, IonList } from '@ionic/vue';
-import { computed, nextTick, onMounted, onUpdated, useId, useTemplateRef, watch } from 'vue';
+import { computed, useId } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { vNativeAria } from '../../shell/native-aria';
 
 const props = withDefaults(
   defineProps<{
@@ -17,21 +18,6 @@ const props = withDefaults(
 const expanded = defineModel<boolean>('expanded', { default: false });
 const listId = `collapsible-checklist-${useId()}`;
 const visibleItems = computed(() => (expanded.value ? props.items : props.items.slice(0, props.collapsedCount)));
-const toggle = useTemplateRef<{ $el: HTMLElement }>('toggle');
-
-// ion-button copies ARIA to its native button only at load; keep the expanded state in sync.
-async function syncAria(): Promise<void> {
-  await nextTick();
-  await customElements.whenDefined('ion-button');
-  const host = toggle.value?.$el as (HTMLElement & { componentOnReady?: () => Promise<void> }) | undefined;
-  await host?.componentOnReady?.();
-  const native = host?.shadowRoot?.querySelector('button');
-  native?.setAttribute('aria-expanded', String(expanded.value));
-  native?.removeAttribute('aria-controls');
-}
-onMounted(syncAria);
-onUpdated(syncAria);
-watch(expanded, syncAria, { flush: 'post' });
 </script>
 
 <template>
@@ -59,7 +45,7 @@ watch(expanded, syncAria, { flush: 'post' });
     <div class="collapsible-checklist__disclosure">
       <ion-button
         v-if="items.length > collapsedCount"
-        ref="toggle"
+        v-native-aria="{ 'aria-expanded': String(expanded) }"
         class="collapsible-checklist__toggle"
         fill="clear"
         size="small"

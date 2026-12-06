@@ -6,6 +6,7 @@ import { provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from './HubIcon.vue';
+import { vNativeAria } from './native-aria';
 import { TOPBAR_MENU_KEY } from './topbar-menu';
 
 const { t } = useI18n();
@@ -35,10 +36,10 @@ provide(TOPBAR_MENU_KEY, { closeThen });
 
 <template>
   <ion-button
+    v-native-aria="{ 'aria-expanded': String(open) }"
     fill="clear"
     data-testid="topbar-more"
     aria-haspopup="true"
-    :aria-expanded="String(open)"
     :aria-label="t('topbar.moreActions')"
     :title="t('topbar.moreActions')"
     @click="show"

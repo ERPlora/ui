@@ -101,6 +101,8 @@ export type {
   NoticeSeverity,
 } from './action-center/types';
 export { iconName, useMyApps } from './my-apps';
+export { vNativeAria } from './native-aria';
+export type { NativeAria } from './native-aria';
 export { OPEN_EXTERNAL_COMMAND, openExternalLink } from './open-external';
 export type { MyApp } from './my-apps';
 export { provideShellConfig, SHELL_CONFIG_KEY, useShellConfig } from './shell-config';
