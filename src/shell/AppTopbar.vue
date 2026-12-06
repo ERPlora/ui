@@ -19,7 +19,7 @@ import HubIcon from './HubIcon.vue';
 import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
-import { goBack, type IonicNavigation, parentPath } from './topbar-back';
+import { goBack, type IonicNavigation, landing, parentPath } from './topbar-back';
 import TopbarMore from './TopbarMore.vue';
 
 const props = withDefaults(
@@ -93,7 +93,7 @@ async function back(): Promise<void> {
   const to = backTarget.value;
   if (!to || !ionic) return;
   if (props.beforeBack && !(await props.beforeBack())) return;
-  goBack(ionic, to, { homePath, previous: window.history.state?.back });
+  goBack(ionic, to, { homePath, ...landing(window), go: (delta) => router.go(delta) });
 }
 </script>
 

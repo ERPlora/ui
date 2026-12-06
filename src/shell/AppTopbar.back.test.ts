@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { componentCss, declaration } from '../components/__tests__/themeContrast';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
@@ -158,6 +158,24 @@ describe('AppTopbar Back, with the shell\'s Home (the hub)', () => {
     await back(wrapper).trigger('click');
     await flushPromises();
     expect(nav.handleNavigate).toHaveBeenCalledExactlyOnceWith('/', 'pop', 'back');
+  });
+
+  it('leaves the screen in one go, past the entries a record opened and closed on it left in the history', async () => {
+    const addresses = ['/demo/items', '/demo/items/1', '/demo/items/1?open=1', '/demo/items/1'];
+    for (const address of addresses) await router.push(address);
+    // The browser's own list of entries (the Navigation API), which happy-dom does not have.
+    vi.stubGlobal('navigation', {
+      entries: () => addresses.map((address) => ({ url: `https://hub.test${address}` })),
+      currentEntry: { index: addresses.length - 1 },
+    });
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { wrapper, nav } = mountTopbar({}, { nav: ionicRouter(true) });
+    await back(wrapper).trigger('click');
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/demo/items'));
+    expect(nav.goBack).not.toHaveBeenCalled();
+    expect(nav.handleNavigate).not.toHaveBeenCalled();
   });
 });
 
