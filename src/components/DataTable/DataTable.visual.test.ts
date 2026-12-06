@@ -158,6 +158,11 @@ describe('the rules that carry the look', () => {
     expect(rule('.data-table__actions')).not.toContain('flex-wrap');
   });
 
+  it('what a cell holds scrolls under the head: each row cell is a stacking context of its own', () => {
+    // Ionic's ion-toggle carries the head's own z-index (2) on its host and comes later in the page.
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('isolation: isolate');
+  });
+
   it('a selected row and the current page out-rank :hover (Vue’s scope attribute raises :hover)', () => {
     expect(rule('.data-table__row.data-table__row--selected')).toContain('color-mix(in srgb, var(--primary) 10%, transparent)');
     expect(STYLE.indexOf('.data-table__row.data-table__row--selected')).toBeGreaterThan(STYLE.indexOf('.data-table__row:hover'));
