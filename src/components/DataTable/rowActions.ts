@@ -72,6 +72,25 @@ export function inlineActions<T>(actions: readonly DataTableAction<T>[], fold: R
   return candidates.filter((a) => a.pinned === true || room-- > 0);
 }
 
+/** A row button is a 44px target; one that paints its text has room for a short label. */
+const BUTTON_PX = 44;
+const LABELLED_BUTTON_PX = 112;
+const BUTTON_GAP_PX = 4;
+const ACTIONS_CELL_PAD_PX = 8;
+
+/** The width of the row actions cell: the buttons of the row that shows most, its «⋮» and `extraButtons` of the
+ *  page's own (`row-actions`), side by side. */
+export function actionsCellPx<T>(cells: readonly DataTableActionCell<T>[], extraButtons = 0): number {
+  let widest = 0;
+  for (const cell of cells.length ? cells : [{ items: [], menu: [] }]) {
+    const widths = cell.items.map(({ action }) => (action.icon && !iconWithLabel(action) ? BUTTON_PX : LABELLED_BUTTON_PX));
+    const buttons = [...widths, ...Array<number>((cell.menu.length ? 1 : 0) + extraButtons).fill(BUTTON_PX)];
+    const width = buttons.reduce((sum, each) => sum + each, 0) + BUTTON_GAP_PX * Math.max(0, buttons.length - 1);
+    widest = Math.max(widest, width);
+  }
+  return widest ? widest + ACTIONS_CELL_PAD_PX : 0;
+}
+
 export function actionLabel<T>(action: DataTableAction<T>, row: T): string {
   return typeof action.label === 'function' ? action.label(row) : action.label;
 }

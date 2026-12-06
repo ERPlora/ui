@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+
+import { cellMinWidth, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
+
+describe('cellMinWidth: the narrowest a column goes', () => {
+  it('is the column’s own minWidth when it says one', () => {
+    expect(cellMinWidth({ key: 'sku', label: 'SKU', minWidth: '7rem' }, false)).toBe('7rem');
+    expect(cellMinWidth({ key: 'name', label: 'Name', minWidth: '12rem' }, true)).toBe('12rem');
+  });
+
+  it('a text column falls back to the text default, also without a cellType', () => {
+    const text = cellMinWidth({ key: 'sku', label: 'SKU', cellType: 'text' }, false);
+    expect(cellMinWidth({ key: 'sku', label: 'SKU' }, false)).toBe(text);
+    expect(lengthPx(text, 16)).toBeGreaterThan(0);
+  });
+
+  it('an actions column is narrower than a text one by default', () => {
+    const actions = lengthPx(cellMinWidth({ key: 'go', label: 'Go', cellType: 'actions' }, false), 16) ?? 0;
+    const text = lengthPx(cellMinWidth({ key: 'sku', label: 'SKU' }, false), 16) ?? 0;
+    expect(actions).toBeGreaterThanOrEqual(44);
+    expect(actions).toBeLessThan(text);
+  });
+
+  it('the identity column keeps more room than a text column for its name', () => {
+    const identity = lengthPx(cellMinWidth({ key: 'name', label: 'Name' }, true), 16) ?? 0;
+    const text = lengthPx(cellMinWidth({ key: 'sku', label: 'SKU' }, false), 16) ?? 0;
+    expect(identity).toBeGreaterThan(text);
+  });
+});
+
+describe('lengthPx: a CSS length in pixels', () => {
+  it('reads rem by the root font size and px as written', () => {
+    expect(lengthPx('5.5rem', 16)).toBe(88);
+    expect(lengthPx('5.5rem', 20)).toBe(110);
+    expect(lengthPx('120px', 16)).toBe(120);
+    expect(lengthPx(' 2rem ', 10)).toBe(20);
+  });
+
+  it('gives nothing for a length it cannot read on its own', () => {
+    expect(lengthPx('12ch', 16)).toBeUndefined();
+    expect(lengthPx('calc(1rem + 4px)', 16)).toBeUndefined();
+    expect(lengthPx('', 16)).toBeUndefined();
+    expect(lengthPx('-3rem', 16)).toBeUndefined();
+  });
+});
+
+describe('minWidthPx: the narrowest a column goes, in pixels', () => {
+  it('reads the column’s own length by the root font size', () => {
+    expect(minWidthPx({ key: 'sku', label: 'SKU', minWidth: '5rem' }, false, 20)).toBe(100);
+  });
+
+  it('falls back to the default of its type when its own length cannot be read', () => {
+    const fallback = minWidthPx({ key: 'sku', label: 'SKU' }, false, 16);
+    expect(minWidthPx({ key: 'sku', label: 'SKU', minWidth: '12ch' }, false, 16)).toBe(fallback);
+    expect(minWidthPx({ key: 'name', label: 'Name', minWidth: '12ch' }, true, 16)).toBe(minWidthPx({ key: 'name', label: 'Name' }, true, 16));
+  });
+});
+
+describe('stopsRowOpen: a tap in the cell stays in the cell', () => {
+  it('for an actions cell', () => {
+    expect(stopsRowOpen({ key: 'go', label: 'Go', cellType: 'actions' })).toBe(true);
+  });
+
+  it('not for a text cell', () => {
+    expect(stopsRowOpen({ key: 'name', label: 'Name' })).toBe(false);
+    expect(stopsRowOpen({ key: 'name', label: 'Name', cellType: 'text' })).toBe(false);
+  });
+});

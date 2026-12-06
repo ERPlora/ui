@@ -11,3 +11,8 @@ export function useMediaQuery(query: string): Ref<boolean> {
   onBeforeUnmount(() => media?.removeEventListener('change', follow));
   return matches;
 }
+
+/** A phone's window: its list grows at the end of the scroll instead of paging. */
+export function usePhoneWidth(): Ref<boolean> {
+  return useMediaQuery('(max-width: 640px)');
+}

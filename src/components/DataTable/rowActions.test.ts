@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cardRowActions, inlineActions, listRowActions, rowActionsFolded, slotActions, toneStyle, visibleActions } from './rowActions';
+import { actionsCellPx, cardRowActions, inlineActions, listRowActions, rowActionsFolded, slotActions, toneStyle, visibleActions } from './rowActions';
 import type { DataTableAction, DataTableActionCell } from './types';
 
 type Row = { id: string; paid?: boolean };
@@ -165,6 +165,38 @@ describe('inlineActions: the actions that keep a button at each fold of the row'
     expect(ids(inlineActions([open, manage, pay, transfer], 'all', 2))).toEqual(['open']);
     expect(ids(inlineActions([action('odd', { pinned: true, menuOnly: true }), manage], 'all', 2))).toEqual([]);
     expect(ids(inlineActions([action('odd', { pinned: true, menuOnly: true })], 'none', 2))).toEqual([]);
+  });
+});
+
+describe('actionsCellPx: the room the row actions take', () => {
+  const cell = (items: DataTableAction<Row>[], menu: DataTableAction<Row>[] = []): DataTableActionCell<Row> => ({
+    items: items.map((each) => ({ action: each })),
+    menu,
+  });
+
+  it('nothing without an action to show', () => {
+    expect(actionsCellPx([])).toBe(0);
+    expect(actionsCellPx([cell([])])).toBe(0);
+  });
+
+  it('grows with the buttons of the row that shows most, «⋮» counting as one', () => {
+    const one = actionsCellPx([cell([action('a')])]);
+    const two = actionsCellPx([cell([action('a')]), cell([action('a')], [action('b')])]);
+    const three = actionsCellPx([cell([action('a'), action('b')], [action('c')])]);
+    expect(one).toBeGreaterThanOrEqual(44);
+    expect(two).toBeGreaterThanOrEqual(one + 44);
+    expect(three).toBeGreaterThanOrEqual(two + 44);
+  });
+
+  it('a button that paints its text takes more room than an icon', () => {
+    const icon = actionsCellPx([cell([action('a')])]);
+    expect(actionsCellPx([cell([action('a', { showLabel: true })])])).toBeGreaterThan(icon);
+    expect(actionsCellPx([cell([action('a', { icon: undefined })])])).toBeGreaterThan(icon);
+  });
+
+  it('a control of the page’s own (`row-actions`) counts as one more button', () => {
+    expect(actionsCellPx([cell([action('a')])], 1)).toBeGreaterThanOrEqual(actionsCellPx([cell([action('a')])]) + 44);
+    expect(actionsCellPx([], 1)).toBeGreaterThanOrEqual(44);
   });
 });
 

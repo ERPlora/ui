@@ -4,6 +4,9 @@ export type DataTableView = 'table' | 'cards';
 
 export type DataTableSortDir = 'asc' | 'desc';
 
+/** What a cell holds: text, or controls of its own (`actions`), where a tap never opens the row. */
+export type DataTableCellType = 'text' | 'actions';
+
 /** Payload of `sortChange` (server mode). */
 export interface DataTableSort {
   sort: string;
@@ -183,6 +186,8 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** The narrowest this column goes (`10.5rem`), for one whose content must keep some of its text: the
    *  list gives up the next step of its ladder rather than cut it under this. Default `5.5rem`. Ignored with `width`. */
   minWidth?: string;
+  /** What the cell holds; `text` by default. */
+  cellType?: DataTableCellType;
   /** Pins the column to the end edge, like the row actions column. */
   pinned?: 'end';
   /** Default `normal`. */
