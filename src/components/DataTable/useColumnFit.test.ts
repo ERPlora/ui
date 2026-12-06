@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 
 import type { ColumnPlacement } from './columnFit';
+import type { ActionsWidths } from './rowActions';
 import type { DataTableColumn } from './types';
 import { EXPAND_CELL_PX, useColumnFit } from './useColumnFit';
 import { mockResizeObserver } from '../../testing/dataTableLayout';
@@ -19,21 +20,40 @@ const ALL = 128 + 3 * 80 + 52;
 let width = 0;
 let observers: { fire: () => void };
 
+/** The controls of the row actions cell, side by side, in px: with the row's buttons, and folded into «⋮». */
+type Cells = { buttons: number[]; folded: number[] };
+
+/** One row actions cell as the table paints it, in the state the fit asks for: 8px of padding on each side and 4px
+ *  between its controls (happy-dom does not expand the `gap` shorthand a browser does). Like the table's, a folded
+ *  cell holds other buttons than an unfolded one. */
+function actionsRow(widths: readonly number[], folded: boolean) {
+  const strip = h('div', { style: 'display: flex; column-gap: 4px' }, widths.map((w, i) => h('button', { key: `${folded}-${i}`, 'data-w': w })));
+  return h('table', [h('tbody', [h('tr', { class: 'data-table__row' }, [h('td', { class: 'data-table__cell--actions', style: 'padding: 0 8px' }, [strip])])])]);
+}
+
 const Host = defineComponent({
   props: {
     columns: { type: Array as PropType<DataTableColumn<object>[]>, default: () => COLUMNS },
     placements: { type: Object as PropType<Record<string, ColumnPlacement>>, default: () => ({}) },
     fixed: { type: Number, default: 52 },
+    actions: { type: Object as PropType<ActionsWidths | null>, default: null },
+    cells: { type: Object as PropType<Cells | null>, default: null },
   },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { fit } = useColumnFit({
+    const { fit, actionsPx, actionsFolded } = useColumnFit({
       box: () => box.value,
       columns: () => props.columns,
       placements: () => props.placements,
       fixedPx: () => props.fixed,
+      actions: () => props.actions,
     });
-    return () => h('div', { ref: box, 'data-fit': JSON.stringify(fit.value) });
+    return () =>
+      h(
+        'div',
+        { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value) },
+        props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : [],
+      );
   },
 });
 
@@ -120,6 +140,145 @@ describe('useColumnFit: which columns fit the box the rows have', () => {
     const wrapper = await mounted({ fixed: 52 + 44 });
     expect(fitOf(wrapper).hidden).toEqual(['price', 'notes']);
     await wrapper.setProps({ fixed: 52 });
+    expect(fitOf(wrapper).hidden).toEqual([]);
+  });
+});
+
+/** The window the table is on: a phone is 640 px or less. */
+function onPhone(phone: boolean): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({ media: query, matches: phone, addEventListener: () => {}, removeEventListener: () => {} }));
+}
+
+/** Lets the table paint, measure what it painted and fit itself again, as often as that takes. */
+async function settled(): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    await nextTick();
+    await new Promise((r) => setTimeout(r, 0));
+  }
+}
+
+const actionsPxOf = (wrapper: ReturnType<typeof mount>) => Number(wrapper.attributes('data-actions-px'));
+const foldedOf = (wrapper: ReturnType<typeof mount>) => wrapper.attributes('data-folded') === 'true';
+
+// The table on a phone: its box is 356px (a 390px window less the page's gutters and the table's border); a name
+// without its own width, a status and an amount of 4.5rem (72px) and a date of 5.5rem (88px).
+const PHONE_BOX = 356;
+const LIST: DataTableColumn<object>[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'status', label: 'Status', minWidth: '4.5rem', priority: 1 },
+  { key: 'amount', label: 'Amount', minWidth: '4.5rem', priority: 2 },
+  { key: 'date', label: 'Date', minWidth: '5.5rem', priority: 3 },
+];
+const WIDE_LIST = LIST.map((column, index) => (index === 1 || index === 2 ? { ...column, minWidth: '5.5rem' } : column));
+const cellPx = (controls: number[]) => controls.reduce((sum, w) => sum + w, 0) + 4 * (controls.length - 1) + 2 * 8;
+// Two icon buttons, or «⋮» alone once they fold.
+const TWO_ICONS = { buttons: [44, 44], folded: [44] };
+const TWO_ICONS_ESTIMATE = { buttons: cellPx([44, 44]), folded: cellPx([44]) };
+
+describe('useColumnFit: the name on a phone', () => {
+  beforeEach(() => {
+    observers = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps 6rem instead of 8rem, so a data column fits beside it where a desk keeps only the name', async () => {
+    const columns = [{ key: 'name', label: 'Name' }, COLUMNS[1]];
+    width = 96 + 80 + 52;
+    onPhone(true);
+    expect(fitOf(await mounted({ columns }))).toEqual({ shown: ['name', 'sku'], hidden: [] });
+    onPhone(false);
+    expect(fitOf(await mounted({ columns }))).toEqual({ shown: ['name'], hidden: ['sku'] });
+  });
+});
+
+describe('useColumnFit: the row actions', () => {
+  beforeEach(() => {
+    width = 0;
+    observers = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return Number(this.dataset.w ?? 0);
+    });
+    onPhone(false);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('take the room they measure once painted, not an estimate: a long label never covers the column before it', async () => {
+    // «View the invoice» measures 163px; the estimate keeps 112px for a labelled button.
+    width = 128 + 3 * 80 + cellPx([112]);
+    const wrapper = mount(Host, { props: { fixed: 0, actions: { buttons: cellPx([112]), folded: cellPx([44]) } }, attachTo: document.body });
+    await settled();
+    expect(actionsPxOf(wrapper)).toBe(cellPx([112]));
+    expect(fitOf(wrapper).hidden).toEqual([]);
+    await wrapper.setProps({ cells: { buttons: [163], folded: [44] } });
+    await settled();
+    expect(actionsPxOf(wrapper)).toBe(cellPx([163]));
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku'], hidden: ['price', 'notes'] });
+    expect(128 + 80 + EXPAND_CELL_PX + actionsPxOf(wrapper)).toBeLessThanOrEqual(width);
+    wrapper.unmount();
+  });
+
+  it('on a phone, fold into «⋮» when their buttons take the room of the first data column', async () => {
+    onPhone(true);
+    width = PHONE_BOX;
+    // With a checkbox (44px), the name, two icon buttons and the arrow leave no room for a 5.5rem column.
+    const wrapper = mount(Host, { props: { columns: WIDE_LIST, fixed: 44, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
+    await settled();
+    expect(foldedOf(wrapper)).toBe(true);
+    expect(actionsPxOf(wrapper)).toBe(cellPx([44]));
+    expect(fitOf(wrapper).shown).toEqual(['name', 'status']);
+    wrapper.unmount();
+  });
+
+  it('on a phone, fold when that lets a second, short column in: a status and an amount beside the name', async () => {
+    onPhone(true);
+    width = PHONE_BOX;
+    const wrapper = mount(Host, { props: { columns: LIST, fixed: 0, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
+    await settled();
+    expect(foldedOf(wrapper)).toBe(true);
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'status', 'amount'], hidden: ['date'] });
+    wrapper.unmount();
+  });
+
+  it('keep their buttons when folding would show no more columns, on a desk, and with one icon button', async () => {
+    onPhone(true);
+    width = PHONE_BOX;
+    const wide = mount(Host, { props: { columns: WIDE_LIST, fixed: 0, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
+    const lone = mount(Host, { props: { columns: LIST, fixed: 44, actions: { buttons: cellPx([44]), folded: cellPx([44]) } }, attachTo: document.body });
+    onPhone(false);
+    const desk = mount(Host, { props: { columns: LIST, fixed: 44, actions: TWO_ICONS_ESTIMATE, cells: TWO_ICONS }, attachTo: document.body });
+    await settled();
+    expect(fitOf(wide).shown).toEqual(['name', 'status']);
+    expect([foldedOf(wide), foldedOf(lone), foldedOf(desk)]).toEqual([false, false, false]);
+    [wide, lone, desk].forEach((wrapper) => wrapper.unmount());
+  });
+
+  it('settle after one try when folded they measure wider than estimated and so show no more columns', async () => {
+    onPhone(true);
+    width = PHONE_BOX;
+    // A pinned «Pay» keeps its labelled button when the rest fold: «⋮» does not make room after all.
+    const cells = { buttons: [44, 44], folded: [96, 44] };
+    const wrapper = mount(Host, { props: { columns: WIDE_LIST, fixed: 44, actions: TWO_ICONS_ESTIMATE, cells }, attachTo: document.body });
+    await settled();
+    expect(foldedOf(wrapper)).toBe(false);
+    expect(actionsPxOf(wrapper)).toBe(cellPx([44, 44]));
+    observers.fire();
+    await settled();
+    expect(foldedOf(wrapper)).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('reserve nothing apart from the fixed cells for a table without row actions', async () => {
+    width = ALL;
+    const wrapper = await mounted({ actions: null });
+    expect(actionsPxOf(wrapper)).toBe(0);
     expect(fitOf(wrapper).hidden).toEqual([]);
   });
 });
