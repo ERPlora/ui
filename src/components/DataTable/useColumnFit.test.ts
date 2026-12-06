@@ -5,7 +5,7 @@ import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 import type { ColumnPlacement } from './columnFit';
 import type { DataTableColumn } from './types';
 import { EXPAND_CELL_PX, useColumnFit } from './useColumnFit';
-import { mockResizeObserver } from './__tests__/harness';
+import { mockResizeObserver } from '../../testing/dataTableLayout';
 
 // Every data column is 5rem (80px at 16px), the identity 8rem (128px), and the fixed cells 52px.
 const COLUMNS: DataTableColumn<object>[] = [

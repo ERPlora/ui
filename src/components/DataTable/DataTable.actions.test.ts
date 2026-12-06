@@ -4,7 +4,8 @@ import { h, ref } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import DataTable from './DataTable.vue';
-import { byTestId, click, mountTable, PopoverStub, settle, text, viewport } from './__tests__/harness';
+import { PopoverStub } from '../../testing/ionicStandIns';
+import { byTestId, click, mountTable, settle, text, viewport } from './__tests__/harness';
 
 type Row = Record<string, unknown>;
 

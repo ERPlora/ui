@@ -2,7 +2,8 @@
 // row, «+N» counts them and opens the column chooser, and the person's choice wins over the automatic fit.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { byTestId, childRows, clearLayout, click, dataRows, headers, ionChange, layOutBox, mountTable, resize, settle, text, viewport } from './__tests__/harness';
+import { clearLayout, layOutBox, resize } from '../../testing/dataTableLayout';
+import { byTestId, childRows, clearPage, click, dataRows, headers, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
 
 // The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and its padding (52px).
 const COLUMNS = [
@@ -39,7 +40,10 @@ async function mounted(props: Record<string, unknown> = {}, width = ALL): Promis
 beforeEach(() => {
   viewport(false);
 });
-afterEach(clearLayout);
+afterEach(() => {
+  clearLayout();
+  clearPage();
+});
 
 describe('the columns that fit the table’s own box', () => {
   it('a box wide enough keeps every column: no arrow and no «+N»', async () => {

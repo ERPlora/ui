@@ -2,22 +2,13 @@
 // modal stubbed (Ionic overlays only present in a real browser), a controllable viewport and a controllable box.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
-import { type Component, defineComponent, h, nextTick } from 'vue';
+import { type Component, nextTick } from 'vue';
 
 import { createShellI18n } from '../../../shell/i18n';
+import { clearLayout as clearBoxLayout, layOutBox as layOutTableBox, resize as resizeBox } from '../../../testing/dataTableLayout';
+import { PopoverStub } from '../../../testing/ionicStandIns';
 import { IonModalStub } from '../../FormModal/__tests__/ionModalStub';
 import DataTable from '../DataTable.vue';
-
-/** `ion-popover` presents itself only in a real browser: the stub shows its content while open. */
-export const PopoverStub = defineComponent({
-  name: 'IonPopover',
-  inheritAttrs: false,
-  props: { isOpen: Boolean, event: { type: null, default: undefined } },
-  emits: ['didDismiss'],
-  setup(props, { slots, attrs }) {
-    return () => (props.isOpen ? h('div', { ...attrs, 'data-stub': 'ion-popover' }, slots.default?.()) : null);
-  },
-});
 
 type MediaListener = (e: { matches: boolean }) => void;
 let mediaListeners: MediaListener[] = [];
@@ -37,71 +28,20 @@ export function viewport(mobile: boolean): void {
   }));
 }
 
-/**
- * happy-dom's `ResizeObserver` never reports anything. This one reports when the test says the
- * observed boxes changed size (`fire`), as the browser does after a layout: every observer that
- * still watches something gets one entry per target. Install it with `mockResizeObserver()`.
- */
-export class ResizeObserverMock {
-  static readonly live = new Set<ResizeObserverMock>();
-  private readonly targets = new Set<Element>();
-
-  constructor(private readonly callback: ResizeObserverCallback) {
-    ResizeObserverMock.live.add(this);
-  }
-
-  observe(target: Element): void {
-    this.targets.add(target);
-  }
-
-  unobserve(target: Element): void {
-    this.targets.delete(target);
-  }
-
-  disconnect(): void {
-    this.targets.clear();
-  }
-
-  /** Reports every observed target as resized (no-op when it watches nothing). */
-  fire(): void {
-    if (!this.targets.size) return;
-    const entries = [...this.targets].map((target) => ({ target }) as ResizeObserverEntry);
-    this.callback(entries, this as unknown as ResizeObserver);
-  }
-}
-
-/** Stubs `ResizeObserver`; `fire()` reports a resize of every observed box, in creation order. */
-export function mockResizeObserver(): { fire: () => void } {
-  ResizeObserverMock.live.clear();
-  vi.stubGlobal('ResizeObserver', ResizeObserverMock);
-  return { fire: () => [...ResizeObserverMock.live].forEach((observer) => observer.fire()) };
-}
-
 /** Fires the breakpoint `change` the browser would send when the window crosses it. */
 export function crossBreakpoint(matches: boolean): void {
   for (const listener of mediaListeners) listener({ matches });
 }
 
-/**
- * happy-dom lays nothing out: the box the rows have (`.data-table__scroll`, what the table measures) is `width` px
- * wide, and a `ResizeObserver` reports when `resize()` says it changed. `clearLayout()` undoes it.
- */
-let box = 0;
-let boxObservers: { fire: () => void } = { fire: () => {} };
-
+/** A table in a desk window whose box is `width` px wide (`layOutBox` of `@erplora/ui/testing/data-table`). */
 export function layOutBox(width: number): void {
   viewport(false);
-  box = width;
-  boxObservers = mockResizeObserver();
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains('data-table__scroll') ? box : 0;
-  });
+  layOutTableBox(width);
 }
 
-/** The box takes `width` px (a side menu opening, a window resize, the filters panel beside it) and the table hears it. */
+/** The box takes `width` px and the table fits itself again. */
 export async function resize(width: number): Promise<void> {
-  box = width;
-  boxObservers.fire();
+  await resizeBox(width);
   await settle();
 }
 
@@ -113,6 +53,7 @@ export function clearPage(): void {
 
 /** Undoes `layOutBox`, with every other mock of the test, and empties the page. */
 export function clearLayout(): void {
+  clearBoxLayout();
   vi.restoreAllMocks();
   clearPage();
 }

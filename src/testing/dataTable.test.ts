@@ -101,4 +101,21 @@ describe('@erplora/ui/testing/data-table', () => {
     const pkg = (await import('../../package.json')).default as { exports: Record<string, string> };
     expect(pkg.exports['./testing/data-table']).toBe('./src/testing/dataTable.ts');
   });
+
+  it('carries what a page test needs to lay its table out: layOutBox, resize, clearLayout and mockResizeObserver', async () => {
+    const entry = await import('./dataTable');
+    const layout = await import('./dataTableLayout');
+    expect(entry.layOutBox).toBe(layout.layOutBox);
+    expect(entry.resize).toBe(layout.resize);
+    expect(entry.clearLayout).toBe(layout.clearLayout);
+    expect(entry.mockResizeObserver).toBe(layout.mockResizeObserver);
+    expect(entry.ResizeObserverMock).toBe(layout.ResizeObserverMock);
+  });
+
+  it('carries the Ionic stand-ins a page test mounts with: PopoverStub and FakeIonSearchbar', async () => {
+    const entry = await import('./dataTable');
+    const standIns = await import('./ionicStandIns');
+    expect(entry.PopoverStub).toBe(standIns.PopoverStub);
+    expect(entry.FakeIonSearchbar).toBe(standIns.FakeIonSearchbar);
+  });
 });
