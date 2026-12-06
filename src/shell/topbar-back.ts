@@ -26,13 +26,47 @@ export function parentPath(router: Router, route: OnView, homePath: string): str
   return homePath;
 }
 
+/** The browser's own list of history entries (the Navigation API), where the browser has one. */
+interface HistoryEntries {
+  entries: () => readonly Pick<NavigationHistoryEntry, 'url'>[];
+  readonly currentEntry: Pick<NavigationHistoryEntry, 'index'> | null;
+}
+
+/** How many entries down the history Back goes, and the path of the screen it lands on (none when nothing is there). */
+export type Landing = { steps: number; previous: string | undefined };
+
+const pathOf = (address: string): string => address.split(/[?#]/, 1)[0];
+
+/**
+ * Back leaves the screen: it goes past the entries right below this one with the same path and another query or hash (a
+ * record opened and closed over a list), which the browser's own Back walks one by one. Without the browser's list of
+ * entries, one entry down, onto vue-router's `history.state.back`.
+ */
+export function landing({ history, navigation }: { history: { state: unknown }; navigation?: HistoryEntries }): Landing {
+  const index = navigation?.currentEntry?.index ?? -1;
+  if (!navigation || index < 0) {
+    const back = (history.state as { back?: unknown } | null)?.back;
+    return { steps: 1, previous: typeof back === 'string' ? pathOf(back) : undefined };
+  }
+  const urls = navigation.entries().map(({ url }) => (url ? new URL(url).pathname : undefined));
+  let steps = 1;
+  while (index - steps >= 0 && urls[index - steps] === urls[index]) steps += 1;
+  return { steps, previous: urls[index - steps] };
+}
+
 /**
  * Back to `to`, the screen this one hangs from. The screen it came down from wins (Ionic's stack), except on the root of
  * an app, which always goes Home: it is reached sideways («My apps», the side menu), never by coming down. When the
- * entry below in the browser's history (`previous`, vue-router's `history.state.back`) already is `to`, it steps back
- * onto it rather than stacking a second copy, so the system Back that follows never lands on the same screen again.
+ * screen it lands on in the browser's history (`previous`) already is `to`, it steps back onto it rather than stacking a
+ * second copy, so the system Back that follows never lands on the same screen again. More than one entry down is
+ * vue-router's `go`, which Ionic follows as a Back of the browser.
  */
-export function goBack(nav: IonicNavigation, to: string, { homePath, previous }: { homePath: string; previous: unknown }): void {
-  if (previous === to || (to !== homePath && nav.canGoBack())) nav.goBack();
-  else nav.handleNavigate(to, 'pop', 'back');
+export function goBack(
+  nav: IonicNavigation,
+  to: string,
+  { homePath, previous, steps, go }: Landing & { homePath: string; go: (delta: number) => void },
+): void {
+  if (previous !== to && (to === homePath || !nav.canGoBack(steps))) nav.handleNavigate(to, 'pop', 'back');
+  else if (steps === 1) nav.goBack();
+  else go(-steps);
 }
