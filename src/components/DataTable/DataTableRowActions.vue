@@ -48,7 +48,6 @@ function run(action: DataTableAction<T>): void {
       :style="toneStyle(action.color ?? 'medium', 'clear')"
       :data-testid="hook(action.id)"
       :disabled="disabled(action)"
-      :aria-disabled="disabled(action) ? 'true' : undefined"
       :aria-label="name(action)"
       :title="name(action)"
       @click="run(action)"

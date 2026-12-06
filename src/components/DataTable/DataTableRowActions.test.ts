@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import DataTableRowActions from './DataTableRowActions.vue';
 import type { DataTableAction } from './types';
@@ -64,9 +64,28 @@ describe('DataTableRowActions in a list row', () => {
   it('busy, the spinner takes the icon’s place and the button cannot be pressed', async () => {
     const wrapper = mountActions([{ action: { ...edit, loading: () => true } }]);
     expect(button(wrapper, 'edit').find('ion-spinner').exists()).toBe(true);
-    expect(button(wrapper, 'edit').attributes('aria-disabled')).toBe('true');
+    expect((button(wrapper, 'edit').element as HTMLElement & { disabled?: boolean }).disabled).toBe(true);
     await button(wrapper, 'edit').trigger('click');
     expect(wrapper.emitted('action')).toBeUndefined();
+  });
+
+  it('an action that becomes available is announced as available, also on the button Ionic draws inside', async () => {
+    type Hub = Row & { ready: boolean };
+    const openHub: DataTableAction<Hub> = { ...open, disabled: (hub) => !hub.ready };
+    const preparing: Record<string, unknown> = { row: { ...row, ready: false }, items: [{ action: openHub }] };
+    const wrapper = mount(DataTableRowActions, {
+      props: { row, rowId: '1', testid: 'apps', moreLabel: 'More actions', items: [], menu: [], ...preparing },
+      attachTo: document.body,
+    });
+    const native = () => (button(wrapper, 'open').element as HTMLElement).shadowRoot?.querySelector('button');
+    await vi.waitFor(() => expect(native()?.disabled).toBe(true));
+    expect(button(wrapper, 'open').attributes('aria-disabled')).toBe('true');
+
+    await wrapper.setProps({ row: { ...row, ready: true } });
+    await vi.waitFor(() => expect(native()?.disabled).toBe(false));
+    expect(native()?.hasAttribute('aria-disabled')).toBe(false);
+    expect(button(wrapper, 'open').attributes('aria-disabled')).toBeUndefined();
+    wrapper.unmount();
   });
 
   it('emits the action and opens the menu for that row', async () => {
