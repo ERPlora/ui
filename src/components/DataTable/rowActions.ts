@@ -49,6 +49,8 @@ const BUTTON_PX = 44;
 const LABELLED_BUTTON_PX = 112;
 const BUTTON_GAP_PX = 4;
 const ACTIONS_CELL_PAD_PX = 8;
+/** A table that declares row actions always keeps their cell, never narrower than its «⋮». */
+export const MIN_ACTIONS_CELL_PX = BUTTON_PX + ACTIONS_CELL_PAD_PX;
 
 /** The width of the row actions cell, as estimated before it is painted and measured: the buttons of the row that
  *  shows most, its «⋮» and `extraButtons` of the page's own (`row-actions`), side by side. */

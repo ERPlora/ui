@@ -18,6 +18,7 @@ const LIST = [
   { key: 'amount', label: 'Amount', minWidth: '4.5rem', priority: 2 },
   { key: 'date', label: 'Date', priority: 3 },
 ];
+const RETRY = { id: 'retry', label: 'Retry', icon: 'refresh-outline', hidden: (row: { status: string }) => row.status !== 'Failed' };
 const TWO_ICONS = [
   { id: 'edit', label: 'Edit', icon: 'create-outline' },
   { id: 'delete', label: 'Delete', icon: 'trash-outline' },
@@ -53,19 +54,43 @@ describe('DataTable wired to the measured row actions', () => {
     expect(columnHeaders(t)).toEqual(['Name', 'Status']);
   });
 
-  it('paints no row actions cell while no row on screen shows an action, as it counts none, and paints it once one does', async () => {
+  it('keeps the row actions column, as wide as «⋮» and its padding, while no row on screen shows an action; a row without one leaves its cell empty', async () => {
     layOutBox(800, 1280);
     sizeButtons({});
-    const retry = { id: 'retry', label: 'Retry', icon: 'refresh-outline', hidden: (row: { status: string }) => row.status !== 'Failed' };
-    const t = mountTable({ rows, columns: LIST, actions: [retry] }, { attachTo: document.body });
-    await settle();
-    expect(t.findAll('.data-table__cell--actions'), 'no header, no row cell').toHaveLength(0);
-    expect(t.findAll('.data-table__table > colgroup > col')).toHaveLength(LIST.length);
-    await t.setProps({ rows: [...rows, { id: '2', name: 'Luis', status: 'Failed', amount: '5 €', date: '07/12/2026' }] });
+    const t = mountTable({ rows, columns: LIST, actions: [RETRY] }, { attachTo: document.body });
     await settle();
     expect(t.findAll('thead .data-table__cell--actions')).toHaveLength(1);
-    expect(t.findAll('tbody .data-table__cell--actions')).toHaveLength(2);
-    // Measured once painted: happy-dom loads no styles, so the cell is its one 44px button.
-    expect(t.findAll('.data-table__table > colgroup > col').at(-1)?.attributes('style')).toBe('width: 44px;');
+    expect(t.findAll('tbody .data-table__cell--actions')).toHaveLength(1);
+    expect(t.findAll('tbody .data-table__cell--actions ion-button')).toHaveLength(0);
+    const cols = t.findAll('.data-table__table > colgroup > col');
+    expect(cols).toHaveLength(LIST.length + 1);
+    expect(cols.at(-1)?.attributes('style')).toBe('width: 52px;');
+  });
+
+  it('on a phone, shows the same columns when a row gains an action and when it loses it', async () => {
+    layOutBox(356, 390);
+    sizeButtons({});
+    const t = mountTable({ rows, columns: LIST, actions: [RETRY] }, { attachTo: document.body });
+    await settle();
+    await settle();
+    const before = columnHeaders(t);
+    await t.setProps({ rows: [{ ...rows[0], status: 'Failed' }] });
+    await settle();
+    await settle();
+    expect(t.findAll('tbody .data-table__cell--actions ion-button')).toHaveLength(1);
+    expect(columnHeaders(t)).toEqual(before);
+    await t.setProps({ rows });
+    await settle();
+    await settle();
+    expect(columnHeaders(t)).toEqual(before);
+  });
+
+  it('has no row actions column when the table declares no row actions', async () => {
+    layOutBox(800, 1280);
+    sizeButtons({});
+    const t = mountTable({ rows, columns: LIST }, { attachTo: document.body });
+    await settle();
+    expect(t.findAll('.data-table__cell--actions')).toHaveLength(0);
+    expect(t.findAll('.data-table__table > colgroup > col')).toHaveLength(LIST.length);
   });
 });

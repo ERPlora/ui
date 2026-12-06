@@ -304,7 +304,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           :selectable="selectable"
           :all-selected="allSelected"
           :selection="selection"
-          :has-actions="actionsPx > 0"
+          :has-actions="hasActions"
           :actions-px="actionsPx"
           :widths="widths"
           :row-clickable="rowClickable"

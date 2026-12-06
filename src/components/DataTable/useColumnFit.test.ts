@@ -330,6 +330,15 @@ describe('useColumnFit: the row actions', () => {
     wrapper.unmount();
   });
 
+  it('keep the room of «⋮» and its padding, 44px and 8px, while no row on screen shows an action', async () => {
+    width = ALL;
+    const wrapper = await mounted({ actions: { buttons: 0, folded: 0 } });
+    expect(actionsPxOf(wrapper)).toBe(44 + 8);
+    await wrapper.setProps({ actions: { buttons: 30, folded: 30 } });
+    await settled();
+    expect(actionsPxOf(wrapper)).toBe(44 + 8);
+  });
+
   it('reserve nothing apart from the fixed cells for a table without row actions', async () => {
     width = ALL;
     const wrapper = await mounted({ actions: null });

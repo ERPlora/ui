@@ -3,7 +3,7 @@ import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, w
 import { identityMinWidthPx, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 import { columnWidths } from './columnWidths';
-import type { ActionsWidths } from './rowActions';
+import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
 import type { DataTableColumn } from './types';
 import { useActionsWidth } from './useActionsWidth';
 import { useColumnsWidth } from './useColumnsWidth';
@@ -40,7 +40,8 @@ function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): 
 }
 
 /** The row actions cell with its buttons and folded: what the rows measured in each state once painted in it, the
- *  estimate until then. A measurement counts for the state the rows showed when it was taken. */
+ *  estimate until then, and never less than its «⋮», so a row that gains or loses an action moves no column. A
+ *  measurement counts for the state the rows showed when it was taken. */
 function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolean>): ComputedRef<ActionsWidths> {
   const { measured } = useActionsWidth(source.box);
   const painted = reactive<ActionsWidths>({ buttons: 0, folded: 0 });
@@ -54,7 +55,8 @@ function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolea
   return computed(() => {
     const estimate = source.actions?.();
     if (!estimate) return { buttons: 0, folded: 0 };
-    return { buttons: painted.buttons || estimate.buttons, folded: painted.folded || estimate.folded };
+    const atLeastMenu = (px: number): number => Math.max(MIN_ACTIONS_CELL_PX, px);
+    return { buttons: atLeastMenu(painted.buttons || estimate.buttons), folded: atLeastMenu(painted.folded || estimate.folded) };
   });
 }
 
