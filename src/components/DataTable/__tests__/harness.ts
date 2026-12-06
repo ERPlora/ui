@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { type Component, nextTick } from 'vue';
 
 import { createShellI18n } from '../../../shell/i18n';
-import { PopoverStub } from '../../../testing/ionicStandIns';
+import { PopoverStub } from '../../../testing/ionic';
 import { IonModalStub } from '../../FormModal/__tests__/ionModalStub';
 import DataTable from '../DataTable.vue';
 

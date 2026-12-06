@@ -111,11 +111,4 @@ describe('@erplora/ui/testing/data-table', () => {
     expect(entry.mockResizeObserver).toBe(layout.mockResizeObserver);
     expect(entry.ResizeObserverMock).toBe(layout.ResizeObserverMock);
   });
-
-  it('carries the Ionic stand-ins a page test mounts with: PopoverStub and FakeIonSearchbar', async () => {
-    const entry = await import('./dataTable');
-    const standIns = await import('./ionicStandIns');
-    expect(entry.PopoverStub).toBe(standIns.PopoverStub);
-    expect(entry.FakeIonSearchbar).toBe(standIns.FakeIonSearchbar);
-  });
 });

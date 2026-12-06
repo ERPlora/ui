@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { unnamedButtons, unnamedIcons } from '../../testing/a11y';
-import { PopoverStub } from '../../testing/ionicStandIns';
+import { PopoverStub } from '../../testing/ionic';
 import { byTestId, click, ionChange, mountTable, settle, text, viewport, type Table } from './__tests__/harness';
 import { tableSource as source, toolbarSource } from './__tests__/part-sources';
 

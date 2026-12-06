@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
-import { PopoverStub } from '../../testing/ionicStandIns';
+import { PopoverStub } from '../../testing/ionic';
 import DataTableRowMenu from './DataTableRowMenu.vue';
 import type { DataTableAction } from './types';
 

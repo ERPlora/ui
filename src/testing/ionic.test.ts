@@ -1,8 +1,28 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 
-import { FakeIonSearchbar, PopoverStub } from './ionicStandIns';
+import pkg from '../../package.json';
+import { FakeIonSearchbar, PopoverStub } from './ionic';
+
+// A test of a page without Vue defines its own `ion-searchbar`: the stand-ins load neither Ionic nor the table.
+vi.mock('@ionic/vue', () => {
+  throw new Error('the Ionic stand-ins loaded Ionic');
+});
+vi.mock('../components/DataTable/DataTable.vue', () => {
+  throw new Error('the Ionic stand-ins loaded the DataTable');
+});
+
+describe('@erplora/ui/testing/ionic: stand-ins for the Ionic elements that only work in a real browser', () => {
+  it('is a package entry point of its own, apart from the DataTable’s helpers', () => {
+    expect((pkg.exports as Record<string, string>)['./testing/ionic']).toBe('./src/testing/ionic.ts');
+  });
+
+  it('loads neither Ionic nor the DataTable, so a test of a page without Vue can register its searchbar', async () => {
+    const entry = await import('./ionic');
+    expect(Object.keys(entry).sort()).toEqual(['FakeIonSearchbar', 'PopoverStub']);
+  });
+});
 
 describe('PopoverStub: an `ion-popover` that shows its content in happy-dom', () => {
   const Page = defineComponent({

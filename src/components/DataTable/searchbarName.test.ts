@@ -3,7 +3,7 @@
 // `aria-label="reset"`, in English whatever the person's language.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FakeIonSearchbar } from '../../testing/ionicStandIns';
+import { FakeIonSearchbar } from '../../testing/ionic';
 import { syncSearchbarInputName } from './searchbarName';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));

@@ -1,4 +1,5 @@
-// Stand-ins for the Ionic elements that only work in a real browser, for the tests of a page in happy-dom.
+// `@erplora/ui/testing/ionic`: stand-ins for the Ionic elements that only work in a real browser, for the tests of a
+// page in happy-dom. They load neither Ionic nor the DataTable, so the test of a page without Vue can use them too.
 import { defineComponent, h } from 'vue';
 
 /** `ion-popover` presents itself only in a real browser: the stub shows its content while open. Pass it as

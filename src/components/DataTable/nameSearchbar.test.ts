@@ -3,7 +3,7 @@
 // nothing.
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { FakeIonSearchbar } from '../../testing/ionicStandIns';
+import { FakeIonSearchbar } from '../../testing/ionic';
 import { nameSearchbar } from './nameSearchbar';
 import source from './nameSearchbar.ts?raw';
 
