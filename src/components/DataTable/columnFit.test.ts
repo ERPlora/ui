@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+
+import { type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
+
+// A product list: the name identifies the row; checkbox, expand arrow and row menu take 48 + 44 + 44 px.
+const products: FitColumn[] = [
+  { key: 'name', minWidthPx: 160 },
+  { key: 'sku', priority: 6, minWidthPx: 110 },
+  { key: 'category', priority: 5, minWidthPx: 130 },
+  { key: 'stock', priority: 2, minWidthPx: 80 },
+  { key: 'price', priority: 1, minWidthPx: 80 },
+  { key: 'status', priority: 3, minWidthPx: 110 },
+  { key: 'updated', minWidthPx: 120 },
+  { key: 'tags', priority: 8, minWidthPx: 150 },
+];
+const FIXED = 136;
+const ALL_KEYS = products.map((column) => column.key);
+
+function fit(availablePx: number, choices: Record<string, ColumnPlacement> = {}, columns = products) {
+  return fitColumns({ availablePx, columns, choices, fixedPx: FIXED });
+}
+
+describe('fitColumns: which columns stay in the table and which go under the row', () => {
+  it('keeps every column at 1280 px and hides nothing, so the table paints no expand arrow', () => {
+    expect(fit(1280)).toEqual({ shown: ALL_KEYS, hidden: [] });
+  });
+
+  it('drops the lowest priority first, one at a time, at 820 px: no priority counts as 10', () => {
+    expect(fit(820)).toEqual({
+      shown: ['name', 'sku', 'category', 'stock', 'price', 'status'],
+      hidden: ['updated', 'tags'],
+    });
+  });
+
+  it('keeps the identity and the most important column at 390 px', () => {
+    expect(fit(390)).toEqual({
+      shown: ['name', 'price'],
+      hidden: ['sku', 'category', 'stock', 'status', 'updated', 'tags'],
+    });
+  });
+
+  it('stops dropping as soon as the rest fits, counting the fixed cells', () => {
+    // 160 + 110 + 130 + 80 + 80 + 110 = 670, plus 136 fixed = 806.
+    expect(fit(806).hidden).toEqual(['updated', 'tags']);
+    expect(fit(805).hidden).toEqual(['sku', 'updated', 'tags']);
+  });
+
+  it('on equal priority drops the rightmost column first', () => {
+    const columns: FitColumn[] = [
+      { key: 'name', minWidthPx: 100 },
+      { key: 'a', priority: 4, minWidthPx: 100 },
+      { key: 'b', priority: 4, minWidthPx: 100 },
+      { key: 'c', priority: 4, minWidthPx: 100 },
+    ];
+    expect(fitColumns({ availablePx: 300, columns, choices: {}, fixedPx: 0 })).toEqual({
+      shown: ['name', 'a', 'b'],
+      hidden: ['c'],
+    });
+    expect(fitColumns({ availablePx: 200, columns, choices: {}, fixedPx: 0 }).shown).toEqual(['name', 'a']);
+  });
+
+  it('treats a missing priority as 10, tied with an explicit 10', () => {
+    const columns: FitColumn[] = [
+      { key: 'name', minWidthPx: 100 },
+      { key: 'ten', priority: 10, minWidthPx: 100 },
+      { key: 'plain', minWidthPx: 100 },
+      { key: 'eleven', priority: 11, minWidthPx: 100 },
+    ];
+    expect(fitColumns({ availablePx: 300, columns, choices: {}, fixedPx: 0 }).hidden).toEqual(['eleven']);
+    expect(fitColumns({ availablePx: 200, columns, choices: {}, fixedPx: 0 }).hidden).toEqual(['plain', 'eleven']);
+  });
+
+  it('never hides the first column, even with a priority that would drop it first', () => {
+    const columns: FitColumn[] = [
+      { key: 'name', priority: 99, minWidthPx: 200 },
+      { key: 'price', priority: 1, minWidthPx: 80 },
+    ];
+    expect(fitColumns({ availablePx: 250, columns, choices: {}, fixedPx: 0 })).toEqual({
+      shown: ['name'],
+      hidden: ['price'],
+    });
+  });
+});
+
+describe('fitColumns: what the person chose in the column chooser', () => {
+  it('always puts a column marked "row" under the row, even with room to spare', () => {
+    expect(fit(1280, { price: 'row' })).toEqual({
+      shown: ['name', 'sku', 'category', 'stock', 'status', 'updated', 'tags'],
+      hidden: ['price'],
+    });
+  });
+
+  it('keeps a column marked "table" ahead of every automatic one', () => {
+    expect(fit(820, { updated: 'table' })).toEqual({
+      shown: ['name', 'category', 'stock', 'price', 'status', 'updated'],
+      hidden: ['sku', 'tags'],
+    });
+  });
+
+  it('drops a marked column only once every automatic one is gone', () => {
+    // Without the automatic columns: 160 + 120 + 136 = 416.
+    expect(fit(416, { updated: 'table' }).shown).toEqual(['name', 'updated']);
+    expect(fit(415, { updated: 'table' })).toEqual({ shown: ['name'], hidden: ALL_KEYS.slice(1) });
+  });
+
+  it('drops the last marked column first', () => {
+    expect(fit(450, { status: 'table', tags: 'table' }).shown).toEqual(['name', 'status']);
+    expect(fit(450, { tags: 'table', status: 'table' }).shown).toEqual(['name', 'tags']);
+  });
+
+  it('keeps marking order when every column is marked "table" and there is no room', () => {
+    const everything = Object.fromEntries(ALL_KEYS.map((key) => [key, 'table' as const]));
+    expect(fit(450, everything)).toEqual({ shown: ['name', 'sku'], hidden: ALL_KEYS.slice(2) });
+    expect(fit(200, everything)).toEqual({ shown: ['name'], hidden: ALL_KEYS.slice(1) });
+  });
+
+  it('ignores a "row" mark on the identity column and marks for unknown columns', () => {
+    expect(fit(1280, { name: 'row', ghost: 'table' })).toEqual({ shown: ALL_KEYS, hidden: [] });
+  });
+});
+
+describe('fitColumns: edge widths and shapes', () => {
+  it('keeps only the identity at zero or negative width', () => {
+    for (const width of [0, -50]) {
+      expect(fit(width)).toEqual({ shown: ['name'], hidden: ALL_KEYS.slice(1) });
+    }
+  });
+
+  it('keeps a single column at any width, with nothing hidden', () => {
+    const only: FitColumn[] = [{ key: 'name', minWidthPx: 300 }];
+    for (const width of [1280, 100, 0, -1]) {
+      expect(fitColumns({ availablePx: width, columns: only, choices: {}, fixedPx: FIXED })).toEqual({
+        shown: ['name'],
+        hidden: [],
+      });
+    }
+  });
+
+  it('returns two empty lists without columns', () => {
+    expect(fitColumns({ availablePx: 800, columns: [], choices: {}, fixedPx: 0 })).toEqual({ shown: [], hidden: [] });
+  });
+});
+
+describe('fitColumns: the shown columns never add up to more than the width', () => {
+  const widths = [-100, 0, 1, 200, 296, 300, 390, 416, 450, 500, 640, 806, 820, 1024, 1076, 1280, 1920];
+  const choiceSets: Record<string, ColumnPlacement>[] = [
+    {},
+    { price: 'row' },
+    { updated: 'table' },
+    { tags: 'table', status: 'table', sku: 'row' },
+    Object.fromEntries(ALL_KEYS.map((key) => [key, 'table' as const])),
+  ];
+  const widthOf = new Map(products.map((column) => [column.key, column.minWidthPx]));
+
+  it.each(choiceSets)('with choices %j', (choices) => {
+    for (const width of widths) {
+      const { shown, hidden } = fit(width, choices);
+      const used = FIXED + shown.reduce((sum, key) => sum + (widthOf.get(key) ?? 0), 0);
+      expect(used <= width || shown.length === 1).toBe(true);
+      expect(shown[0]).toBe('name');
+      expect([...shown, ...hidden].sort()).toEqual([...ALL_KEYS].sort());
+      expect(shown).toEqual(ALL_KEYS.filter((key) => shown.includes(key)));
+      expect(hidden).toEqual(ALL_KEYS.filter((key) => hidden.includes(key)));
+    }
+  });
+});
