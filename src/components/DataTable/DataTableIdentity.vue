@@ -29,6 +29,8 @@ watch(
       class="data-table__identity-icon data-table__identity-image"
       :src="image"
       alt=""
+      loading="lazy"
+      decoding="async"
       @error="failed = true"
     >
     <HubIcon

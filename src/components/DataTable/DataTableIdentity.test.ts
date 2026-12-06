@@ -27,6 +27,7 @@ describe('DataTableIdentity', () => {
     const wrapper = mount(DataTableIdentity, { props: { title: 'Coffee', image: '/coffee.webp', icon: 'ion:cube-outline' } });
     const image = wrapper.find('img.data-table__identity-icon');
     expect(image.attributes()).toMatchObject({ src: '/coffee.webp', alt: '' });
+    expect(image.attributes(), 'a long list loads and decodes each thumbnail as it comes into view').toMatchObject({ loading: 'lazy', decoding: 'async' });
     expect(image.classes()).toContain('data-table__identity-image');
     expect(identitySource).toMatch(/\.data-table__identity-image \{[^}]*object-fit: cover/);
     expect(wrapper.findComponent(HubIcon).exists()).toBe(false);
