@@ -64,4 +64,22 @@ describe('useCellsWidth: the widest of a kind of cell, measured as it is painted
     await settled();
     expect(measuredOf(wrapper)).toBe(35);
   });
+
+  it('measures again when a font arrives, which widens a one-line text without resizing any box', async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      const wrapper = mount(Host, { props: { names: ['Ana'] }, attachTo: document.body });
+      await settled();
+      (wrapper.element.querySelector('td.name') as HTMLElement).dataset.extra = '5';
+      fonts.dispatchEvent(new Event('loadingdone'));
+      await settled();
+      expect(measuredOf(wrapper)).toBe(35);
+      const stop = vi.spyOn(fonts, 'removeEventListener');
+      wrapper.unmount();
+      expect(stop).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
 });

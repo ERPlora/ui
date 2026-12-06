@@ -9,30 +9,43 @@ export function sidesPx(style: CSSStyleDeclaration, edge: 'margin' | 'padding' |
   return cssPx(style[start]) + cssPx(style[end]);
 }
 
-/** A kind of cell to measure in the box. */
-export interface CellsMeasure {
+/** How wide a run of a text node is as painted: all its boxes, so a run a narrow column breaks over two lines still
+ *  counts whole, and a run clipped on one line counts what it would show. */
+export function runPx(node: Text, start: number, end: number): number {
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  return [...range.getClientRects()].reduce((sum, rect) => sum + rect.width, 0);
+}
+
+/** Where to find a kind of cell in the box. */
+export interface CellsKind {
   /** The cells, inside the box. */
   selector: string;
-  /** What one cell needs, in CSS px; 0 while it holds nothing the browser has laid out. */
-  need: (cell: HTMLElement) => number;
   /** The elements of a cell whose size changes what it needs. */
   parts: (cell: HTMLElement) => Element[];
 }
 
-/** The widest need of a kind of cell in the box, measured as it is painted: whenever a row comes, goes or changes its
- *  text, and whenever a part of a cell changes size (Ionic hydrating a control, a font arriving, another language).
- *  0 with nothing to measure. */
-export function useCellsWidth(box: () => HTMLElement | null, kind: CellsMeasure) {
-  const measured = ref(0);
+/** A kind of cell to measure in the box. */
+export interface CellsMeasure extends CellsKind {
+  /** What one cell needs, in CSS px; 0 while it holds nothing the browser has laid out. */
+  need: (cell: HTMLElement) => number;
+}
+
+/** Hands `measure` the cells of a kind in the box as they are painted: whenever a row comes, goes or changes its text,
+ *  whenever a part of a cell changes size (Ionic hydrating a control, another language) and whenever a font arrives,
+ *  which widens a one-line text without resizing any box. */
+export function watchCells(box: () => HTMLElement | null, kind: CellsKind, measure: (cells: HTMLElement[]) => void): void {
   const watched = new Set<Element>();
-  const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+  const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(run);
   const rows = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(track);
+  const fonts = typeof document === 'undefined' ? undefined : document.fonts;
 
   function cells(): HTMLElement[] {
     return [...(box()?.querySelectorAll<HTMLElement>(kind.selector) ?? [])];
   }
-  function measure(): void {
-    measured.value = Math.max(0, ...cells().map(kind.need));
+  function run(): void {
+    measure(cells());
   }
   /** Watches the size of every part on screen, and only those. */
   function track(): void {
@@ -45,7 +58,7 @@ export function useCellsWidth(box: () => HTMLElement | null, kind: CellsMeasure)
     }
     watched.clear();
     parts.forEach((el) => watched.add(el));
-    measure();
+    run();
   }
   watch(
     box,
@@ -56,10 +69,17 @@ export function useCellsWidth(box: () => HTMLElement | null, kind: CellsMeasure)
     },
     { immediate: true, flush: 'post' },
   );
+  fonts?.addEventListener('loadingdone', run);
   onBeforeUnmount(() => {
     rows?.disconnect();
     sizes?.disconnect();
+    fonts?.removeEventListener('loadingdone', run);
   });
+}
 
+/** The widest need of a kind of cell in the box, measured as it is painted. 0 with nothing to measure. */
+export function useCellsWidth(box: () => HTMLElement | null, kind: CellsMeasure) {
+  const measured = ref(0);
+  watchCells(box, kind, (cells) => (measured.value = Math.max(0, ...cells.map(kind.need))));
   return { measured };
 }

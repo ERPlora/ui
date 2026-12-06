@@ -1,17 +1,8 @@
-import { cssPx, sidesPx, useCellsWidth } from './useCellsWidth';
+import { cssPx, runPx, sidesPx, useCellsWidth } from './useCellsWidth';
 
 const IDENTITY_CELL = 'tr.data-table__row > .data-table__cell--identity';
 /** The pieces a line of text may break between: at a space, and after a hyphen. */
 const WORD = /[^\s-]+-?/g;
-
-/** How wide a run of a text node is as painted: all its boxes, so a word a narrow column breaks over two lines
- *  still counts whole. */
-function runPx(node: Text, start: number, end: number): number {
-  const range = document.createRange();
-  range.setStart(node, start);
-  range.setEnd(node, end);
-  return [...range.getClientRects()].reduce((sum, rect) => sum + rect.width, 0);
-}
 
 function widestWordPx(root: Element): number {
   let widest = 0;
