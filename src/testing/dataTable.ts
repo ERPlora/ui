@@ -1,9 +1,12 @@
-// `@erplora/ui/testing/data-table`: what the test of a page needs to read and press the row actions of its
-// DataTable, wherever they are on screen (a button, or inside «⋮», which Ionic presents only in a real browser).
+// `@erplora/ui/testing/data-table`: what the test of a page needs to read its DataTable (the columns in the table,
+// a row's cells, what waits under a row) and to press the row actions, wherever they are on screen (a button, or
+// inside «⋮», which Ionic presents only in a real browser).
 import type { VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
 import DataTable from '../components/DataTable/DataTable.vue';
+import DataTableChildRow from '../components/DataTable/DataTableChildRow.vue';
+import DataTableRow from '../components/DataTable/DataTableRow.vue';
 import DataTableRowActions from '../components/DataTable/DataTableRowActions.vue';
 import type { DataTableAction, DataTableActionCell } from '../components/DataTable/types';
 
@@ -38,4 +41,33 @@ export async function pressRowAction(wrapper: VueWrapper, rowId: string, actionI
   if (action.loading?.(row) === true || action.disabled?.(row) === true) return;
   wrapper.findComponent(DataTable).vm.$emit('action', { actionId, row });
   await nextTick();
+}
+
+const textOf = (el: Element | null): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const DATA_HEADERS = '.data-table__table > thead th.data-table__cell--header:not(.data-table__cell--expand):not(.data-table__cell--actions)';
+
+/** The headers of the columns in the table, by their text: the arrow's «+N» and the actions are not columns. */
+export function columnHeaders(wrapper: VueWrapper): string[] {
+  return [...wrapper.element.querySelectorAll(DATA_HEADERS)].map(textOf);
+}
+
+function rowOf(wrapper: VueWrapper, rowId: string): VueWrapper | undefined {
+  return wrapper.findAllComponents(DataTableRow).find((c) => (c.props() as unknown as { rowId: string }).rowId === rowId) as VueWrapper | undefined;
+}
+
+/** The texts of a row's cells in the table, its first column first. */
+export function rowCells(wrapper: VueWrapper, rowId: string): string[] {
+  const row = rowOf(wrapper, rowId);
+  if (!row) return [];
+  return [...row.element.querySelectorAll(':scope > th, :scope > td.data-table__cell:not(.data-table__cell--expand):not(.data-table__cell--actions)')].map(textOf);
+}
+
+/** Opens a row under itself, as its arrow does, and gives what it shows: each label with its text. */
+export async function openRow(wrapper: VueWrapper, rowId: string): Promise<Record<string, string>> {
+  const arrow = rowOf(wrapper, rowId)?.find('.data-table__expand');
+  if (!arrow?.exists()) throw new Error(`${rowId} has nothing under it`);
+  if (arrow.attributes('aria-expanded') !== 'true') await arrow.trigger('click');
+  const child = wrapper.findAllComponents(DataTableChildRow).find((c) => (c.props() as unknown as { rowId: string }).rowId === rowId);
+  const fields = [...(child?.element.querySelectorAll('.data-table__field') ?? [])];
+  return Object.fromEntries(fields.map((field) => [textOf(field.querySelector('dt')), textOf(field.querySelector('dd'))]));
 }

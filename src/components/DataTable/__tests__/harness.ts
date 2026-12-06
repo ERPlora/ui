@@ -1,10 +1,11 @@
-// Test harness of the DataTable: mounts it with the shell's i18n, the row-menu popover stubbed
-// (Ionic overlays only present in a real browser) and a controllable viewport.
+// Test harness of the DataTable: mounts it with the shell's i18n, the row-menu popover and the column chooser's
+// modal stubbed (Ionic overlays only present in a real browser), a controllable viewport and a controllable box.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { type Component, defineComponent, h, nextTick } from 'vue';
 
 import { createShellI18n } from '../../../shell/i18n';
+import { IonModalStub } from '../../FormModal/__tests__/ionModalStub';
 import DataTable from '../DataTable.vue';
 
 /** `ion-popover` presents itself only in a real browser: the stub shows its content while open. */
@@ -81,47 +82,23 @@ export function crossBreakpoint(matches: boolean): void {
   for (const listener of mediaListeners) listener({ matches });
 }
 
-/** Width of the table's box that `playBackLayout` plays back. */
-let box = 900;
+/**
+ * happy-dom lays nothing out: the box the rows have (`.data-table__scroll`, what the table measures) is `width` px
+ * wide, and a `ResizeObserver` reports when `resize()` says it changed. `clearLayout()` undoes it.
+ */
+let box = 0;
 let boxObservers: { fire: () => void } = { fire: () => {} };
 
-/** What the open filters panel takes of the box beside the toolbar and the rows (the stylesheet's, from 834 px). */
-const PANEL = 360;
-
-/** The table is as wide as its box; its toolbar and its scroller, what the open filters panel leaves of it. */
-function playedWidth(el: Element): number {
-  if (el.classList.contains('data-table')) return box;
-  if (!el.matches('.data-table__bar, .data-table__scroll')) return 0;
-  return el.parentElement?.classList.contains('data-table__surface--panel') ? box - PANEL : box;
-}
-
-/**
- * happy-dom lays nothing out. This plays a layout back on a wide screen: the table, its toolbar and its scroller are
- * as wide as the box (900px until a test says otherwise) less the filters panel open beside them, every element is
- * `button` px square, and an element's `scrollWidth` is what `scrollWidth` answers for it in the room it has.
- * `clearLayout()` undoes it.
- */
-export function playBackLayout(button: number, scrollWidth: (el: Element, room: number) => number): void {
+export function layOutBox(width: number): void {
   viewport(false);
-  box = 900;
+  box = width;
   boxObservers = mockResizeObserver();
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    return playedWidth(this);
+    return this.classList.contains('data-table__scroll') ? box : 0;
   });
-  vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
-    return scrollWidth(this, playedWidth(this) || box);
-  });
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
-    () => ({ width: button, height: button, top: 0, left: 0, right: button, bottom: button, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect,
-  );
 }
 
-/** The box is `width` px for the table mounted next, which measures it as it mounts. */
-export function setBoxWidth(width: number): void {
-  box = width;
-}
-
-/** The table's box takes `width` px (a side menu opening, a window resize…) and the table hears it. */
+/** The box takes `width` px (a side menu opening, a window resize, the filters panel beside it) and the table hears it. */
 export async function resize(width: number): Promise<void> {
   box = width;
   boxObservers.fire();
@@ -134,32 +111,10 @@ export function clearPage(): void {
   document.body.replaceChildren();
 }
 
-/** Undoes `playBackLayout`, with every other mock of the test, and empties the page. */
+/** Undoes `layOutBox`, with every other mock of the test, and empties the page. */
 export function clearLayout(): void {
   vi.restoreAllMocks();
   clearPage();
-}
-
-/** The widest actions cell of the list: its buttons, `button` px each. */
-export function actionButtonsWidth(scroll: Element, button: number): number {
-  let buttons = 0;
-  for (const cell of scroll.querySelectorAll('.data-table__row--data .data-table__actions')) {
-    buttons = Math.max(buttons, [...cell.children].filter((el) => el.tagName === 'ION-BUTTON').length);
-  }
-  return buttons * button;
-}
-
-/** What a row needs for the template its head paints: each track at its minimum plus the side padding, never less than the box. */
-export function templateWidth(scroll: Element, pad: number, trackMin: (track: string) => number): number {
-  const head = scroll.querySelector<HTMLElement>('.data-table__row--head');
-  const tracks = (head?.style.gridTemplateColumns ?? '').split(' ').filter(Boolean);
-  return Math.max(pad + tracks.reduce((sum, track) => sum + trackMin(track), 0), box);
-}
-
-/** A text of a data cell or of a header is as wide as its characters, whatever its box; anything else is `undefined`. */
-export function cellTextWidth(el: Element, char: number): number | undefined {
-  if (el.tagName !== 'SPAN' || !el.parentElement?.matches('.data-table__cell:not(.data-table__cell--actions)')) return undefined;
-  return (el.textContent?.trim().length ?? 0) * char;
 }
 
 export interface MountOptions {
@@ -178,7 +133,7 @@ export function mountTable(props: Record<string, unknown>, options: MountOptions
     attachTo: options.attachTo,
     global: {
       plugins: options.i18n === false ? [] : [createShellI18n({ locale: options.locale ?? 'en' })],
-      stubs: { IonPopover: PopoverStub },
+      stubs: { IonPopover: PopoverStub, IonModal: IonModalStub },
     },
   });
 }
@@ -209,12 +164,15 @@ export async function settle(): Promise<void> {
 /** Collapsed whitespace text of an element. */
 export const text = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-/** The data rows of the list view. */
-export const dataRows = (t: Table): HTMLElement[] =>
-  [...t.element.querySelectorAll('.data-table__row--data')] as HTMLElement[];
+/** The rows of the records (not the head, nor a row opened under its record). */
+export const dataRows = (t: Table): HTMLElement[] => [...t.element.querySelectorAll('tbody > tr.data-table__row')] as HTMLElement[];
 
-/** The cards of the card view. */
-export const cards = (t: Table): HTMLElement[] => [...t.element.querySelectorAll('.data-table__card')] as HTMLElement[];
+/** The rows opened under their record. */
+export const childRows = (t: Table): HTMLElement[] => [...t.element.querySelectorAll('tbody > tr.data-table__child')] as HTMLElement[];
+
+/** The header of each column in the table, by its text. */
+export const headers = (t: Table): string[] =>
+  [...t.element.querySelectorAll('.data-table__table > thead th[scope="col"]')].map((th) => (th.textContent ?? '').replace(/\s+/g, ' ').trim());
 
 /** Every element carrying the hook. */
 export const byTestId = (t: Table, id: string): HTMLElement[] =>

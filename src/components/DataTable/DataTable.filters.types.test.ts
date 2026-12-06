@@ -46,7 +46,7 @@ describe('the other filter types', () => {
   }
 
   it('in the panel: a text with its longest length, a date range, an amount as typed, a bounded range, a yes/no and a lookup', async () => {
-    const t = mountTable({ ...more, filterable: true, filters: { user_id: '7' } }, { attachTo: document.body });
+    const t = mountTable({ ...more, filters: { user_id: '7' } }, { attachTo: document.body });
     await settle();
     await openPanel(t);
     expect(field(t, 'code').maxlength).toBe(20);
@@ -67,7 +67,7 @@ describe('the other filter types', () => {
   });
 
   it('client mode: they filter the rows once applied (days, an amount with a comma, a yes/no, a lookup pick)', async () => {
-    const t = mountTable({ ...more, filterable: true }, { attachTo: document.body });
+    const t = mountTable(more, { attachTo: document.body });
     await settle();
     await openPanel(t);
     await pick(t, 'issued_from', '2026-10-05');
@@ -87,21 +87,21 @@ describe('the other filter types', () => {
     expect(text(byTestId(t, 'rules-filters-count')[0])).toBe('4');
   });
 
-  it('the filter row paints them too, and applies them at once', async () => {
-    const t = mountTable({ ...more, serverSide: true, total: 3, pageSizeOptions: [10] });
+  it('server mode: what the panel applies is asked for, all at once', async () => {
+    const t = mountTable({ ...more, serverSide: true, total: 3, pageSizeOptions: [10] }, { attachTo: document.body });
     await settle();
-    expect(field(t, 'issued_to').readonly, 'a day is picked in the calendar, never typed').toBe(true);
-    expect(field(t, 'total_min').inputmode).toBe('decimal');
-    expect(field(t, 'code').maxlength).toBe(20);
+    await openPanel(t);
     expect(control(t, 'user_id').classList.contains('data-table-lookup')).toBe(true);
     await change(field(t, 'is_active'), 'true');
     await pick(t, 'issued_to', '2026-10-10');
-    expect(t.emitted('filtersChange')).toEqual([[{ is_active: 'true' }], [{ is_active: 'true', issued_to: '2026-10-10' }]]);
+    expect(t.emitted('filtersChange')).toBeUndefined();
+    await click(byTestId(t, 'rules-filters-apply')[0]);
+    expect(t.emitted('filtersChange')).toEqual([[{ is_active: 'true', issued_to: '2026-10-10' }]]);
   });
 
   it('`filterErrors`: the funnel says it, each message sits under its control, and a change of that value clears it', async () => {
     const errors = { total_min: 'Not an amount.', user_id: 'Unknown employee.' };
-    const t = mountTable({ ...more, filterable: true, filters: { total_min: 'x', user_id: '4' }, filterErrors: errors }, { attachTo: document.body });
+    const t = mountTable({ ...more, filters: { total_min: 'x', user_id: '4' }, filterErrors: errors }, { attachTo: document.body });
     await settle();
     expect(funnel(t).color).toBe('danger');
     expect(funnel(t).getAttribute('data-invalid')).toBe('true');
@@ -125,17 +125,8 @@ describe('the other filter types', () => {
     expect(funnel(t).color).not.toBe('danger');
   });
 
-  it('`filterErrors` in the filter row: under its control, cleared by a change of its value', async () => {
-    const t = mountTable({ ...base, serverSide: true, total: 3, pageSizeOptions: [10], filters: { rate_from: 'x' }, filterErrors: { rate_from: 'Not a number.' } });
-    await settle();
-    expect(field(t, 'rate_from').errorText).toBe('Not a number.');
-    expect(invalid(field(t, 'rate_from'))).toBe(true);
-    await typeIn(field(t, 'rate_from'), '3');
-    expect(field(t, 'rate_from').errorText).toBeFalsy();
-  });
-
   it('speaks Spanish: «Sí»/«No», the refused funnel', async () => {
-    const t = mountTable({ ...more, filterable: true, filterErrors: { code: 'Demasiado largo.' } }, { locale: 'es', attachTo: document.body });
+    const t = mountTable({ ...more, filterErrors: { code: 'Demasiado largo.' } }, { locale: 'es', attachTo: document.body });
     await settle();
     expect(aria(funnel(t), 'aria-label')).toBe('Filtros (revisa los marcados)');
     await openPanel(t);
@@ -156,11 +147,13 @@ describe('`filterFields`: filters with no column', () => {
     );
 
   it('in the panel after the columns’ own, counted on the funnel; never in the column chooser', async () => {
-    const t = mountTable({ ...withFields, filterable: true, filters: { is_active: 'true', spent_from: '5' } }, { attachTo: document.body });
+    const t = mountTable({ ...withFields, filters: { is_active: 'true', spent_from: '5' } }, { attachTo: document.body });
     await settle();
     expect(text(byTestId(t, 'rules-filters-count')[0])).toBe('2');
-    const chooser = [...t.element.querySelectorAll('.data-table__columns-select ion-select-option')].map((o) => text(o));
-    expect(chooser).toEqual(['Name', 'Status', 'Rate', 'Day', 'Note']);
+    await click(byTestId(t, 'rules-columns')[0]);
+    const chooser = [...t.element.querySelectorAll('.data-table__columns ion-checkbox')].map((box) => text(box));
+    expect(chooser).toEqual(['Status', 'Rate', 'Day', 'Note']);
+    await click(byTestId(t, 'rules-columns-close')[0]);
     await click(byTestId(t, 'rules-filters-toggle')[0]);
     expect(panelNames(t)).toEqual(['name', 'status', 'rate_from', 'rate_to', 'day', 'is_active', 'spent_from', 'spent_to']);
     expect(control(t, 'is_active').value).toBe('true');
@@ -168,21 +161,24 @@ describe('`filterFields`: filters with no column', () => {
   });
 
   it('client mode filters the rows by the field; server mode sends it, and nothing undeclared', async () => {
-    const t = mountTable({ ...withFields, filterable: true }, { attachTo: document.body });
+    const t = mountTable(withFields, { attachTo: document.body });
     await settle();
     await click(byTestId(t, 'rules-filters-toggle')[0]);
     await change(control(t, 'is_active'), 'false');
     await click(byTestId(t, 'rules-filters-apply')[0]);
     expect(ids(t)).toEqual(['2']);
-    const server = mountTable({ ...withFields, serverSide: true, total: 3, pageSizeOptions: [10], filters: { city: 'x' } });
+    const server = mountTable({ ...withFields, serverSide: true, total: 3, pageSizeOptions: [10], filters: { city: 'x' } }, { attachTo: document.body });
     await settle();
+    await click(byTestId(server, 'rules-filters-toggle')[0]);
     await change(control(server, 'is_active'), 'true');
+    await click(byTestId(server, 'rules-filters-apply')[0]);
     expect(server.emitted('filtersChange')).toEqual([[{ is_active: 'true' }]]);
   });
 
-  it('the filter row paints them after the columns’ own, and `filterErrors` reaches them', async () => {
-    const t = mountTable({ ...withFields, filterErrors: { spent_to: 'Not an amount.' }, filters: { spent_to: 'x' } });
+  it('`filterErrors` reaches them in the panel, and an amount is typed with the decimal keyboard', async () => {
+    const t = mountTable({ ...withFields, filterErrors: { spent_to: 'Not an amount.' }, filters: { spent_to: 'x' } }, { attachTo: document.body });
     await settle();
+    await click(byTestId(t, 'rules-filters-toggle')[0]);
     expect(panelNames(t).slice(-3)).toEqual(['is_active', 'spent_from', 'spent_to']);
     expect((control(t, 'spent_to') as HTMLElement & { errorText?: string }).errorText).toBe('Not an amount.');
     expect((control(t, 'spent_to') as HTMLElement & { inputmode?: string }).inputmode).toBe('decimal');
@@ -190,7 +186,7 @@ describe('`filterFields`: filters with no column', () => {
 
   it('a field that repeats a column filter’s name is left out: one control per name, the column’s', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const t = mountTable({ ...withFields, filterable: true, filterFields: [{ key: 'status', label: 'Status again', type: 'text' }, ...FIELDS] }, { attachTo: document.body });
+    const t = mountTable({ ...withFields, filterFields: [{ key: 'status', label: 'Status again', type: 'text' }, ...FIELDS] }, { attachTo: document.body });
     await settle();
     await click(byTestId(t, 'rules-filters-toggle')[0]);
     expect(panelNames(t)).toEqual(['name', 'status', 'rate_from', 'rate_to', 'day', 'is_active', 'spent_from', 'spent_to']);
@@ -199,12 +195,9 @@ describe('`filterFields`: filters with no column', () => {
     warn.mockRestore();
   });
 
-  it('fields alone (no column filters) still bring the funnel or the row', async () => {
-    const t = mountTable({ rows: ROWS_ACTIVE, columns: [{ key: 'name', label: 'Name' }], testid: 'rules', filterable: true, filterFields: FIELDS });
+  it('fields alone (no column filters) still bring the funnel', async () => {
+    const t = mountTable({ rows: ROWS_ACTIVE, columns: [{ key: 'name', label: 'Name' }], testid: 'rules', filterFields: FIELDS });
     await settle();
     expect(byTestId(t, 'rules-filters-toggle')).toHaveLength(1);
-    const row = mountTable({ rows: ROWS_ACTIVE, columns: [{ key: 'name', label: 'Name' }], testid: 'rules', filterFields: FIELDS });
-    await settle();
-    expect(byTestId(row, 'rules-filters')).toHaveLength(1);
   });
 });

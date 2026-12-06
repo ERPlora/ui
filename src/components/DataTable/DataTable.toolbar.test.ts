@@ -22,18 +22,17 @@ const addButton = (t: ReturnType<typeof mountTable>) => t.element.querySelector(
 const accessibleName = (el: HTMLElement | null) => el?.getAttribute('aria-label') ?? text(el);
 
 describe('the toolbar order is fixed (search first, buttons last)', () => {
-  it('search · spacer · columns · rows per page · view segment · add · primary · own slot', async () => {
+  it('search · spacer · columns · rows per page · add · primary · own slot', async () => {
     const t = mountTable(
-      { rows: ROWS, columns: NAME, searchable: true, views: true, addable: true, primaryAction: { label: 'Import', icon: 'download-outline' } },
+      { rows: ROWS, columns: [...NAME, { key: 'city', label: 'City' }], searchable: true, addable: true, primaryAction: { label: 'Import', icon: 'download-outline' } },
       { slots: { toolbar: '<button class="own-tool">Own</button>' } },
     );
     await settle();
     const known = [
       'data-table__search',
       'data-table__spacer',
-      'data-table__columns-select',
+      'data-table__columns-button',
       'data-table__page-size-select',
-      'data-table__view-segment',
       'data-table__primary-button',
       'own-tool',
     ];
@@ -41,9 +40,8 @@ describe('the toolbar order is fixed (search first, buttons last)', () => {
     expect(order).toEqual([
       'data-table__search',
       'data-table__spacer',
-      'data-table__columns-select',
+      'data-table__columns-button',
       'data-table__page-size-select',
-      'data-table__view-segment',
       'data-table__primary-button',
       'data-table__primary-button',
       'own-tool',
@@ -133,19 +131,17 @@ describe('the primary action', () => {
   });
 });
 
-describe('the two toolbar selects are there BY DEFAULT on a desk', () => {
-  it('with nothing but rows and columns: «Columns» chooser, then rows per page showing 10, after the spacer', async () => {
+describe('the column chooser and the rows per page are there BY DEFAULT on a desk', () => {
+  it('with nothing but rows and columns: the «Columns» button, then rows per page showing 10, after the spacer', async () => {
     const t = mountTable({ rows: ROWS, columns: [...NAME, { key: 'city', label: 'City' }] });
     await settle();
     const bar = t.element.querySelector('.data-table__bar-main') as HTMLElement;
-    const columns = bar.querySelector(':scope > .data-table__columns-select') as HTMLElement & Record<string, unknown>;
+    const columns = bar.querySelector(':scope > .data-table__columns-button') as HTMLElement & Record<string, unknown>;
     const pageSize = bar.querySelector(':scope > .data-table__page-size-select') as HTMLElement & Record<string, unknown>;
     expect(columns, 'the column chooser is not painted').not.toBeNull();
     expect(pageSize, 'the rows-per-page select is not painted').not.toBeNull();
-    expect(columns.tagName).toBe('ION-SELECT');
-    expect([columns.interface, columns.multiple, columns.selectedText]).toEqual(['popover', true, 'Columns']);
-    expect(columns.getAttribute('aria-label')).toBe('Visible columns');
-    expect(columns.value).toEqual(['name', 'city']);
+    expect(columns.tagName).toBe('ION-BUTTON');
+    expect(columns.getAttribute('title')).toBe('Visible columns');
     expect(pageSize.tagName).toBe('ION-SELECT');
     expect([pageSize.interface, pageSize.value]).toEqual(['popover', 10]);
     expect(pageSize.getAttribute('aria-label')).toBe('Rows per page');
@@ -166,23 +162,21 @@ describe('the two toolbar selects are there BY DEFAULT on a desk', () => {
 });
 
 describe('the column chooser (on by default)', () => {
-  it('lists every column, shows the visible ones, says «Columns», and hides what is unpicked', async () => {
-    const t = mountTable({ rows: ROWS, columns: [...NAME, { key: 'city', label: 'City' }] }, { locale: 'es' });
+  it('opens «Columnas», which lists every column but the first, and puts one under the row', async () => {
+    const t = mountTable({ rows: ROWS, columns: [...NAME, { key: 'city', label: 'City' }], testid: 'lunch' }, { locale: 'es' });
     await settle();
-    const select = t.find('.data-table__columns-select');
-    expect(select.attributes('aria-label')).toBe('Columnas visibles');
-    expect((select.element as HTMLElement & { selectedText?: string }).selectedText).toBe('Columnas');
-    expect((select.element as HTMLElement & { multiple?: boolean }).multiple).toBe(true);
-    expect((select.element as HTMLElement & { value?: unknown }).value).toEqual(['name', 'city']);
-    expect(select.findAll('ion-select-option').map((o) => o.text())).toEqual(['Name', 'City']);
-    await ionChange(select.element, { value: ['city'] });
-    expect(t.findAll('[role="columnheader"]').map((h) => h.text())).toEqual(['City']);
+    expect(t.find('.data-table__columns-button').attributes('title')).toBe('Columnas visibles');
+    await click(t.element.querySelector('.data-table__columns-button'));
+    expect(text(t.element.querySelector('.data-table__columns h2'))).toBe('Columnas');
+    expect(t.findAll('.data-table__columns ion-checkbox').map((box) => box.text())).toEqual(['City']);
+    await ionChange(t.element.querySelector('[data-testid="lunch-column-city"]')!, { checked: false });
+    expect(t.findAll('.data-table__table > thead th[scope="col"]').map((th) => th.text())).toEqual(['Name', '+1']);
   });
 
   it('`columnPicker: false` removes it', async () => {
-    const t = mountTable({ rows: ROWS, columns: NAME, columnPicker: false, searchable: true });
+    const t = mountTable({ rows: ROWS, columns: [...NAME, { key: 'city', label: 'City' }], columnPicker: false, searchable: true });
     await settle();
-    expect(t.find('.data-table__columns-select').exists()).toBe(false);
+    expect(t.find('.data-table__columns-button').exists()).toBe(false);
   });
 });
 

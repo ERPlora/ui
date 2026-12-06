@@ -1,5 +1,5 @@
 // With `fill`, the height of the table on a phone depends on whether content in flow follows it.
-import { onBeforeUnmount, type Ref, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, type Ref, ref, watch } from 'vue';
 
 export interface ContentAfterSource {
   /** The table's root element (`.data-table`). */
@@ -44,7 +44,14 @@ export function useContentAfter(source: ContentAfterSource, write: <V>(target: R
     syncContentAfter();
   }
   watch(source.fill, observeSiblings, { flush: 'post' });
-  onBeforeUnmount(() => siblingsObserver?.disconnect());
+  onMounted(() => {
+    observeSiblings();
+    window.addEventListener('resize', syncContentAfter);
+  });
+  onBeforeUnmount(() => {
+    siblingsObserver?.disconnect();
+    window.removeEventListener('resize', syncContentAfter);
+  });
 
-  return { contentAfter, syncContentAfter, observeSiblings };
+  return { contentAfter };
 }

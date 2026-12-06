@@ -6,12 +6,32 @@ import DataTable from './DataTable.vue';
 import * as entry from './index';
 import { syncSearchbarInputName } from './searchbarName';
 
+/** The names the card view and the old width ladder took with them: a page or a part of the table that wrote one
+ *  again would be building on what no longer exists. */
+const GONE = [
+  'cardTitle',
+  'cardTitleColumn',
+  'cardIcon',
+  'cardBreakpoint',
+  'defaultView',
+  'viewChange',
+  'columnsChange',
+  'cardRowActions',
+  'DataTableView',
+  'DataTableColumnPriority',
+  'DataTableFitStep',
+  'decideCardsForFit',
+  'decideFitLevel',
+  'decideRowActionsFit',
+];
+const SOURCES = import.meta.glob(['./*.ts', './*.vue', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<
+  string,
+  string
+>;
+
 describe('DataTable entry points', () => {
-  it('the folder exports the component, its layout deciders and its icon names', () => {
+  it('the folder exports the component and its icon names', () => {
     expect(entry.DataTable).toBe(DataTable);
-    expect(typeof entry.decideRowActionsFit).toBe('function');
-    expect(typeof entry.decideCardsForFit).toBe('function');
-    expect(typeof entry.decideFitLevel).toBe('function');
     expect(entry.DATA_TABLE_ICONS.empty).toBe('file-tray-outline');
   });
 
@@ -25,5 +45,17 @@ describe('DataTable entry points', () => {
   it('shares the helper that names a searchbar input, from `@erplora/ui/components` and the root', () => {
     expect((components as Record<string, unknown>).syncSearchbarInputName).toBe(syncSearchbarInputName);
     expect((root as Record<string, unknown>).syncSearchbarInputName).toBe(syncSearchbarInputName);
+  });
+
+  it('exports nothing the card view or the old width ladder took with them', () => {
+    expect(GONE.filter((name) => name in entry)).toEqual([]);
+  });
+
+  it('no part of the table names them again', () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(10);
+    const found = Object.entries(SOURCES).flatMap(([file, source]) =>
+      GONE.filter((name) => new RegExp(`\\b${name}\\b`).test(source)).map((name) => `${file}: ${name}`),
+    );
+    expect(found).toEqual([]);
   });
 });

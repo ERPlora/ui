@@ -40,11 +40,6 @@
       "count": 1
     }
   },
-  "src/components/DataTable/useDataTableLayout.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/DataTable/useFilterSheet.ts": {
     "max-lines-per-function": {
       "count": 1

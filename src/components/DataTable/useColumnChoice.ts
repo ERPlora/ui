@@ -1,10 +1,8 @@
 import { computed } from 'vue';
 
 import type { ColumnPlacement } from './columnFit';
-import type { DataTableColumn } from './types';
+import type { DataTableColumn, DataTableColumnChoice } from './types';
 import { useControlled } from './useControlled';
-
-export type DataTableColumnChoice = Record<string, ColumnPlacement>;
 
 export interface ColumnChoiceSource<T> {
   columns: () => readonly DataTableColumn<T>[];

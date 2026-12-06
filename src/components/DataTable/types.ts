@@ -1,6 +1,5 @@
+import type { ColumnPlacement } from './columnFit';
 import type en from './locales/en.json';
-
-export type DataTableView = 'table' | 'cards';
 
 export type DataTableSortDir = 'asc' | 'desc';
 
@@ -13,13 +12,10 @@ export interface DataTableSort {
   dir: DataTableSortDir;
 }
 
-/**
- * How much a column matters when the table's box is narrow. `low` (a secondary column: a web
- * address, a role, a last access) is the first thing the list gives up when it does not fit its box;
- * it stays offered in the column chooser and is still a field of the cards. `high` (the column that
- * names the row) and `normal` are never given up for width.
- */
-export type DataTableColumnPriority = 'high' | 'normal' | 'low';
+/** Where the person put each column in the column chooser (`v-model:columnChoice`), in the order they did it:
+ *  `table` keeps it in the table, `row` shows it only when the row opens. A column with no entry is placed
+ *  automatically. */
+export type DataTableColumnChoice = Record<string, ColumnPlacement>;
 
 /**
  * How a column filters (free text by «contains», a closed domain by equality, never the other way
@@ -106,8 +102,7 @@ export type DataTableColumnFilter =
 
 /**
  * A filter with no column of its own (`filterFields` of the table): a field the list does not paint
- * (customer `is_active`, a date, an amount). Order of a table's filters, in the panel and in the filter
- * row: the columns' own first, in column order, then `filterFields`, in theirs. They count on the funnel,
+ * (customer `is_active`, a date, an amount). Order of a table's filters in the panel: the columns' own first, in column order, then `filterFields`, in theirs. They count on the funnel,
  * are sent like the others (only declared names), take `filterErrors`, filter `rows` in client mode by
  * `row[key]`, and the column chooser never offers them. One name, one control: a field whose `key` or
  * names in `filters` a column's filter (or an earlier field) already takes is left out, with a warning
@@ -131,8 +126,8 @@ export interface DataTableIdentity<T = Record<string, unknown>> {
   testid?: string;
 }
 
-/** A switch for the row's own on/off state, in its column: at the start of the cell in the list and at the end of
- *  the card's head. Flipping it emits `toggle`; it shows `checked` again unless the change is on its way (`busy`). */
+/** A switch for the row's own on/off state, at the start of its column's cell. Flipping it emits `toggle`; it shows
+ *  `checked` again unless the change is on its way (`busy`). */
 export interface DataTableColumnToggle<T = Record<string, unknown>> {
   checked: (row: T) => boolean;
   /** Accessible name, which says what flipping it does («Turn Invoicing off»). */
@@ -141,7 +136,7 @@ export interface DataTableColumnToggle<T = Record<string, unknown>> {
   busy?: (row: T) => boolean;
   /** What its spinner says to assistive technology. */
   busyLabel?: string;
-  /** Why it cannot change, or what went wrong: a small line under the cell, a line of the card. */
+  /** Why it cannot change, or what went wrong: a small line under the cell. */
   note?: (row: T) => string | null | undefined;
   /** `danger` for a failure; muted by default. */
   noteTone?: (row: T) => 'muted' | 'danger';  /** No switch for this row (who may not change it); its note still shows. */
@@ -168,32 +163,25 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   align?: 'left' | 'right' | 'center';
   /** Client mode: sortable unless `false`. Server mode: only when `true` (emits `sortChange`). */
   sortable?: boolean;
-  /** Name of the scoped slot (`{ row, value, column }`) that paints the cell, list and cards. In the list its
-   *  boxes sit side by side while the row has room and wrap under each other when it has not. */
+  /** Name of the scoped slot that paints the cell: `{ row, value, column, detail }`, `detail` when it is painted
+   *  under the opened row. */
   cell?: string;
-  /** Paints the cell as the record's identity (list, and the head of its card); it takes the widest share of the row. */
+  /** Paints the cell as the record's identity: an icon in a tile, its text and a quieter second line. */
   identity?: DataTableIdentity<T>;
-  /** Icon of the field's line on a card, in place of its name (left for screen readers). Without it the name leads the value. */
-  cardIcon?: string;
   /** A switch for the row's state in this column (see `DataTableColumnToggle`). */
   toggle?: DataTableColumnToggle<T>;
-  /** Not painted until the person picks it in the column chooser; it still sorts. */
+  /** Starts under the row, shown when it opens, until the person puts it in the table; it still sorts. */
   hidden?: boolean;
-  /** CSS track of the column in the list (`8rem`, `minmax(8rem,1fr)`…). Default `minmax(5.5rem,1fr)`, and
-   *  `minmax(10rem,1.4fr)` for an `identity` or `high` column, so the name is the last text to be cut. In a row with
-   *  no room for every text, a short column of plain text gives up what it has to spare before another one is cut. */
-  width?: string;
-  /** The narrowest this column goes (`10.5rem`), for one whose content must keep some of its text: the
-   *  list gives up the next step of its ladder rather than cut it under this. Default `5.5rem`. Ignored with `width`. */
+  /** Lower stays longest when the table's box is narrow; unset is 10. Between equals, the rightmost leaves first.
+   *  The first column names the row and never leaves. */
+  priority?: number;
+  /** The column's only width (`7rem`, `120px`): the narrowest it goes before it leaves the table. The first column
+   *  takes whatever the others leave. Default by `cellType`. */
   minWidth?: string;
   /** What the cell holds; `text` by default. */
   cellType?: DataTableCellType;
-  /** Pins the column to the end edge, like the row actions column. */
-  pinned?: 'end';
-  /** Default `normal`. */
-  priority?: DataTableColumnPriority;
-  /** A control in the table's filter row, or in its filters panel with `filterable`. Client mode filters
-   *  `rows`; server mode emits `filtersChange`. */
+  /** A control in the table's filters panel, behind the toolbar's funnel. Client mode filters `rows`; server mode
+   *  emits `filtersChange`. */
   filter?: DataTableColumnFilter;
 }
 
@@ -210,8 +198,8 @@ export interface DataTableAction<T = Record<string, unknown>> {
   ariaLabel?: (row: T) => string;
   /** Icon name (`ion:` by default, any baked set). Icon actions are icon-only buttons unless `showLabel`. */
   icon?: string;
-  /** An icon action that also paints its label in the list, for one whose icon does not say it alone
-   *  («See plans», «Retry»). The card's main button and the «⋮» menu always show labels. Default: icon-only. */
+  /** An icon action that also paints its label, for one whose icon does not say it alone («See plans», «Retry»).
+   *  The «⋮» menu always shows labels. Default: icon-only. */
   showLabel?: boolean;
   /** Theme tone (`danger`, `primary`…), painted from its `--ion-color-*` token. Default `medium`. */
   color?: string;
@@ -221,9 +209,9 @@ export interface DataTableAction<T = Record<string, unknown>> {
   loading?: (row: T) => boolean;
   /** Does not apply to the row: not rendered. */
   hidden?: (row: T) => boolean;
-  /** The row's main action («Open», «Pay»): the card's main button, and a list button when the others fold into «⋮». */
+  /** The row's main action («Open», «Pay»): it takes a button first. */
   pinned?: boolean;
-  /** A delicate action («Transfer ownership»): never a button, always inside «⋮» (list and cards). */
+  /** A delicate action («Transfer ownership»): never a button, always inside «⋮». */
   menuOnly?: boolean;
 }
 
@@ -235,8 +223,6 @@ export interface DataTableActionEvent<T = Record<string, unknown>> {
 
 export interface DataTableActionSlot<T = Record<string, unknown>> {
   action: DataTableAction<T>;
-  /** The card's main button: full width, with its text. */
-  primary?: boolean;
 }
 
 export interface DataTableActionCell<T = Record<string, unknown>> {

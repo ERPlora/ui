@@ -1,10 +1,11 @@
-import { ref } from 'vue';
+import { computed } from 'vue';
 
 import { DATA_TABLE_ICONS as ICONS, sortRows } from './model';
 import type { DataTableColumn, DataTableSort, DataTableSortDir } from './types';
+import { useControlled } from './useControlled';
 
-/** Sorting by the column headers: the table's own order in client mode, the parent's in server mode
- *  (`sort` and `sortDir` in, `sortChange` out). */
+/** Sorting by the column headers (`sort` and `sortDir` in, `sortChange` out): in client mode the table's own order,
+ *  with the parent's applied as it changes; in server mode, the parent's. */
 export function useColumnSort<T extends object>(source: {
   serverSide: () => boolean;
   sort: () => string | undefined;
@@ -14,8 +15,13 @@ export function useColumnSort<T extends object>(source: {
   /** Client mode: a header click is about to put the rows in another order. */
   reordered: () => void;
 }) {
-  const clientSort = ref('');
-  const clientSortDir = ref<DataTableSortDir>('asc');
+  const given = (): DataTableSort | undefined => {
+    const sort = source.sort();
+    return sort === undefined ? undefined : { sort, dir: source.sortDir() };
+  };
+  const { value: own, set: setOwn } = useControlled<DataTableSort>(given, { sort: '', dir: 'asc' }, source.emit);
+  const clientSort = computed(() => own.value.sort);
+  const clientSortDir = computed(() => own.value.dir);
 
   /** Server: opt-in (`sortable`). Client: every column unless `sortable: false`. */
   const isSortable = (column: DataTableColumn<T>): boolean => (source.serverSide() ? !!column.sortable : column.sortable !== false);
@@ -38,11 +44,7 @@ export function useColumnSort<T extends object>(source: {
       return;
     }
     source.reordered();
-    if (clientSort.value === column.key) clientSortDir.value = clientSortDir.value === 'asc' ? 'desc' : 'asc';
-    else {
-      clientSort.value = column.key;
-      clientSortDir.value = 'asc';
-    }
+    setOwn({ sort: column.key, dir: clientSort.value === column.key && clientSortDir.value === 'asc' ? 'desc' : 'asc' });
   }
   /** Client mode: the rows in the order picked on the headers; as they came until one is clicked. */
   function sortedRows(rows: readonly T[]): readonly T[] {

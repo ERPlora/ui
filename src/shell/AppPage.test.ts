@@ -264,7 +264,7 @@ describe('polish.css: the height chain of a list page (`.page-fill`, `.panel-fil
       '.page-fill > .data-table.data-table--fill, .page-fill > .page-fill, .panel-fill > .data-table.data-table--fill, .panel-fill > .panel-fill';
     expect(rule(lists, phone)).toBe('flex: 1 0 auto;');
     expect(rule('.page-fill > .page-fill, .panel-fill > .panel-fill', phone)).toBe('height: auto;');
-    expect(phone).not.toMatch(/data-table__cards|data-table__surface|data-table__scroll/);
+    expect(phone).not.toMatch(/data-table__surface|data-table__scroll/);
   });
 
   it('on a phone a list in a stack (a nested one too) takes the rest of it, never the whole page: the notices above do not push it under the tab bar (ui#60)', () => {

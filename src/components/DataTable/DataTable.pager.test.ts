@@ -139,10 +139,10 @@ describe('`pageSizeChooser: false`: no «rows per page», the footer still count
   const BUSINESSES = { one: 'business', many: 'businesses' };
 
   it('no rows-per-page select in the toolbar; the column chooser is its own switch; the footer counts and pages', async () => {
-    const t = mountTable({ rows: rowsOf(25), columns: NAME, pageSizeChooser: false, entityLabel: BUSINESSES });
+    const t = mountTable({ rows: rowsOf(25), columns: [...NAME, { key: 'city', label: 'City' }], pageSizeChooser: false, entityLabel: BUSINESSES });
     await settle();
     expect(t.find('.data-table__page-size-select').exists()).toBe(false);
-    expect(t.find('.data-table__columns-select').exists()).toBe(true);
+    expect(t.find('.data-table__columns-button').exists()).toBe(true);
     expect(info(t)).toBe('Showing 1–10 of 25 businesses');
     expect(t.find('.data-table__pager-nav').exists()).toBe(true);
   });
@@ -208,7 +208,7 @@ describe('phone: the next rows load at the end of the scroll, instead of the num
     await settle();
     await scrollToEnd(t);
     expect(dataRows(t)).toHaveLength(20);
-    await click(t.element.querySelector('.data-table__cell--sortable'));
+    await click(t.element.querySelector('.data-table__sort'));
     expect(dataRows(t)).toHaveLength(10);
   });
 

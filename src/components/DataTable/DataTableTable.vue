@@ -1,0 +1,268 @@
+<script setup lang="ts" generic="T extends object">
+// The records as a real table: the columns that fit, each at its minimum width and the first one with whatever the
+// others leave; a sticky head with «select all», a sort button per sortable column, «+N» for the columns under the
+// rows and the actions; then a row per record and, under the opened one, its child row. The table keeps what is
+// sorted, selected and opened; this paints it and hands every pick over.
+import { IonButton, IonCheckbox, IonIcon } from '@ionic/vue';
+import { useId } from 'vue';
+
+import { cellMinWidth } from './cellTypes';
+import DataTableChildRow from './DataTableChildRow.vue';
+import DataTableRow from './DataTableRow.vue';
+import type { DataTableCellSlot } from './props';
+import type { DataTableActionCell, DataTableColumn, DataTableLabels } from './types';
+import { EXPAND_CELL_PX } from './useColumnFit';
+import type { ColumnSort } from './useColumnSort';
+import type { DataRowEmits } from './useDataRow';
+import { usePartChrome } from './usePartChrome';
+
+const props = withDefaults(
+  defineProps<{
+    /** The rows on screen. */
+    visible: readonly T[];
+    /** Every record the table holds. */
+    rows: T[];
+    /** The columns in the table, the identity first. */
+    shown: DataTableColumn<T>[];
+    /** The columns under the rows. */
+    hidden: DataTableColumn<T>[];
+    sorting: Pick<ColumnSort<T>, 'isSortable' | 'isSorted' | 'caretIcon' | 'ariaSort'>;
+    keyOf: (row: T) => string;
+    rowId: (row: T, index: number) => string;
+    /** The row's name (its first column's text). */
+    titleOf: (row: T) => string;
+    /** The buttons and the «⋮» of a row. */
+    rowActions: (row: T) => DataTableActionCell<T>;
+    /** The key of the opened row. */
+    expanded: string | null;
+    selectable?: boolean;
+    /** Every row on screen is selected. */
+    allSelected?: boolean;
+    selection?: ReadonlySet<string>;
+    hasActions?: boolean;
+    /** The width of the row actions cell. */
+    actionsPx?: number;
+    rowClickable?: boolean;
+    /** «+N» opens the column chooser. */
+    columnPicker?: boolean;
+    /** What the table lists, for assistive tech. */
+    caption?: string;
+    labels?: Partial<DataTableLabels>;
+    testid?: string;
+  }>(),
+  {
+    selectable: false,
+    allSelected: false,
+    selection: () => new Set<string>(),
+    hasActions: false,
+    actionsPx: 0,
+    rowClickable: false,
+    columnPicker: false,
+    caption: '',
+    labels: undefined,
+    testid: undefined,
+  },
+);
+
+const emit = defineEmits<
+  DataRowEmits<T> & { selectAll: []; sort: [column: DataTableColumn<T>]; expand: [key: string]; columns: [] }
+>();
+defineSlots<{ 'row-actions'?: (props: { row: T }) => unknown } & Record<string, DataTableCellSlot<T> | undefined>>();
+
+const { ICONS, icon, label, tid } = usePartChrome(props);
+const { isSortable, isSorted, caretIcon, ariaSort } = props.sorting;
+const idBase = useId();
+const childId = (row: T, index: number): string => `${idBase}-${props.rowId(row, index)}-detail`;
+/** The cells of a row, which the child row spans. */
+const span = (): number =>
+  Number(props.selectable) + props.shown.length + Number(props.hidden.length > 0) + Number(props.hasActions);
+const alignClass = (column: DataTableColumn<T>) => (column.align ? `data-table__cell--${column.align}` : undefined);
+const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && props.expanded === props.rowId(row, index);
+</script>
+
+<template>
+  <div class="data-table__scroll">
+    <table class="data-table__table">
+      <caption
+        v-if="caption"
+        class="data-table__sr-only"
+      >
+        {{ caption }}
+      </caption>
+      <colgroup>
+        <col
+          v-if="selectable"
+          :style="{ width: `${EXPAND_CELL_PX}px` }"
+        >
+        <col
+          v-for="(column, index) in shown"
+          :key="column.key"
+          :style="index === 0 ? undefined : { width: cellMinWidth(column, false) }"
+        >
+        <col
+          v-if="hidden.length"
+          :style="{ width: `${EXPAND_CELL_PX}px` }"
+        >
+        <col
+          v-if="hasActions"
+          :style="{ width: `${actionsPx}px` }"
+        >
+      </colgroup>
+      <thead>
+        <tr class="data-table__head">
+          <th
+            v-if="selectable"
+            scope="col"
+            class="data-table__select-cell"
+          >
+            <ion-checkbox
+              :checked="allSelected"
+              :aria-label="label('selectAll')"
+              @ion-change="emit('selectAll')"
+            />
+          </th>
+          <th
+            v-for="column in shown"
+            :key="column.key"
+            scope="col"
+            :aria-sort="ariaSort(column)"
+            :class="['data-table__cell', 'data-table__cell--header', alignClass(column)]"
+          >
+            <button
+              v-if="isSortable(column)"
+              type="button"
+              class="data-table__sort"
+              @click="emit('sort', column)"
+            >
+              <span :title="column.label || undefined">{{ column.label }}</span>
+              <span :class="['data-table__caret', { 'data-table__caret--active': isSorted(column) }]"><ion-icon
+                :icon="icon(caretIcon(column))"
+                aria-hidden="true"
+              /></span>
+            </button>
+            <span
+              v-else
+              :title="column.label || undefined"
+            >{{ column.label }}</span>
+          </th>
+          <th
+            v-if="hidden.length"
+            scope="col"
+            class="data-table__cell data-table__cell--header data-table__cell--expand"
+          >
+            <ion-button
+              v-if="columnPicker"
+              fill="clear"
+              size="small"
+              class="data-table__more-columns data-table__target"
+              :aria-label="label('moreColumnsOpen', { n: hidden.length })"
+              :title="label('moreColumns', { n: hidden.length })"
+              :data-testid="tid('more-columns')"
+              @click="emit('columns')"
+            >
+              <ion-icon
+                slot="start"
+                :icon="icon(ICONS.columns)"
+                aria-hidden="true"
+              />+{{ hidden.length }}
+            </ion-button>
+            <template v-else>
+              <span aria-hidden="true">+{{ hidden.length }}</span>
+              <span class="data-table__sr-only">{{ label('moreColumns', { n: hidden.length }) }}</span>
+            </template>
+          </th>
+          <th
+            v-if="hasActions"
+            scope="col"
+            class="data-table__cell data-table__cell--header data-table__cell--actions"
+          >
+            <span class="data-table__sr-only">{{ label('actions') }}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <template
+          v-for="(row, index) in visible"
+          :key="rowId(row, index)"
+        >
+          <DataTableRow
+            :row="row"
+            :rows="rows"
+            :row-id="rowId(row, index)"
+            :shown="shown"
+            :title="titleOf(row)"
+            :expandable="hidden.length > 0"
+            :expanded="isOpen(row, index)"
+            :child-id="childId(row, index)"
+            :actions="rowActions(row)"
+            :selectable="selectable"
+            :selected="selection.has(keyOf(row))"
+            :clickable="rowClickable"
+            :has-actions="hasActions"
+            :select-label="label('selectRow')"
+            :more-label="label('moreActions')"
+            :labels="labels"
+            :testid="testid"
+            @open="emit('open', $event)"
+            @select="emit('select', $event)"
+            @action="emit('action', $event)"
+            @menu="(event, menuRow) => emit('menu', event, menuRow)"
+            @toggle="emit('toggle', $event)"
+            @expand="emit('expand', $event)"
+          >
+            <template
+              v-for="(_, name) in $slots"
+              :key="name"
+              #[name]="slotProps"
+            >
+              <slot
+                :name="name"
+                v-bind="slotProps"
+              />
+            </template>
+          </DataTableRow>
+          <DataTableChildRow
+            v-if="isOpen(row, index)"
+            :id="childId(row, index)"
+            :row="row"
+            :row-id="rowId(row, index)"
+            :hidden="hidden"
+            :span="span()"
+            :title="titleOf(row)"
+            :labels="labels"
+            :testid="testid"
+            @toggle="emit('toggle', $event)"
+          >
+            <template
+              v-for="(_, name) in $slots"
+              :key="name"
+              #[name]="slotProps"
+            >
+              <slot
+                :name="name"
+                v-bind="slotProps"
+              />
+            </template>
+          </DataTableChildRow>
+        </template>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<style scoped src="./controls.css"></style>
+
+<style scoped>
+.data-table__scroll { overflow-x: hidden; }
+.data-table__table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.data-table__head > th { position: sticky; top: 0; z-index: 2; padding: 0.5rem; border-bottom: 1px solid var(--border-color); background: linear-gradient(var(--header-background), var(--header-background)), var(--background); color: var(--color-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-align: start; text-transform: uppercase; }
+.data-table__head > .data-table__cell--right { text-align: right; }
+.data-table__head > .data-table__cell--center { text-align: center; }
+.data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-table__caret { display: inline-flex; font-size: 13px; opacity: 0.3; }
+.data-table__caret--active { opacity: 1; color: var(--primary); }
+.data-table__sort { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.data-table__target { min-width: 44px; min-height: 44px; }
+/* Named for assistive tech, not painted. */
+.data-table__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+</style>

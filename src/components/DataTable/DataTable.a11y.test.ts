@@ -39,7 +39,6 @@ async function fullTable(props: Record<string, unknown> = {}, locale: 'en' | 'es
       selectable: true,
       addable: true,
       primaryAction: { label: 'Export', icon: 'download-outline' },
-      views: true,
       testid: 'list',
       ...props,
     },
@@ -57,10 +56,10 @@ const describeAll = (els: Element[]): string[] =>
   els.map((el) => `${el.tagName.toLowerCase()}.${el.className} ${el.outerHTML.slice(0, 120)}`);
 
 describe('no unnamed icon and no unnamed button in the DataTable', () => {
-  it('the list with its whole chrome: toolbar, selection bar, sort caret, row actions, «⋮» menu, pager', async () => {
+  it('the table with its whole chrome: toolbar, selection bar, sort, row actions, «⋮» menu, pager', async () => {
     const t = await fullTable();
-    await click(t.element.querySelector('.data-table__cell--sortable'));
-    await ionChange(t.element.querySelector('.data-table__row--data ion-checkbox')!, { checked: true });
+    await click(t.element.querySelector('.data-table__sort'));
+    await ionChange(t.element.querySelector('tbody .data-table__row ion-checkbox')!, { checked: true });
     await click(byTestId(t, 'list-row-1-menu')[0]);
     expect(t.element.querySelector('[data-stub="ion-popover"]'), 'the row menu is open').not.toBeNull();
     expect(t.element.querySelector('.data-table__selection-bar'), 'the selection bar is shown').not.toBeNull();
@@ -69,9 +68,11 @@ describe('no unnamed icon and no unnamed button in the DataTable', () => {
     expect(describeAll(unnamedButtons(t.element))).toEqual([]);
   });
 
-  it('the cards, with their icon, checkbox, actions and «⋮»', async () => {
-    const t = await fullTable({ defaultView: 'cards', cardIcon: () => 'storefront-outline' });
-    expect(t.element.querySelector('.data-table__card-icon ion-icon'), 'the card icon is painted').not.toBeNull();
+  it('a row opened under itself, its arrows, «+N» and the column chooser', async () => {
+    const t = await fullTable({ columns: [...COLUMNS, { key: 'id', label: 'Code', hidden: true }], expanded: '1' });
+    expect(t.element.querySelector('.data-table__child'), 'the row is open').not.toBeNull();
+    await click(byTestId(t, 'list-more-columns')[0]);
+    expect(t.element.querySelector('.data-table__columns'), 'the chooser is open').not.toBeNull();
     expect(describeAll(unnamedIcons(t.element))).toEqual([]);
     expect(describeAll(unnamedButtons(t.element))).toEqual([]);
   });
@@ -99,13 +100,13 @@ describe('no unnamed icon and no unnamed button in the DataTable', () => {
     expect(ariaLabel(byTestId(es, 'list-page-next')[0])).toBe('Página siguiente');
   });
 
-  it('the sort direction, which the caret only shows, is said by the column header (aria-sort)', async () => {
+  it('the sort direction, which the caret only shows, is said by the column header (aria-sort); its button is the column’s name', async () => {
     const t = await fullTable();
-    const headers = () => [...t.element.querySelectorAll('.data-table__cell--sortable')];
-    expect(headers().map((h) => h.getAttribute('aria-sort'))).toEqual([null, null]);
-    await click(headers()[0]);
+    const headers = () => [...t.element.querySelectorAll('.data-table__table > thead th')].filter((th) => th.querySelector('.data-table__sort'));
+    expect(headers().map((h) => [text(h.querySelector('button')), h.getAttribute('aria-sort')])).toEqual([['Name', null], ['Total', null]]);
+    await click(headers()[0].querySelector('button'));
     expect(headers().map((h) => h.getAttribute('aria-sort'))).toEqual(['ascending', null]);
-    await click(headers()[0]);
+    await click(headers()[0].querySelector('button'));
     expect(headers().map((h) => h.getAttribute('aria-sort'))).toEqual(['descending', null]);
   });
 });
@@ -165,7 +166,7 @@ describe('the remaining table controls are Ionic too', () => {
     const pages = [...t.element.querySelectorAll('.data-table__pager-nav .data-table__page')];
     expect(pages.length).toBeGreaterThan(0);
     expect(pages.every((page) => page.tagName.toLowerCase() === 'ion-button')).toBe(true);
-    await ionChange(t.element.querySelector('.data-table__row--data ion-checkbox')!, { checked: true });
+    await ionChange(t.element.querySelector('tbody .data-table__row ion-checkbox')!, { checked: true });
     expect(t.element.querySelector('.data-table__selection-clear')?.tagName.toLowerCase()).toBe('ion-button');
   });
 
@@ -202,7 +203,7 @@ describe('the search box shows where the focus is', () => {
   });
 });
 
-describe('by default, a row action is named with the row’s title', () => {
+describe('by default, a row action is named with the row’s first column', () => {
   type Shop = { id: string; name: string };
   const SHOPS: Shop[] = [
     { id: '1', name: 'Bar La Plaza' },
@@ -211,7 +212,7 @@ describe('by default, a row action is named with the row’s title', () => {
   const EDIT = { id: 'edit', label: 'Edit', icon: 'create-outline', showLabel: true };
   const DELETE = { id: 'delete', label: 'Delete', icon: 'trash-outline', menuOnly: true };
   const shops = async (props: Record<string, unknown> = {}, locale: 'en' | 'es' = 'en') => {
-    const base = { rows: SHOPS, columns: [{ key: 'name', label: 'Name' }], actions: [EDIT, DELETE], cardTitleColumn: 'name', testid: 'shops' };
+    const base = { rows: SHOPS, columns: [{ key: 'name', label: 'Name' }], actions: [EDIT, DELETE], testid: 'shops' };
     const t = mountTable({ ...base, ...props }, { locale, attachTo: document.body });
     await settle();
     return t;
@@ -242,14 +243,14 @@ describe('by default, a row action is named with the row’s title', () => {
     }
   });
 
-  it('on a phone, each card’s main button says its row', async () => {
+  it('on a phone too', async () => {
     viewport(true);
-    const t = await shops({ views: true });
+    const t = await shops();
     expect(['1', '2'].map((id) => ariaLabel(byTestId(t, `shops-row-${id}-edit`)[0]))).toEqual(['Edit: Bar La Plaza', 'Edit: Café Sol']);
   });
 
-  it('a table without a row title keeps the short label as the name', async () => {
-    const t = await shops({ cardTitleColumn: undefined });
+  it('a row whose first column paints nothing keeps the short label as the name', async () => {
+    const t = await shops({ rows: [{ id: '1', name: '' }] });
     expect(ariaLabel(byTestId(t, 'shops-row-1-edit')[0])).toBe('Edit');
   });
 });

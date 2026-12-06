@@ -14,6 +14,7 @@ interface Options {
   clientRows?: Row[];
   total?: number;
   page?: number;
+  pageSize?: number;
   maxWindow?: number;
   windowed?: boolean;
 }
@@ -21,7 +22,8 @@ interface Options {
 function setup(options: Options = {}) {
   const rows = ref(options.rows ?? rowsOf(25));
   const clientRows = ref(options.clientRows);
-  const page = ref(options.page ?? 0);
+  const page = ref(options.page);
+  const pageSize = ref(options.pageSize);
   const windowed = ref(options.windowed ?? false);
   const scrollIntoView = vi.fn();
   const asked = { page: vi.fn(), pageSize: vi.fn(), more: vi.fn() };
@@ -32,7 +34,7 @@ function setup(options: Options = {}) {
     clientRows: () => clientRows.value ?? rows.value,
     total: () => options.total ?? 0,
     page: () => page.value,
-    pageSize: () => 10,
+    pageSize: () => pageSize.value,
     maxWindow: () => options.maxWindow,
     windowed: () => windowed.value,
     keyOf: (row) => row.id,
@@ -40,26 +42,46 @@ function setup(options: Options = {}) {
     askPageSize: asked.pageSize,
     askMore: asked.more,
   });
-  return { ...pagination, rows, page, windowed, scrollIntoView, asked };
+  return { ...pagination, rows, page, pageSize, windowed, scrollIntoView, asked };
 }
 
 describe('usePagination: client mode', () => {
-  it('pages the rows left after the search and the filters, and moves between them on its own', () => {
+  it('pages the rows left after the search and the filters, 10 a page, and moves between them on its own', () => {
     const p = setup({ clientRows: rowsOf(14) });
     expect(ids(p.pager.value.visible)).toEqual(ids(rowsOf(10)));
     expect([p.pager.value.pages, p.pager.value.count]).toEqual([2, 14]);
     p.goTo(1);
     expect(ids(p.pager.value.visible)).toEqual(ids(rowsOf(4, 10)));
     expect(p.clientPage.value).toBe(1);
-    expect(p.asked.page).not.toHaveBeenCalled();
   });
 
-  it('a new page size pages again from the first page, with that size', () => {
+  it('tells the parent each move, so it can keep the page (in the address)', () => {
+    const p = setup();
+    p.goTo(2);
+    expect(p.asked.page.mock.calls).toEqual([[2]]);
+  });
+
+  it('a new page size pages again from the first page, with that size, and tells the parent', () => {
     const p = setup();
     p.goTo(2);
     p.setPageSize(25);
     expect([p.pageSizeNow.value, p.clientPage.value, p.pager.value.visible.length]).toEqual([25, 0, 25]);
-    expect(p.asked.pageSize).not.toHaveBeenCalled();
+    expect(p.asked.pageSize.mock.calls).toEqual([[25]]);
+  });
+
+  it('a page and a page size the parent hands over are the ones shown, and follow it', async () => {
+    const p = setup({ page: 1, pageSize: 5 });
+    expect(ids(p.pager.value.visible)).toEqual(ids(rowsOf(5, 5)));
+    p.page.value = 0;
+    p.pageSize.value = 25;
+    await nextTick();
+    expect(ids(p.pager.value.visible)).toEqual(ids(rowsOf(25)));
+  });
+
+  it('a page size the parent only starts with still changes when the person picks another', () => {
+    const p = setup({ pageSize: 25 });
+    p.setPageSize(10);
+    expect(p.pageSizeNow.value).toBe(10);
   });
 
   it('windowed: each end of the scroll adds one page, never past the last row', () => {
@@ -93,6 +115,7 @@ describe('usePagination: client mode', () => {
   it('crossing the phone breakpoint asks the parent for nothing: the pages are the table’s', async () => {
     const p = setup();
     p.goTo(1);
+    p.asked.page.mockClear();
     p.windowed.value = true;
     await nextTick();
     expect(p.asked.page).not.toHaveBeenCalled();
@@ -107,7 +130,7 @@ describe('usePagination: server mode', () => {
     p.setPageSize(25);
     p.loadMore();
     expect([p.asked.page.mock.calls, p.asked.pageSize.mock.calls, p.asked.more.mock.calls]).toEqual([[[2]], [[25]], [[]]]);
-    expect([p.clientPage.value, p.pageSizeNow.value, p.mobileShown.value]).toEqual([0, 10, 0]);
+    expect([p.pager.value.current, p.pageSizeNow.value, p.mobileShown.value]).toEqual([1, 10, 0]);
   });
 
   it('crossing the breakpoint asks for the first page again unless the window already is just that', async () => {

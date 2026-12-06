@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { ION_ICONS } from '../../shell/icons';
 import {
   cellText,
   activeFilters,
+  DATA_TABLE_ICONS,
   declaredFilters,
   filterColumnsOf,
   filterCount,
   filterKeys,
   filterRows,
-  gridTemplate,
   pagerState,
   rowKeyOf,
   sameRecords,
@@ -187,64 +188,13 @@ describe('pagerState', () => {
   });
 });
 
-describe('gridTemplate', () => {
-  const cols = [col({ key: 'a' }), col({ key: 'b', width: '8rem' })];
-  it('[checkbox] [columns, floor 5.5rem] [actions: max-content until measured, then px]', () => {
-    expect(gridTemplate({ selectable: true, columns: cols, hasActions: true, actionsTrackPx: 0 })).toBe(
-      '2.75rem minmax(5.5rem,1fr) 8rem max-content',
-    );
-    expect(gridTemplate({ selectable: false, columns: cols, hasActions: true, actionsTrackPx: 188 })).toBe(
-      'minmax(5.5rem,1fr) 8rem 188px',
-    );
-    expect(gridTemplate({ selectable: false, columns: cols, hasActions: false, actionsTrackPx: 188 })).toBe('minmax(5.5rem,1fr) 8rem');
+describe('DATA_TABLE_ICONS: what the table paints with', () => {
+  it('every icon is baked into the shell (no request at runtime)', () => {
+    for (const name of Object.values(DATA_TABLE_ICONS)) expect(ION_ICONS, name).toHaveProperty(name);
   });
-});
 
-// Without this, every column without its own width took the same share of the row, so an email address
-// was cut beside a half-empty column.
-describe('gridTemplate fits a column to what its content needs', () => {
-  const cols = [col({ key: 'email' }), col({ key: 'n', width: '8rem' }), col({ key: 'total' })];
-  const needs = { email: 204, n: 300 };
-  it('with room: the column holds its content whole and still shares what is left', () => {
-    expect(gridTemplate({ selectable: false, columns: cols, hasActions: true, actionsTrackPx: 80, contentWidths: needs })).toBe(
-      'minmax(204px,1fr) 8rem minmax(5.5rem,1fr) 80px',
-    );
-  });
-  it('out of room (`clipped`): it may shrink to the floor, and grows no further than its content', () => {
-    expect(
-      gridTemplate({ selectable: true, columns: cols, hasActions: true, actionsTrackPx: 80, contentWidths: needs, clipped: true }),
-    ).toBe('2.75rem minmax(5.5rem,204px) 8rem minmax(5.5rem,1fr) 80px');
-  });
-  it('a column with its own width keeps it; one that fits its floor or is not measured yet shares the row from its floor', () => {
-    expect(gridTemplate({ selectable: false, columns: cols, hasActions: false, actionsTrackPx: 0, contentWidths: { email: 0 } })).toBe(
-      'minmax(5.5rem,1fr) 8rem minmax(5.5rem,1fr)',
-    );
-    expect(gridTemplate({ selectable: false, columns: cols, hasActions: false, actionsTrackPx: 0, clipped: true })).toBe(
-      'minmax(5.5rem,1fr) 8rem minmax(5.5rem,1fr)',
-    );
-  });
-});
-
-// Cut to the common floor, a status chip showed only its first word beside three row actions.
-describe('gridTemplate keeps a column on its own floor (`minWidth`)', () => {
-  const cols = [col({ key: 'status', minWidth: '10.5rem' }), col({ key: 'total' })];
-  const template = (extra: { contentWidths?: Record<string, number>; clipped?: boolean }) =>
-    gridTemplate({ selectable: false, columns: cols, hasActions: false, actionsTrackPx: 0, ...extra });
-  it('not measured yet, or its floor holds its content: its floor takes the place of the common one', () => {
-    expect(template({})).toBe('minmax(10.5rem,1fr) minmax(5.5rem,1fr)');
-    expect(template({ contentWidths: { status: 0 } })).toBe('minmax(10.5rem,1fr) minmax(5.5rem,1fr)');
-    expect(template({ clipped: true })).toBe('minmax(10.5rem,1fr) minmax(5.5rem,1fr)');
-  });
-  it('with room: its content whole, and never under its floor whatever the content measures', () => {
-    expect(template({ contentWidths: { status: 300 } })).toBe('minmax(max(10.5rem,300px),1fr) minmax(5.5rem,1fr)');
-    expect(template({ contentWidths: { status: 121 } })).toBe('minmax(max(10.5rem,121px),1fr) minmax(5.5rem,1fr)');
-  });
-  it('out of room (`clipped`): it shrinks to its floor, not to the common one, and grows no further than its content', () => {
-    expect(template({ contentWidths: { status: 300 }, clipped: true })).toBe('minmax(10.5rem,300px) minmax(5.5rem,1fr)');
-  });
-  it('a column with its own width keeps it: there is no track to give a floor to', () => {
-    const own = [col({ key: 'status', minWidth: '10.5rem', width: '8rem' })];
-    expect(gridTemplate({ selectable: false, columns: own, hasActions: false, actionsTrackPx: 0, contentWidths: { status: 300 } })).toBe('8rem');
+  it('has no icons left for a list/cards switch', () => {
+    expect(Object.keys(DATA_TABLE_ICONS).filter((name) => name === 'list' || name === 'cards')).toEqual([]);
   });
 });
 

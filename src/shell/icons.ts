@@ -129,6 +129,7 @@ import {
   trendingUpOutline,
   trendingDownOutline,
   removeOutline,
+  optionsOutline,
 } from 'ionicons/icons';
 import { HELP_ION_ICONS } from './help-icons';
 import { SET_ICONS, svgUrl } from './set-icons';
@@ -208,6 +209,7 @@ export const ION_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'menu-outline': menuOutline,
   'moon-outline': moonOutline,
   'notifications-outline': notificationsOutline,
+  'options-outline': optionsOutline,
   'people-outline': peopleOutline,
   'person-add-outline': personAddOutline,
   'person-circle-outline': personCircleOutline,

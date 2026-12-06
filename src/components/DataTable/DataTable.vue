@@ -1,128 +1,70 @@
 <script setup lang="ts" generic="T extends object">
-// The record list: Ionic controls inside, no network and no business logic.
+// The record list: one real table in every size, with Ionic controls inside and no network or business logic.
 //
-// What fits is decided by the table's OWN box (a ResizeObserver on it), never by the window: with the
-// side menu open the box is far narrower than the screen. A list row shows two icon buttons at most and
-// «⋮» for the rest; a card, its main action and «⋮». When the list does not fit, it gives up the
-// `priority: 'low'` columns, then every row action but the pinned ones, and takes them back as the box
-// widens; then the list becomes cards (when `views` offers them and no view was picked by hand). Only
-// then does the list scroll sideways inside its box; the page never does. At or below `cardBreakpoint`
-// (a phone) the table is cards whatever its box. The `row-actions` slot never folds: it is only for a
-// control that cannot be an action.
+// What fits is decided by the table's OWN box, never the window: with the side menu open the box is far narrower
+// than the screen. Columns that do not fit leave one at a time, the highest `priority` number first, and wait under
+// their row: an arrow at the end of each row opens it there, and «+N» in the head counts them and opens the column
+// chooser, where the person puts each one in the table or under the row. The first column names the row and never
+// leaves, nor do the row actions (two buttons at most and «⋮»). Nothing scrolls sideways.
 //
-// The cards, and a phone's list, have no pager: `rows` is a WINDOW from the first row that the end of the
-// scroll asks the parent to grow (`loadMore`, never `pageChange`); past `maxWindow` they page there too.
-// Only the filter names the columns declare are sent: the server answers 422 `unknown_filter` to any other.
+// On a phone the rows grow at the end of the scroll instead of paging: `rows` is then a WINDOW from the first row that
+// the parent is asked to grow (`loadMore`, never `pageChange`); past `maxWindow` it pages there too. Only the filter
+// names the columns declare are sent: the server answers 422 `unknown_filter` to any other.
 //
-// The e2e tests of the apps find the table by its `testid` hooks: `<testid>-search`, `-add`, `-view`,
-// `-row` (rows and cards, key in `data-id`), `-row-<key>-<action>`, `-loading`, `-retry`, `-page-prev`,
-// `-page-next`, `-filters`, `-filter-<name>` (a range: `-filter-<key>_from`, `-filter-<key>_to`; a
-// lookup adds `-chosen`, `-clear`, `-search`, `-option`, `-empty`, `-error`, `-field-error`),
-// `-filters-clear`, `-filters-toggle`, `-filters-count`, `-filters-panel`, `-filters-apply`,
+// The e2e tests of the apps find the table by its `testid` hooks: `<testid>-search`, `-add`, `-columns`, `-row` (key
+// in `data-id`), `-row-<key>-<action>`, `-row-<key>-expand`, `-row-detail`, `-more-columns`, `-columns-modal`,
+// `-column-<key>`, `-columns-automatic`, `-loading`, `-retry`, `-page-prev`, `-page-next`, `-filters-toggle`,
+// `-filters-count`, `-filters-panel`, `-filter-<name>` (a range: `-filter-<key>_from`, `-filter-<key>_to`; a lookup
+// adds `-chosen`, `-clear`, `-search`, `-option`, `-empty`, `-error`, `-field-error`), `-filters-apply`,
 // `-filters-close`…
 import { computed, ref } from 'vue';
 
-import DataTableCard from './DataTableCard.vue';
+import DataTableColumnsModal from './DataTableColumnsModal.vue';
 import DataTableFilterPanel from './DataTableFilterPanel.vue';
-import DataTableFilterRow from './DataTableFilterRow.vue';
-import DataTableGrid from './DataTableGrid.vue';
 import DataTableInfinite from './DataTableInfinite.vue';
 import DataTablePager from './DataTablePager.vue';
 import DataTableRowMenu from './DataTableRowMenu.vue';
 import DataTableSelectionBar from './DataTableSelectionBar.vue';
 import DataTableState from './DataTableState.vue';
+import DataTableTable from './DataTableTable.vue';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
-import { filterRows, gridTemplate, rowKeyOf, searchRows } from './model';
+import { filterRows, rowKeyOf, searchRows } from './model';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
-import { cardRowActions, listRowActions } from './rowActions';
-import { useCardParts } from './useCardParts';
+import { actionsCellPx, listRowActions } from './rowActions';
+import { rowTitle } from './rowTitle';
+import type { DataTableAction, DataTableActionCell, DataTableRowKey } from './types';
+import { useColumnChoice } from './useColumnChoice';
+import { EXPAND_CELL_PX, useColumnFit } from './useColumnFit';
 import { useColumnFilters } from './useColumnFilters';
 import { useColumnSort } from './useColumnSort';
+import { useContentAfter } from './useContentAfter';
+import { useExpandedRows } from './useExpandedRows';
 import { useFilterControls } from './useFilterControls';
 import { useFilterPanel } from './useFilterPanel';
-import { useMediaQuery } from './useMediaQuery';
+import { usePhoneWidth } from './useMediaQuery';
 import { usePagination } from './usePagination';
 import { useRowMenu } from './useRowMenu';
 import { useRowSelection } from './useRowSelection';
 import { useSearch } from './useSearch';
 import { useTableStates } from './useTableStates';
-import { useVisibleColumns } from './useVisibleColumns';
-import type { DataTableAction, DataTableActionCell, DataTableRowKey, DataTableView } from './types';
-import { type DataTableFitStep, useDataTableLayout } from './useDataTableLayout';
 
 const props = withDefaults(defineProps<DataTableProps<T>>(), DATA_TABLE_DEFAULTS);
 const emit = defineEmits<DataTableEmits<T>>();
 const slots = defineSlots<DataTableSlots<T>>();
 
 const root = ref<HTMLElement | null>(null);
+const table = ref<{ $el: HTMLElement } | null>(null);
 const { text: label } = useDataTableLabels(() => props.labels);
-
+const hooks = computed(() => props.testid?.trim() || undefined);
+const tid = (suffix: string): string | undefined => (hooks.value ? `${hooks.value}-${suffix}` : undefined);
 const keyOf = (row: T): string => rowKeyOf(row, props.rowKey ?? ('id' as DataTableRowKey<T>));
-const tid = (suffix: string): string | undefined => {
-  const prefix = props.testid?.trim();
-  return prefix ? `${prefix}-${suffix}` : undefined;
-};
-
-// ── Columns ───────────────────────────────────────────────────────────────────────────────────
-const { columnChoice, visibleColumns, yieldingColumns, listColumns, shownColumns, onColumnsPicked } = useVisibleColumns<T>(props, {
-  lowHidden: () => lowColumnsHidden.value,
-  cardsOn: () => cardsOn.value,
-  picked: (keys) => emit('columnsChange', keys),
+const rowId = (row: T, index: number): string => keyOf(row) || `#${index}`;
+const titleOf = (row: T): string => rowTitle(props.columns, row);
+const isMobile = usePhoneWidth();
+const { contentAfter } = useContentAfter({ root, fill: () => props.fill }, (target, value) => {
+  target.value = value;
 });
-const rowSlots = (): string[] => [...(['card', 'row-actions'] as const).filter((n) => slots[n]), ...visibleColumns.value.flatMap((c) => (c.cell ? [c.cell] : []))];
-const hasSearch = computed(() => props.searchable || props.searchKeys.length > 0);
-const viewToggle = computed(() => (Array.isArray(props.views) ? props.views.length > 1 : props.views === true));
-const cardViewEnabled = computed(() => (Array.isArray(props.views) ? props.views.includes('cards') : props.views === true));
-const hasActions = computed(() => props.actions.length > 0 || !!slots['row-actions']);
-/** The ladder of THIS table: only the steps that free something. */
-const fitSteps = computed(() => {
-  const steps: DataTableFitStep[] = [];
-  if (yieldingColumns.value.length) steps.push('hideLow');
-  if (hasActions.value) steps.push('foldAll');
-  return steps;
-});
-/** The ladder by content: new rows that keep it do not make the box be judged again. */
-const fitStepsKey = computed(() => fitSteps.value.join());
-
-const layout = useDataTableLayout({
-  root,
-  cardBreakpoint: () => props.cardBreakpoint,
-  cardViewEnabled: () => cardViewEnabled.value,
-  defaultView: () => props.defaultView,
-  hasActions: () => hasActions.value,
-  fitSteps: () => fitSteps.value,
-  clipColumns: () => visibleColumns.value.filter((c) => c.width == null),
-  columnKeys: () => listColumns.value.map((c) => (c.width == null ? c.key : null)),
-  rowsKey: () => pager.value.visible.map((row) => keyOf(row)).join('\u241f'),
-  deps: () => [props.columns, props.actions, columnChoice.value, props.selectable, props.maxInlineActions, fitStepsKey.value],
-  shape: () =>
-    JSON.stringify([
-      visibleColumns.value.map((c) => [c.key, c.width ?? '', c.minWidth ?? '', yieldingColumns.value.includes(c)]),
-      props.actions.map((a) => [a.id, !!a.icon, !!a.showLabel, !!a.pinned, !!a.menuOnly]),
-      props.selectable,
-      props.maxInlineActions,
-    ]),
-  fill: () => props.fill,
-});
-const {
-  viewMode,
-  isMobile,
-  xOverflow,
-  actionsTrackPx,
-  actionsLabelFits,
-  rowActionsCollapsed,
-  lowColumnsHidden,
-  columnsClipped,
-  contentWidths,
-  spareWidths,
-  rem,
-  contentAfter,
-} = layout;
-/** The table paints cards: picked, the default, the box's fit or a phone (`cardBreakpoint`). */
-const cardsOn = computed(() => viewMode.value === 'cards' && cardViewEnabled.value);
-/** Rows grow from the first one at the end of the scroll (the cards, and a phone's list) instead of paging. */
-const windowed = computed(() => isMobile.value || cardsOn.value);
 
 // ── Pages ─────────────────────────────────────────────────────────────────────────────────────
 // Before the column filters: their watcher starts the rows again from the first page as it is created.
@@ -135,7 +77,7 @@ const { clientPage, mobileShown, pageSizeNow, pager, phonePaged, goTo, setPageSi
   page: () => props.page,
   pageSize: () => props.pageSize,
   maxWindow: () => props.maxWindow,
-  windowed: () => windowed.value,
+  windowed: () => isMobile.value,
   keyOf,
   askPage: (page) => emit('pageChange', page),
   askPageSize: (size) => emit('pageSizeChange', size),
@@ -147,8 +89,8 @@ const restartRows = (): void => {
   mobileShown.value = 0;
 };
 
-// ── Column filters ────────────────────────────────────────────────────────────────────────────
-const { filterValues, filterColumns, filterCountNow, filtering, setFilters, setFilter, clearFilters } = useColumnFilters<T>({
+// ── Filters, sort and search ──────────────────────────────────────────────────────────────────
+const { filterValues, filterColumns, filterCountNow, filtering, setFilters, clearFilters } = useColumnFilters<T>({
   columns: () => props.columns,
   filterFields: () => props.filterFields,
   filters: () => props.filters,
@@ -157,21 +99,13 @@ const { filterValues, filterColumns, filterCountNow, filtering, setFilters, setF
   query: (filters) => emit('filtersChange', filters),
   refiltered: restartRows,
 });
-// ── Filters panel (`filterable`) ─────────────────────────────────────────────────────────────
-const { filtersFolded, filterPanelOpen, showFunnel, panelIsSheet, closeFilterPanel, toggleFilterPanel, applyFilterPanel } =
-  useFilterPanel<T>({
-    root,
-    filterable: () => props.filterable,
-    cardsOn: () => cardsOn.value,
-    filterColumns: () => filterColumns.value,
-    setFilters,
-  });
-
-// ── What a filter control paints besides its value (`filterErrors`, lookups, ranges) ─────────
+const { filterPanelOpen, showFunnel, panelIsSheet, closeFilterPanel, toggleFilterPanel, applyFilterPanel } = useFilterPanel<T>({
+  root,
+  filterColumns: () => filterColumns.value,
+  setFilters,
+});
 const filterControls = useFilterControls<T>({ filterErrors: () => props.filterErrors, label });
 const { refused } = filterControls;
-
-// ── Sorting ───────────────────────────────────────────────────────────────────────────────────
 const sorting = useColumnSort<T>({
   serverSide: () => props.serverSide,
   sort: () => props.sort,
@@ -183,25 +117,21 @@ const sorting = useColumnSort<T>({
     mobileShown.value = 0;
   },
 });
-
-// ── Search ────────────────────────────────────────────────────────────────────────────────────
 const { q, onSearch, resetSearch } = useSearch(props, {
   restart: restartRows,
   update: (value) => emit('update:search', value),
   clearFilters,
 });
-
-// ── Rows on screen ────────────────────────────────────────────────────────────────────────────
 const clientRows = computed(() =>
   sorting.sortedRows(filterRows(searchRows(props.rows, props.searchKeys, q.value), filterColumns.value, filterValues.value)),
 );
 
-/** The toolbar the props ask for (an empty list may still leave it out: `bareEmpty`). */
+// ── What is painted instead of rows, and the chrome around them ──────────────────────────────
+const hasSearch = computed(() => props.searchable || props.searchKeys.length > 0);
 const hasToolbar = computed(
   () =>
     !!props.title ||
     hasSearch.value ||
-    viewToggle.value ||
     props.columnPicker ||
     props.addable ||
     !!props.primaryAction ||
@@ -216,71 +146,50 @@ const { awaitingRows, loadFailed, errorReason, showTopbar, pageSizeSelectable, s
   pages: () => pager.value.pages,
   label,
 });
-const template = computed(() =>
-  gridTemplate({
-    selectable: props.selectable,
-    columns: listColumns.value,
-    hasActions: hasActions.value,
-    actionsTrackPx: actionsTrackPx.value,
-    contentWidths: contentWidths.value,
-    spareWidths: spareWidths.value,
-    rem: rem.value,
-    clipped: columnsClipped.value,
-  }),
-);
+const stateLabels = computed(() => ({ loading: label('loading'), errorTitle: label('loadError'), retry: label('retry'), reset: label('showAll') }));
+const emptyText = computed(() => (noMatches.value ? (props.noMatchesMessage ?? label('noMatches')) : (props.emptyMessage ?? label('empty'))));
+const infinite = computed(() => ({
+  disabled: !pager.value.canLoadMore || awaitingRows.value,
+  shown: pager.value.visible,
+  failed: loadFailed.value,
+  waiting: props.loading,
+  label: label('loadingMore'),
+}));
 
-// ── Selection ─────────────────────────────────────────────────────────────────────────────────
+// ── Selection and row actions ─────────────────────────────────────────────────────────────────
 const { selection, allSelected, setSelection, toggleRow, toggleAll } = useRowSelection<T>({
   selected: () => props.selected,
   visible: () => pager.value.visible,
   keyOf,
   emit: (keys) => emit('update:selected', keys),
 });
+const hasActions = computed(() => props.actions.length > 0 || !!slots['row-actions']);
+const rowActions = (row: T): DataTableActionCell<T> =>
+  listRowActions(props.actions, row, { maxInline: props.maxInlineActions, title: titleOf(row) });
+const runAction = (action: DataTableAction<T>, row: T): void => emit('action', { actionId: action.id, row });
+const rowMenu = useRowMenu<T>({ rows: () => props.rows, keyOf, menuOf: (row) => rowActions(row).menu, run: runAction });
+const { open: rowMenuOpen, event: rowMenuEvent, row: menuRow, actions: menuActions, openFor: openRowMenu, pick: pickMenuAction } = rowMenu;
 
-// ── Toolbar ───────────────────────────────────────────────────────────────────────────────────
-function onViewPicked(view: DataTableView): void {
-  if (layout.setViewMode(view)) emit('viewChange', view);
-}
-
-// ── Infinite scroll ───────────────────────────────────────────────────────────────────────────
-/** A table that fills its page scrolls its cards itself, but not at a phone's width, where its CSS lets the
- *  page scroll: Ionic listens to the cards, or to the page. */
-const phoneWidth = useMediaQuery('(max-width: 640px)');
-const ownScroll = computed(() => props.fill && !phoneWidth.value);
-const infinite = computed(() => ({
-  disabled: !pager.value.canLoadMore || awaitingRows.value,
-  shown: pager.value.visible,
-  failed: loadFailed.value, waiting: props.loading,
-  label: label('loadingMore'),
-}));
-
-// ── Rows and cells ────────────────────────────────────────────────────────────────────────────
-const rowId = (row: T, index: number): string => keyOf(row) || `#${index}`;
-
-// ── Row actions ───────────────────────────────────────────────────────────────────────────────
-const listActions = (row: T): DataTableActionCell<T> =>
-  listRowActions(props.actions, row, { maxInline: props.maxInlineActions, folded: rowActionsCollapsed.value, title: cardTitleOf(row) });
-const cardActions = (row: T): DataTableActionCell<T> => cardRowActions(props.actions, row, cardTitleOf(row));
-function runAction(action: DataTableAction<T>, row: T): void {
-  emit('action', { actionId: action.id, row });
-}
-
-const {
-  open: rowMenuOpen,
-  event: rowMenuEvent,
-  row: menuRow,
-  actions: menuActions,
-  openFor: openRowMenu,
-  pick: pickMenuAction,
-} = useRowMenu<T>({ rows: () => props.rows, keyOf, menuOf: (row) => (cardsOn.value ? cardActions(row) : listActions(row)).menu, run: runAction });
-
-// ── Cards ─────────────────────────────────────────────────────────────────────────────────────
-const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
+// ── Columns: what fits the box, what waits under the row ──────────────────────────────────────
+const { placements, automatic, place, reset: resetColumns } = useColumnChoice<T>({
   columns: () => props.columns,
-  visible: () => visibleColumns.value,
-  title: () => props.cardTitle,
-  titleColumn: () => props.cardTitleColumn,
+  given: () => props.columnChoice,
+  tell: (choice) => emit('update:columnChoice', choice),
 });
+const actionsPx = computed(() => (hasActions.value ? actionsCellPx(pager.value.visible.map(rowActions), slots['row-actions'] ? 1 : 0) : 0));
+const { fit } = useColumnFit<T>({
+  box: () => table.value?.$el ?? null,
+  columns: () => props.columns,
+  placements: () => placements.value,
+  fixedPx: () => (props.selectable ? EXPAND_CELL_PX : 0) + actionsPx.value,
+});
+const byKey = computed(() => new Map(props.columns.map((column) => [column.key, column])));
+const shownColumns = computed(() => fit.value.shown.flatMap((key) => byKey.value.get(key) ?? []));
+const hiddenColumns = computed(() => fit.value.hidden.flatMap((key) => byKey.value.get(key) ?? []));
+const { expanded, toggle: toggleExpanded } = useExpandedRows({ given: () => props.expanded, tell: (key) => emit('update:expanded', key) });
+const columnsOpen = ref(false);
+/** The slots a row paints: `row-actions` and every column's cell, whether in the table or under the row. */
+const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : []), ...props.columns.flatMap((c) => (c.cell ? [c.cell] : []))];
 </script>
 
 <template>
@@ -304,15 +213,11 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
           :has-search="hasSearch"
           :search="q"
           :search-placeholder="searchPlaceholder"
-          :columns="columns"
-          :shown-columns="shownColumns"
-          :column-picker="columnPicker"
+          :column-picker="columnPicker && columns.length > 1"
           :is-mobile="isMobile"
           :page-size-selectable="pageSizeSelectable"
           :page-size="pageSizeNow"
           :page-size-options="pageSizeOptions"
-          :view-toggle="viewToggle"
-          :view-mode="viewMode"
           :show-funnel="showFunnel"
           :filter-panel-open="filterPanelOpen"
           :filtering="filtering"
@@ -321,11 +226,10 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
           :addable="addable"
           :primary-action="primaryAction"
           :labels="labels"
-          :testid="testid?.trim() || undefined"
+          :testid="hooks"
           @search="onSearch"
-          @columns="onColumnsPicked"
+          @columns="columnsOpen = true"
           @page-size="setPageSize"
-          @view="onViewPicked"
           @filters="toggleFilterPanel"
           @add="emit('add')"
           @primary-action="emit('primaryAction')"
@@ -343,18 +247,6 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
             <slot name="toolbar" />
           </template>
         </DataTableToolbar>
-        <!-- Column filters: one control per filtered column, in column order. -->
-        <DataTableFilterRow
-          v-if="filterColumns.length && !filtersFolded"
-          :filter-columns="filterColumns"
-          :applied="filterValues"
-          :controls="filterControls"
-          :filtering="filtering"
-          :labels="labels"
-          :testid="testid?.trim() || undefined"
-          @filter="setFilter"
-          @clear="clearFilters"
-        />
         <DataTableSelectionBar
           v-if="selectable && selection.size > 0"
           :count="selection.size"
@@ -366,23 +258,23 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
       <DataTableState
         v-if="awaitingRows"
         kind="loading"
-        :labels="{ loading: label('loading'), errorTitle: label('loadError'), empty: '', retry: label('retry'), reset: label('showAll') }"
-        :testid="testid?.trim() || undefined"
+        :labels="{ ...stateLabels, empty: '' }"
+        :testid="hooks"
       />
       <DataTableState
         v-else-if="loadFailed"
         kind="error"
-        :labels="{ loading: label('loading'), errorTitle: label('loadError'), empty: '', retry: label('retry'), reset: label('showAll') }"
+        :labels="{ ...stateLabels, empty: '' }"
         :error-reason="errorReason"
-        :testid="testid?.trim() || undefined"
+        :testid="hooks"
         @retry="emit('retry')"
       />
       <DataTableState
         v-else-if="pager.visible.length === 0"
         kind="empty"
-        :labels="{ loading: label('loading'), errorTitle: label('loadError'), empty: noMatches ? (noMatchesMessage ?? label('noMatches')) : (emptyMessage ?? label('empty')), retry: label('retry'), reset: label('showAll') }"
+        :labels="{ ...stateLabels, empty: emptyText }"
         :can-reset="noMatches"
-        :testid="testid?.trim() || undefined"
+        :testid="hooks"
         @reset="resetSearch"
       >
         <template
@@ -393,73 +285,29 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
         </template>
       </DataTableState>
 
-      <div
-        v-else-if="cardsOn"
-        :class="['data-table__cards', { 'ion-content-scroll-host': ownScroll }]"
-      >
-        <DataTableCard
-          v-for="(row, index) in pager.visible"
-          :key="rowId(row, index)"
-          :row="row"
-          :rows="rows"
-          :row-id="rowId(row, index)"
-          :title="cardTitleOf(row)"
-          :title-column="cardTitleColumnOf(row)"
-          :icon="cardIcon?.(row)"
-          :fields="cardFields(row)"
-          :actions="cardActions(row)"
-          :selectable="selectable"
-          :selected="selection.has(keyOf(row))"
-          :clickable="rowClickable"
-          :has-actions="hasActions"
-          :select-label="label('select')"
-          :more-label="label('moreActions')"
-          :testid="testid?.trim() || undefined"
-          @open="emit('rowClick', $event)"
-          @select="toggleRow"
-          @action="runAction($event.action, $event.row)"
-          @menu="openRowMenu"
-          @toggle="emit('toggle', $event)"
-        >
-          <template
-            v-for="name in rowSlots()"
-            :key="name"
-            #[name]="slotProps"
-          >
-            <slot
-              :name="name"
-              v-bind="slotProps"
-            />
-          </template>
-        </DataTableCard>
-        <DataTableInfinite
-          :key="ownScroll ? 'own' : 'page'"
-          v-bind="infinite"
-          @more="loadMore"
-        />
-      </div>
-
-      <!-- The list, in CSS grid (not <table>): width per column and a sticky header. -->
       <template v-else>
-        <DataTableGrid
+        <DataTableTable
+          ref="table"
           :visible="pager.visible"
           :rows="rows"
-          :columns="listColumns"
-          :template="template"
-          :x-overflow="xOverflow"
+          :shown="shownColumns"
+          :hidden="hiddenColumns"
           :sorting="sorting"
+          :key-of="keyOf"
+          :row-id="rowId"
+          :title-of="titleOf"
+          :row-actions="rowActions"
+          :expanded="expanded"
           :selectable="selectable"
           :all-selected="allSelected"
           :selection="selection"
-          :key-of="keyOf"
-          :row-id="rowId"
-          :list-actions="listActions"
           :has-actions="hasActions"
-          :row-actions-collapsed="rowActionsCollapsed"
-          :actions-label-fits="actionsLabelFits"
+          :actions-px="actionsPx"
           :row-clickable="rowClickable"
+          :column-picker="columnPicker"
+          :caption="title"
           :labels="labels"
-          :testid="testid?.trim() || undefined"
+          :testid="hooks"
           @sort="sorting.onHeaderClick"
           @select-all="toggleAll"
           @open="emit('rowClick', $event)"
@@ -467,6 +315,8 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
           @action="runAction($event.action, $event.row)"
           @menu="openRowMenu"
           @toggle="emit('toggle', $event)"
+          @expand="toggleExpanded"
+          @columns="columnsOpen = true"
         >
           <template
             v-for="name in rowSlots()"
@@ -478,9 +328,9 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
               v-bind="slotProps"
             />
           </template>
-        </DataTableGrid>
+        </DataTableTable>
         <DataTableInfinite
-          v-if="windowed"
+          v-if="isMobile"
           v-bind="infinite"
           @more="loadMore"
         />
@@ -500,7 +350,7 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
       <DataTablePager
         v-if="showPager"
         :pager="pager"
-        :windowed="windowed"
+        :windowed="isMobile"
         :phone-paged="phonePaged"
         :awaiting-rows="awaitingRows"
         :size-select="!hasToolbar && pageSizeSelectable"
@@ -508,13 +358,11 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
         :page-size-options="pageSizeOptions"
         :entity-label="entityLabel"
         :labels="labels"
-        :testid="testid?.trim() || undefined"
+        :testid="hooks"
         @go="goTo"
         @page-size="setPageSize"
       />
 
-      <!-- `filterable`: the filters panel, inside the table: one control per
-           filtered column on a draft; «Clear» lifts them all now, «Apply» applies and closes. -->
       <DataTableFilterPanel
         v-if="filterPanelOpen"
         :filter-columns="filterColumns"
@@ -523,11 +371,36 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
         :filtering="filtering"
         :sheet="panelIsSheet"
         :labels="labels"
-        :testid="testid?.trim() || undefined"
+        :testid="hooks"
         @apply="applyFilterPanel"
         @clear="clearFilters"
         @close="closeFilterPanel"
       />
+
+      <DataTableColumnsModal
+        v-if="columnPicker && columns.length > 1"
+        :open="columnsOpen"
+        :columns="columns"
+        :shown="shownColumns"
+        :automatic="automatic"
+        :preview-row="pager.visible[0]"
+        :labels="labels"
+        :testid="hooks"
+        @place="place"
+        @automatic="resetColumns"
+        @close="columnsOpen = false"
+      >
+        <template
+          v-for="name in rowSlots()"
+          :key="name"
+          #[name]="slotProps"
+        >
+          <slot
+            :name="name"
+            v-bind="slotProps"
+          />
+        </template>
+      </DataTableColumnsModal>
     </div>
   </div>
 </template>
@@ -535,16 +408,12 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
 <style scoped src="./controls.css"></style>
 
 <style scoped>
-/* Every rule here is checked against the Lit table's stylesheet by DataTable.lit-parity.test.ts:
-   a rule changed, added or dropped is listed there with its reason. */
-
 .data-table {
   --background: var(--ion-card-background, var(--ion-background-color, #ffffff));
   --color: var(--ion-text-color, #1c1b17);
   --color-muted: var(--ion-color-medium, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.55));
   --border-color: var(--ion-color-step-150, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.12));
   --border-color-soft: var(--ion-color-step-100, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.07));
-  /* Toolbar controls (selects) need a marked border to read as controls in light and dark. */
   --control-border: color-mix(in srgb, var(--color) 22%, transparent);
   --header-background: var(--ion-color-step-100, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.04));
   --row-hover: var(--ion-color-step-50, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.03));
@@ -561,69 +430,42 @@ const { cardTitleOf, cardTitleColumnOf, cardFields } = useCardParts<T>({
   display: block;
   color: var(--color);
   font-family: var(--font);
-  box-shadow: var(--ep-shadow-sm);
   overflow: hidden;
 }
-/* The shell's global `*` asks for thin scrollbars; the table keeps the browser's own. */
-.data-table :deep(*) { scrollbar-width: auto; }
-.data-table__surface {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  border: 0;
-  border-radius: var(--border-radius);
-  overflow: hidden;
-  background: var(--background);
-  box-shadow: none;
-}
+.data-table__surface { position: relative; display: flex; flex-direction: column; border-radius: var(--border-radius); overflow: hidden; background: var(--background); }
 
 /* `fill`: the table takes the container's height; rows scroll inside; the pager stays. */
 .data-table--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .data-table--fill .data-table__surface { flex: 1 1 auto; min-height: 0; }
 .data-table--fill .data-table__bar, .data-table--fill .data-table__pager { flex: 0 0 auto; }
-.data-table--fill .data-table__scroll, .data-table--fill .data-table__cards { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.data-table--fill .data-table__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* Without rows only a state block is painted: it fills the gap between toolbar and pager, and scrolls inside it when it is taller. */
 .data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading { flex: 1 1 auto; min-height: 0; overflow: auto; }
 /* On a phone the list scrolls WITH the page; the box only grows when content follows it. */
 @media (max-width: 640px) {
   .data-table--fill .data-table__surface { flex: 1 0 auto; }
-  .data-table--fill .data-table__scroll, .data-table--fill .data-table__cards { flex: 0 0 auto; }
-  .data-table--fill .data-table__cards { overflow: visible; }
+  .data-table--fill .data-table__scroll { flex: 0 0 auto; }
   .data-table--fill.data-table--content-after { height: auto; flex-shrink: 0 !important; }
   /* With nothing after it, too: at the container's height (`overflow: hidden`) it would clip its rows
      and its pager and leave the page nothing to scroll. */
   .data-table--fill:not(.data-table--content-after) { height: auto; min-height: 100%; }
 }
 
-/* ── Toolbar ─────────────────────────────────────────────────────────────────────────────── */
 .data-table__bar { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--border-color); background: var(--header-background); }
 
-/* ── Filters panel (`filterable`) ────────────────────────────────────────────────────────────
-   ≥ 834px: while it is open the surface is a grid of TWO columns (list | 360px panel): the list
-   narrows (it scrolls sideways inside) and nothing is covered (Square Dashboard). */
+/* ≥ 834px: while the filters panel is open the surface is a grid of TWO columns (list | 360px panel): the list
+   narrows and gives up columns, and nothing is covered (Square Dashboard). */
 @media (min-width: 834px) {
   .data-table__surface--panel { display: grid; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto minmax(0, 1fr) auto; }
   .data-table__surface--panel > .data-table__bar { grid-column: 1; grid-row: 1; }
-  .data-table__surface--panel > .data-table__scroll, .data-table__surface--panel > .data-table__cards, .data-table__surface--panel > .data-table__empty, .data-table__surface--panel > .data-table__error, .data-table__surface--panel > .data-table__loading { grid-column: 1; grid-row: 2; min-height: 0; overflow: auto; }
+  .data-table__surface--panel > .data-table__scroll, .data-table__surface--panel > .data-table__empty, .data-table__surface--panel > .data-table__error, .data-table__surface--panel > .data-table__loading { grid-column: 1; grid-row: 2; min-height: 0; overflow: auto; }
   .data-table__surface--panel > .data-table__pager { grid-column: 1; grid-row: 3; }
   .data-table__surface--panel > .data-table__drawer { position: static; grid-column: 2; grid-row: 1 / -1; width: auto; max-width: none; height: auto; min-height: 0; animation: none; }
-}
-
-/* ── Cards ───────────────────────────────────────────────────────────────────────────────── */
-/* Each card is as tall as its content; rows pack at the top. */
-.data-table__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0.75rem; padding: 1rem; grid-auto-rows: max-content; align-content: start; align-items: stretch; }
-
-.data-table > .data-table__surface {
-  border: 1px solid var(--border-color-soft);
-}
-.data-table > .data-table__surface > .data-table__bar,
-.data-table > .data-table__surface > .data-table__pager {
-  background: color-mix(in srgb, var(--header-background) 65%, var(--background));
 }
 </style>
 
 <style>
-/* Unscoped: the checkboxes of the list (its head and its rows) and of the cards are painted by DataTableGrid,
-   DataTableListItem and DataTableCard, which a scoped rule here does not reach. */
+/* Unscoped: the checkboxes of the head and of the rows are painted by DataTableTable and DataTableRow, which a
+   scoped rule here does not reach. */
 .data-table ion-checkbox { --size: 24px; width: 44px; height: 44px; margin: -10px; display: grid; place-items: center; }
 </style>

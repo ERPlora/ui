@@ -38,7 +38,7 @@ describe('useRowMenu', () => {
     expect(m.open.value).toBe(false);
   });
 
-  it('closes when nothing is left to offer (the box widened and every action is a button)', async () => {
+  it('closes when nothing is left to offer (the row changed and its actions went)', async () => {
     const m = setup();
     m.openFor(tap(), m.rows.value[0]);
     await flushPromises();

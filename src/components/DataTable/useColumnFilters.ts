@@ -38,10 +38,6 @@ export function useColumnFilters<T extends object>(source: {
     source.update(active);
     if (source.serverSide()) source.query(active);
   }
-  /** One control of the filter row changed: applied at once. */
-  function setFilter(name: string, value: string): void {
-    setFilters({ ...filterValues.value, [name]: value });
-  }
   function clearFilters(): void {
     setFilters({});
   }
@@ -56,5 +52,5 @@ export function useColumnFilters<T extends object>(source: {
     { immediate: true, deep: true },
   );
 
-  return { filterValues, filterColumns, filterCountNow, filtering, setFilters, setFilter, clearFilters };
+  return { filterValues, filterColumns, filterCountNow, filtering, setFilters, clearFilters };
 }

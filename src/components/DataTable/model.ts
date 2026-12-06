@@ -1,5 +1,4 @@
 // Pure logic of the DataTable, with no DOM and no Vue: what can be proved without a layout engine.
-import { type ColumnFit, columnTracks } from './columnTracks';
 import type { PagerInput, PagerState } from './pager';
 import type { DataTableColumn, DataTableFilterField, DataTableFilters, DataTableRowKey, DataTableSortDir } from './types';
 
@@ -18,9 +17,10 @@ export const DATA_TABLE_ICONS = {
   more: 'ellipsis-vertical',
   empty: 'file-tray-outline',
   error: 'alert-circle-outline',
-  list: 'list-outline',
-  cards: 'grid-outline',
   add: 'add',
+  expand: 'chevron-down-outline',
+  columns: 'options-outline',
+  automatic: 'sparkles-outline',
 } as const;
 
 function fields(row: object): Fields {
@@ -219,7 +219,7 @@ export function pagerState<T>(input: PagerInput<T>): PagerState<T> {
     return { visible: rows.slice(0, ps), pages, current, count, rangeFrom: current * ps + 1, rangeTo: Math.min((current + 1) * ps, count), canLoadMore: false };
   }
   if (serverSide && isMobile) {
-    // Server mode, windowed (cards, a phone): `rows` is the WINDOW the parent keeps live, from the row of
+    // Server mode on a phone: `rows` is the WINDOW the parent keeps live, from the row of
     // `page` (0 when windowed) and grown one page at the end of the scroll (`loadMore`). The footer and the
     // end of the scroll follow the rows shown against the total; an empty window keeps that page's range.
     const from = current * ps + 1;
@@ -238,27 +238,6 @@ export function pagerState<T>(input: PagerInput<T>): PagerState<T> {
   // A phone counts from row 1.
   const rangeFrom = isMobile ? 1 : current * ps + 1;
   return { visible, pages, current, count, rangeFrom, rangeTo, canLoadMore };
-}
-
-/** Track list of the list view: [checkbox] [columns…] [actions]. */
-export function gridTemplate<T>(
-  input: ColumnFit & {
-    selectable: boolean;
-    columns: readonly DataTableColumn<T>[];
-    hasActions: boolean;
-    actionsTrackPx: number;
-  },
-): string {
-  return [
-    input.selectable ? '2.75rem' : null,
-    ...columnTracks(input.columns, input),
-    // A LENGTH, not `max-content`: header and rows are separate grids sharing this string, and
-    // a content-sized track resolves against each one's content (the header slid off its columns).
-    // `max-content` only until the first measurement of the buttons lands.
-    input.hasActions ? (input.actionsTrackPx > 0 ? `${input.actionsTrackPx}px` : 'max-content') : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 /** Same records in the same order, told apart by their key. Keyless rows never match. */

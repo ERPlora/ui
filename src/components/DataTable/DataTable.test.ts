@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { byTestId, cards, clearPage, click, clip, dataRows, ionChange, mountTable, NAME, PEOPLE, settle, tap, text, type, viewport } from './__tests__/harness';
+import { byTestId, clearPage, click, clip, dataRows, headers, ionChange, mountTable, NAME, PEOPLE, settle, tap, text, type, viewport } from './__tests__/harness';
 
 type Row = Record<string, unknown>;
 
@@ -13,78 +13,77 @@ afterEach(() => {
   document.documentElement.lang = '';
 });
 
-describe('the list (CSS grid, not <table>)', () => {
-  it('paints a table role with one header row and one row per record', async () => {
+/** The cells of a row: its header (the first column) and its other cells, in order. */
+const cellsOf = (row: Element) => [...row.querySelectorAll(':scope > th, :scope > td')];
+/** Opens the column chooser and puts a column in the table, or under the row. */
+async function placeColumn(t: ReturnType<typeof mountTable>, key: string, inTable: boolean): Promise<void> {
+  await click(t.element.querySelector('.data-table__columns-button'));
+  await ionChange(t.element.querySelector(`[data-testid="list-column-${key}"]`)!, { checked: inTable });
+  await click(t.element.querySelector('[data-testid="list-columns-close"]'));
+}
+
+describe('one real table', () => {
+  it('a <table> with a header row and one row per record, the first column as the row’s header', async () => {
     const t = mountTable({ columns: [...NAME, { key: 'city', label: 'City' }], rows: [{ id: 1, name: 'Ana', city: 'Vigo' }] });
     await settle();
-    expect(t.find('.data-table__grid').attributes('role')).toBe('table');
-    const head = t.find('.data-table__row--head');
-    expect(head.attributes('role')).toBe('row');
-    expect(head.findAll('[role="columnheader"]').map((h) => h.text())).toEqual(['Name', 'City']);
+    const table = t.find('table.data-table__table');
+    expect(table.findAll('thead > tr')).toHaveLength(1);
+    expect(headers(t)).toEqual(['Name', 'City']);
     const [row] = dataRows(t);
-    expect(row.getAttribute('role')).toBe('row');
-    expect([...row.querySelectorAll('[role="cell"]')].map((c) => text(c))).toEqual(['Ana', 'Vigo']);
+    expect(row.parentElement?.tagName).toBe('TBODY');
+    expect(cellsOf(row).map((cell) => [cell.tagName, cell.getAttribute('scope'), text(cell)])).toEqual([
+      ['TH', 'row', 'Ana'],
+      ['TD', null, 'Vigo'],
+    ]);
   });
 
-  it('header and every row share the same track list', async () => {
-    const t = mountTable({ columns: [...NAME, { key: 'n', label: 'N', width: '8rem' }], rows: PEOPLE, selectable: true });
+  it('each column takes its minimum width and the first one what the others leave, after the checkbox', async () => {
+    const t = mountTable({ columns: [...NAME, { key: 'n', label: 'N', minWidth: '8rem' }, { key: 'c', label: 'C' }], rows: PEOPLE, selectable: true });
     await settle();
-    const head = (t.find('.data-table__row--head').element as HTMLElement).style.gridTemplateColumns;
-    expect(head).toBe('2.75rem minmax(5.5rem,1fr) 8rem');
-    for (const row of dataRows(t)) expect(row.style.gridTemplateColumns).toBe(head);
+    const cols = [...t.element.querySelectorAll('.data-table__table > colgroup > col')] as HTMLElement[];
+    expect(cols.map((col) => col.style.width)).toEqual(['44px', '', '8rem', '5.5rem']);
   });
 
   it('aligns cells and headers to the right or centre', async () => {
-    const t = mountTable({ columns: [{ key: 'total', label: 'Total', align: 'right' }, { key: 'n', label: 'N', align: 'center' }], rows: [{ id: 1, total: 3, n: 1 }] });
+    const t = mountTable({ columns: [...NAME, { key: 'total', label: 'Total', align: 'right' }, { key: 'n', label: 'N', align: 'center' }], rows: [{ id: 1, name: 'A', total: 3, n: 1 }] });
     await settle();
-    const [total, n] = t.findAll('.data-table__row--head .data-table__cell');
+    const [, total, n] = t.findAll('.data-table__table > thead th');
     expect(total.classes()).toContain('data-table__cell--right');
     expect(n.classes()).toContain('data-table__cell--center');
-    expect(dataRows(t)[0].querySelector('.data-table__cell')?.classList.contains('data-table__cell--right')).toBe(true);
+    expect(cellsOf(dataRows(t)[0])[1].classList.contains('data-table__cell--right')).toBe(true);
   });
 
-  it('a column with `cell` is painted by that scoped slot (row, value, column)', async () => {
+  it('a column with `cell` is painted by that scoped slot (row, value, column, where)', async () => {
     const t = mountTable(
-      { columns: [{ key: 'status', label: 'Status', cell: 'status' }], rows: [{ id: 1, status: 'open' }] },
-      { slots: { status: `<template #status="{ row, value, column }"><b class="pill">{{ column.label }}:{{ value }}:{{ row.id }}</b></template>` } },
+      { columns: [...NAME, { key: 'status', label: 'Status', cell: 'status' }], rows: [{ id: 1, name: 'A', status: 'open' }] },
+      { slots: { status: `<template #status="{ row, value, column, detail }"><b class="pill">{{ column.label }}:{{ value }}:{{ row.id }}:{{ detail }}</b></template>` } },
     );
     await settle();
-    const cell = dataRows(t)[0].querySelector('[role="cell"]');
-    expect(cell?.querySelector(':scope > b.pill')?.textContent).toBe('Status:open:1');
-    expect(cell?.querySelector('[title]'), 'a slot cell gets no title').toBeNull();
+    const cell = cellsOf(dataRows(t)[0])[1];
+    expect(cell.querySelector(':scope > b.pill')?.textContent).toBe('Status:open:1:false');
+    expect(cell.querySelector('[title]'), 'a slot cell gets no title').toBeNull();
   });
 
-  it('a hidden column is not painted until picked in the column chooser', async () => {
-    const t = mountTable({ columns: [...NAME, { key: 'cat', label: 'Category', hidden: true }], rows: [{ id: 1, name: 'Caja', cat: 'Sales' }] });
+  it('a `hidden` column waits under the row until the person puts it in the table', async () => {
+    const t = mountTable({ columns: [...NAME, { key: 'cat', label: 'Category', hidden: true }], rows: [{ id: 1, name: 'Caja', cat: 'Sales' }], testid: 'list' });
     await settle();
-    expect(t.findAll('[role="columnheader"]').map((h) => h.text())).toEqual(['Name']);
-    await ionChange(t.find('.data-table__columns-select').element, { value: ['name', 'cat'] });
-    expect(t.findAll('[role="columnheader"]').map((h) => h.text())).toEqual(['Name', 'Category']);
-    expect(t.emitted('columnsChange')).toEqual([[['name', 'cat']]]);
+    expect(headers(t)).toEqual(['Name', '+1']);
+    await placeColumn(t, 'cat', true);
+    expect(headers(t)).toEqual(['Name', 'Category']);
+    expect(t.emitted('update:columnChoice')).toEqual([[{ cat: 'table' }]]);
   });
 
-  it('a hidden column still sorts the rows', async () => {
+  it('a column under the row still sorts the rows', async () => {
     const t = mountTable({
       columns: [{ key: 'name', label: 'App' }, { key: 'cat', label: 'Category', hidden: true }],
       rows: [{ id: 1, name: 'Caja', cat: 'Ventas' }, { id: 2, name: 'Agenda', cat: 'Clientes' }],
+      testid: 'list',
     });
     await settle();
-    await ionChange(t.find('.data-table__columns-select').element, { value: ['name', 'cat'] });
-    await click(t.findAll('[role="columnheader"]')[1].element);
-    await ionChange(t.find('.data-table__columns-select').element, { value: ['name'] });
-    expect(dataRows(t).map((r) => text(r))).toEqual(['Agenda', 'Caja']);
-  });
-
-  it('a column pinned to the end is fixed like the actions column', async () => {
-    const t = mountTable({ columns: [...NAME, { key: 'tools', label: 'Tools', pinned: 'end' }], rows: PEOPLE });
-    await settle();
-    const pinned = t.findAll('.data-table__cell--pinned');
-    expect(pinned).toHaveLength(3);
-    expect(pinned[0].attributes('role')).toBe('columnheader');
-    expect(pinned[1].attributes('role')).toBe('cell');
-    const plain = mountTable({ columns: NAME, rows: PEOPLE });
-    await settle();
-    expect(plain.findAll('.data-table__cell--pinned')).toHaveLength(0);
+    await placeColumn(t, 'cat', true);
+    await click(t.findAll('.data-table__sort')[1].element);
+    await placeColumn(t, 'cat', false);
+    expect(dataRows(t).map((r) => text(cellsOf(r)[0]))).toEqual(['Agenda', 'Caja']);
   });
 });
 
@@ -96,7 +95,7 @@ describe('a clipped cell can be read in full', () => {
   ];
   const COLUMNS = [{ key: 'name', label: 'Nombre' }, { key: 'mode', label: 'Cómo se vende' }, { key: 'note', label: 'Nota' }];
   const span = (t: ReturnType<typeof mountTable>, key: string, col: number) =>
-    t.element.querySelector(`[data-testid="combos-row"][data-id="${key}"]`)?.querySelectorAll('.data-table__cell')[col]?.querySelector(':scope > span') as HTMLElement;
+    t.element.querySelector(`[data-testid="combos-row"][data-id="${key}"]`)?.querySelectorAll('.data-table__cell')[col]?.querySelector('.data-table__text') as HTMLElement;
 
   it('carries the full painted (formatted) text as the native title; an empty cell has none', async () => {
     const t = mountTable({ columns: [COLUMNS[0], { ...COLUMNS[1], format: (v: unknown) => `» ${String(v)}` }, COLUMNS[2]], rows: ROWS, testid: 'combos' });
@@ -110,7 +109,7 @@ describe('a clipped cell can be read in full', () => {
   it('the header label carries its full text as title too', async () => {
     const t = mountTable({ columns: COLUMNS, rows: ROWS });
     await settle();
-    const label = t.findAll('.data-table__row--head .data-table__cell')[1].find(':scope > span');
+    const label = t.findAll('.data-table__table > thead th')[1].find('.data-table__sort > span');
     expect(label.attributes('title')).toBe('Cómo se vende');
   });
 
@@ -230,7 +229,10 @@ describe('sorting', () => {
   const ROWS = [{ id: '1', name: 'Big', total: 100 }, { id: '2', name: 'Small', total: 9.5 }, { id: '3', name: 'Mid', total: 20 }];
   const COLUMNS = [{ key: 'name', label: 'Name' }, { key: 'total', label: 'Total', format: (v: unknown) => `${String(v)} €` }];
   const header = (t: ReturnType<typeof mountTable>, label: string) =>
-    t.findAll('[role="columnheader"]').find((h) => h.text().includes(label))!.element;
+    t.findAll('.data-table__table > thead th').find((h) => h.text().includes(label))!.element;
+  /** A tap on the header: on its sort button when it has one. */
+  const sortBy = (t: ReturnType<typeof mountTable>, label: string) => click(header(t, label).querySelector('button') ?? header(t, label));
+  const firstCells = (t: ReturnType<typeof mountTable>) => dataRows(t).map((r) => r.querySelector('th')?.textContent);
   const caret = (t: ReturnType<typeof mountTable>, label: string) => header(t, label).querySelector('.data-table__caret');
   const icon = (t: ReturnType<typeof mountTable>, label: string) =>
     (caret(t, label)?.querySelector('ion-icon') as HTMLElement & { icon?: string } | undefined)?.icon ?? '';
@@ -238,43 +240,50 @@ describe('sorting', () => {
   it('client mode: every column sorts by default (asc, then desc), the caret shows which and how', async () => {
     const t = mountTable({ rows: ROWS, columns: COLUMNS });
     await settle();
-    expect(header(t, 'Total').classList.contains('data-table__cell--sortable')).toBe(true);
+    expect(header(t, 'Total').querySelector('button.data-table__sort')).not.toBeNull();
     expect(caret(t, 'Total')?.classList.contains('data-table__caret--active')).toBe(false);
     expect(icon(t, 'Total')).toContain('svg');
     const neutral = icon(t, 'Total');
-    await click(header(t, 'Total'));
-    expect(dataRows(t).map((r) => r.querySelector('[role="cell"]')?.textContent)).toEqual(['Small', 'Mid', 'Big']);
+    await sortBy(t, 'Total');
+    expect(firstCells(t)).toEqual(['Small', 'Mid', 'Big']);
     expect(caret(t, 'Total')?.classList.contains('data-table__caret--active')).toBe(true);
     const asc = icon(t, 'Total');
-    await click(header(t, 'Total'));
-    expect(dataRows(t).map((r) => r.querySelector('[role="cell"]')?.textContent)).toEqual(['Big', 'Mid', 'Small']);
+    await sortBy(t, 'Total');
+    expect(firstCells(t)).toEqual(['Big', 'Mid', 'Small']);
     expect(new Set([neutral, asc, icon(t, 'Total')]).size, 'three different carets').toBe(3);
-    expect(t.emitted('sortChange'), 'client mode sorts by itself').toBeUndefined();
+    expect(t.emitted('sortChange'), 'client mode sorts by itself, and tells the parent').toEqual([[{ sort: 'total', dir: 'asc' }], [{ sort: 'total', dir: 'desc' }]]);
+  });
+
+  it('client mode: a sort the parent hands over orders the rows', async () => {
+    const t = mountTable({ rows: ROWS, columns: COLUMNS, sort: 'total', sortDir: 'desc' });
+    await settle();
+    expect(firstCells(t)).toEqual(['Big', 'Mid', 'Small']);
+    expect(header(t, 'Total').getAttribute('aria-sort')).toBe('descending');
   });
 
   it('client mode: `sortable: false` opts a column out', async () => {
     const t = mountTable({ rows: ROWS, columns: [COLUMNS[0], { ...COLUMNS[1], sortable: false }] });
     await settle();
-    expect(header(t, 'Total').classList.contains('data-table__cell--sortable')).toBe(false);
+    expect(header(t, 'Total').querySelector('button')).toBeNull();
     expect(caret(t, 'Total')).toBeNull();
-    await click(header(t, 'Total'));
-    expect(dataRows(t).map((r) => r.querySelector('[role="cell"]')?.textContent)).toEqual(['Big', 'Small', 'Mid']);
+    await sortBy(t, 'Total');
+    expect(firstCells(t)).toEqual(['Big', 'Small', 'Mid']);
   });
 
   it('server mode: asks with sortChange and keeps the rows as they came; only `sortable` columns', async () => {
     const t = mountTable({ rows: ROWS, columns: [COLUMNS[0], { ...COLUMNS[1], sortable: true }], serverSide: true, total: 3 });
     await settle();
-    await click(header(t, 'Total'));
-    await click(header(t, 'Name'));
+    await sortBy(t, 'Total');
+    await sortBy(t, 'Name');
     expect(t.emitted('sortChange')).toEqual([[{ sort: 'total', dir: 'asc' }]]);
-    expect(dataRows(t).map((r) => r.querySelector('[role="cell"]')?.textContent)).toEqual(['Big', 'Small', 'Mid']);
+    expect(firstCells(t)).toEqual(['Big', 'Small', 'Mid']);
   });
 
   it('server mode: the caret follows `sort`/`sortDir`, and asks the other direction on the active column', async () => {
     const t = mountTable({ rows: ROWS, columns: [COLUMNS[0], { ...COLUMNS[1], sortable: true }], serverSide: true, total: 3, sort: 'total', sortDir: 'asc' });
     await settle();
     expect(caret(t, 'Total')?.classList.contains('data-table__caret--active')).toBe(true);
-    await click(header(t, 'Total'));
+    await sortBy(t, 'Total');
     expect(t.emitted('sortChange')).toEqual([[{ sort: 'total', dir: 'desc' }]]);
   });
 });
@@ -326,7 +335,7 @@ describe('a row opens its record when the consumer asks for it', () => {
 describe('selection', () => {
   const checkbox = (row: Element) => row.querySelector('.data-table__select-cell ion-checkbox') as HTMLElement & { checked?: boolean };
   const headCheckbox = (t: ReturnType<typeof mountTable>) =>
-    t.element.querySelector('.data-table__row--head ion-checkbox') as HTMLElement & { checked?: boolean };
+    t.element.querySelector('.data-table__head ion-checkbox') as HTMLElement & { checked?: boolean };
 
   it('a checkbox column; picking a row selects it, marks it and shows the selection bar', async () => {
     const t = mountTable({ rows: PEOPLE, columns: NAME, selectable: true });
@@ -401,7 +410,7 @@ describe('data-testid hooks of the chrome', () => {
     expect(byTestId(t, 'products-table-primary-action')).toHaveLength(1);
     expect(byTestId(t, 'products-table-search')[0].tagName).toBe('ION-SEARCHBAR');
     expect(byTestId(t, 'products-table-row').map((el) => el.getAttribute('data-id'))).toEqual(ROWS.slice(0, 10).map((r) => r.id));
-    expect(row(t, 'r1')[0].classList.contains('data-table__row--data')).toBe(true);
+    expect(row(t, 'r1')[0].tagName).toBe('TR');
     expect(byTestId(t, 'products-table-row-r1-edit')).toHaveLength(1);
     expect(row(t, 'r11'), 'row 11 is on page 2').toHaveLength(0);
     expect(byTestId(t, 'products-table-page-prev')).toHaveLength(1);
@@ -426,14 +435,13 @@ describe('data-testid hooks of the chrome', () => {
     expect(t.emitted('add')).toHaveLength(1);
   });
 
-  it('names the rows in the cards view; a phone loads the next ones at the end of the scroll', async () => {
+  it('a phone names the same rows and loads the next ones at the end of the scroll', async () => {
     viewport(true);
-    const t = mountTable({ ...props, testid: 'products-table', views: true });
+    const t = mountTable({ ...props, testid: 'products-table' });
     await settle();
-    expect(cards(t)).toHaveLength(10);
-    expect(row(t, 'r1')[0].tagName).toBe('ION-CARD');
+    expect(row(t, 'r1')[0].tagName).toBe('TR');
     expect(byTestId(t, 'products-table-row')).toHaveLength(10);
-    expect(t.element.querySelectorAll('.data-table__cards ion-infinite-scroll')).toHaveLength(1);
+    expect(t.element.querySelectorAll('ion-infinite-scroll')).toHaveLength(1);
     expect(byTestId(t, 'products-table-page-next')).toHaveLength(0);
   });
 });
