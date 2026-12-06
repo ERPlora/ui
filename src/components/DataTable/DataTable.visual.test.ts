@@ -386,10 +386,13 @@ describe('the approved record table presentation', () => {
     expect(rule('[data-measuring] .data-table__caret')).toContain('display: inline-flex');
   });
 
-  it('reserves no vertical space for infinite scroll until a load is pending', () => {
+  it('keeps a 1px infinite scroll in the layout until a load is pending: Ionic never asks for more from a box of no height', () => {
+    const infiniteStyle = infiniteSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    expect(infiniteStyle).not.toMatch(/\.data-table__infinite[^{]*\{[^}]*display: none/);
     expect(infiniteSource).toContain("'data-table__infinite--pending': pending");
-    expect(rule('.data-table__infinite')).toContain('display: none');
-    expect(rule('.data-table__infinite--pending')).toContain('display: block');
+    const idle = rule('.data-table__infinite:not(.data-table__infinite--pending)');
+    expect(idle).toContain('height: 1px');
+    expect(idle).toContain('overflow: hidden');
   });
 
   it('drops the «+N» icon in a narrow container so even two digits fit the 44px target', () => {

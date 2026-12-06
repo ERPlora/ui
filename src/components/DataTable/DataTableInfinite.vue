@@ -98,7 +98,8 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.data-table__infinite { display: none; grid-column: 1 / -1; }
-.data-table__infinite--pending { display: block; }
+.data-table__infinite { grid-column: 1 / -1; }
+/* Ionic only asks for more from a box with some height. */
+.data-table__infinite:not(.data-table__infinite--pending) { height: 1px; overflow: hidden; }
 .data-table__infinite-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 </style>
