@@ -41,23 +41,22 @@ function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): 
 
 /** The row actions cell with its buttons and folded: what the rows measured in each state once painted in it, the
  *  estimate until then, and never less than its «⋮», whether or not a row on screen shows an action. A measurement
- *  counts for the state the rows showed when it was taken. */
-function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolean>): ComputedRef<ActionsWidths> {
-  const { measured } = useActionsWidth(source.box);
+ *  counts for the state the rows showed when it was taken, and only while the rows on screen keep the same buttons:
+ *  a row that gains or loses one starts again from the estimate. `measure` takes one of the cells as painted now. */
+function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolean>): { widths: ComputedRef<ActionsWidths>; measure: () => void } {
+  const estimate = computed(() => source.actions?.() ?? null);
   const painted = reactive<ActionsWidths>({ buttons: 0, folded: 0 });
-  watch(
-    measured,
-    (px) => {
-      if (px > 0) painted[shownFolded.value ? 'folded' : 'buttons'] = px;
-    },
-    { flush: 'sync' },
-  );
-  return computed(() => {
-    const estimate = source.actions?.();
-    if (!estimate) return { buttons: 0, folded: 0 };
-    const atLeastMenu = (px: number): number => Math.max(MIN_ACTIONS_CELL_PX, px);
-    return { buttons: atLeastMenu(painted.buttons || estimate.buttons), folded: atLeastMenu(painted.folded || estimate.folded) };
+  watch([() => estimate.value?.buttons, () => estimate.value?.folded], () => Object.assign(painted, { buttons: 0, folded: 0 }), { flush: 'sync' });
+  const measure = useActionsWidth(source.box, (px) => {
+    if (px > 0) painted[shownFolded.value ? 'folded' : 'buttons'] = px;
   });
+  const widths = computed(() => {
+    if (!estimate.value) return { buttons: 0, folded: 0 };
+    const { buttons, folded } = estimate.value;
+    const atLeastMenu = (px: number): number => Math.max(MIN_ACTIONS_CELL_PX, px);
+    return { buttons: atLeastMenu(painted.buttons || buttons), folded: atLeastMenu(painted.folded || folded) };
+  });
+  return { widths, measure };
 }
 
 /** The width of the box, in CSS px like `rem` (`clientWidth`, never `getBoundingClientRect`, which a zoomed interface
@@ -127,7 +126,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const phone = usePhoneWidth();
   const { measured: needs, words } = useColumnsWidth(source.box);
   const shownFolded = ref(false);
-  const actionsWidths = useActionsWidths(source, shownFolded);
+  const { widths: actionsWidths, measure: measureActions } = useActionsWidths(source, shownFolded);
 
   const fitInput = computed(() => ({
     availablePx: width.value > 0 ? width.value : Number.POSITIVE_INFINITY,
@@ -145,7 +144,15 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     const { buttons, folded } = actionsWidths.value;
     return phone.value && fitAt(folded).shown.length > fitAt(buttons).shown.length;
   });
-  watch(actionsFolded, (folded) => (shownFolded.value = folded), { flush: 'post' });
+  // Folding may paint the very same cells (a pinned button alone): nothing in the box changes to measure them again.
+  watch(
+    actionsFolded,
+    (folded) => {
+      shownFolded.value = folded;
+      measureActions();
+    },
+    { flush: 'post' },
+  );
   const actionsPx = computed(() => (actionsFolded.value ? actionsWidths.value.folded : actionsWidths.value.buttons));
   const fit = computed<ColumnFit>(() => fitAt(actionsPx.value));
   const widths = useColumnWidths({

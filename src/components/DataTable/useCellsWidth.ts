@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeUnmount, watch } from 'vue';
 
 /** A computed length in px ('8px'); 'normal' or nothing is 0. */
 export const cssPx = (length: string): number => parseFloat(length) || 0;
@@ -35,16 +35,10 @@ export interface CellsKind {
   parts: (cell: HTMLElement) => Element[];
 }
 
-/** A kind of cell to measure in the box. */
-export interface CellsMeasure extends CellsKind {
-  /** What one cell needs, in CSS px; 0 while it holds nothing the browser has laid out. */
-  need: (cell: HTMLElement) => number;
-}
-
 /** Hands `measure` the cells of a kind in the box as they are painted: whenever a row comes, goes or changes its text,
  *  whenever a part of a cell changes size (Ionic hydrating a control, another language) and whenever a font arrives,
- *  which widens a one-line text without resizing any box. */
-export function watchCells(box: () => HTMLElement | null, kind: CellsKind, measure: (cells: HTMLElement[]) => void): void {
+ *  which widens a one-line text without resizing any box. Gives back a way to measure them again now. */
+export function watchCells(box: () => HTMLElement | null, kind: CellsKind, measure: (cells: HTMLElement[]) => void): () => void {
   const watched = new Set<Element>();
   const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(run);
   const rows = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(track);
@@ -84,11 +78,5 @@ export function watchCells(box: () => HTMLElement | null, kind: CellsKind, measu
     sizes?.disconnect();
     fonts?.removeEventListener('loadingdone', run);
   });
-}
-
-/** The widest need of a kind of cell in the box, measured as it is painted. 0 with nothing to measure. */
-export function useCellsWidth(box: () => HTMLElement | null, kind: CellsMeasure) {
-  const measured = ref(0);
-  watchCells(box, kind, (cells) => (measured.value = Math.max(0, ...cells.map(kind.need))));
-  return { measured };
+  return run;
 }

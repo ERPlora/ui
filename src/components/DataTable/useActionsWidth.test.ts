@@ -24,7 +24,11 @@ const Host = defineComponent({
   props: { rows: { type: Array as PropType<number[][]>, required: true } },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { measured } = useActionsWidth(() => box.value);
+    const measured = ref(0);
+    measureAgain = useActionsWidth(() => box.value, (px) => {
+      measured.value = px;
+      measurements.push(px);
+    });
     return () =>
       h('div', { ref: box, 'data-measured': measured.value }, [
         h('table', [h('tbody', props.rows.map((widths) => h('tr', { class: 'data-table__row' }, [h('td', 'Ana'), actionsCell(widths)])))]),
@@ -32,6 +36,9 @@ const Host = defineComponent({
   },
 });
 
+/** Every width handed over, in order. */
+let measurements: number[] = [];
+let measureAgain = (): void => {};
 const measuredOf = (wrapper: ReturnType<typeof mount>) => Number(wrapper.attributes('data-measured'));
 
 async function settled(): Promise<void> {
@@ -44,6 +51,7 @@ describe('useActionsWidth: the room the row actions really take', () => {
   beforeEach(() => {
     observers = mockResizeObserver();
     layOutControls();
+    measurements = [];
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -82,6 +90,25 @@ describe('useActionsWidth: the room the row actions really take', () => {
     await wrapper.setProps({ rows: [[44]] });
     await settled();
     expect(measuredOf(wrapper)).toBe(44 + 16);
+    wrapper.unmount();
+  });
+
+  it('hands over every measurement, also one equal to the last: the cells may hold other controls of the same width', async () => {
+    const wrapper = mount(Host, { props: { rows: [[44]] }, attachTo: document.body });
+    await settled();
+    const before = measurements.length;
+    observers.fire();
+    await settled();
+    expect(measurements.slice(before)).toEqual([44 + 16]);
+    wrapper.unmount();
+  });
+
+  it('measures again when asked, with nothing changed in the box: folding a pinned button paints the same cells', async () => {
+    const wrapper = mount(Host, { props: { rows: [[163]] }, attachTo: document.body });
+    await settled();
+    const before = measurements.length;
+    measureAgain();
+    expect(measurements.slice(before)).toEqual([163 + 16]);
     wrapper.unmount();
   });
 });

@@ -1,4 +1,4 @@
-import { cssPx, sidesPx, useCellsWidth } from './useCellsWidth';
+import { cssPx, sidesPx, watchCells } from './useCellsWidth';
 
 const ACTIONS_CELL = 'tr.data-table__row > td.data-table__cell--actions';
 
@@ -15,7 +15,10 @@ export function actionsCellNeed(cell: HTMLElement): number {
   return Math.ceil(widths + gaps + sidesPx(style, 'padding') + sidesPx(style, 'border'));
 }
 
-/** The widest row actions cell in the box, measured as it is painted. 0 with nothing to measure. */
-export function useActionsWidth(box: () => HTMLElement | null) {
-  return useCellsWidth(box, { selector: ACTIONS_CELL, need: actionsCellNeed, parts: (cell) => [...(cell.firstElementChild?.children ?? [])] });
+/** Hands `measured` the widest row actions cell in the box each time the cells are measured as painted, even when it
+ *  is the same as the last time; 0 with nothing to measure. Gives back a way to measure them again now. */
+export function useActionsWidth(box: () => HTMLElement | null, measured: (px: number) => void): () => void {
+  return watchCells(box, { selector: ACTIONS_CELL, parts: (cell) => [...(cell.firstElementChild?.children ?? [])] }, (cells) =>
+    measured(Math.max(0, ...cells.map(actionsCellNeed))),
+  );
 }

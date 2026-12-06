@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 
 import { mockResizeObserver } from '../../testing/dataTable';
-import { textNodes, useCellsWidth } from './useCellsWidth';
+import { textNodes, watchCells } from './useCellsWidth';
 
 /** A cell needs 10px for each character of its text, plus what its `data-extra` says. */
 const needOf = (cell: HTMLElement): number => (cell.textContent ?? '').length * 10 + Number(cell.dataset.extra ?? 0);
@@ -12,7 +12,8 @@ const Host = defineComponent({
   props: { names: { type: Array as PropType<string[]>, required: true } },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { measured } = useCellsWidth(() => box.value, { selector: 'td.name', need: needOf, parts: (cell) => [cell] });
+    const measured = ref(0);
+    watchCells(() => box.value, { selector: 'td.name', parts: (cell) => [cell] }, (cells) => (measured.value = Math.max(0, ...cells.map(needOf))));
     return () =>
       h('div', { ref: box, 'data-measured': measured.value }, [
         h('table', [h('tbody', props.names.map((name) => h('tr', [h('td', { class: 'name' }, [name, h('span')]), h('td', 'other text that is not measured')])))]),
@@ -27,7 +28,7 @@ async function settled(): Promise<void> {
   await new Promise((r) => setTimeout(r, 0));
 }
 
-describe('useCellsWidth: the widest of a kind of cell, measured as it is painted', () => {
+describe('watchCells: a kind of cell, measured as it is painted', () => {
   let observers: { fire: () => void };
   beforeEach(() => {
     observers = mockResizeObserver();
@@ -37,7 +38,7 @@ describe('useCellsWidth: the widest of a kind of cell, measured as it is painted
     document.body.replaceChildren();
   });
 
-  it('is the widest need among the cells it is told to measure, and 0 with none', async () => {
+  it('hands over the cells it is told to measure, and none without rows', async () => {
     const wrapper = mount(Host, { props: { names: ['Ana', 'Beatriz'] }, attachTo: document.body });
     const empty = mount(Host, { props: { names: [] }, attachTo: document.body });
     await settled();
