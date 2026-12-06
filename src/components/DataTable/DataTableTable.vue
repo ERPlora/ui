@@ -271,11 +271,11 @@ const colWidth = (column: DataTableColumn<T>): string => {
 .data-table__head > .data-table__cell--center { text-align: center; }
 .data-table__head > .data-table__cell--expand, .data-table__head > .data-table__cell--actions { padding: 0; }
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.data-table__head > th > span { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.data-table__head > th > span:not(.data-table__sr-only) { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort { padding-inline: 4px; }
 .data-table__caret { display: none; flex: none; font-size: 13px; opacity: 0.3; }
 /* While the table measures, a header holds its whole label and the room of the caret hovering shows. */
-[data-measuring] .data-table__head > th > span, [data-measuring] .data-table__sort { width: max-content; }
+[data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort { width: max-content; }
 [data-measuring] .data-table__caret { display: inline-flex; }
 .data-table__caret--active { display: inline-flex; opacity: 1; color: var(--primary); }
 .data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }

@@ -382,8 +382,20 @@ describe('the approved record table presentation', () => {
     expect(content).toContain('width: max-content');
     expect(content).toContain('flex-wrap: nowrap');
     expect(rule('[data-measuring] .data-table__cell-note')).toContain('display: none');
-    expect(rule('[data-measuring] .data-table__head > th > span, [data-measuring] .data-table__sort')).toContain('width: max-content');
+    expect(rule('[data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort')).toContain('width: max-content');
     expect(rule('[data-measuring] .data-table__caret')).toContain('display: inline-flex');
+  });
+
+  it('keeps a header’s screen-reader text a hidden 1px box: the label’s row of 44px and its padding never reach it', () => {
+    const label = rule('.data-table__head > th > span:not(.data-table__sr-only)');
+    expect(label).toContain('min-height: 44px');
+    expect(label).toContain('padding: 0 8px');
+    const headSpans = [...STYLE.matchAll(/([^{}]*)\{/g)].flatMap((m) => m[1].split(',')).map((s) => s.trim()).filter((s) => /\.data-table__head > th > span(?![\w:-])/.test(s));
+    expect(headSpans, 'every rule for a header’s own span leaves the screen-reader text out').toEqual([]);
+    const hidden = rule('.data-table__sr-only');
+    expect(hidden).toContain('position: absolute');
+    expect(hidden).toContain('width: 1px');
+    expect(hidden).toContain('height: 1px');
   });
 
   it('keeps a 1px infinite scroll in the layout until a load is pending: Ionic never asks for more from a box of no height', () => {
