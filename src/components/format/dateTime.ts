@@ -5,6 +5,8 @@
 export interface FormatDateTimeOptions {
   /** IANA time zone; the device's by default (tests pin it). */
   timeZone?: string;
+  /** `'time'`: the hour alone («10:05 AM», «10:05»), for an instant whose day the page already says. */
+  only?: 'time';
 }
 
 /** The language of the app's source texts: what a missing or broken locale falls back to. */
@@ -12,17 +14,17 @@ const FALLBACK_LOCALE = 'en';
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
-function formatter(locale: string, timeZone: string | undefined): Intl.DateTimeFormat {
-  const key = `${locale}|${timeZone ?? ''}`;
+function formatter(locale: string, { timeZone, only }: FormatDateTimeOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${timeZone ?? ''}|${only ?? ''}`;
   let found = formatters.get(key);
   if (!found) {
-    const options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone };
+    const options: Intl.DateTimeFormatOptions = { dateStyle: only === 'time' ? undefined : 'medium', timeStyle: 'short', timeZone };
     try {
       found = new Intl.DateTimeFormat(locale, options);
     } catch (error) {
       // A malformed language tag; a bad time zone is the caller's bug and still throws.
       if (!(error instanceof RangeError) || locale === FALLBACK_LOCALE) throw error;
-      found = formatter(FALLBACK_LOCALE, timeZone);
+      found = formatter(FALLBACK_LOCALE, { timeZone, only });
     }
     formatters.set(key, found);
   }
@@ -42,5 +44,5 @@ export function formatDateTime(
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
   const language = locale || (typeof document === 'undefined' ? '' : document.documentElement.lang) || FALLBACK_LOCALE;
-  return formatter(language, options.timeZone).format(date);
+  return formatter(language, options).format(date);
 }
