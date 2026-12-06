@@ -57,8 +57,14 @@
     margin-inline-start: calc(0.3em * 1.35);
   }
 
-  /* Preflight's `margin: 0` also beats ion-item's `::slotted(ion-label)` margins, which would leave the text of a row
-     against the value at its end. Only the side of that gap comes back (Ionic's 8px), and only in a row with a value. */
+  /* Preflight's `margin: 0` also beats ion-item's `::slotted(ion-label)` margins. The row's line is drawn under its
+     inner box, while the item's own padding lies outside it, so a text of three lines would sit on the line. Ionic's
+     10px above and below come back: a row of one line keeps its height, and a taller text gets that air inside it. */
+  ion-item > ion-label {
+    margin-block: revert-layer;
+  }
+
+  /* The side of the gap to the value at the end of a row (Ionic's 8px) comes back only in a row with a value. */
   ion-item > ion-label:has(~ ion-note[slot="end"]) {
     margin-inline-end: revert-layer;
   }
