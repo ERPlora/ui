@@ -72,6 +72,23 @@ describe('the name beside the data columns', () => {
     expect(await shown({ rows, columns: THREE }, NAME_SLOT)).toEqual(['Product', 'Status']);
   });
 
+  it('a status a page paints at the default minimum keeps its widest word: the least important column leaves first', async () => {
+    // The name 8rem (128px), a status and two 5rem columns, the arrow 44px once one of them leaves.
+    layOutBox(128 + 88 + 2 * 80, 820);
+    const columns = [
+      { key: 'name', label: 'Name' },
+      { key: 'status', label: 'Status', cell: 'status', priority: 1 },
+      { key: 'price', label: 'Price', minWidth: '5rem', priority: 2 },
+      { key: 'notes', label: 'Notes', minWidth: '5rem', priority: 3 },
+    ];
+    const pill = { status: '<template #status="{ value }"><span class="status-pill"><span class="status-pill__label">{{ value }}</span></span></template>' };
+    const row = (status: string) => ({ id: status, name: 'Té', status, price: '2 €', notes: 'Soon' });
+    expect(await shown({ rows: [row('Pagada')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price', 'Notes']);
+    clearPage();
+    // «Confirmación» is 12 characters (96px), wider than the 5.5rem (88px) a column keeps by default.
+    expect(await shown({ rows: [row('Confirmación pendiente')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price']);
+  });
+
   it('on a phone, a name with a long word keeps it whole and the status waits under the row', async () => {
     layOutBox(356, 390);
     const rows = ['Agua mineral', 'Administración general'].map(product);

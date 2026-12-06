@@ -7,7 +7,6 @@ import type { ActionsWidths } from './rowActions';
 import type { DataTableColumn } from './types';
 import { useActionsWidth } from './useActionsWidth';
 import { useColumnsWidth } from './useColumnsWidth';
-import { useIdentityWidth } from './useIdentityWidth';
 import { usePhoneWidth } from './useMediaQuery';
 
 /** The cell of the arrow that opens a row: one 44px button. */
@@ -83,7 +82,8 @@ function useBoxWidth(box: () => HTMLElement | null) {
 }
 
 interface WidthsSource {
-  box: () => HTMLElement | null;
+  /** What each column's content needs on one line, by column key. */
+  needs: Ref<Readonly<Record<string, number>>>;
   /** The box's width; 0 while it is not laid out. */
   width: Ref<number>;
   rem: Ref<number>;
@@ -98,7 +98,6 @@ interface WidthsSource {
 /** How wide each column in the table but the first is, from what its cells measure; empty while the box is not laid
  *  out. The columns in the table stay what the minimum widths decide, so measuring never moves a column in or out. */
 function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, number>> {
-  const { measured: needs } = useColumnsWidth(source.box);
   return computed(() => {
     if (source.width.value <= 0) return {};
     const { shown, hidden } = source.fit.value;
@@ -108,7 +107,7 @@ function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, numbe
       columns: shown.map((key, index) => ({
         key,
         minPx: minimums.get(key) ?? 0,
-        needPx: needs.value[key] ?? 0,
+        needPx: source.needs.value[key] ?? 0,
         maxPx: index === 0 ? undefined : DATA_COLUMN_MAX_REM * source.rem.value,
       })),
       firstTakesRest: source.identity(),
@@ -118,13 +117,13 @@ function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, numbe
 
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
  *  out yet (0 px) hides nothing on its own. The row actions take the room they measure; on a phone their buttons
- *  fold into «⋮» when that lets one more data column into the table, and the name keeps less room. The name never
- *  keeps less than its widest word on screen needs: a data column leaves before a word of it breaks. Each data
- *  column is as wide as its content within its limits (`widths`). */
+ *  fold into «⋮» when that lets one more data column into the table, and the name keeps less room. No column keeps
+ *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks. Each
+ *  data column is as wide as its content within its limits (`widths`). */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
-  const { measured: identityPx } = useIdentityWidth(source.box);
+  const { measured: needs, words } = useColumnsWidth(source.box);
   const shownFolded = ref(false);
   const actionsWidths = useActionsWidths(source, shownFolded);
 
@@ -134,7 +133,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
       (column, index): FitColumn => ({
         key: column.key,
         priority: column.priority,
-        minWidthPx: index === 0 ? Math.max(identityMinWidthPx(column, phone.value, rem.value), identityPx.value) : minWidthPx(column, false, rem.value),
+        minWidthPx: Math.max(index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
       }),
     ),
     choices: source.placements(),
@@ -148,7 +147,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const actionsPx = computed(() => (actionsFolded.value ? actionsWidths.value.folded : actionsWidths.value.buttons));
   const fit = computed<ColumnFit>(() => fitAt(actionsPx.value));
   const widths = useColumnWidths({
-    box: source.box,
+    needs,
     width,
     rem,
     fitInput,

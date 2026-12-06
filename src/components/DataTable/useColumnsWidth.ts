@@ -1,13 +1,21 @@
 import { ref } from 'vue';
 
 import { cssZoomOf } from '../../shell/css-zoom';
-import { sidesPx, watchCells } from './useCellsWidth';
+import { cssPx, runPx, sidesPx, textNodes, watchCells } from './useCellsWidth';
 
 /** The cells of the table's columns, in its head and its rows; a child row's cells belong to no column. */
 const COLUMN_CELL = 'tr > [data-column]';
 /** While the box carries it, the table's stylesheet lays every cell's content out whole: on one line, nothing cut and
  *  as wide as the content itself, a slot that fills its cell included. */
 const MEASURING = 'data-measuring';
+/** The pieces a line of text may break between: at a space, and after a hyphen. */
+const WORD = /[^\s-]+-?/g;
+/** A text laid out so never wraps: it is cut, at most, and breaks no word. */
+const NO_WRAP = new Set(['nowrap', 'pre']);
+
+/** An element's width as laid out, in CSS px (`getBoundingClientRect` comes in screen px, which a zoomed interface
+ *  scales). */
+const widthPx = (el: Element): number => el.getBoundingClientRect().width / cssZoomOf(el);
 
 /** What a column's cell needs to show its content whole, in CSS px, padding and borders included: its content (a body
  *  cell's, or a header's label with the sort caret) as the box lays it out while measuring. 0 for a cell the table has
@@ -16,30 +24,91 @@ export function columnCellNeed(cell: HTMLElement): number {
   const content = cell.firstElementChild;
   if (!content) return 0;
   const style = getComputedStyle(cell);
-  return Math.ceil(content.getBoundingClientRect().width / cssZoomOf(content) + sidesPx(style, 'padding') + sidesPx(style, 'border'));
+  return Math.ceil(widthPx(content) + sidesPx(style, 'padding') + sidesPx(style, 'border'));
 }
 
-const sameNeeds = (a: Readonly<Record<string, number>>, b: Readonly<Record<string, number>>): boolean =>
+function widestWordPx(text: Text): number {
+  let widest = 0;
+  for (const word of text.data.matchAll(WORD)) widest = Math.max(widest, runPx(text, word.index, word.index + word[0].length));
+  return widest / cssZoomOf(text.parentElement ?? document.documentElement);
+}
+
+/** The box a text's lines are laid in: its nearest element, up to the cell's content, that is not laid out inline. */
+function linesBox(text: Text, content: Element): Element {
+  for (let el = text.parentElement; el && el !== content; el = el.parentElement) {
+    if (!['inline', 'contents'].includes(getComputedStyle(el).display)) return el;
+  }
+  return content;
+}
+
+/** What stands beside a text's lines in the cell's content, in CSS px: before them, everything from the content's
+ *  left edge to where the lines start (an icon and its gap, a pill's padding and dot); after them, the right padding
+ *  and borders of the boxes they sit in. */
+function besidePx(box: Element, content: Element): number {
+  const style = getComputedStyle(box);
+  const start = (box.getBoundingClientRect().left - content.getBoundingClientRect().left) / cssZoomOf(box);
+  let after = 0;
+  for (let el: Element | null = box; el && el !== content.parentElement; el = el.parentElement) {
+    const each = getComputedStyle(el);
+    after += cssPx(each.paddingRight) + cssPx(each.borderRightWidth);
+  }
+  return Math.max(0, start + cssPx(style.borderLeftWidth) + cssPx(style.paddingLeft)) + after;
+}
+
+/** What a cell needs so that no word of a text that may wrap breaks, in CSS px: the text's widest word, what stands
+ *  beside its lines in the content laid out whole and the cell's padding and borders. A text that never wraps is cut,
+ *  at most, and does not count. 0 for a cell with no such text. */
+export function wordCellNeed(cell: HTMLElement): number {
+  const content = cell.firstElementChild;
+  if (!content) return 0;
+  let need = 0;
+  for (const text of textNodes(content)) {
+    if (!text.parentElement || NO_WRAP.has(getComputedStyle(text.parentElement).whiteSpace)) continue;
+    const word = widestWordPx(text);
+    if (word) need = Math.max(need, word + besidePx(linesBox(text, content), content));
+  }
+  if (!need) return 0;
+  const style = getComputedStyle(cell);
+  return Math.ceil(need + sidesPx(style, 'padding') + sidesPx(style, 'border'));
+}
+
+type Needs = Readonly<Record<string, number>>;
+
+const sameNeeds = (a: Needs, b: Needs): boolean =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, px]) => b[key] === px);
 
-/** What each column needs to show its widest cell whole, its header included, by column key, measured as the rows are
- *  painted. The box is laid out whole and back within the same task, so nothing is painted so and the widths the table
- *  gives never feed back into what it measures. A column without cells on screen is not in it. */
+/** Each column's widest need of its cells, by column key: whole, and so that no word breaks. */
+function measureCells(cells: readonly HTMLElement[]): { whole: Needs; words: Needs } {
+  const whole: Record<string, number> = {};
+  const words: Record<string, number> = {};
+  for (const cell of cells) {
+    const key = cell.dataset.column ?? '';
+    whole[key] = Math.max(whole[key] ?? 0, columnCellNeed(cell));
+    words[key] = Math.max(words[key] ?? 0, wordCellNeed(cell));
+  }
+  return { whole, words };
+}
+
+/** What each column needs, by column key, measured as the rows are painted: to show its widest cell whole, its header
+ *  included (`measured`; a column without cells on screen is not in it), and so that no word of its cells breaks
+ *  (`words`; a column whose cells have left the table keeps the last one, so it does not come back only to leave
+ *  again). The box is laid out whole and back within the same task, so nothing is painted so and the widths the table
+ *  gives never feed back into what it measures. */
 export function useColumnsWidth(box: () => HTMLElement | null) {
-  const measured = ref<Readonly<Record<string, number>>>({});
+  const measured = ref<Needs>({});
+  const words = ref<Needs>({});
   const parts = (cell: HTMLElement): Element[] => [...cell.children].flatMap((child) => [child, ...child.children]);
   watchCells(box, { selector: COLUMN_CELL, parts }, (cells) => {
-    const needs: Record<string, number> = {};
     box()?.setAttribute(MEASURING, '');
+    let needs: ReturnType<typeof measureCells>;
     try {
-      for (const cell of cells) {
-        const key = cell.dataset.column ?? '';
-        needs[key] = Math.max(needs[key] ?? 0, columnCellNeed(cell));
-      }
+      needs = measureCells(cells);
     } finally {
       box()?.removeAttribute(MEASURING);
     }
-    if (!sameNeeds(needs, measured.value)) measured.value = needs;
+    if (!sameNeeds(needs.whole, measured.value)) measured.value = needs.whole;
+    const known = { ...words.value, ...needs.words };
+    if (!sameNeeds(known, words.value)) words.value = known;
   });
-  return { measured };
+  return { measured, words };
 }

@@ -33,7 +33,7 @@ function actionsRow(widths: readonly number[], folded: boolean) {
 
 /** The first cell of each row, painted with no padding: its text is 8px a character (happy-dom lays nothing out). */
 function names(texts: readonly string[]) {
-  const rows = texts.map((text) => h('tr', { class: 'data-table__row' }, [h('th', { class: 'data-table__cell--identity' }, text)]));
+  const rows = texts.map((text) => h('tr', { class: 'data-table__row' }, [h('th', { 'data-column': 'name' }, [h('div', text)])]));
   return rows.length ? [h('table', [h('tbody', rows)])] : [];
 }
 
@@ -214,7 +214,7 @@ describe('useColumnFit: the name on a phone', () => {
   });
 });
 
-describe('useColumnFit: the name never breaks inside a word', () => {
+describe('useColumnFit: no column breaks inside a word', () => {
   beforeEach(() => {
     observers = mockResizeObserver();
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
@@ -240,6 +240,13 @@ describe('useColumnFit: the name never breaks inside a word', () => {
     onPhone(true);
     expect(fitOf(await mounted({ columns, names: ['Croissant'] })).hidden).toEqual([]);
     expect(fitOf(await mounted({ columns, names: ['Administración general'] })).hidden).toEqual(['sku']);
+  });
+
+  it('a data column keeps room for the widest word of a text that wraps in it: a less important column leaves first', async () => {
+    width = ALL;
+    // «Confirmación» is 12 characters (96px), wider than the 5rem (80px) the SKU keeps.
+    expect(fitOf(await mounted({ values: [{ sku: 'Pendiente' }] })).hidden).toEqual([]);
+    expect(fitOf(await mounted({ values: [{ sku: 'Confirmación pendiente' }] })).hidden).toEqual(['notes']);
   });
 });
 
