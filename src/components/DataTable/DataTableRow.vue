@@ -157,8 +157,6 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 .data-table__row { background: var(--background); }
 /* Each cell its own stacking context: Ionic's ion-toggle carries the sticky head's z-index and would paint over it. */
 .data-table__row > td, .data-table__row > th { height: 60px; min-width: 0; padding: 6px 8px; border-bottom: 1px solid var(--border-color-soft); font-weight: inherit; text-align: start; vertical-align: middle; overflow: hidden; isolation: isolate; }
-.data-table__row > .data-table__cell--right { text-align: right; font-variant-numeric: tabular-nums; }
-.data-table__row > .data-table__cell--center { text-align: center; }
 .data-table__row > .data-table__select-cell { padding: 0; text-align: center; }
 .data-table__row > .data-table__cell--expand { padding: 0; text-align: center; }
 .data-table__row > .data-table__cell--actions { padding-inline-start: 8px; padding-inline-end: 0; text-align: right; }

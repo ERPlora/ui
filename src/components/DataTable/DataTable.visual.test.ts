@@ -289,6 +289,17 @@ describe('the approved record table presentation', () => {
     expect(inline(head)).toBe('4px');
   });
 
+  it('a column’s alignment is one rule for its header and its cells, whatever paints the value: text, a slot or a switch', () => {
+    // A slot's value or a switch is a flex item: `text-align` does not move it, only its box's justification does.
+    expect(rule('.data-table__cell.data-table__cell--right')).toBe('text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe flex-end;');
+    expect(rule('.data-table__cell.data-table__cell--center')).toBe('text-align: center; --data-table-justify: safe center;');
+    const follows = 'justify-content: var(--data-table-justify, flex-start)';
+    expect(rule('.data-table__cell-content')).toContain(follows);
+    expect(rule('.data-table__head > th > span:not(.data-table__sr-only)')).toContain(follows);
+    expect(STYLE, 'no part aligns a column on its own').not.toMatch(/\.data-table__(head|row) > \.data-table__cell--(right|center)\s*[{,]/);
+    expect(STYLE).not.toMatch(/\.data-table__cell--(right|center) \.data-table__sort\s*\{/);
+  });
+
   it('distributes several slot roots in a flex row and wraps the record name without ellipsis', () => {
     const content = rule('.data-table__cell-content');
     expect(content).toContain('display: flex');

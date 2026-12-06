@@ -267,11 +267,9 @@ const colWidth = (column: DataTableColumn<T>): string => {
 .data-table__scroll { overflow-x: hidden; }
 .data-table__table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; background: var(--background); font-size: 14px; }
 .data-table__head > th { position: sticky; top: 0; z-index: 2; height: 48px; padding: 2px 0; border-bottom: 1px solid var(--border-color); background: var(--ep-surface-muted); color: var(--ep-text-muted); font-size: 11px; font-weight: 700; line-height: 1.25; text-align: start; vertical-align: middle; font-variant-numeric: tabular-nums; }
-.data-table__head > .data-table__cell--right { text-align: right; }
-.data-table__head > .data-table__cell--center { text-align: center; }
 .data-table__head > .data-table__cell--expand, .data-table__head > .data-table__cell--actions { padding: 0; }
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.data-table__head > th > span:not(.data-table__sr-only) { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.data-table__head > th > span:not(.data-table__sr-only) { display: flex; align-items: center; justify-content: var(--data-table-justify, flex-start); min-height: 44px; padding: 0 8px; }
 .data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort { padding-inline: 4px; }
 .data-table__caret { display: none; flex: none; font-size: 13px; opacity: 0.3; }
 /* While the table measures, a header holds its whole label and the room of the caret hovering shows. */
@@ -281,7 +279,6 @@ const colWidth = (column: DataTableColumn<T>): string => {
 .data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .data-table__sort > span:first-child { flex: 1 1 auto; min-width: 0; }
 .data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active) { display: inline-flex; opacity: 0.35; }
-.data-table__head > .data-table__cell--right .data-table__sort { justify-content: flex-end; }
 .data-table__head > .data-table__cell--right .data-table__caret { order: -1; }
 .data-table__target { min-width: 44px; min-height: 44px; }
 .data-table__more-columns { width: 100%; height: 44px; margin: 0; --padding-start: 0; --padding-end: 0; --color: var(--ep-primary-text); font-size: 11px; }
