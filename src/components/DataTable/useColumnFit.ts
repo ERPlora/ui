@@ -40,8 +40,8 @@ function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): 
 }
 
 /** The row actions cell with its buttons and folded: what the rows measured in each state once painted in it, the
- *  estimate until then, and never less than its «⋮», so a row that gains or loses an action moves no column. A
- *  measurement counts for the state the rows showed when it was taken. */
+ *  estimate until then, and never less than its «⋮», whether or not a row on screen shows an action. A measurement
+ *  counts for the state the rows showed when it was taken. */
 function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolean>): ComputedRef<ActionsWidths> {
   const { measured } = useActionsWidth(source.box);
   const painted = reactive<ActionsWidths>({ buttons: 0, folded: 0 });
