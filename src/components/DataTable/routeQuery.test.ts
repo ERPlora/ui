@@ -232,7 +232,6 @@ describe('changeKind: a new history entry or a replaced one', () => {
   it.each([
     ['opening a record', { open: 'item-1' }],
     ['opening a modal', { modal: 'columns' }],
-    ['opening a row', { expanded: 'row-1' }],
   ])('%s adds an entry', (_, change) => {
     expect(changeKind(defaults, { ...defaults, ...change })).toBe('push');
     expect(changeKind({ ...defaults, ...change }, defaults)).toBe('push');
@@ -245,9 +244,14 @@ describe('changeKind: a new history entry or a replaced one', () => {
     ['paging', { page: 2 }],
     ['changing the page size', { size: 50 }],
     ['choosing columns', { columns: { sku: 'row' as const } }],
+    ['opening a row', { expanded: 'row-1' }],
     ['nothing', {}],
   ])('%s replaces the entry', (_, change) => {
     expect(changeKind(defaults, { ...defaults, ...change })).toBe('replace');
+  });
+
+  it('closing a row replaces the entry too', () => {
+    expect(changeKind({ ...defaults, expanded: 'row-1' }, defaults)).toBe('replace');
   });
 
   it('adds an entry when a record opens on a later page', () => {
