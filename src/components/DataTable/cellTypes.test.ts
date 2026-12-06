@@ -71,6 +71,12 @@ describe('identityMinWidthPx: the room the first column keeps for the record’s
     expect(identityMinWidthPx(withIcon, true, 16)).toBe(96 + 44 + 12);
   });
 
+  it('counts a picture as it counts the icon: the thumbnail takes the same tile', () => {
+    const withImage = { ...name, identity: { icon: () => undefined, image: () => '/coffee.webp' } };
+    expect(identityMinWidthPx(withImage, false, 16)).toBe(identityMinWidthPx(withIcon, false, 16));
+    expect(identityMinWidthPx(withImage, true, 16)).toBe(identityMinWidthPx(withIcon, true, 16));
+  });
+
   it('a column that says its own minWidth keeps it, icon or not, on any screen', () => {
     expect(identityMinWidthPx({ ...withIcon, minWidth: '10rem' }, true, 16)).toBe(160);
     expect(identityMinWidthPx({ ...name, minWidth: '10rem' }, false, 16)).toBe(160);

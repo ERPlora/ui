@@ -32,6 +32,16 @@ describe('DataTableIdentity', () => {
     expect(wrapper.findComponent(HubIcon).exists()).toBe(false);
   });
 
+  it('falls back to the icon tile when the image does not load, and tries again with another image', async () => {
+    const wrapper = mount(DataTableIdentity, { props: { title: 'Coffee', image: '/gone.webp', icon: 'ion:cube-outline' } });
+    await wrapper.find('img').trigger('error');
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.find('.data-table__identity-icon').classes()).toContain('ep-icon-tile');
+    expect(wrapper.findComponent(HubIcon).props('name')).toBe('ion:cube-outline');
+    await wrapper.setProps({ image: '/coffee.webp' });
+    expect(wrapper.find('img').attributes('src')).toBe('/coffee.webp');
+  });
+
   it('keeps the same tile with a baked image icon when neither image nor own icon exists', () => {
     const wrapper = mount(DataTableIdentity, { props: { title: 'Service' } });
     const tile = wrapper.find('.data-table__identity-icon');

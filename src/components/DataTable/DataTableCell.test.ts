@@ -36,6 +36,24 @@ describe('DataTableCell: what one column paints for one row', () => {
     expect(cell.find('[data-testid="app-id"]').text()).toBe('#1');
   });
 
+  it('an identity column with an image paints the row’s picture, or the icon tile when the row has none', () => {
+    const column: DataTableColumn<App> = {
+      key: 'name',
+      label: 'App',
+      identity: { icon: () => 'ion:apps-outline', image: (r) => (r.id === '1' ? '/apps/invoicing.webp' : null) },
+    };
+    expect(mountCell(column).find('img.data-table__identity-icon').attributes('src')).toBe('/apps/invoicing.webp');
+    const withoutPicture = mountCell(column, { row: { ...row, id: '2' } });
+    expect(withoutPicture.find('img').exists()).toBe(false);
+    expect(withoutPicture.find('.data-table__identity-icon').classes()).toContain('ep-icon-tile');
+  });
+
+  it('an identity column without an image paints its icon tile, as always', () => {
+    const cell = mountCell({ key: 'name', label: 'App', identity: { icon: () => 'ion:person-outline' } });
+    expect(cell.find('img').exists()).toBe(false);
+    expect(cell.find('.data-table__identity-icon').classes()).toContain('ep-icon-tile');
+  });
+
   it('a switch tells which row and column it flipped, and its note says why it cannot', async () => {
     const cell = mountCell({
       key: 'on',

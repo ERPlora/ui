@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
+
 import HubIcon from '../../shell/HubIcon.vue';
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     title: string | number;
     icon?: string;
@@ -11,15 +13,23 @@ withDefaults(
   }>(),
   { icon: undefined, image: undefined, subtitle: undefined, testid: undefined },
 );
+
+/** The image did not load: the icon tile takes its place until the row has another one. */
+const failed = ref(false);
+watch(
+  () => props.image,
+  () => (failed.value = false),
+);
 </script>
 
 <template>
   <span class="data-table__identity">
     <img
-      v-if="image"
+      v-if="image && !failed"
       class="data-table__identity-icon data-table__identity-image"
       :src="image"
       alt=""
+      @error="failed = true"
     >
     <HubIcon
       v-else

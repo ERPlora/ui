@@ -118,9 +118,13 @@ export type DataTableFilterField = DataTableColumnFilter & {
  *  A filter without a value is absent, never `''`. */
 export type DataTableFilters = Record<string, string>;
 
-/** How a column names its record: an icon in a tile, the column's text and a second, quieter line. */
+/** How a column names its record: an icon in a tile or the record's picture, the column's text and a second, quieter
+ *  line. */
 export interface DataTableIdentity<T = Record<string, unknown>> {
   icon: (row: T) => string | undefined;
+  /** A square thumbnail of the record (a product's photo). A row without one, or whose picture does not load, keeps
+   *  the icon tile in its place, so the rows line up. */
+  image?: (row: T) => string | null | undefined;
   subtitle?: (row: T) => string | number | null | undefined;
   /** `data-testid` of the second line. */
   testid?: string;
@@ -166,7 +170,7 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** Name of the scoped slot that paints the cell: `{ row, value, column, detail }`, `detail` when it is painted
    *  under the opened row. */
   cell?: string;
-  /** Paints the cell as the record's identity: an icon in a tile, its text and a quieter second line. */
+  /** Paints the cell as the record's identity: an icon in a tile or its picture, its text and a quieter second line. */
   identity?: DataTableIdentity<T>;
   /** A switch for the row's state in this column (see `DataTableColumnToggle`). */
   toggle?: DataTableColumnToggle<T>;

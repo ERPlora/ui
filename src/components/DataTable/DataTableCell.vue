@@ -45,6 +45,7 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
       v-if="column.identity"
       :title="text"
       :icon="column.identity.icon(row)"
+      :image="column.identity.image?.(row) ?? undefined"
       :subtitle="column.identity.subtitle?.(row)"
       :testid="column.identity.testid"
     />
