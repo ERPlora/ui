@@ -110,7 +110,7 @@ const PORTED: Record<string, string> = {
   '.bar-main > ion-button': '.data-table__bar-main > ion-button',
   '.tk-spacer': '.data-table__spacer',
   '@media (max-width: 1024px) || .tk-spacer': '@media (max-width: 1024px) || .data-table__spacer',
-  '@media (max-width: 640px) || .search': '@media (max-width: 640px) || .data-table__search',
+  '@media (max-width: 640px) || .search': '@media (max-width: 1024px) || .data-table__search',
   '.title-wrap': '.data-table__title-wrap',
   '.title': '.data-table__title',
   '.title-count': '.data-table__title-count',
@@ -281,8 +281,6 @@ const ADDED: Record<string, string> = {
   '.data-table__view-segment ion-segment-button': 'icon-only segment buttons, as tall as the toolbar controls',
   '@media (pointer: coarse), (max-width: 834px) || .data-table__view-segment ion-segment-button':
     'the segment buttons reach 44px on touch, like every other table control',
-  '@media (min-width: 641px) and (max-width: 1024px) || .data-table__search':
-    'without the spacer the line breaks at the search minimum, so at 820px the funnel no longer drops alone to a second line (measured in the Hub)',
   '.data-table__bar-main > :slotted(ion-select)':
     'a filter select the page puts in the `filters` (or `toolbar`) slot is boxed like the table’s own selects',
   '.data-table__actions .data-table__action--labelled':

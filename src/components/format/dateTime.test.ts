@@ -34,6 +34,15 @@ describe('formatDateTime', () => {
     expect(formatDateTime(ISO, 'es')).toBe(device);
   });
 
+  it('paints the hour alone, the same one it writes after the date, on the clock of the zone it is given', () => {
+    expect(plain(formatDateTime(ISO, 'en', { timeZone: 'UTC', only: 'time' }))).toBe('10:05 AM');
+    expect(formatDateTime(ISO, 'es', { timeZone: 'Europe/Madrid', only: 'time' })).toBe('12:05');
+    expect(plain(formatDateTime(ISO, 'es', { timeZone: 'Europe/Madrid' })), 'the whole one is not kept for it').toBe('13 oct 2026, 12:05');
+    expect(formatDateTime(null, 'es', { only: 'time' })).toBe('');
+    expect(formatDateTime('soon', 'es', { only: 'time' })).toBe('soon');
+    expect(formatDateTime(ISO, 'not a locale', { timeZone: 'UTC', only: 'time' })).toMatch(/^10:05/);
+  });
+
   it('takes a Date as well as an ISO string', () => {
     expect(plain(formatDateTime(new Date(ISO), 'en', { timeZone: 'UTC' }))).toBe('Oct 13, 2026, 10:05 AM');
   });
