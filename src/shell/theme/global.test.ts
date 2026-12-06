@@ -92,8 +92,17 @@ describe('global.css: a text does not touch what follows it', () => {
     expect(baseSelectors('p')).toHaveLength(1);
   });
 
+  // A row's line is drawn at the bottom of its inner box, inside the theme's padding: with three lines or more, the
+  // text fills that box and its last line sits on the line unless the label keeps Ionic's margin above and below.
+  it('the text of a row keeps Ionic’s gap above and below it, inside the row’s line', () => {
+    expect(baseRule('ion-item > ion-label')).toBe('margin-block: revert-layer;');
+  });
+
   it('the text of a row keeps Ionic’s gap to the value at its end, and only that', () => {
     expect(baseRule('ion-item > ion-label:has(~ ion-note[slot="end"])')).toBe('margin-inline-end: revert-layer;');
-    expect(baseSelectors('ion-item')).toEqual(['ion-item > ion-label:has(~ ion-note[slot="end"])']);
+  });
+
+  it('no other base rule touches what an ion-item holds', () => {
+    expect(baseSelectors('ion-item')).toEqual(['ion-item > ion-label', 'ion-item > ion-label:has(~ ion-note[slot="end"])']);
   });
 });
