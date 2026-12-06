@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { IonCard } from '@ionic/vue';
-import { computed, onMounted, useTemplateRef, watch } from 'vue';
+import { computed } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { vNativeAria } from '../../shell/native-aria';
 import { FLOOR_BILL_ICON, isBillRequested, occupiedAmount, type FloorTable } from './model';
 import TableGlyph from './TableGlyph.vue';
 
@@ -11,22 +12,10 @@ const emit = defineEmits<{ select: [id: string]; actions: [id: string] }>();
 
 const amount = computed(() => occupiedAmount(props.table));
 const bill = computed(() => isBillRequested(props.table));
-const card = useTemplateRef<{ $el: HTMLElement }>('card');
-
-// ion-card hands an `aria-label` to the button it draws only once, when it loads, and none of the other ARIA:
-// the name changes with the minutes and the dimmed state comes and goes, so both are kept in step here.
-async function syncNative(): Promise<void> {
-  await customElements.whenDefined('ion-card');
-  const host = card.value?.$el as (HTMLElement & { componentOnReady?: () => Promise<unknown> }) | undefined;
-  await host?.componentOnReady?.();
-  const native = host?.shadowRoot?.querySelector('button');
-  if (!native) return;
-  native.setAttribute('aria-label', props.table.accessible);
-  if (props.table.pickable === false) native.setAttribute('aria-disabled', 'true');
-  else native.removeAttribute('aria-disabled');
-}
-onMounted(syncNative);
-watch(() => [props.table.accessible, props.table.pickable], syncNative, { flush: 'post' });
+const nativeAria = computed(() => ({
+  'aria-label': props.table.accessible,
+  'aria-disabled': props.table.pickable === false ? 'true' : undefined,
+}));
 
 function onClick(): void {
   if (props.table.pickable !== false) emit('select', props.table.id);
@@ -41,7 +30,7 @@ function onContextMenu(event: MouseEvent): void {
 
 <template>
   <ion-card
-    ref="card"
+    v-native-aria="nativeAria"
     button
     class="floor-card ep-surface ion-focusable"
     :class="{ 'floor-card--dimmed': table.pickable === false, 'floor-card--target': table.pickable === true }"

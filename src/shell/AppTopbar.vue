@@ -16,6 +16,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
+import { vNativeAria } from './native-aria';
 import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
@@ -129,12 +130,12 @@ async function back(): Promise<void> {
              again. Desktop only (polish.css hides .rail-toggle below lg, where the drawer rules). -->
         <ion-button
           v-if="hubChrome"
+          v-native-aria="{ 'aria-expanded': String(!railCollapsed) }"
           class="rail-toggle"
           fill="clear"
           data-testid="topbar-rail"
           :aria-label="railLabel"
           :title="railLabel"
-          :aria-expanded="String(!railCollapsed)"
           @click="railCollapsed = !railCollapsed"
         >
           <HubIcon

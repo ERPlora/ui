@@ -28,6 +28,7 @@ describe('shell barrel', () => {
       'dismissToast',
       'setThemeTransparency',
       'themeTransparency',
+      'vNativeAria',
     ]) {
       expect(shell, name).toHaveProperty(name);
     }
