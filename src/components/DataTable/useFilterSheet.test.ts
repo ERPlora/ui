@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
 
-import { mockResizeObserver, ResizeObserverMock } from '../../testing/dataTableLayout';
+import { mockResizeObserver, ResizeObserverMock } from '../../testing/dataTable';
 import { crossBreakpoint, viewport } from './__tests__/harness';
 import { sheetInsets, trapTab, useFilterSheet } from './useFilterSheet';
 

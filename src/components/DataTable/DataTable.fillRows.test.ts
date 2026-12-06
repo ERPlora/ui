@@ -3,7 +3,7 @@
 // row's height, and the row under it looked like it was not there.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { mockResizeObserver } from '../../testing/dataTableLayout';
+import { mockResizeObserver } from '../../testing/dataTable';
 import { mountTable, settle, viewport } from './__tests__/harness';
 
 let observers: { fire: () => void };

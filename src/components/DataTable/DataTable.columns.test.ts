@@ -2,7 +2,7 @@
 // row, «+N» counts them and opens the column chooser, and the person's choice wins over the automatic fit.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { clearLayout, layOutBox, resize } from '../../testing/dataTableLayout';
+import { clearLayout, layOutBox, resize } from '../../testing/dataTable';
 import { byTestId, childRows, clearPage, click, dataRows, headers, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
 
 // The first column keeps 8rem (128px), every other one 5rem (80px), and the row actions one icon and the cell's padding

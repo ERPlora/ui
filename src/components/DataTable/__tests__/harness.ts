@@ -5,7 +5,6 @@ import { vi } from 'vitest';
 import { type Component, nextTick } from 'vue';
 
 import { createShellI18n } from '../../../shell/i18n';
-import { clearLayout as clearBoxLayout, layOutBox as layOutTableBox, resize as resizeBox } from '../../../testing/dataTableLayout';
 import { PopoverStub } from '../../../testing/ionicStandIns';
 import { IonModalStub } from '../../FormModal/__tests__/ionModalStub';
 import DataTable from '../DataTable.vue';
@@ -33,29 +32,10 @@ export function crossBreakpoint(matches: boolean): void {
   for (const listener of mediaListeners) listener({ matches });
 }
 
-/** A table in a desk window whose box is `width` px wide (`layOutBox` of `@erplora/ui/testing/data-table`). */
-export function layOutBox(width: number): void {
-  viewport(false);
-  layOutTableBox(width);
-}
-
-/** The box takes `width` px and the table fits itself again. */
-export async function resize(width: number): Promise<void> {
-  await resizeBox(width);
-  await settle();
-}
-
 /** Undoes the globals a test stubbed and empties the page. */
 export function clearPage(): void {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
-}
-
-/** Undoes `layOutBox`, with every other mock of the test, and empties the page. */
-export function clearLayout(): void {
-  clearBoxLayout();
-  vi.restoreAllMocks();
-  clearPage();
 }
 
 export interface MountOptions {

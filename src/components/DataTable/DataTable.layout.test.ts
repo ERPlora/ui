@@ -3,8 +3,9 @@
 // after it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { clearLayout, layOutBox, resize } from '../../testing/dataTable';
+import { clearPage, headers, mountTable, settle, text, viewport } from './__tests__/harness';
 import { tableViewSource } from './__tests__/part-sources';
-import { clearLayout, headers, layOutBox, mountTable, resize, settle, text, viewport } from './__tests__/harness';
 
 beforeEach(() => {
   viewport(false);
@@ -12,6 +13,8 @@ beforeEach(() => {
 
 afterEach(() => {
   clearLayout();
+  vi.restoreAllMocks();
+  clearPage();
 });
 
 const NAME = [{ key: 'name', label: 'Name' }];

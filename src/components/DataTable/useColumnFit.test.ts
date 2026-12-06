@@ -6,7 +6,7 @@ import type { ColumnPlacement } from './columnFit';
 import type { ActionsWidths } from './rowActions';
 import type { DataTableColumn } from './types';
 import { EXPAND_CELL_PX, useColumnFit } from './useColumnFit';
-import { mockResizeObserver } from '../../testing/dataTableLayout';
+import { mockResizeObserver } from '../../testing/dataTable';
 
 // Every data column is 5rem (80px at 16px), the identity 8rem (128px), and the fixed cells 52px.
 const COLUMNS: DataTableColumn<object>[] = [

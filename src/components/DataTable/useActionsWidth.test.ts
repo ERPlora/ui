@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 
-import { mockResizeObserver } from '../../testing/dataTableLayout';
+import { mockResizeObserver } from '../../testing/dataTable';
 import { actionsCellNeed, useActionsWidth } from './useActionsWidth';
 
 /** happy-dom lays nothing out: a control is as wide as its `data-w`. */
