@@ -652,8 +652,9 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
 - Los huecos de un texto con lo que le sigue los da el tema (`src/shell/theme/global.css`), y la página no les pone
   margen: un párrafo justo encima de un campo con contorno, o del bloque que el campo abre (un formulario, la envoltura
   de otro componente), deja 14 px, lo que la mayoría de los formularios deja entre dos campos; el texto de una fila
-  (`ion-label`) deja el hueco de Ionic con el valor de su final (`ion-note` en `slot="end"`). Una rejilla con `gap` ya
-  separa sus textos: su párrafo lleva `margin: 0`, que gana.
+  (`ion-label`) deja el hueco de Ionic con el valor de su final (`ion-note` en `slot="end"`) y sus 10 px arriba y abajo
+  dentro de la raya de la fila, así que un texto de tres líneas o más no la toca y una fila de una línea no cambia de
+  alto. Una rejilla con `gap` ya separa sus textos: su párrafo lleva `margin: 0`, que gana.
 - Las listas de un texto corrido (los pasos de una guía, los puntos de un aviso largo) llevan su número o su viñeta y
   la sangría de una lista: el reset del tema se los quita a todas las listas, y la clase `ep-prose` en el contenedor
   del texto se los devuelve, sin un `list-style` propio en la página (`src/shell/theme/prose.css`, que carga
