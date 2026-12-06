@@ -31,7 +31,7 @@ import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
 import { filterRows, rowKeyOf, searchRows } from './model';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
-import { actionsCellPx, listRowActions } from './rowActions';
+import { actionsCellWidths, listRowActions } from './rowActions';
 import { rowTitle } from './rowTitle';
 import type { DataTableAction, DataTableActionCell, DataTableRowKey } from './types';
 import { useColumnChoice } from './useColumnChoice';
@@ -165,7 +165,7 @@ const { selection, allSelected, setSelection, toggleRow, toggleAll } = useRowSel
 });
 const hasActions = computed(() => props.actions.length > 0 || !!slots['row-actions']);
 const rowActions = (row: T): DataTableActionCell<T> =>
-  listRowActions(props.actions, row, { maxInline: props.maxInlineActions, title: titleOf(row) });
+  listRowActions(props.actions, row, { maxInline: actionsFolded.value ? 0 : props.maxInlineActions, title: titleOf(row) });
 const runAction = (action: DataTableAction<T>, row: T): void => emit('action', { actionId: action.id, row });
 const rowMenu = useRowMenu<T>({ rows: () => props.rows, keyOf, menuOf: (row) => rowActions(row).menu, run: runAction });
 const { open: rowMenuOpen, event: rowMenuEvent, row: menuRow, actions: menuActions, openFor: openRowMenu, pick: pickMenuAction } = rowMenu;
@@ -176,12 +176,15 @@ const { placements, automatic, place, reset: resetColumns } = useColumnChoice<T>
   given: () => props.columnChoice,
   tell: (choice) => emit('update:columnChoice', choice),
 });
-const actionsPx = computed(() => (hasActions.value ? actionsCellPx(pager.value.visible.map(rowActions), slots['row-actions'] ? 1 : 0) : 0));
-const { fit } = useColumnFit<T>({
+const { fit, actionsPx, actionsFolded } = useColumnFit<T>({
   box: () => table.value?.$el ?? null,
   columns: () => props.columns,
   placements: () => placements.value,
-  fixedPx: () => (props.selectable ? EXPAND_CELL_PX : 0) + actionsPx.value,
+  fixedPx: () => (props.selectable ? EXPAND_CELL_PX : 0),
+  actions: () =>
+    hasActions.value
+      ? actionsCellWidths(props.actions, pager.value.visible, { maxInline: props.maxInlineActions, extraButtons: slots['row-actions'] ? 1 : 0 })
+      : null,
 });
 const byKey = computed(() => new Map(props.columns.map((column) => [column.key, column])));
 const shownColumns = computed(() => fit.value.shown.flatMap((key) => byKey.value.get(key) ?? []));
