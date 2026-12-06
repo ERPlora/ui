@@ -26,7 +26,8 @@ const cell = (items: (VNode | string)[], column = 'sku') =>
   h('td', { class: 'data-table__cell', 'data-column': column, style: 'padding: 6px 8px' }, [
     h('div', { class: 'data-table__cell-content', style: 'display: flex; column-gap: 6px' }, items),
   ]);
-const text = (value: string) => h('span', { class: 'data-table__text' }, value);
+/** The table's text fills its cell, so its box says nothing about the text. */
+const text = (value: string) => h('span', { class: 'data-table__text', 'data-w': 900 }, value);
 const identity = (title: string, subtitle: string) =>
   h('span', { class: 'data-table__identity', style: 'display: flex; column-gap: 12px', 'data-w': 900 }, [
     h('img', { class: 'data-table__identity-icon', 'data-w': 44 }),

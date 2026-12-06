@@ -86,17 +86,17 @@ describe('a data column is as wide as its content before the name grows', () => 
 });
 
 describe('the ten columns at the three sizes stay what their minimum widths decide', () => {
-  it('a phone, a tablet and a desk', async () => {
+  it('a phone keeps the name, the stock and the price; a tablet seven columns; a desk all of them', async () => {
     const at = async (box: number, window: number) => {
       layOutBox(box, window);
-      const t = await mounted({ rows: ROWS, columns: PRODUCTS });
+      const t = await mounted({ rows: ROWS, columns: PRODUCTS, actions: [] });
       const headers = columnHeaders(t);
       t.unmount();
       clearLayout();
       return headers;
     };
-    expect(await at(356, 390)).toEqual(['Product', 'Stock']);
-    expect(await at(778, 820)).toEqual(['Product', 'SKU', 'Stock', 'Price', 'Category', 'Status']);
+    expect(await at(356, 390)).toEqual(['Product', 'Stock', 'Price']);
+    expect(await at(778, 820)).toEqual(['Product', 'SKU', 'Stock', 'Cost', 'Price', 'Category', 'Status']);
     expect(await at(1238, 1280)).toEqual(PRODUCTS.map((column) => column.label));
   });
 });
