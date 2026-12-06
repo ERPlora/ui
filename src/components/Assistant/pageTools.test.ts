@@ -87,6 +87,22 @@ describe("the model asks for a page's tool", () => {
     expect(assistant.state.busy).toBe(false);
   });
 
+  it('the page hears which call it answers and the continuation of the round that asked for it', async () => {
+    const run = vi.fn<AssistantPageTool['run']>(() => 'Proposed.');
+    const second: PendingCall = { ...PROPOSE, call_id: 'p2' };
+    await turnWith(proposeTool(run), asks(PROPOSE, second), says('Hecho.'));
+    expect(run.mock.calls.map((call) => call[2])).toEqual([
+      { call_id: 'p1', continuation: 'tok' },
+      { call_id: 'p2', continuation: 'tok' },
+    ]);
+  });
+
+  it('a round that brought no continuation tells the page none', async () => {
+    const run = vi.fn<AssistantPageTool['run']>(() => 'Proposed.');
+    await turnWith(proposeTool(run), [done({ append: [asked(PROPOSE)], pending: [PROPOSE], continuation: null })], says('Hecho.'));
+    expect(run.mock.calls[0][2]).toEqual({ call_id: 'p1', continuation: null });
+  });
+
   it('of several the page offers, the one asked for', async () => {
     const other = vi.fn();
     const run = vi.fn<AssistantPageTool['run']>(() => 'Proposed.');

@@ -133,7 +133,7 @@ async function onPages(s: TurnContext, current: Turn, { offered, signal }: OnPag
   for (const call of current.pending) {
     const asked = offered.get(call.name);
     if (!asked) continue;
-    const { outcome, content } = await runPageCall(asked.page, call, signal);
+    const { outcome, content } = await runPageCall(asked.page, call, { signal, continuation: current.continuation });
     if (s.turn !== current) return false;
     current.pending = current.pending.filter((other) => other !== call);
     current.executed.push({ name: call.name, kind: 'page', outcome });

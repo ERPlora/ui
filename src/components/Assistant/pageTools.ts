@@ -14,7 +14,20 @@ export interface AssistantPageTool {
   parameters: Record<string, unknown>;
   /** Does it on the page. What it answers is what the model hears: a text, or anything else as JSON; an error it
    *  throws, why it could not, an `ApiError` with its fields. `signal` is aborted by «Stop». */
-  run: (args: Record<string, unknown>, signal: AbortSignal) => unknown;
+  run: (args: Record<string, unknown>, signal: AbortSignal, call: PageCall) => unknown;
+}
+
+/** The call a page answers: its id and the continuation of the round that asked for it, for a page whose work needs the
+ *  model again on its server, which hands both to the host's gateway so that work is part of the same request. */
+export interface PageCall {
+  call_id: string;
+  continuation: string | null;
+}
+
+/** The round a page's call comes from: its «Stop» and its continuation. */
+export interface PageRound {
+  signal: AbortSignal;
+  continuation: string | null;
 }
 
 /** A tool as a turn carries it. */
@@ -87,14 +100,14 @@ function contentOf(answered: unknown): string {
   return typeof answered === 'string' ? answered : JSON.stringify(answered);
 }
 
-/** What `tool` answers; «Stop» does not wait for it. */
-async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, signal: AbortSignal): Promise<PageAnswer> {
+/** What `tool` answers to `call`; «Stop» does not wait for it. */
+async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, { signal, call }: { signal: AbortSignal; call: PageCall }): Promise<PageAnswer> {
   const stop = new Promise<PageAnswer>((resolve) => {
     signal.addEventListener('abort', () => resolve(stopped()), { once: true });
   });
   const work = async (): Promise<PageAnswer> => {
     try {
-      return { outcome: 'ok', content: contentOf(await tool.run(args, signal)) };
+      return { outcome: 'ok', content: contentOf(await tool.run(args, signal, call)) };
     } catch (error) {
       return failed(error);
     }
@@ -102,12 +115,13 @@ async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, 
   return Promise.race([work(), stop]);
 }
 
-/** Does `call` on `page`, the one that offered its tool, if it is still open and still offers it. */
-export async function runPageCall(page: PageOffer, call: PendingCall, signal: AbortSignal): Promise<PageAnswer> {
+/** Does `call` of `round` on `page`, the one that offered its tool, if it is still open and still offers it. */
+export async function runPageCall(page: PageOffer, call: PendingCall, round: PageRound): Promise<PageAnswer> {
+  const { signal, continuation } = round;
   if (signal.aborted) return stopped();
   const tool = openPages.has(page) ? page.tools().find(({ name }) => name === call.name) : undefined;
   if (!tool) return closed();
   const args = argumentsOf(call);
   if (!args) return notDone('error', { code: 'invalid_payload', message: 'The arguments are not a JSON object.' });
-  return answerOf(tool, args, signal);
+  return answerOf(tool, args, { signal, call: { call_id: call.call_id, continuation } });
 }
