@@ -52,4 +52,20 @@ describe('DataTable wired to the measured row actions', () => {
     expect(cols.at(-1)?.style.width).toBe('163px');
     expect(columnHeaders(t)).toEqual(['Name', 'Status']);
   });
+
+  it('paints no row actions cell while no row on screen shows an action, as it counts none, and paints it once one does', async () => {
+    layOutBox(800, 1280);
+    sizeButtons({});
+    const retry = { id: 'retry', label: 'Retry', icon: 'refresh-outline', hidden: (row: { status: string }) => row.status !== 'Failed' };
+    const t = mountTable({ rows, columns: LIST, actions: [retry] }, { attachTo: document.body });
+    await settle();
+    expect(t.findAll('.data-table__cell--actions'), 'no header, no row cell').toHaveLength(0);
+    expect(t.findAll('.data-table__table > colgroup > col')).toHaveLength(LIST.length);
+    await t.setProps({ rows: [...rows, { id: '2', name: 'Luis', status: 'Failed', amount: '5 €', date: '07/12/2026' }] });
+    await settle();
+    expect(t.findAll('thead .data-table__cell--actions')).toHaveLength(1);
+    expect(t.findAll('tbody .data-table__cell--actions')).toHaveLength(2);
+    // Measured once painted: happy-dom loads no styles, so the cell is its one 44px button.
+    expect(t.findAll('.data-table__table > colgroup > col').at(-1)?.attributes('style')).toBe('width: 44px;');
+  });
 });
