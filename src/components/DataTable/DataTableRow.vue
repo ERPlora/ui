@@ -162,11 +162,6 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 .data-table__row > .data-table__cell--actions { padding-inline-start: 8px; padding-inline-end: 0; text-align: right; }
 .data-table__row > .data-table__cell--identity { padding-inline: 4px; }
 .data-table__cell--identity :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
-@container (max-width: 600px) {
-  .data-table__row > .data-table__cell--identity { padding-inline: 2px; }
-  .data-table__cell--identity :deep(.data-table__identity) { gap: 4px; }
-  .data-table__cell--identity :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
-}
 .data-table__row--expanded { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 @media (hover: hover) {
   .data-table__row:hover { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }

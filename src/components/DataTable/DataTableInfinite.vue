@@ -80,7 +80,7 @@ onMounted(() => {
   <ion-infinite-scroll
     v-if="placed"
     ref="scroller"
-    class="data-table__infinite"
+    :class="['data-table__infinite', { 'data-table__infinite--pending': pending }]"
     :threshold="`${THRESHOLD}px`"
     :disabled="disabled"
     @ion-infinite="onInfinite"
@@ -98,6 +98,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.data-table__infinite { grid-column: 1 / -1; }
+.data-table__infinite { display: none; grid-column: 1 / -1; }
+.data-table__infinite--pending { display: block; }
 .data-table__infinite-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 </style>

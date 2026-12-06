@@ -84,9 +84,9 @@ const name = computed(() => (props.title ? label('rowAction', { action: label('h
 
 <style scoped>
 .data-table__child-cell { padding: 6px 8px; background: var(--ion-background-color); }
-.data-table__child-card { padding: 8px; border: 1px solid var(--border-color); border-radius: var(--ep-radius-lg); background: var(--background); container-type: inline-size; }
-.data-table__fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; margin: 0; }
-.data-table__field { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.data-table__child-card { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--ep-radius-lg); background: var(--background); container-type: inline-size; }
+.data-table__fields { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 6px; column-gap: 16px; margin: 0; }
+.data-table__field { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; }
 .data-table__field dt { color: var(--ep-text-muted); font-size: 11px; font-weight: 650; }
 .data-table__field dd { min-width: 0; margin: 0; color: var(--color); font-size: 13px; text-align: right; overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
 @container (min-width: 600px) {

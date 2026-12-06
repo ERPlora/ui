@@ -264,10 +264,11 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
 .data-table__head > .data-table__cell--expand, .data-table__head > .data-table__cell--actions { padding: 0; }
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table__head > th > span { display: flex; align-items: center; min-height: 44px; padding: 0 8px; }
-.data-table__caret { display: inline-flex; flex: none; font-size: 13px; opacity: 0.3; }
-.data-table__caret--active { opacity: 1; color: var(--primary); }
+.data-table__caret { display: none; flex: none; font-size: 13px; opacity: 0.3; }
+.data-table__caret--active { display: inline-flex; opacity: 1; color: var(--primary); }
 .data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.data-table__sort > span:first-child { min-width: 0; }
+.data-table__sort > span:first-child { flex: 1 1 auto; min-width: 0; }
+.data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active) { display: inline-flex; opacity: 0.35; }
 .data-table__head > .data-table__cell--right .data-table__sort { justify-content: flex-end; }
 .data-table__head > .data-table__cell--right .data-table__caret { order: -1; }
 .data-table__target { min-width: 44px; min-height: 44px; }
@@ -275,6 +276,9 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
 .data-table__more-columns::part(native) { justify-content: center; gap: 1px; padding: 0; }
 .data-table__more-columns > ion-icon[slot="start"] { margin: 0; font-size: 12px; }
 .data-table__more-columns-value { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-height: 44px; color: var(--ep-primary-text); }
+@container (max-width: 600px) {
+  .data-table__more-columns > ion-icon[slot="start"], .data-table__more-columns-value > ion-icon { display: none; }
+}
 /* Named for assistive tech, not painted. */
 .data-table__sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 </style>

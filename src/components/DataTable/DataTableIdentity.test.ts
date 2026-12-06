@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import DataTableIdentity from './DataTableIdentity.vue';
+import identitySource from './DataTableIdentity.vue?raw';
 
 describe('DataTableIdentity', () => {
   it('paints the tiled icon, name and second line with the existing HubIcon', () => {
@@ -20,5 +21,21 @@ describe('DataTableIdentity', () => {
     const wrapper = mount(DataTableIdentity, { props: { title: 'A longer name' } });
     expect(wrapper.find('.data-table__identity-subtitle').exists()).toBe(false);
     expect(wrapper.find('.data-table__identity-title').text()).toBe('A longer name');
+  });
+
+  it('paints an optional square image without repeating the adjacent name for assistive tech', () => {
+    const wrapper = mount(DataTableIdentity, { props: { title: 'Coffee', image: '/coffee.webp', icon: 'ion:cube-outline' } });
+    const image = wrapper.find('img.data-table__identity-icon');
+    expect(image.attributes()).toMatchObject({ src: '/coffee.webp', alt: '' });
+    expect(image.classes()).toContain('data-table__identity-image');
+    expect(identitySource).toMatch(/\.data-table__identity-image \{[^}]*object-fit: cover/);
+    expect(wrapper.findComponent(HubIcon).exists()).toBe(false);
+  });
+
+  it('keeps the same tile with a baked image icon when neither image nor own icon exists', () => {
+    const wrapper = mount(DataTableIdentity, { props: { title: 'Service' } });
+    const tile = wrapper.find('.data-table__identity-icon');
+    expect(tile.classes()).toContain('ep-icon-tile');
+    expect(wrapper.findComponent(HubIcon).props('name')).toBe('ion:image-outline');
   });
 });

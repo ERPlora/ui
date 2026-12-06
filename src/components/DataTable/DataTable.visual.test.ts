@@ -24,13 +24,14 @@ import {
   tableViewSource,
   toolbarSource,
 } from './__tests__/part-sources';
+import infiniteSource from './DataTableInfinite.vue?raw';
 import { DATA_TABLE_ICONS } from './model';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VARIABLES = readFileSync(join(HERE, '../../shell/theme/variables.css'), 'utf8');
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const PARTS = [source, tableViewSource, rowSource, cellSource, identitySource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, pagerSource, panelSource, selectionSource];
+const PARTS = [source, tableViewSource, rowSource, cellSource, identitySource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, infiniteSource, pagerSource, panelSource, selectionSource];
 const STYLE = PARTS
   .map((input) => input.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '')
   .concat(readFileSync(join(HERE, 'controls.css'), 'utf8')).map(stripComments).join(' ').replace(/\s+/g, ' ');
@@ -287,17 +288,12 @@ describe('the approved record table presentation', () => {
     expect(identity).toContain('text-overflow: clip');
   });
 
-  it('sizes identity media by the table container to leave room for whole words', () => {
+  it('paints the identity’s icon and gap with the same 44px and 12px the fit reserves', () => {
     expect(rule('.data-table')).toContain('container-type: inline-size');
-    expect(rule('.data-table__identity')).toContain('gap: 6px');
-    expect(rule('.data-table__identity-icon')).toContain('width: 40px');
-    const identityCell = rowSource.indexOf('.data-table__row > .data-table__cell--identity { padding-inline: 4px; }');
-    expect(identityCell).toBeGreaterThanOrEqual(0);
-    expect(identityCell).toBeLessThan(rowSource.indexOf('@container (max-width: 600px)'));
-    expect(rowSource).toContain('@container (max-width: 600px)');
-    expect(rowSource).toContain('.data-table__row > .data-table__cell--identity { padding-inline: 2px; }');
-    expect(rowSource).toContain('.data-table__cell--identity :deep(.data-table__identity) { gap: 4px; }');
-    expect(rowSource).toMatch(/@container \(max-width: 600px\) \{[\s\S]*\.data-table__cell--identity :deep\(\.data-table__identity-icon\) \{[^}]*width: 32px/);
+    expect(rule('.data-table__identity')).toContain('gap: 12px');
+    expect(rule('.data-table__identity-icon')).toContain('width: 44px');
+    expect(rule('.data-table__identity-icon')).toContain('height: 44px');
+    expect(rowSource).not.toContain('.data-table__identity-icon');
   });
 
   it('opens an opaque card whose fields respond to their container: one, three, then four columns', () => {
@@ -347,6 +343,43 @@ describe('the approved record table presentation', () => {
     expect(rule('.data-table__skeleton-table')).toContain('table-layout: fixed');
     expect(rule('.data-table__skeleton-head')).toContain('background: var(--ep-surface-muted)');
     expect(rule('.data-table__skeleton-row')).toContain('border-bottom: 1px solid var(--border-color-soft)');
+  });
+
+  it('leaves the whole header label its column’s width instead of cutting «Activar»', () => {
+    expect(rule('.data-table__sort > span:first-child')).toContain('flex: 1 1 auto');
+    expect(rule('.data-table__caret')).toContain('display: none');
+  });
+
+  it('shows only the sorted caret at rest, and the others only on hover or focus, attenuated', () => {
+    expect(rule('.data-table__caret--active')).toContain('display: inline-flex');
+    const onIntent = rule('.data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active)');
+    expect(onIntent).toContain('display: inline-flex');
+    expect(onIntent).toContain('opacity: 0.35');
+  });
+
+  it('never wraps or clips a status label inside a table cell', () => {
+    const label = rule('.data-table__cell-content :deep(.status-pill .status-pill__label)');
+    expect(label).toContain('white-space: nowrap');
+    expect(label).toContain('overflow: visible');
+    expect(label).toContain('text-overflow: clip');
+  });
+
+  it('reserves no vertical space for infinite scroll until a load is pending', () => {
+    expect(infiniteSource).toContain("'data-table__infinite--pending': pending");
+    expect(rule('.data-table__infinite')).toContain('display: none');
+    expect(rule('.data-table__infinite--pending')).toContain('display: block');
+  });
+
+  it('drops the «+N» icon in a narrow container so even two digits fit the 44px target', () => {
+    expect(tableViewSource).toContain('@container (max-width: 600px)');
+    expect(tableViewSource).toMatch(/@container \(max-width: 600px\) \{[\s\S]*\.data-table__more-columns > ion-icon\[slot="start"\], \.data-table__more-columns-value > ion-icon \{ display: none; \}/);
+  });
+
+  it('gives the opened row outer margin, inner padding and separation between field pairs', () => {
+    expect(rule('.data-table__child-cell')).toContain('padding: 6px 8px');
+    expect(rule('.data-table__child-card')).toContain('padding: 12px');
+    expect(rule('.data-table__fields')).toContain('row-gap: 6px');
+    expect(rule('.data-table__field')).toContain('padding: 6px 0');
   });
 });
 
