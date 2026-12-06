@@ -37,6 +37,13 @@ function names(texts: readonly string[]) {
   return rows.length ? [h('table', [h('tbody', rows)])] : [];
 }
 
+/** Rows of cells by column key, painted with no padding: their text is 8px a character (happy-dom lays nothing out). */
+function valueRows(rows: readonly Record<string, string>[]) {
+  const cells = (row: Record<string, string>) =>
+    Object.entries(row).map(([key, text]) => h('td', { 'data-column': key }, [h('div', [h('span', { class: 'data-table__text' }, text)])]));
+  return rows.length ? [h('table', [h('tbody', rows.map((row) => h('tr', cells(row))))])] : [];
+}
+
 const Host = defineComponent({
   props: {
     columns: { type: Array as PropType<DataTableColumn<object>[]>, default: () => COLUMNS },
@@ -45,10 +52,11 @@ const Host = defineComponent({
     actions: { type: Object as PropType<ActionsWidths | null>, default: null },
     cells: { type: Object as PropType<Cells | null>, default: null },
     names: { type: Array as PropType<string[]>, default: () => [] },
+    values: { type: Array as PropType<Record<string, string>[]>, default: () => [] },
   },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { fit, actionsPx, actionsFolded } = useColumnFit({
+    const { fit, actionsPx, actionsFolded, widths } = useColumnFit({
       box: () => box.value,
       columns: () => props.columns,
       placements: () => props.placements,
@@ -58,8 +66,12 @@ const Host = defineComponent({
     return () =>
       h(
         'div',
-        { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value) },
-        [...(props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : []), ...names(props.names)],
+        { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value), 'data-widths': JSON.stringify(widths.value) },
+        [
+          ...(props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : []),
+          ...names(props.names),
+          ...valueRows(props.values),
+        ],
       );
   },
 });
@@ -316,5 +328,69 @@ describe('useColumnFit: the row actions', () => {
     const wrapper = await mounted({ actions: null });
     expect(actionsPxOf(wrapper)).toBe(0);
     expect(fitOf(wrapper).hidden).toEqual([]);
+  });
+});
+
+describe('useColumnFit: how wide each column in the table is', () => {
+  // The name is the record's identity: 8rem, its icon tile and the gap after it (184px); the data columns 5rem.
+  const IDENTITY = [{ ...COLUMNS[0], minWidth: undefined, identity: { icon: () => undefined } }, ...COLUMNS.slice(1)];
+  const NAME_MIN = 184;
+  const widthsOf = (wrapper: ReturnType<typeof mount>): Record<string, number> => JSON.parse(wrapper.attributes('data-widths') ?? '{}');
+
+  beforeEach(() => {
+    observers = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('says nothing while the box is not laid out, so each column keeps its declared minimum', async () => {
+    width = 0;
+    expect(widthsOf(await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A' }] }))).toEqual({});
+  });
+
+  it('gives a short value what it needs over its minimum and the rest to the identity', async () => {
+    width = 1280;
+    // «SKU-100045-A» is 12 characters: 96px, over its 5rem (80px).
+    expect(widthsOf(await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A', price: '2,00 €' }] }))).toEqual({ sku: 96, price: 80, notes: 80 });
+  });
+
+  it('shares only the room the fixed cells, the row actions and the expand arrow leave', async () => {
+    // 10px over the minimums once the 52px of fixed cells are out: the SKU gets them, not the 16 it asks for.
+    width = NAME_MIN + 3 * 80 + 52 + 10;
+    expect(widthsOf(await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A' }] }))).toEqual({ sku: 90, price: 80, notes: 80 });
+    width = NAME_MIN + 3 * 80 + 52 + 10 + 64;
+    expect(widthsOf(await mounted({ columns: IDENTITY, actions: { buttons: 64, folded: 44 }, values: [{ sku: 'SKU-100045-A' }] }))).toEqual({ sku: 90, price: 80, notes: 80 });
+    // Without the notes, the expand arrow's 44px come out of the room too.
+    width = NAME_MIN + 2 * 80 + 52 + 44 + 10;
+    const narrow = await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A' }] });
+    expect(fitOf(narrow).hidden).toEqual(['notes']);
+    expect(widthsOf(narrow)).toEqual({ sku: 90, price: 80 });
+  });
+
+  it('a first column that is not an identity, as a date, takes its share of what is left, not all of it', async () => {
+    width = 1052;
+    const columns = [{ key: 'date', label: 'Date', minWidth: '5rem' }, ...COLUMNS.slice(1)];
+    // 80 + 3 × 80 = 320px of 1000: every column grows in proportion, to 250px.
+    expect(widthsOf(await mounted({ columns, values: [{ date: '06/12/2026', sku: 'SKU-1' }] }))).toEqual({ sku: 250, price: 250, notes: 250 });
+  });
+
+  it('measuring again gives the same widths and the same columns', async () => {
+    width = 900;
+    const wrapper = await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A', notes: 'A note far longer than any column would hold' }] });
+    const first = { widths: widthsOf(wrapper), fit: fitOf(wrapper) };
+    for (let pass = 0; pass < 2; pass += 1) {
+      observers.fire();
+      await nextTick();
+      await nextTick();
+      expect({ widths: widthsOf(wrapper), fit: fitOf(wrapper) }).toEqual(first);
+    }
+    // The notes stop at 20rem (320px), and the name keeps the rest.
+    expect(first.widths).toEqual({ sku: 96, price: 80, notes: 320 });
   });
 });

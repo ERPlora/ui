@@ -79,6 +79,7 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
       v-for="(column, index) in shown"
       :key="column.key"
       :scope="index === 0 ? 'row' : undefined"
+      :data-column="column.key"
       :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0 }]"
       @click="onCellClick($event, column)"
     >

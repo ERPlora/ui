@@ -63,6 +63,18 @@ describe('DataTableTable: the records as a real table', () => {
     expect(cols.map((col) => (col.element as HTMLElement).style.width)).toEqual(['', '6rem', '5.5rem']);
   });
 
+  it('a column takes the width measured for its content once there is one, the others their minimum', () => {
+    const cols = mountTable({ widths: { sku: 112 } }).findAll('colgroup col');
+    expect(cols.map((col) => (col.element as HTMLElement).style.width)).toEqual(['', '112px', '5.5rem']);
+  });
+
+  it('names each column’s header and cells by its key, which is how their content is measured', () => {
+    const wrapper = mountTable({ hidden: [PRICE], shown: [NAME, SKU], hasActions: true });
+    expect(wrapper.findAll('thead th[data-column]').map((th) => th.attributes('data-column'))).toEqual(['name', 'sku']);
+    const firstRow = wrapper.find('tbody > tr');
+    expect(firstRow.findAll('[data-column]').map((cell) => cell.attributes('data-column'))).toEqual(['name', 'sku']);
+  });
+
   it('a sortable header is a button that sorts its column; the sorted one says how', async () => {
     const wrapper = mountTable();
     const [name, , price] = wrapper.findAll('thead th');

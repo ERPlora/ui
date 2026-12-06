@@ -34,6 +34,6 @@ describe('the default focused presentation', () => {
 
 describe('the first column names the row', () => {
   it('takes whatever width the other columns leave: its <col> has no width of its own', () => {
-    expect(tableViewSource).toContain(':style="index === 0 ? undefined : { width: cellMinWidth(column, false) }"');
+    expect(tableViewSource).toContain(':style="index === 0 ? undefined : { width: colWidth(column) }"');
   });
 });

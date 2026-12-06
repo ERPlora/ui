@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends object">
-// The records as a real table: the columns that fit, each at its minimum width and the first one with whatever the
-// others leave; a sticky head with «select all», a sort button per sortable column, «+N» for the columns under the
+// The records as a real table: the columns that fit, each as wide as the table measured for its content (its
+// minimum until then) and the first one with whatever the others leave; a sticky head with «select all», a sort button per sortable column, «+N» for the columns under the
 // rows and the actions; then a row per record and, under the opened one, its child row. The table keeps what is
 // sorted, selected and opened; this paints it and hands every pick over.
 import { IonButton, IonCheckbox, IonIcon } from '@ionic/vue';
@@ -42,6 +42,8 @@ const props = withDefaults(
     hasActions?: boolean;
     /** The width of the row actions cell. */
     actionsPx?: number;
+    /** The width of each column in the table but the first, by key, once measured. */
+    widths?: Readonly<Record<string, number>>;
     rowClickable?: boolean;
     /** «+N» opens the column chooser. */
     columnPicker?: boolean;
@@ -56,6 +58,7 @@ const props = withDefaults(
     selection: () => new Set<string>(),
     hasActions: false,
     actionsPx: 0,
+    widths: () => ({}),
     rowClickable: false,
     columnPicker: false,
     caption: '',
@@ -78,6 +81,10 @@ const span = (): number =>
   Number(props.selectable) + props.shown.length + Number(props.hidden.length > 0) + Number(props.hasActions);
 const alignClass = (column: DataTableColumn<T>) => (column.align ? `data-table__cell--${column.align}` : undefined);
 const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && props.expanded === props.rowId(row, index);
+const colWidth = (column: DataTableColumn<T>): string => {
+  const px = props.widths[column.key];
+  return px === undefined ? cellMinWidth(column, false) : `${px}px`;
+};
 </script>
 
 <template>
@@ -94,7 +101,7 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
         <col
           v-for="(column, index) in shown"
           :key="column.key"
-          :style="index === 0 ? undefined : { width: cellMinWidth(column, false) }"
+          :style="index === 0 ? undefined : { width: colWidth(column) }"
         >
         <col
           v-if="hidden.length"
@@ -122,6 +129,7 @@ const isOpen = (row: T, index: number): boolean => props.hidden.length > 0 && pr
             v-for="column in shown"
             :key="column.key"
             scope="col"
+            :data-column="column.key"
             :aria-sort="ariaSort(column)"
             :class="['data-table__cell', 'data-table__cell--header', alignClass(column)]"
           >
