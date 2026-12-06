@@ -337,7 +337,7 @@ ion-menu.dash-menu ion-content.sidebar-content { --background: var(--ion-backgro
   background: var(--ep-primary-tint);
   color: var(--ep-primary-text);
 }
-/* The user menu (App.vue): the project's entries, Help, Theme and Sign out under the person. The
+/* The user menu (App.vue): the project's entries, Theme and Sign out under the person. The
    theme row's segment is three icon-only buttons in a FIXED 7.5rem (each 34px wide and 44px tall,
    iOS's 4px gaps between them): with `width: auto` they grew to 50px each (166px) and left «Theme»
    18px of the 248px menu, one letter a line (measured at 390, 834 and 1440). The end slot is the

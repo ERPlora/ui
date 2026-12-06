@@ -80,7 +80,6 @@ describe('shell catalogues', () => {
       'topbar.expandMenu',
       'topbar.menu',
       'topbar.moreActions',
-      'userMenu.help',
       'userMenu.logout',
       'userMenu.logoutFailed',
       'userMenu.open',

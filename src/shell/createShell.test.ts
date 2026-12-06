@@ -134,9 +134,8 @@ describe('createShell: surface, contrast and user menu', () => {
 
   it('provides the user menu of the project app-wide (none: only the theme)', async () => {
     const logout = vi.fn();
-    const { app } = await boot('es', { userMenu: { helpPath: '/help', logout } });
-    const provided = (app._context.provides as Record<symbol, unknown>)[USER_MENU_KEY as symbol] as { helpPath?: string; logout?: unknown };
-    expect(provided.helpPath).toBe('/help');
+    const { app } = await boot('es', { userMenu: { logout } });
+    const provided = (app._context.provides as Record<symbol, unknown>)[USER_MENU_KEY as symbol] as { logout?: unknown };
     expect(provided.logout).toBe(logout);
     const bare = await boot();
     expect((bare.app._context.provides as Record<symbol, unknown>)[USER_MENU_KEY as symbol]).toEqual({});
