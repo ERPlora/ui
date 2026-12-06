@@ -1,5 +1,5 @@
 // The theme entry is the shell's; the rest is what the project hands to `createShell({ userMenu })`:
-// an entry the project cannot honour (no help page, no way to sign out) is simply not offered.
+// an entry the project cannot honour (no way to sign out) is simply not offered.
 import { type App, inject, type InjectionKey } from 'vue';
 
 interface ShellUserMenuEntry {
@@ -28,8 +28,6 @@ export type ShellUserMenuItem = ShellUserMenuEntry &
 export interface ShellUserMenu {
   /** The project's entries, first (the SaaS: «Account»). */
   items?: ShellUserMenuItem[];
-  /** Route of «Help»; without it there is no Help entry. */
-  helpPath?: string;
   /**
    * «Sign out»: what the project does to end the session (the SaaS: allauth's DELETE of the session,
    * then the login). Without it there is no Sign out entry. A rejection is shown as an error toast.
