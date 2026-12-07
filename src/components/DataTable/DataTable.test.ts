@@ -390,7 +390,7 @@ describe('data-testid hooks of the chrome', () => {
   const ROWS = Array.from({ length: 12 }, (_, i) => ({ id: `r${i + 1}`, name: `Producto ${i + 1}` }));
   const props = { columns: NAME, rows: ROWS, actions: [{ id: 'edit', label: 'Editar', icon: 'create-outline' }], searchKeys: ['name'], addable: true };
   const hooks = (t: ReturnType<typeof mountTable>) => [...t.element.querySelectorAll('[data-testid]')].map((el) => el.getAttribute('data-testid'));
-  /** A row (or card) hook: one `<prefix>-row` for every row, told apart by its key in `data-id`. */
+  /** A row hook: one `<prefix>-row` for every row, told apart by its key in `data-id`. */
   const row = (t: ReturnType<typeof mountTable>, key: string) =>
     [...t.element.querySelectorAll(`[data-testid="products-table-row"][data-id="${key}"]`)] as HTMLElement[];
 
