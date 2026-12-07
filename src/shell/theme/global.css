@@ -79,6 +79,13 @@
   }
 }
 
+/* The fields of a form one under another (`ep-form-fields` on their block), a field's gap apart: an outlined
+   field draws its raised label 6px above its box, over whatever sits right above it. */
+.ep-form-fields {
+  display: grid;
+  gap: 14px;
+}
+
 html,
 body,
 #app {

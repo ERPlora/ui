@@ -78,14 +78,15 @@ describe('global.css: the icon of a button keeps its gap to the label', () => {
   });
 });
 
-describe('global.css: a text does not touch what follows it', () => {
-  const FIELDS = ['.input-fill-outline', '.textarea-fill-outline', '.select-fill-outline'];
-  const next = FIELDS.map((field) => `+ ${field}`).join(', ');
-  const opensTheNextBlock = FIELDS.map((field) => `+ * > ${field}:first-child`).join(', ');
+/** An outlined field, by the class Ionic gives it. */
+const FIELDS = ['.input-fill-outline', '.textarea-fill-outline', '.select-fill-outline'];
+const NEXT_IS_A_FIELD = FIELDS.map((field) => `+ ${field}`).join(', ');
+const NEXT_OPENS_WITH_A_FIELD = FIELDS.map((field) => `+ * > ${field}:first-child`).join(', ');
 
+describe('global.css: a text does not touch what follows it', () => {
   // An outlined field draws its label over its top edge, and preflight leaves a paragraph without its margin.
   it('a paragraph right above an outlined field, or above the block one opens, keeps the gap between two fields', () => {
-    expect(baseRule(`p:has(${next}), p:has(${opensTheNextBlock})`)).toBe('margin-block-end: 14px;');
+    expect(baseRule(`p:has(${NEXT_IS_A_FIELD}), p:has(${NEXT_OPENS_WITH_A_FIELD})`)).toBe('margin-block-end: 14px;');
   });
 
   it('no other base rule touches a paragraph', () => {
@@ -104,5 +105,23 @@ describe('global.css: a text does not touch what follows it', () => {
 
   it('no other base rule touches what an ion-item holds', () => {
     expect(baseSelectors('ion-item')).toEqual(['ion-item > ion-label', 'ion-item > ion-label:has(~ ion-note[slot="end"])']);
+  });
+});
+
+/** Declarations of the top-level `selector` outside every layer, comments removed, whitespace-normalised. */
+function unlayeredRule(selector: string): string {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@layer\s+\w+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const body = new RegExp(`(?:^|[};])\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(plain)?.[1] ?? '';
+  return body.replace(/\s+/g, ' ').trim();
+}
+
+describe('global.css: the fields of a form one under another', () => {
+  // An outlined field draws its label over its top edge, so it cannot touch the field above it. A form puts its
+  // fields in this block instead of writing the rule in a stylesheet of its own.
+  it('a block of fields leaves between them the gap a paragraph keeps above a field', () => {
+    const above = baseRule(`p:has(${NEXT_IS_A_FIELD}), p:has(${NEXT_OPENS_WITH_A_FIELD})`);
+    const gap = /margin-block-end:\s*([^;]+);/.exec(above)?.[1];
+    expect(unlayeredRule('.ep-form-fields')).toBe(`display: grid; gap: ${gap};`);
   });
 });
