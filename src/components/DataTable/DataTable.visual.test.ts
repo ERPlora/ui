@@ -291,13 +291,15 @@ describe('the approved record table presentation', () => {
 
   it('a column’s alignment is one rule for its header and its cells, whatever paints the value: text, a slot or a switch', () => {
     // A slot's value or a switch is a flex item: `text-align` does not move it, only its box's justification does.
-    expect(rule('.data-table__cell.data-table__cell--right')).toBe('text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe flex-end;');
+    // `end` is the line's end in any flow, also in a sort button that lays its label first from the right.
+    expect(rule('.data-table__cell.data-table__cell--right')).toBe('text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe end;');
     expect(rule('.data-table__cell.data-table__cell--center')).toBe('text-align: center; --data-table-justify: safe center;');
     const follows = 'justify-content: var(--data-table-justify, flex-start)';
     expect(rule('.data-table__cell-content')).toContain(follows);
     expect(rule('.data-table__head > th > span:not(.data-table__sr-only)')).toContain(follows);
+    expect(rule('.data-table__sort')).toContain(follows);
     expect(STYLE, 'no part aligns a column on its own').not.toMatch(/\.data-table__(head|row) > \.data-table__cell--(right|center)\s*[{,]/);
-    expect(STYLE).not.toMatch(/\.data-table__cell--(right|center) \.data-table__sort\s*\{/);
+    expect(STYLE).not.toMatch(/\.data-table__cell--(right|center) \.data-table__sort\s*\{[^}]*(justify-content|text-align)/);
   });
 
   it('distributes several slot roots in a flex row and wraps the record name without ellipsis', () => {
@@ -368,16 +370,23 @@ describe('the approved record table presentation', () => {
     expect(rule('.data-table__skeleton-row')).toContain('border-bottom: 1px solid var(--border-color-soft)');
   });
 
-  it('leaves the whole header label its column’s width instead of cutting «Activar»', () => {
-    expect(rule('.data-table__sort > span:first-child')).toContain('flex: 1 1 auto');
-    expect(rule('.data-table__caret')).toContain('display: none');
+  it('a sortable header shows its indicator at rest, attenuated, and the sorted one its arrow in full colour', () => {
+    const caret = rule('.data-table__caret');
+    expect(caret).toContain('display: inline-flex');
+    expect(caret).toContain('opacity: 0.6');
+    expect(rule('.data-table__caret--active')).toBe('opacity: 1; color: var(--primary);');
+    expect(rule('.data-table__sort:hover .data-table__caret, .data-table__sort:focus-visible .data-table__caret')).toBe('opacity: 1;');
   });
 
-  it('shows only the sorted caret at rest, and the others only on hover or focus, attenuated', () => {
-    expect(rule('.data-table__caret--active')).toContain('display: inline-flex');
-    const onIntent = rule('.data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active)');
-    expect(onIntent).toContain('display: inline-flex');
-    expect(onIntent).toContain('opacity: 0.35');
+  it('the indicator gives way to its label: without room for both it wraps out of the 44px button, never cutting «Activar»', () => {
+    const button = rule('.data-table__sort');
+    expect(button).toContain('flex-wrap: wrap; align-content: flex-start');
+    expect(button).toContain('max-height: 44px; overflow: hidden');
+    // The label does not grow, so its indicator stays beside it instead of drifting to the next column's label.
+    expect(rule('.data-table__sort > span:first-child')).toBe('min-width: 0; line-height: 44px;');
+    // Wrapping drops the last item in the flow, so a right-aligned header lays its label first, from the right.
+    expect(rule('.data-table__head > .data-table__cell--right .data-table__sort')).toBe('flex-direction: row-reverse;');
+    expect(STYLE).not.toContain('order: -1');
   });
 
   it('never cuts a status label nor lets it out of its cell: it wraps, and a word wider than the column breaks', () => {
@@ -394,7 +403,8 @@ describe('the approved record table presentation', () => {
     expect(content).toContain('flex-wrap: nowrap');
     expect(rule('[data-measuring] .data-table__cell-note')).toContain('display: none');
     expect(rule('[data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort')).toContain('width: max-content');
-    expect(rule('[data-measuring] .data-table__caret')).toContain('display: inline-flex');
+    // The sort indicator is always painted, so a header is measured with it, as it shows.
+    expect(STYLE).not.toContain('[data-measuring] .data-table__caret');
   });
 
   it('keeps a header’s screen-reader text a hidden 1px box: the label’s row of 44px and its padding never reach it', () => {
