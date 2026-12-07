@@ -12,7 +12,8 @@
     "./testing": "./src/testing/index.ts",
     "./testing/data-table": "./src/testing/dataTable.ts",
     "./testing/ionic": "./src/testing/ionic.ts",
-    "./testing/mail": "./src/testing/mail.ts"
+    "./testing/mail": "./src/testing/mail.ts",
+    "./testing/speech": "./src/testing/speech.ts"
   },
   "scripts": {
     "test": "vitest run",
