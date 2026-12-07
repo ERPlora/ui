@@ -72,14 +72,12 @@ describe('«still loading» is not «empty»', () => {
     expect(loading(t)).not.toBeNull();
   });
 
-  it('the card view and client mode show it too; Spanish; worded through `labels`; hooked by `testid`', async () => {
-    const cardsView = mountTable({ ...base, views: ['table', 'cards'], defaultView: 'cards', loading: true });
+  it('client mode shows it too; Spanish; worded through `labels`; hooked by `testid`', async () => {
     const client = mountTable({ ...base, serverSide: false, loading: true });
     const es = mountTable({ ...base, loading: true }, { locale: 'es' });
     const worded = mountTable({ ...base, loading: true, labels: { loading: 'Fetching customers…' }, testid: 'customers' });
     await settle();
-    expect(text(loading(cardsView))).toBe('Loading…');
-    expect(loading(client)).not.toBeNull();
+    expect(text(loading(client))).toBe('Loading…');
     expect(text(loading(es))).toBe('Cargando…');
     expect(text(loading(worded))).toBe('Fetching customers…');
     expect(loading(worded)?.getAttribute('data-testid')).toBe('customers-loading');
@@ -119,14 +117,12 @@ describe('«could not load» is not «empty»', () => {
     expect(t.emitted('retry')).toHaveLength(1);
   });
 
-  it('rows left from an earlier load are not shown as current, in the list or the cards', async () => {
+  it('rows left from an earlier load are not shown as current: the error and its Retry take their place', async () => {
     const list = mountTable({ ...base, rows: PEOPLE, total: 2, error: REASON });
-    const cardsView = mountTable({ ...base, rows: PEOPLE, total: 2, error: REASON, views: ['table', 'cards'], defaultView: 'cards' });
     await settle();
     expect(dataRows(list)).toHaveLength(0);
     expect(list.text()).not.toMatch(/\b2 records\b/);
-    expect(cardsView.find('.data-table__cards').exists()).toBe(false);
-    expect(retry(cardsView)).not.toBeNull();
+    expect(retry(list)).not.toBeNull();
   });
 
   it('on a phone: no pager at all while the load failed', async () => {

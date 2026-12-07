@@ -389,6 +389,12 @@ describe('the approved record table presentation', () => {
     expect(STYLE).not.toContain('order: -1');
   });
 
+  it('a box a slot paints in a cell shrinks with the cell: no direct child of its content is held at its widest word', () => {
+    // A flex item's automatic minimum is its min-content width, so a wrapper around a status label would keep the
+    // label's longest word and overflow the column; the measuring layout is `max-content` and never shrinks it.
+    expect(rule('.data-table__cell-content > :deep(*)')).toBe('min-width: 0;');
+  });
+
   it('never cuts a status label nor lets it out of its cell: it wraps, and a word wider than the column breaks', () => {
     const label = rule('.data-table__cell-content :deep(.status-pill .status-pill__label)');
     expect(label).toContain('white-space: normal');
