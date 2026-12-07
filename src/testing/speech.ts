@@ -4,28 +4,15 @@
 // the browser: no recording and no request to transcribe it. Imported from `@erplora/ui/testing/speech` (the
 // `@erplora/ui/testing` entry carries the icons Vite bakes, which an e2e in plain Node cannot load).
 import type { Page } from '@playwright/test';
+
+import type { SpeechRecognitionLike, SpeechResultEvent } from '../components/Assistant/input';
 // The browser's speech recognition in the e2e. Headless Chromium has no real one, so before the page loads each
 // spec puts this one in its place: a dictation listens a moment after it is asked, and the test says the words
 // (`say`), ends the dictation (`endDictation`) or fails it (`failDictation`). Nothing leaves the browser: no
 // recording and no request to transcribe it.
 
-interface Sentence {
-  isFinal: boolean;
-  0: { transcript: string };
-}
-
-export interface SpeechRecognizer {
-  lang: string;
-  continuous: boolean;
-  interimResults: boolean;
-  onstart: (() => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  onresult: ((event: { resultIndex: number; results: Sentence[] }) => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  /** What the test does with the one listening. */
+/** What a dictation needs of the browser's speech recognition, and what the test does with the one listening. */
+export interface SpeechRecognizer extends SpeechRecognitionLike {
   hear(words: string): void;
   fail(error: string): void;
   end(): void;
@@ -65,7 +52,7 @@ export function installSpeechRecognition({ askMs = 0, error }: SpeechBehaviour =
     onstart: (() => void) | null = null;
     onend: (() => void) | null = null;
     onerror: ((event: { error?: string }) => void) | null = null;
-    onresult: ((event: { resultIndex: number; results: Sentence[] }) => void) | null = null;
+    onresult: ((event: SpeechResultEvent) => void) | null = null;
     private asked = false;
 
     start(): void {
