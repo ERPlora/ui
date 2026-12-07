@@ -20,6 +20,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
 - una dirección para copiar y compartir, con su botón de copiar → `CopyField`
 - cuántos de algo (− n +) → `QuantityStepper`
+- poner una lista entera en orden arrastrando o con subir/bajar → `ReorderList`
 - elegir de un toque una entre unas pocas opciones (una duración, una hora libre, una propina) → `ChoiceGroup` con sus
   `ChoiceButton`
 - elegir un día / una hora / un día y una hora juntos → `DateField` / `TimeField` / `DateTimeField`
@@ -193,6 +194,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** es un importe → `MoneyInput`; es un número de una página de ajustes → `SettingsNumberField`.
 - **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled`, `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
 - **Ionic:** `ion-button`.
+
+### `ReorderList`
+`import { ReorderList } from '@erplora/ui/components'`
+- **Para qué sirve:** una tira de filas que la persona pone en orden: el asa arrastra y «Subir» / «Bajar» mueven una plaza (las categorías del TPV, los cursos de un menú). Solo dice el orden nuevo (`reorder`, la lista entera de ids); la página lo guarda y lo pinta de vuelta por `items`, así que un guardado rechazado deja el orden que la página tiene. El «Subir» de la primera fila y el «Bajar» de la última esperan, desactivados, y `disabled` bloquea la tira mientras se guarda.
+- **Úsalo cuando** se reordena una lista entera de un golpe: las categorías del TPV, los cursos de un menú, las opciones de un plato.
+- **No lo uses cuando** la lista se filtra, se pagina o lleva acciones por fila → `DataTable`; solo se enseña una lista sin cambiar su orden → `ion-list`.
+- **API:** `items` (`{ id, label }[]`, el orden actual), `disabled`, `dragLabel`, `upLabel`, `downLabel` (lo que lee un lector de pantalla; «Arrastra para ordenar», «Subir» y «Bajar» por defecto), `testid` (`-row-`, `-drag-`, `-label-`, `-up-`, `-down-`, cada uno por id); evento `reorder` (la lista entera de ids en el orden nuevo).
+- **Ionic:** `ion-reorder-group`, `ion-reorder`, `ion-button`.
 
 ### `ChoiceGroup`, `ChoiceButton`
 `import { ChoiceButton, ChoiceGroup } from '@erplora/ui/components'`
