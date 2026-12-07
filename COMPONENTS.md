@@ -529,6 +529,14 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 - **API:** `useAssistantPageTools(tools)`, en el `setup` de la página, con una lista, una referencia o una función que la da (`AssistantPageTool[]`); lo que la página deja de ofrecer no se pide más. Cada herramienta: `name` (palabras en minúscula unidas por un `_`, `invoice_sheet_propose`; las del host llevan dos), `description` (para el modelo, en inglés), `parameters` (el JSON Schema de sus datos, un objeto) y `run(args, signal, call)`, que la hace: lo que devuelve lo oye el modelo (un texto tal cual, lo demás en JSON, nada como hecho) y, si lanza un error, oye por qué no se pudo (de un `ApiError`, también sus campos); `signal` se aborta con «Detener»; `call` (`PageCall`) es la llamada que contesta, su `call_id` y el `continuation` de la ronda que la pidió (`null` si no trajo ninguno), para una página cuyo trabajo vuelve a necesitar al modelo en su servidor y lo hace dentro de la misma petición de la persona (en el Hub, el cálculo de un bloque de Informes, que no gasta otro mensaje). Se ofrecen mientras la página está abierta: no bajo otra que se abre encima ni al cerrarse. Cada ronda del turno lleva en `page_tools` las que haya en ese momento (`name`, `description` y `parameters`); sin ninguna, el turno es el de siempre. La llamada la hace solo la página que la ofreció en esa ronda: si se ha cerrado, no se hace y el modelo lo oye; otra página con una herramienta del mismo nombre no la recibe. De dos abiertas con el mismo nombre, la ofrece la última. El servidor del host tiene que ofrecer al modelo lo que trae `page_tools`, sin ejecutarlo: el resultado llega ya en `messages` y la llamada no vuelve en `pending`.
 - **Ionic:** los avisos de entrar y salir de la página (`onIonViewWillEnter`, `onIonViewDidLeave`).
 
+### `AssistantWriting`
+`import { AssistantWriting } from '@erplora/ui/components'`
+- **Para qué sirve:** la espera del asistente: tres puntos que parpadean donde va a salir su respuesta y todavía no tiene palabras.
+- **Úsalo cuando** una pantalla pide algo al asistente fuera de su panel y la respuesta tarda, como el cuaderno de Informes mientras decide qué calcular.
+- **No lo uses cuando** es la carga de una pantalla: ahí vale su esqueleto. El chat del asistente ya lleva esta espera bajo cada respuesta que se escribe.
+- **API:** sin props. Dice «El asistente está escribiendo» a quien no la ve.
+- **Ionic:** ninguno.
+
 ### `AssistantEmpty`
 `import { AssistantEmpty } from '@erplora/ui/components'`
 - **Para qué sirve:** la bienvenida del chat vacío: una frase y atajos que se preguntan al pulsarlos.

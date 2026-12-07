@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import AssistantMarkdown from './AssistantMarkdown.vue';
+import AssistantWriting from './AssistantWriting.vue';
 import { assistantConfig, spentNoteKeyOf, verbKeyOf } from './config';
 import { errorView } from './guide';
 import type { Bubble, HandedFile } from './history';
@@ -143,13 +144,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
       class="assistant-bubble"
       data-testid="assistant-bubble-assistant"
     >
-      <span
-        v-if="writing"
-        class="assistant-dots"
-        role="status"
-        data-testid="assistant-writing"
-        :aria-label="t('assistant.writing')"
-      ><i /><i /><i /></span>
+      <AssistantWriting v-if="writing" />
       <AssistantMarkdown
         v-else-if="bubble.text"
         :text="bubble.text"
@@ -406,39 +401,6 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
   margin: 0;
   color: var(--ion-color-medium);
   font-size: 0.9em;
-}
-.assistant-dots {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px 0;
-}
-.assistant-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ion-color-medium);
-  animation: assistant-dot 1.2s infinite ease-in-out;
-}
-.assistant-dots i:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.assistant-dots i:nth-child(3) {
-  animation-delay: 0.4s;
-}
-@keyframes assistant-dot {
-  0%,
-  80%,
-  100% {
-    opacity: 0.3;
-  }
-  40% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .assistant-dots i {
-    animation: none;
-  }
 }
 .assistant-goes,
 .assistant-files,
