@@ -19,6 +19,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
 - una dirección para copiar y compartir, con su botón de copiar → `CopyField`
+- compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
 - cuántos de algo (− n +) → `QuantityStepper`
 - elegir de un toque una entre unas pocas opciones (una duración, una hora libre, una propina) → `ChoiceGroup` con sus
   `ChoiceButton`
@@ -234,6 +235,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** el valor es un secreto que se enseña una sola vez (una clave de la API): ese tiene su propio aviso.
 - **API:** props `value` (lo que se copia) y `testid` (prefijo de `-url`, `-copy` y `-copy-error`); evento `copied` con la confirmación («Enlace copiado») en el idioma de la persona, para el toast de la página (`@copied="toastSuccess"`).
 - **Ionic:** `ion-button`.
+
+### `ShareDialog`
+`import { ShareDialog } from '@erplora/ui/components'`
+- **Para qué sirve:** «Compartir y QR» de una página: cada dirección que comparte, con su rótulo, su `CopyField` para copiarla, las notas que la acompañan (la de aviso, en tono de advertencia) y su código QR, que se descarga en PNG (para imprimir) o SVG (para escalar). El diálogo pide cada QR a la API como el archivo de imagen que es y se lo entrega al `save` de la página, que sabe si lo guarda el navegador o la app instalada (y dice dónde); un QR que no llega se dice con un toast, nunca una pulsación que no hace nada.
+- **Úsalo cuando** la persona tiene que llevarse una dirección pública y su QR: la página web del negocio, el menú del día publicado.
+- **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
+- **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
+- **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
 
 ## Cifras, importes y fechas
 
