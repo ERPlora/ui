@@ -64,6 +64,39 @@ function key(m: Awaited<ReturnType<typeof composer>>, fields: KeyboardEventInit)
   return event;
 }
 
+type Mounted = Awaited<ReturnType<typeof composer>>;
+
+const micName = (m: Mounted) => accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element);
+
+const problem = (m: Mounted) => m.wrapper.get('[data-testid="assistant-composer-problem"]').text();
+
+/** The browser starts listening to the dictation that was asked for. */
+async function startListening() {
+  FakeRecognition.last.listen();
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+/** Taps the microphone and the browser starts listening. */
+async function listen(m: Mounted) {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  await startListening();
+}
+
+/** Taps the microphone and the browser refuses it with `error`. */
+async function refuse(m: Mounted, error = 'not-allowed') {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  FakeRecognition.last.fail(error);
+  FakeRecognition.last.end();
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+/** Taps the microphone again: the dictation ends and what it heard stays. */
+async function stop(m: Mounted) {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  FakeRecognition.last.end();
+  for (let i = 0; i < 6; i += 1) await flush();
+}
+
 async function attach(m: Awaited<ReturnType<typeof composer>>, ...files: File[]) {
   const input = m.wrapper.get('[data-testid="assistant-attach-input"]').element as HTMLInputElement;
   Object.defineProperty(input, 'files', { value: files, configurable: true });
@@ -185,20 +218,17 @@ describe('AssistantComposer', () => {
     const m = await composer({ voice: microphone() });
     await type(m, 'Apunta');
     const mic = m.wrapper.get('[data-testid="assistant-mic"]');
-    expect(accessibleName(mic.element)).toBe('Dictar por voz');
-    expect(mic.attributes('title')).toBe('Dictar por voz');
-    await mic.trigger('click');
-    FakeRecognition.last.listen();
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
-    expect(m.wrapper.get('[data-testid="assistant-mic"]').attributes('title')).toBe('Detener la grabación');
+    expect([accessibleName(mic.element), mic.attributes('title')]).toEqual(['Dictar por voz', 'Dictar por voz']);
+    await listen(m);
+    expect([micName(m), m.wrapper.get('[data-testid="assistant-mic"]').attributes('title')]).toEqual([
+      'Detener la grabación',
+      'Detener la grabación',
+    ]);
     FakeRecognition.last.hear('dos cafés');
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 6; i += 1) await flush();
+    await stop(m);
     expect(FakeRecognition.last.stops).toBe(1);
     expect(assistant.state.draft).toBe('Apunta dos cafés');
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Dictar por voz');
+    expect(micName(m)).toBe('Dictar por voz');
     expect(posted).toEqual([]);
   });
 
@@ -209,79 +239,52 @@ describe('AssistantComposer', () => {
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     await flush();
     expect(FakeRecognition.last.starts).toBe(1);
-    FakeRecognition.last.listen();
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
+    await startListening();
+    expect(micName(m)).toBe('Detener la grabación');
     FakeRecognition.last.hear('dos cafés');
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 6; i += 1) await flush();
+    await stop(m);
     expect(FakeRecognition.last.starts).toBe(1);
     expect(assistant.state.draft).toBe('dos cafés');
   });
 
   it('a microphone refused, or a dictation nobody said anything in, says so in a line', async () => {
-    const m = await composer({ voice: microphone() });
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.fail('not-allowed');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(m.wrapper.get('[data-testid="assistant-composer-problem"]').text()).toBe(
-      'El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.',
-    );
-    m.wrapper.unmount();
+    const refused = await composer({ voice: microphone() });
+    await refuse(refused);
+    expect(problem(refused)).toBe('El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.');
+    refused.wrapper.unmount();
     const silent = await composer({ voice: microphone() });
-    await silent.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.listen();
-    for (let i = 0; i < 3; i += 1) await flush();
-    await silent.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 6; i += 1) await flush();
-    expect(silent.wrapper.get('[data-testid="assistant-composer-problem"]').text()).toBe(
-      'No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.',
-    );
+    await listen(silent);
+    await stop(silent);
+    expect(problem(silent)).toBe('No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.');
   });
 
   it('the line about a refused microphone stays until the next tap, which listens once it is allowed', async () => {
     const m = await composer({ voice: microphone() });
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.fail('not-allowed');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 3; i += 1) await flush();
+    await refuse(m);
     expect(m.wrapper.find('[data-testid="assistant-composer-problem"]').exists()).toBe(true);
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.listen();
-    for (let i = 0; i < 3; i += 1) await flush();
+    await listen(m);
     expect(m.wrapper.find('[data-testid="assistant-composer-problem"]').exists()).toBe(false);
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
+    expect(micName(m)).toBe('Detener la grabación');
   });
 
   // A refusal the browser blames on its settings (a policy that forbids the microphone) is said like a denied one.
   it('a microphone a browser policy forbids says the same as a refused one', async () => {
     const m = await composer({ voice: microphone(), locale: 'en' });
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    FakeRecognition.last.fail('service-not-allowed');
-    FakeRecognition.last.end();
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(m.wrapper.get('[data-testid="assistant-composer-problem"]').text()).toBe(
-      'Microphone access is blocked. Allow it in your browser to dictate.',
-    );
+    await refuse(m, 'service-not-allowed');
+    expect(problem(m)).toBe('Microphone access is blocked. Allow it in your browser to dictate.');
   });
 
   // The installed app (Android, Windows) has no browser bar, so a refused microphone is allowed again in the
   // device's settings; in a browser, in the browser.
   it('a microphone refused inside the installed app points to the device settings, in a browser to the browser', async () => {
-    const win = window as unknown as { __TAURI__?: unknown };
     const refusal = async (locale: 'en' | 'es') => {
       const m = await composer({ voice: microphone(), locale });
-      await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-      FakeRecognition.last.fail('not-allowed');
-      FakeRecognition.last.end();
-      for (let i = 0; i < 3; i += 1) await flush();
-      const said = m.wrapper.get('[data-testid="assistant-composer-problem"]').text();
+      await refuse(m);
+      const said = problem(m);
       m.wrapper.unmount();
       return said;
     };
+    const win = window as unknown as { __TAURI__?: unknown };
     win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
     try {
       expect(await refusal('es')).toBe('El acceso al micrófono está denegado. Permítelo en los ajustes del dispositivo para dictar.');
