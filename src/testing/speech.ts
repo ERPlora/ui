@@ -3,6 +3,7 @@
 // test says the words (`say`), ends the dictation (`endDictation`) or fails it (`failDictation`). Nothing leaves
 // the browser: no recording and no request to transcribe it. Imported from `@erplora/ui/testing/speech` (the
 // `@erplora/ui/testing` entry carries the icons Vite bakes, which an e2e in plain Node cannot load).
+import type { Page } from '@playwright/test';
 // The browser's speech recognition in the e2e. Headless Chromium has no real one, so before the page loads each
 // spec puts this one in its place: a dictation listens a moment after it is asked, and the test says the words
 // (`say`), ends the dictation (`endDictation`) or fails it (`failDictation`). Nothing leaves the browser: no
@@ -111,20 +112,13 @@ export function installSpeechRecognition({ askMs = 0, error }: SpeechBehaviour =
   scope.__speech = log;
 }
 
-/** What a Playwright page is asked here, by its shape: the library takes no dependency on Playwright. */
-export interface SpeechPage {
-  addInitScript(script: (behaviour: SpeechBehaviour) => void, arg?: SpeechBehaviour): Promise<void>;
-  evaluate<Result>(pageFunction: () => Result): Promise<Result>;
-  evaluate<Arg, Result>(pageFunction: (arg: Arg) => Result, arg: Arg): Promise<Result>;
-}
-
 /** Puts the recognition in every page the browser opens from now on. Call it before the page loads. */
-export async function installSpeech(page: SpeechPage, behaviour: SpeechBehaviour = {}): Promise<void> {
+export async function installSpeech(page: Page, behaviour: SpeechBehaviour = {}): Promise<void> {
   await page.addInitScript(installSpeechRecognition, behaviour);
 }
 
 /** The browser understood `words` as a finished sentence. */
-export function say(page: SpeechPage, words: string): Promise<void> {
+export function say(page: Page, words: string): Promise<void> {
   return page.evaluate((said: string) => {
     const log = (window as unknown as { __speech: SpeechLog }).__speech;
     if (!log?.current) throw new Error('No dictation is listening');
@@ -133,12 +127,12 @@ export function say(page: SpeechPage, words: string): Promise<void> {
 }
 
 /** The browser stopped listening, as it does after a tap on «Stop» or when nobody talks any more. */
-export function endDictation(page: SpeechPage): Promise<void> {
+export function endDictation(page: Page): Promise<void> {
   return page.evaluate(() => (window as unknown as { __speech: SpeechLog }).__speech?.current?.end());
 }
 
 /** The browser's recognition failed with `error`, as Chrome tells it (`network`, `not-allowed`, `no-speech`…). */
-export function failDictation(page: SpeechPage, error: string): Promise<void> {
+export function failDictation(page: Page, error: string): Promise<void> {
   return page.evaluate((why: string) => {
     const log = (window as unknown as { __speech: SpeechLog }).__speech;
     log.current?.fail(why);
