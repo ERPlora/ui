@@ -271,15 +271,15 @@ const colWidth = (column: DataTableColumn<T>): string => {
 .data-table__head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table__head > th > span:not(.data-table__sr-only) { display: flex; align-items: center; justify-content: var(--data-table-justify, flex-start); min-height: 44px; padding: 0 8px; }
 .data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort { padding-inline: 4px; }
-.data-table__caret { display: none; flex: none; font-size: 13px; opacity: 0.3; }
-/* While the table measures, a header holds its whole label and the room of the caret hovering shows. */
+.data-table__caret { display: inline-flex; flex: none; font-size: 13px; opacity: 0.6; }
+/* While the table measures, a header holds its whole label and its sort indicator. */
 [data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort { width: max-content; }
-[data-measuring] .data-table__caret { display: inline-flex; }
-.data-table__caret--active { display: inline-flex; opacity: 1; color: var(--primary); }
-.data-table__sort { display: flex; align-items: center; gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.data-table__sort > span:first-child { flex: 1 1 auto; min-width: 0; }
-.data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active) { display: inline-flex; opacity: 0.35; }
-.data-table__head > .data-table__cell--right .data-table__caret { order: -1; }
+.data-table__caret--active { opacity: 1; color: var(--primary); }
+/* A column narrower than its label and indicator keeps the label: the indicator wraps to a second line, out of view. */
+.data-table__sort { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: var(--data-table-justify, flex-start); column-gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; max-height: 44px; overflow: hidden; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.data-table__sort > span:first-child { min-width: 0; line-height: 44px; }
+.data-table__sort:hover .data-table__caret, .data-table__sort:focus-visible .data-table__caret { opacity: 1; }
+.data-table__head > .data-table__cell--right .data-table__sort { flex-direction: row-reverse; }
 .data-table__target { min-width: 44px; min-height: 44px; }
 .data-table__more-columns { width: 100%; height: 44px; margin: 0; --padding-start: 0; --padding-end: 0; --color: var(--ep-primary-text); font-size: 11px; }
 .data-table__more-columns::part(native) { justify-content: center; gap: 1px; padding: 0; }

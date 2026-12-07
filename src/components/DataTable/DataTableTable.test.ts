@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type Component } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
+import { ionIconSrc } from '../../shell/icons';
 import Part from './DataTableTable.vue';
 import { DATA_TABLE_ICONS } from './model';
 import type { DataTableActionCell, DataTableColumn } from './types';
@@ -87,6 +88,17 @@ describe('DataTableTable: the records as a real table', () => {
     expect(price.find('button').exists()).toBe(false);
     await name.find('button').trigger('click');
     expect(wrapper.emitted('sort')).toEqual([[NAME]]);
+  });
+
+  it('every sortable header carries its sort indicator, the sorted one its direction; one that does not sort, none', () => {
+    const caretIcon = (column: DataTableColumn<Item>) => (column.key === 'name' ? DATA_TABLE_ICONS.sortDesc : DATA_TABLE_ICONS.sortNone);
+    const [name, sku, price] = mountTable({ sorting: { ...sorting, caretIcon } }).findAll('thead th');
+    const caret = (th: typeof name) => th.find('.data-table__sort > .data-table__caret');
+    const iconOf = (th: typeof name) => (caret(th).find('ion-icon').element as HTMLElement & { icon?: string }).icon;
+    expect([iconOf(name), caret(name).classes('data-table__caret--active')]).toEqual([ionIconSrc(DATA_TABLE_ICONS.sortDesc), true]);
+    expect([iconOf(sku), caret(sku).classes('data-table__caret--active')]).toEqual([ionIconSrc(DATA_TABLE_ICONS.sortNone), false]);
+    expect(caret(sku).find('ion-icon').attributes('aria-hidden')).toBe('true');
+    expect(price.find('.data-table__caret').exists()).toBe(false);
   });
 
   it('with columns under the rows, «+N» in the head opens the column chooser, and each row gets its arrow', async () => {

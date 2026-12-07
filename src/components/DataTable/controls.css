@@ -17,8 +17,8 @@ ion-button { --box-shadow: none; }
 
 /* A column's alignment, the same for its header and its cells. `text-align` moves a text; the property moves what a
    flex box lays out (a slot's value, a switch). Two classes outweigh the `text-align: start` of the head's and the
-   rows' cells. */
-.data-table__cell.data-table__cell--right { text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe flex-end; }
+   rows' cells. `end` is the line's end in any flow, also in a sort button laid out from the right. */
+.data-table__cell.data-table__cell--right { text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe end; }
 .data-table__cell.data-table__cell--center { text-align: center; --data-table-justify: safe center; }
 
 /* The primary button (the toolbar's «Add», the panel's «Apply»): filled in the table's primary colour. */
