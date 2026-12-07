@@ -1,15 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
+import { FakeRecognition } from './__tests__/speech';
 import type { AssistantToolFile } from './config';
 import {
   acceptOf,
+  browserVoice,
   canDictate,
   fileProblem,
+  finalWordsOf,
   MAX_FILE_BYTES,
   MAX_QUESTION_BYTES,
-  MAX_RECORDING_MS,
   mimeOf,
-  recordVoice,
 } from './input';
 
 const MB = 1024 * 1024;
@@ -75,74 +76,38 @@ describe('files', () => {
   });
 });
 
-class FakeRecorder {
-  static isTypeSupported = (type: string) => type === 'audio/webm;codecs=opus';
-  static last: FakeRecorder;
-  state: 'inactive' | 'recording' = 'inactive';
-  ondataavailable: ((event: { data: Blob }) => void) | null = null;
-  onstop: (() => void) | null = null;
-  constructor(
-    public stream: MediaStream,
-    public options: { mimeType?: string },
-  ) {
-    FakeRecorder.last = this;
-  }
-  get mimeType() {
-    return this.options.mimeType ?? '';
-  }
-  start() {
-    this.state = 'recording';
-  }
-  stop() {
-    this.state = 'inactive';
-    this.ondataavailable?.({ data: new Blob(['voz'], { type: this.mimeType }) });
-    this.onstop?.();
-  }
-}
-
-function microphone() {
-  const track = { stop: vi.fn() };
-  const stream = { getTracks: () => [track] } as unknown as MediaStream;
-  return { track, getUserMedia: vi.fn(async () => stream) };
-}
+const sentence = (words: string, final: boolean) => ({ isFinal: final, 0: { transcript: words } });
 
 describe('dictation', () => {
-  it('only where the browser can record', () => {
-    expect(canDictate({ getUserMedia: async () => ({}) as MediaStream, MediaRecorder: FakeRecorder as never })).toBe(true);
-    expect(canDictate({ getUserMedia: undefined, MediaRecorder: FakeRecorder as never })).toBe(false);
-    expect(canDictate({ getUserMedia: async () => ({}) as MediaStream, MediaRecorder: undefined })).toBe(false);
+  afterEach(() => {
+    const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+    delete scope.SpeechRecognition;
+    delete scope.webkitSpeechRecognition;
   });
 
-  it('records in a type erplora.com transcribes and frees the microphone when it stops', async () => {
-    const mic = microphone();
-    const recording = await recordVoice({ getUserMedia: mic.getUserMedia, MediaRecorder: FakeRecorder as never });
-    expect(mic.getUserMedia).toHaveBeenCalledWith({ audio: true });
-    expect(FakeRecorder.last.state).toBe('recording');
-    const clip = await recording.stop();
-    expect(clip.mime).toBe('audio/webm');
-    expect(clip.blob.size).toBe(3);
-    expect(mic.track.stop).toHaveBeenCalled();
+  it('only where the browser recognises speech', () => {
+    expect(canDictate({ SpeechRecognition: FakeRecognition })).toBe(true);
+    expect(canDictate({ SpeechRecognition: undefined })).toBe(false);
   });
 
-  it('stops by itself after two minutes', async () => {
-    vi.useFakeTimers();
-    try {
-      const mic = microphone();
-      const ended = vi.fn();
-      await recordVoice({ getUserMedia: mic.getUserMedia, MediaRecorder: FakeRecorder as never }, ended);
-      vi.advanceTimersByTime(MAX_RECORDING_MS);
-      expect(FakeRecorder.last.state).toBe('inactive');
-      expect(ended).toHaveBeenCalledTimes(1);
-    } finally {
-      vi.useRealTimers();
-    }
+  it("the browser's recognition: Chrome's, under either of its names, or none", () => {
+    expect(browserVoice()).toEqual({ SpeechRecognition: undefined });
+    const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+    scope.webkitSpeechRecognition = FakeRecognition;
+    expect(browserVoice()).toEqual({ SpeechRecognition: FakeRecognition });
+    scope.SpeechRecognition = String;
+    expect(browserVoice()).toEqual({ SpeechRecognition: String });
   });
 
-  it('cancelling throws the recording away and frees the microphone', async () => {
-    const mic = microphone();
-    const recording = await recordVoice({ getUserMedia: mic.getUserMedia, MediaRecorder: FakeRecorder as never });
-    recording.cancel();
-    expect(FakeRecorder.last.state).toBe('inactive');
-    expect(mic.track.stop).toHaveBeenCalled();
+  it('the words a recognition finished hearing, from the sentence it was last told of', () => {
+    const event = {
+      resultIndex: 1,
+      results: [sentence('dos cafés', true), sentence('y una', false), sentence('tarta', true)],
+    };
+    expect(finalWordsOf(event)).toBe('tarta');
+  });
+
+  it('no words while it is still making them out', () => {
+    expect(finalWordsOf({ resultIndex: 0, results: [sentence('dos', false)] })).toBe('');
   });
 });

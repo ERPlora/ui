@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The assistant's box (`MessageComposer`), with its microphone, the files it reads and «Stop» while it answers. A
-// refusal (type, size, microphone, an empty dictation) is one line above the box until the next try. A dictation lands in
-// the box after what was written and is never sent by itself. What is written outlives the panel (it is the assistant's
-// `draft`).
-import { IonButton, IonIcon, IonSpinner } from '@ionic/vue';
+// refusal (type, size, microphone, an empty dictation) is one line above the box until the next try. A dictation is heard
+// by the browser itself and lands in the box after what was written; it is never sent by itself. What is written outlives
+// the panel (it is the assistant's `draft`).
+import { IonButton, IonIcon } from '@ionic/vue';
 import { computed, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -30,12 +30,9 @@ const dictation = useDictation({
     problem.value = { key: `assistant.voice.${reason}`, values: {} };
   },
 });
-const { available: canDictate, recording, transcribing } = dictation;
+const { available: canDictate, recording, starting } = dictation;
 
-const micLabel = computed(() => {
-  if (recording.value) return t('assistant.stopRecording');
-  return transcribing.value ? t('assistant.transcribing') : t('assistant.dictate');
-});
+const micLabel = computed(() => (recording.value ? t('assistant.stopRecording') : t('assistant.dictate')));
 const canSend = computed(() => !props.offline && !state.busy && (state.draft.trim() !== '' || state.files.length > 0));
 
 function send(): void {
@@ -70,7 +67,7 @@ function remove(index: number): void {
 
 function toggleMic(): void {
   problem.value = null;
-  void dictation.toggle();
+  dictation.toggle();
 }
 </script>
 
@@ -139,19 +136,13 @@ function toggleMic(): void {
         class="assistant-composer-tool"
         data-testid="assistant-mic"
         :color="recording ? 'danger' : 'medium'"
-        :disabled="state.busy || transcribing"
+        :disabled="state.busy || starting"
         :aria-label="micLabel"
         :title="micLabel"
         :aria-pressed="recording ? 'true' : 'false'"
         @click="toggleMic"
       >
-        <ion-spinner
-          v-if="transcribing"
-          slot="icon-only"
-          name="crescent"
-        />
         <ion-icon
-          v-else
           slot="icon-only"
           :src="recording ? ASSISTANT_ICONS.stop : ASSISTANT_ICONS.mic"
           aria-hidden="true"

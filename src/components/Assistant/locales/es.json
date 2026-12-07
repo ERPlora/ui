@@ -12,12 +12,9 @@
     "removeFile": "Quitar adjunto",
     "dictate": "Dictar por voz",
     "stopRecording": "Detener la grabación",
-    "transcribing": "Transcribiendo…",
     "listen": "Leer en voz alta",
     "stopListening": "Dejar de leer",
     "speech": {
-      "voice": "Voz",
-      "device": "Voz del dispositivo",
       "failed": "No se ha podido leer la respuesta en voz alta. Inténtalo de nuevo."
     },
     "noAnswer": "(sin respuesta)",
@@ -46,7 +43,6 @@
       "denied": "El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.",
       "deniedInApp": "El acceso al micrófono está denegado. Permítelo en los ajustes del dispositivo para dictar.",
       "failed": "No se ha podido transcribir el audio. Inténtalo de nuevo.",
-      "tooLong": "La grabación es demasiado larga: dicta un mensaje más corto.",
       "empty": "No se ha oído nada. Inténtalo de nuevo más cerca del micrófono."
     },
     "errors": {
