@@ -18,6 +18,7 @@ export * from './AllergenRow';
 export * from './ColorInput';
 export * from './MoneyInput';
 export * from './QuantityStepper';
+export * from './ReorderList';
 export * from './Choice';
 export * from './DateTimeField';
 export * from './ImageUpload';
