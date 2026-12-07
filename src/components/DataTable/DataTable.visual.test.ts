@@ -8,20 +8,36 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ION_ICONS } from '../../shell/icons';
-import { dataRows, ionChange, mountTable, ROWS, settle, viewport } from './__tests__/harness';
-import { actionsSource, cardSource, gridSource, listSource, pagerSource, panelSource, rowSource, selectionSource, stateSource, tableSource as source, toolbarSource } from './__tests__/part-sources';
+import { viewport } from './__tests__/harness';
+import {
+  actionsSource,
+  cellSource,
+  childRowSource,
+  columnsModalSource,
+  identitySource,
+  pagerSource,
+  panelSource,
+  rowSource,
+  selectionSource,
+  stateSource,
+  tableSource as source,
+  tableViewSource,
+  toolbarSource,
+} from './__tests__/part-sources';
+import infiniteSource from './DataTableInfinite.vue?raw';
 import { DATA_TABLE_ICONS } from './model';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VARIABLES = readFileSync(join(HERE, '../../shell/theme/variables.css'), 'utf8');
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
-const STYLE = [source, gridSource, toolbarSource, cardSource, listSource, actionsSource, stateSource, pagerSource, panelSource, rowSource, selectionSource]
+const PARTS = [source, tableViewSource, rowSource, cellSource, identitySource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, infiniteSource, pagerSource, panelSource, selectionSource];
+const STYLE = PARTS
   .map((input) => input.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '')
   .concat(readFileSync(join(HERE, 'controls.css'), 'utf8')).map(stripComments).join(' ').replace(/\s+/g, ' ');
 /** The unscoped block: rules that must stay weaker than Ionic's own classes (a scoped copy carries Vue's attribute). */
 const WEAK = stripComments([source, toolbarSource].map((input) => input.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '').join(' ')).replace(/\s+/g, ' ');
-const TEMPLATE = [source, gridSource, toolbarSource, panelSource, rowSource, selectionSource].map((input) => input.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? '').join('').replace(/<!--[\s\S]*?-->/g, '');
+const TEMPLATE = PARTS.map((input) => input.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? '').join('').replace(/<!--[\s\S]*?-->/g, '');
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Every value `variables.css` gives a custom property, in file order (light, then dark). */
@@ -44,13 +60,6 @@ function media(query: string, from = 0): string {
   throw new Error('unbalanced @media');
 }
 
-/** The cells of a data row that wrap (the pinned actions cell keeps its line). */
-const DATA_CELL = '.data-table__row--data > .data-table__cell:not(.data-table__cell--actions)';
-/** The selectors of every rule that lets a table cell wrap its things (outside @media). */
-const WRAPPING_CELLS = [...STYLE.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
-  .filter(([, selector, body]) => selector.includes('.data-table__cell') && body.includes('flex-wrap: wrap'))
-  .map(([, selector]) => selector.trim());
-
 beforeEach(() => {
   viewport(false);
 });
@@ -58,62 +67,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   document.body.replaceChildren();
-});
-
-describe('the list/cards switch is an ion-segment', () => {
-  const segmentOf = (t: ReturnType<typeof mountTable>) =>
-    t.element.querySelector('.data-table__bar-main > ion-segment') as (HTMLElement & { value?: string }) | null;
-  const buttonsOf = (t: ReturnType<typeof mountTable>) =>
-    [...(segmentOf(t)?.querySelectorAll(':scope > ion-segment-button') ?? [])] as Array<HTMLElement & { value?: string }>;
-
-  it('paints one ion-segment with a button per view, each with its icon and its name; no boxed buttons', async () => {
-    const t = mountTable({ rows: ROWS, columns: [{ key: 'name', label: 'Name' }], views: true, testid: 'people' });
-    await settle();
-    const segment = segmentOf(t);
-    expect(segment?.classList.contains('data-table__view-segment')).toBe(true);
-    expect(segment?.getAttribute('data-testid')).toBe('people-view');
-    expect(segment?.value).toBe('table');
-    const buttons = buttonsOf(t);
-    expect(buttons.map((b) => [b.value, b.getAttribute('aria-label'), b.getAttribute('title'), b.getAttribute('data-testid')])).toEqual([
-      ['table', 'View as list', 'View as list', 'people-view-table'],
-      ['cards', 'View as cards', 'View as cards', 'people-view-cards'],
-    ]);
-    for (const button of buttons) expect(button.querySelectorAll('ion-icon')).toHaveLength(1);
-    expect(t.element.querySelector('.data-table__view-switch'), 'the bordered box is gone').toBeNull();
-    expect(t.element.querySelector('.data-table__tool-button'), 'and its square buttons').toBeNull();
-    expect(t.element.querySelectorAll('.data-table__bar ion-button[aria-pressed]')).toHaveLength(0);
-  });
-
-  it('picking a segment emits viewChange and shows that view; the segment follows `defaultView`', async () => {
-    const t = mountTable({ rows: ROWS, columns: [{ key: 'name', label: 'Name' }], views: ['table', 'cards'] });
-    const startsInCards = mountTable({ rows: ROWS, columns: [{ key: 'name', label: 'Name' }], views: true, defaultView: 'cards' });
-    await settle();
-    expect(segmentOf(startsInCards)?.value).toBe('cards');
-    await ionChange(segmentOf(t)!, { value: 'cards' });
-    expect(t.emitted('viewChange')).toEqual([['cards']]);
-    expect(t.element.querySelector('.data-table__cards')).not.toBeNull();
-    expect(segmentOf(t)?.value).toBe('cards');
-    await ionChange(segmentOf(t)!, { value: 'table' });
-    expect(t.emitted('viewChange')).toEqual([['cards'], ['table']]);
-    expect(t.element.querySelector('.data-table__cards')).toBeNull();
-  });
-
-  it('no segment without views to switch, and a value that is not a view changes nothing', async () => {
-    const single = mountTable({ rows: ROWS, columns: [{ key: 'name', label: 'Name' }], views: ['table'] });
-    const t = mountTable({ rows: ROWS, columns: [{ key: 'name', label: 'Name' }], views: true });
-    await settle();
-    expect(segmentOf(single)).toBeNull();
-    await ionChange(segmentOf(t)!, { value: undefined });
-    expect(t.emitted('viewChange')).toBeUndefined();
-  });
-
-  it('sits in the toolbar at its own width and keeps 44px targets', () => {
-    expect(rule('.data-table__view-segment')).toMatch(/flex: 0 0 auto; width: auto/);
-    expect(rule('.data-table__view-segment ion-segment-button')).toMatch(/min-width: 44px; min-height: 44px/);
-    const touch = media('(pointer: coarse), (max-width: 834px)');
-    expect(rule('.data-table__view-segment ion-segment-button', touch)).toContain('min-height: 44px');
-    expect(STYLE).not.toMatch(/\.data-table__view-switch|\.data-table__tool-button/);
-  });
 });
 
 describe('the search box has a line of its own on a phone and on a tablet', () => {
@@ -193,61 +146,60 @@ describe('tokens of the table (`.data-table`)', () => {
     ]);
   });
 
-  it('the touch floor and the transition keep their fallbacks', () => {
+  it('the touch floor keeps its fallback', () => {
     expect(STYLE).toContain('var(--ep-tap-min, 44px)');
-    expect(STYLE).toContain('var(--ep-transition, 150ms ease)');
   });
 });
 
 describe('the rules that carry the look', () => {
-  it('the pinned column is sticky, opaque, shadowed only on overflow; the scrollbar stays', () => {
-    const pinned = rule('.data-table__cell--pinned');
-    expect(pinned).toMatch(/position: sticky; right: 0; z-index: 1; background: inherit/);
-    expect(rule('.data-table__scroll--overflow .data-table__cell--pinned')).toContain('box-shadow:');
-    expect(rule('.data-table__row--head .data-table__cell--pinned')).toContain('var(--background)');
-    expect(rule('.data-table__scroll::-webkit-scrollbar')).toContain('height: 10px');
-  });
-
-  it('the grid floor is the sum of the column minimums; row buttons never shrink', () => {
-    expect(rule('.data-table__grid')).toMatch(/min-width: min-content/);
+  it('the head stays on top of the rows as they scroll; the row buttons never shrink', () => {
+    expect(rule('.data-table__head > th')).toMatch(/^position: sticky; top: 0; z-index: 2;/);
     expect(rule('.data-table__actions ion-button')).toMatch(/flex: 0 0 auto/);
     expect(rule('.data-table__actions')).not.toContain('flex-wrap');
-    expect(rule('.data-table__card-actions .data-table__actions')).toBe('width: 100%; flex-wrap: nowrap;');
+  });
+
+  it('what a cell holds scrolls under the head: each row cell is a stacking context of its own', () => {
+    // Ionic's ion-toggle carries the head's own z-index (2) on its host and comes later in the page.
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('isolation: isolate');
   });
 
   it('a selected row and the current page out-rank :hover (Vue’s scope attribute raises :hover)', () => {
-    expect(rule('.data-table__row--data.data-table__row--selected')).toContain('color-mix(in srgb, var(--primary) 10%, transparent)');
+    expect(rule('.data-table__row.data-table__row--selected')).toContain('color-mix(in srgb, var(--primary) 10%, transparent)');
+    expect(STYLE.indexOf('.data-table__row.data-table__row--selected')).toBeGreaterThan(STYLE.indexOf('.data-table__row:hover'));
     expect(rule('.data-table__page.data-table__page--current')).toContain('color: var(--primary)');
-    expect(STYLE.indexOf('.data-table__row--data.data-table__row--selected')).toBeGreaterThan(STYLE.indexOf('.data-table__row--data:hover'));
     expect(STYLE.indexOf('.data-table__page.data-table__page--current')).toBeGreaterThan(STYLE.indexOf('.data-table__page:hover'));
   });
 
   it('the hidden-but-named label, and the one-line clip a tap unfolds', () => {
     expect(rule('.data-table__sr-only')).toMatch(/position: absolute; width: 1px; height: 1px;.*clip-path: inset\(50%\)/);
-    expect(rule('.data-table__cell > .data-table__text')).toMatch(/overflow: hidden; text-overflow: ellipsis; white-space: nowrap/);
-    // More specific than the clip, so the unfolded text wins.
-    expect(rule('.data-table__cell > .data-table__text--unfolded')).toContain('white-space: normal');
+    expect(rule('.data-table__text')).toMatch(/overflow: hidden; text-overflow: ellipsis; white-space: nowrap/);
+    // After the clip, with the same weight, so the unfolded text wins.
+    expect(rule('.data-table__text--unfolded')).toContain('white-space: normal');
+    expect(STYLE.indexOf('.data-table__text--unfolded {')).toBeGreaterThan(STYLE.indexOf('.data-table__text {'));
   });
 
-  it('clickable rows and cards afford it; the card head is one row in ios', () => {
+  it('clickable rows afford it', () => {
     expect(rule('.data-table__row--clickable')).toContain('cursor: pointer');
-    expect(rule('.data-table__card--clickable')).toContain('cursor: pointer');
-    expect(rule('.data-table__card--clickable:focus-visible')).toContain('outline:');
-    expect(rule('.data-table__card-head')).toMatch(/display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center/);
   });
 
   it('tap targets are at least 44px at every width', () => {
     expect(rule('.data-table__add-button')).toContain('min-height: 44px');
+    expect(rule('.data-table__columns-button')).toMatch(/width: 44px; height: 44px/);
     expect(rule('.data-table__primary-button')).toContain('--background: var(--primary)');
     expect(rule('.data-table__page')).toMatch(/min-width: var\(--ep-tap-min, 44px\); height: var\(--ep-tap-min, 44px\)/);
     expect(rule('.data-table__actions ion-button')).toContain('min-width: 44px; min-height: 44px');
-    expect(rule('.data-table__view-segment ion-segment-button')).toContain('min-height: 44px');
+    // The row's arrow, «+N» and the column chooser's close button share the 44px target.
+    expect(rule('.data-table__target')).toBe('min-width: 44px; min-height: 44px;');
+    for (const [part, name] of [[rowSource, 'data-table__expand'], [tableViewSource, 'data-table__more-columns']]) {
+      expect(part, name).toMatch(new RegExp(`class="${name} data-table__target"`));
+    }
+    expect(rule('.data-table__sort')).toContain('min-height: 44px');
     expect(rule('.data-table__pager-nav ion-button', media('(pointer: coarse), (max-width: 834px)'))).toContain('min-height: 44px');
     expect(rule('.data-table__empty ion-button, .data-table__error ion-button')).toContain('min-height: 44px');
   });
 
   it('a select the page puts in the `filters` or `toolbar` slot is boxed like the table’s own selects', () => {
-    const own = rule('.data-table__columns-select');
+    const own = rule('.data-table__page-size-select');
     const slotted = rule('.data-table__bar-main > :slotted(ion-select)');
     for (const declaration of [
       'min-height: 44px',
@@ -276,8 +228,9 @@ describe('the rules that carry the look', () => {
   it('fill stretches the states; on a phone the list grows with the page', () => {
     expect(rule('.data-table--fill')).toMatch(/display: flex; flex-direction: column; height: 100%; min-height: 0/);
     expect(rule('.data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading')).toContain('flex: 1 1 auto');
+    expect(rule('.data-table--fill .data-table__scroll')).toContain('overflow-y: auto');
     const phone = media('(max-width: 640px)');
-    expect(rule('.data-table--fill .data-table__cards', phone)).toContain('overflow: visible');
+    expect(rule('.data-table--fill .data-table__scroll', phone)).toBe('flex: 0 0 auto;');
     expect(rule('.data-table--fill.data-table--content-after', phone)).toContain('flex-shrink: 0 !important');
     // With nothing after it, a box at the container's height with `overflow: hidden` clips every row and
     // the pager below the fold and leaves the page nothing to scroll (measured in Chrome at 390px). On a
@@ -291,8 +244,6 @@ describe('the rules that carry the look', () => {
     expect(rule(':where(.data-table) ion-button')).toMatch(/height: auto; margin: 4px 2px; text-transform: inherit; font-weight: 500; --border-radius: 6px/);
     expect(rule(':where(.data-table) ion-button[fill="clear"]')).toMatch(/font-weight: normal; --color: var\(--ion-color-primary, #0054e9\)/);
     expect(rule(':where(.data-table) ion-button > ion-icon[slot="start"]')).toBe('margin-inline-start: -0.3em;');
-    expect(rule(':where(.data-table) ion-card')).toBe('border: 1px solid var(--border-color-soft); border-radius: var(--ep-radius-lg); box-shadow: var(--ep-shadow-xs);');
-    expect(rule(':where(.data-table) ion-card-header')).toBe('padding: 16px;');
     // The table's ion-selects take its --border-radius (16px).
     expect(rule(':where(.data-table) ion-select')).toBe('--border-radius: inherit;');
     expect(rule('.data-table__title')).toContain('letter-spacing: inherit');
@@ -309,7 +260,178 @@ describe('the rules that carry the look', () => {
   });
 });
 
-describe('the filters panel (`filterable`): pushes the list from 834 px, a sheet over the content area below', () => {
+describe('the approved record table presentation', () => {
+  it('keeps the head compact and fits the «+N» icon and count in its 44px column', () => {
+    const head = rule('.data-table__head > th');
+    expect(head).toContain('height: 48px');
+    expect(head).toContain('background: var(--ep-surface-muted)');
+    expect(head).toContain('font-variant-numeric: tabular-nums');
+    const more = rule('.data-table__more-columns');
+    expect(more).toContain('width: 100%');
+    expect(more).toContain('margin: 0');
+    expect(more).toContain('--padding-start: 0');
+    expect(more).toContain('--padding-end: 0');
+    expect(rule('.data-table__more-columns::part(native)')).toContain('justify-content: center');
+  });
+
+  it('gives rows one shared density and keeps eight pixels between the arrow and the actions', () => {
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('height: 60px');
+    expect(rule('.data-table__row > td, .data-table__row > th')).toContain('padding: 6px 8px');
+    expect(rule('.data-table__row > .data-table__cell--expand')).toContain('padding: 0');
+    expect(rule('.data-table__row > .data-table__cell--actions')).toContain('padding-inline-start: 8px');
+    expect(rule('.data-table__expand ion-icon')).toContain('transition: transform var(--ep-transition)');
+  });
+
+  it('the first column’s header label starts where its cells’ content does, a date as much as a name', () => {
+    const inline = (body: string) => body.match(/padding-inline: ([^;]+)/)?.[1];
+    const head = rule('.data-table__head > .data-table__cell--identity > span, .data-table__head > .data-table__cell--identity > .data-table__sort');
+    expect(inline(rule('.data-table__row > .data-table__cell--identity'))).toBe('4px');
+    expect(inline(head)).toBe('4px');
+  });
+
+  it('a column’s alignment is one rule for its header and its cells, whatever paints the value: text, a slot or a switch', () => {
+    // A slot's value or a switch is a flex item: `text-align` does not move it, only its box's justification does.
+    expect(rule('.data-table__cell.data-table__cell--right')).toBe('text-align: right; font-variant-numeric: tabular-nums; --data-table-justify: safe flex-end;');
+    expect(rule('.data-table__cell.data-table__cell--center')).toBe('text-align: center; --data-table-justify: safe center;');
+    const follows = 'justify-content: var(--data-table-justify, flex-start)';
+    expect(rule('.data-table__cell-content')).toContain(follows);
+    expect(rule('.data-table__head > th > span:not(.data-table__sr-only)')).toContain(follows);
+    expect(STYLE, 'no part aligns a column on its own').not.toMatch(/\.data-table__(head|row) > \.data-table__cell--(right|center)\s*[{,]/);
+    expect(STYLE).not.toMatch(/\.data-table__cell--(right|center) \.data-table__sort\s*\{/);
+  });
+
+  it('distributes several slot roots in a flex row and wraps the record name without ellipsis', () => {
+    const content = rule('.data-table__cell-content');
+    expect(content).toContain('display: flex');
+    expect(content).toContain('align-items: center');
+    expect(content).toContain('flex-wrap: wrap');
+    const identity = rule('.data-table__cell--identity :deep(.data-table__text)');
+    expect(identity).toContain('white-space: normal');
+    expect(identity).toContain('overflow-wrap: break-word');
+    expect(identity).toContain('text-overflow: clip');
+  });
+
+  it('paints the identity’s icon and gap with the same 44px and 12px the fit reserves', () => {
+    expect(rule('.data-table')).toContain('container-type: inline-size');
+    expect(rule('.data-table__identity')).toContain('gap: 12px');
+    expect(rule('.data-table__identity-icon')).toContain('width: 44px');
+    expect(rule('.data-table__identity-icon')).toContain('height: 44px');
+    expect(rowSource).not.toContain('.data-table__identity-icon');
+  });
+
+  it('opens an opaque card whose fields respond to their container: one, three, then four columns', () => {
+    const card = rule('.data-table__child-card');
+    expect(card).toContain('container-type: inline-size');
+    expect(card).toContain('border: 1px solid var(--border-color)');
+    expect(card).toContain('border-radius: var(--ep-radius-lg)');
+    expect(card).toContain('background: var(--background)');
+    expect(childRowSource).not.toContain('ep-glass');
+    expect(childRowSource).toContain('@container (min-width: 600px)');
+    expect(childRowSource).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
+    expect(childRowSource).toContain('@container (min-width: 1000px)');
+    expect(childRowSource).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))');
+  });
+
+  it('paints Automatic as the active choice, a framed preview and a full-height phone sheet', () => {
+    expect(columnsModalSource).toContain("'data-table__automatic--active': automatic");
+    expect(rule('.data-table__automatic--active')).toContain('background: var(--ep-primary-tint)');
+    expect(columnsModalSource).toMatch(/<ion-item\s+button\s+:detail="false"\s+lines="full"\s+:class="\['data-table__automatic'/);
+    expect(columnsModalSource).toContain(':detail="false"');
+    expect(rule('.data-table__automatic')).toContain('text-align: start');
+    expect(rule('.data-table__columns-modal::part(content)')).toContain('display: flex');
+    expect(rule('.data-table__columns-modal::part(content)')).toContain('height: 100%');
+    expect(rule('.data-table__columns')).toContain('flex: 1 1 auto');
+    expect(rule('.data-table__preview-frame')).toContain('border-radius: var(--ep-radius-md)');
+    const phone = rule('.data-table__columns-modal', media('(max-width: 640px)'));
+    expect(phone).toContain('--width: 100%');
+    expect(phone).toContain('--height: 100%');
+    expect(columnsModalSource).toContain(':breakpoints="isMobile ? [0, 1] : undefined"');
+  });
+
+  it('keeps a crowded preview readable with a wider identity track and compact icon', () => {
+    expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
+    expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
+    expect(columnsModalSource).toContain("'data-table__preview--crowded': crowdedPreview");
+    expect(columnsModalSource).toContain("{ width: '16%' }");
+    const icon = rule('.data-table__preview--crowded :deep(.data-table__identity-icon)');
+    expect(icon).toContain('width: 24px');
+    expect(icon).toContain('height: 24px');
+    expect(rule('.data-table__preview--crowded th, .data-table__preview--crowded td')).toContain('padding-inline: 4px');
+  });
+
+  it('loads with a table-shaped skeleton: a head and six divided rows, never cards', () => {
+    expect(TEMPLATE).toContain('class="data-table__skeleton-head"');
+    expect(TEMPLATE).toContain('class="data-table__skeleton-row"');
+    expect(TEMPLATE).not.toContain('data-table__skeleton-card');
+    expect(rule('.data-table__skeleton-table')).toContain('table-layout: fixed');
+    expect(rule('.data-table__skeleton-head')).toContain('background: var(--ep-surface-muted)');
+    expect(rule('.data-table__skeleton-row')).toContain('border-bottom: 1px solid var(--border-color-soft)');
+  });
+
+  it('leaves the whole header label its column’s width instead of cutting «Activar»', () => {
+    expect(rule('.data-table__sort > span:first-child')).toContain('flex: 1 1 auto');
+    expect(rule('.data-table__caret')).toContain('display: none');
+  });
+
+  it('shows only the sorted caret at rest, and the others only on hover or focus, attenuated', () => {
+    expect(rule('.data-table__caret--active')).toContain('display: inline-flex');
+    const onIntent = rule('.data-table__sort:hover .data-table__caret:not(.data-table__caret--active), .data-table__sort:focus-visible .data-table__caret:not(.data-table__caret--active)');
+    expect(onIntent).toContain('display: inline-flex');
+    expect(onIntent).toContain('opacity: 0.35');
+  });
+
+  it('never cuts a status label nor lets it out of its cell: it wraps, and a word wider than the column breaks', () => {
+    const label = rule('.data-table__cell-content :deep(.status-pill .status-pill__label)');
+    expect(label).toContain('white-space: normal');
+    expect(label).toContain('overflow-wrap: break-word');
+    expect(label).toContain('overflow: visible');
+    expect(label).toContain('text-overflow: clip');
+  });
+
+  it('while it measures, lays every cell out whole: on one line, as wide as itself, the switch’s note aside', () => {
+    const content = rule('[data-measuring] .data-table__cell-content');
+    expect(content).toContain('width: max-content');
+    expect(content).toContain('flex-wrap: nowrap');
+    expect(rule('[data-measuring] .data-table__cell-note')).toContain('display: none');
+    expect(rule('[data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort')).toContain('width: max-content');
+    expect(rule('[data-measuring] .data-table__caret')).toContain('display: inline-flex');
+  });
+
+  it('keeps a header’s screen-reader text a hidden 1px box: the label’s row of 44px and its padding never reach it', () => {
+    const label = rule('.data-table__head > th > span:not(.data-table__sr-only)');
+    expect(label).toContain('min-height: 44px');
+    expect(label).toContain('padding: 0 8px');
+    const headSpans = [...STYLE.matchAll(/([^{}]*)\{/g)].flatMap((m) => m[1].split(',')).map((s) => s.trim()).filter((s) => /\.data-table__head > th > span(?![\w:-])/.test(s));
+    expect(headSpans, 'every rule for a header’s own span leaves the screen-reader text out').toEqual([]);
+    const hidden = rule('.data-table__sr-only');
+    expect(hidden).toContain('position: absolute');
+    expect(hidden).toContain('width: 1px');
+    expect(hidden).toContain('height: 1px');
+  });
+
+  it('keeps a 1px infinite scroll in the layout until a load is pending: Ionic never asks for more from a box of no height', () => {
+    const infiniteStyle = infiniteSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    expect(infiniteStyle).not.toMatch(/\.data-table__infinite[^{]*\{[^}]*display: none/);
+    expect(infiniteSource).toContain("'data-table__infinite--pending': pending");
+    const idle = rule('.data-table__infinite:not(.data-table__infinite--pending)');
+    expect(idle).toContain('height: 1px');
+    expect(idle).toContain('overflow: hidden');
+  });
+
+  it('drops the «+N» icon in a narrow container so even two digits fit the 44px target', () => {
+    expect(tableViewSource).toContain('@container (max-width: 600px)');
+    expect(tableViewSource).toMatch(/@container \(max-width: 600px\) \{[\s\S]*\.data-table__more-columns > ion-icon\[slot="start"\], \.data-table__more-columns-value > ion-icon \{ display: none; \}/);
+  });
+
+  it('gives the opened row outer margin, inner padding and separation between field pairs', () => {
+    expect(rule('.data-table__child-cell')).toContain('padding: 6px 8px');
+    expect(rule('.data-table__child-card')).toContain('padding: 12px');
+    expect(rule('.data-table__fields')).toContain('row-gap: 6px');
+    expect(rule('.data-table__field')).toContain('padding: 6px 0');
+  });
+});
+
+describe('the filters panel: pushes the list from 834 px, a sheet over the content area below', () => {
   it('≥ 834px: while open the surface is two columns, the list (toolbar, rows, footer) and the 360px panel', () => {
     const desk = media('(min-width: 834px)');
     expect(rule('.data-table__surface--panel', desk)).toBe(
@@ -349,95 +471,11 @@ describe('nothing of the table is cut off (measured in Chromium)', () => {
     expect(rule('.data-table__drawer-range > ion-input')).toBe('flex: 1 1 0; min-width: 0;');
   });
 
-  it('in the filter row a date range’s end is as wide as a date field, a numeric end keeps its short box', () => {
-    // At 13px a free date field («dd/mm/yyyy» and its calendar icon) is 116px wide; the 7rem number box gives the
-    // native field 91px and the icon covers the last «y» (measured in Chromium). 8.75rem minus its padding and
-    // border leaves the field 119px.
-    expect(rule('.data-table__filter-range--date .data-table__filter')).toBe('min-width: 8.75rem; max-width: 8.75rem;');
-    expect(rule('.data-table__filter-range .data-table__filter')).toBe('min-width: 5.5rem; max-width: 7rem;');
-    // After the short box, with the same weight: the later rule wins.
-    expect(STYLE.indexOf('.data-table__filter-range--date .data-table__filter {')).toBeGreaterThan(STYLE.indexOf('.data-table__filter-range .data-table__filter {'));
-  });
-
-  it('the column that heads a range in the filter row stays on one line, ends in «…» if it must, and leaves the widths of its ends alone', () => {
-    // A longer column name may push the pair to a line of its own (the row wraps), never split it nor cut it with no
-    // sign; the widths of the ends do not move.
-    expect(rule('.data-table__filter-range-label')).toBe(
-      'flex: 0 1 auto; min-width: 0; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--color-muted);',
-    );
-    expect(rule('.data-table__filter-range--date .data-table__filter')).toBe('min-width: 8.75rem; max-width: 8.75rem;');
-    expect(rule('.data-table__filter-range .data-table__filter')).toBe('min-width: 5.5rem; max-width: 7rem;');
-  });
-
   it('the search box’s example text ends in «…» where the box is short of it; its widths stay', () => {
     // A crowded desktop row shrinks the box to its 12rem minimum: without the ellipsis an example text longer than
     // that is cut with no sign (measured in Chromium).
     expect(rule('.data-table__search :deep(.searchbar-input)')).toBe('text-overflow: ellipsis;');
     // The base rule by its text, as the rest of the search's rules.
     expect(STYLE).toContain('.data-table__search { flex: 0 1 22rem; min-width: 12rem; max-width: 24rem; }');
-  });
-
-  it('a card value never runs past its card; a word too long for it ends in «…»', () => {
-    // A flex item never shrinks below its longest word (`min-width: auto`): a 54-character email runs
-    // past the card's right edge and ion-card cuts it with no «…». The value may shrink; its default text
-    // wraps between words and clips a word that does not fit with «…»; a tap unfolds it, breaking the
-    // word anywhere. Its own `overflow-wrap`: Ionic's `body` breaks a long word at the box edge, which
-    // splits an email in two with no sign (measured in Chromium).
-    expect(rule('.data-table__card-meta-value')).toBe('min-width: 0; color: var(--color); font-weight: 500;');
-    expect(rule('.data-table__field-text')).toBe('display: block; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal;');
-    expect(rule('.data-table__field-text--unfolded')).toBe('overflow-wrap: anywhere;');
-  });
-
-  it('in a data row a cell that cannot hold its things side by side drops the next one under, never squeezing one', () => {
-    // On one line, a «Not configured» chip and a «Sold out» badge (which never shrinks) in one Status cell squeeze
-    // the chip to 29–36px, its icon cut and no text (measured in Chromium). In a data row the cell wraps, 4px between its lines, as Shopify, Odoo and Square stack
-    // status badges; a lone text has its line to itself and still ends in «…».
-    expect(rule(DATA_CELL)).toBe('flex-wrap: wrap; gap: 0.25rem;');
-    // The base rule stays one line: the header (its name and the sort caret) never wraps.
-    expect(rule('.data-table__cell')).toBe('display: flex; align-items: center; min-width: 0;');
-    expect(rule('.data-table__cell > .data-table__text')).toBe('overflow: hidden; text-overflow: ellipsis; white-space: nowrap;');
-  });
-
-  it('side by side, a data cell keeps its things as far apart as one under the other (4px), never touching', () => {
-    // A flex box drops the text space a slot puts between its things: without a column gap two status pills
-    // side by side touch, 0px apart (measured in Chromium), while one under the other they are 4px apart.
-    const declared = Object.fromEntries(
-      rule(DATA_CELL)
-        .split(';')
-        .map((declaration) => declaration.trim())
-        .filter(Boolean)
-        .map((declaration) => declaration.split(/:\s*/) as [string, string]),
-    );
-    const [rowGap, columnGap = rowGap] = (declared.gap ?? `${declared['row-gap']} ${declared['column-gap']}`).split(/\s+/);
-    expect({ rowGap, columnGap }).toEqual({ rowGap: '0.25rem', columnGap: '0.25rem' });
-  });
-
-  it('that rule holds every data cell, a slot’s two things its direct children, and no header nor actions cell', async () => {
-    const t = mountTable(
-      {
-        rows: ROWS,
-        columns: [{ key: 'name', label: 'Name', sortable: true }, { key: 'total', label: 'Total', align: 'right', cell: 'total' }],
-        actions: [{ id: 'edit', label: 'Edit', icon: 'create-outline' }],
-      },
-      { slots: { total: `<template #total="{ value }"><b class="chip">{{ value }}</b><i class="badge">Sold out</i></template>` } },
-    );
-    await settle();
-    expect(WRAPPING_CELLS.length, 'a rule lets a cell wrap').toBeGreaterThan(0);
-    const wraps = (el: Element) => WRAPPING_CELLS.some((selector) => el.matches(selector));
-    const cells = dataRows(t).flatMap((row) => [...row.querySelectorAll('[role=cell]')]);
-    expect(cells.length).toBe(ROWS.length * 3);
-    expect(cells.filter(wraps).length, 'the name and total cells of every row').toBe(ROWS.length * 2);
-    expect(cells.filter((cell) => cell.matches('.data-table__cell--actions')).some(wraps), 'the actions cell keeps its line').toBe(false);
-    expect([...t.element.querySelectorAll('[role=columnheader]')].some(wraps), 'no header cell').toBe(false);
-    const total = cells.find((cell) => cell.querySelector('.chip'));
-    expect([...(total?.children ?? [])].map((child) => child.className), 'the chip and the badge are the cell’s own').toEqual(['chip', 'badge']);
-  });
-
-  it('a card title wraps between words (two lines at most, the whole text in the page), never «…» on one line', () => {
-    // The whole rule: as an addition the Lit parity test does not check it, so its weight, its share of
-    // the head and the clamp's box are pinned here (no `white-space: nowrap`, no `text-overflow: ellipsis`).
-    expect(rule('.data-table__card-title')).toBe(
-      'flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; color: var(--ion-text-color); font-size: 17px; line-height: 1.3; font-weight: 650;',
-    );
   });
 });

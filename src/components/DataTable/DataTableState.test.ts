@@ -13,7 +13,7 @@ function mountState(kind: 'loading' | 'error' | 'empty', props: Record<string, u
 }
 
 describe('DataTableState', () => {
-  it('announces loading and preserves the card shape with Ionic skeletons', () => {
+  it('announces loading and preserves the table shape with Ionic skeletons', () => {
     const wrapper = mountState('loading');
     expect(wrapper.find('.data-table__loading').attributes('role')).toBe('status');
     expect(wrapper.find('.data-table__loading').text()).toContain('Loading apps…');

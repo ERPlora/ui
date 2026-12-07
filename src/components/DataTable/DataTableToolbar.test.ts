@@ -68,15 +68,11 @@ const AT_REST = {
   count: 0,
   hasSearch: false,
   search: '',
-  columns: COLUMNS,
-  shownColumns: COLUMNS,
   columnPicker: false,
   isMobile: false,
   pageSizeSelectable: false,
   pageSize: 10,
   pageSizeOptions: [10, 25],
-  viewToggle: false,
-  viewMode: 'table',
   showFunnel: false,
   filterPanelOpen: false,
   filtering: false,
@@ -135,18 +131,21 @@ describe('DataTableToolbar', () => {
     expect(el(t, 'ion-searchbar')).toBeNull();
   });
 
-  it('the column chooser lists every column, marks the shown ones and hands over the keys picked; not on a phone, nor when turned off', async () => {
-    const t = mountToolbar({ columnPicker: true, shownColumns: [COLUMNS[1]] });
-    const chooser = el(t, ':scope > ion-select.data-table__columns-select');
-    expect([chooser?.interface, chooser?.multiple, chooser?.selectedText, chooser?.getAttribute('aria-label')]).toEqual(['popover', true, 'Columns', 'Visible columns']);
-    expect(chooser?.value).toEqual(['city']);
-    expect([...(chooser?.querySelectorAll<Ionic>('ion-select-option') ?? [])].map((option) => [option.value, text(option)])).toEqual([['name', 'Name'], ['city', 'City']]);
-    for (const value of [['name'], [7], 'name']) send(chooser, 'ionChange', value);
-    expect(t.emitted('columns')).toEqual([[['name']], [['7']], [[]]]);
-    await t.setProps({ isMobile: true });
-    expect(el(t, '.data-table__columns-select')).toBeNull();
-    await t.setProps({ isMobile: false, columnPicker: false });
-    expect(el(t, '.data-table__columns-select')).toBeNull();
+  it('the column chooser is an icon button, named for what it opens, on a phone too; it asks for the chooser', async () => {
+    const t = mountToolbar({ columnPicker: true, isMobile: true });
+    await settle();
+    const chooser = el(t, ':scope > ion-button.data-table__columns-button');
+    expect([text(chooser), aria(chooser, 'aria-label'), chooser?.getAttribute('title'), chooser?.getAttribute('data-testid')]).toEqual([
+      '',
+      'Visible columns',
+      'Visible columns',
+      'bills-columns',
+    ]);
+    expect(chooser?.querySelector<Ionic>('ion-icon[slot="icon-only"]')?.icon).toBe(ionIconSrc(DATA_TABLE_ICONS.columns));
+    chooser?.click();
+    expect(t.emitted('columns')).toEqual([[]]);
+    await t.setProps({ columnPicker: false });
+    expect(el(t, '.data-table__columns-button')).toBeNull();
   });
 
   it('rows per page: the options, showing the page size, and the size picked handed over as a number; not on a phone', async () => {
@@ -160,22 +159,6 @@ describe('DataTableToolbar', () => {
     expect(el(t, '.data-table__page-size-select')).toBeNull();
     await t.setProps({ isMobile: false, pageSizeSelectable: false });
     expect(el(t, '.data-table__page-size-select')).toBeNull();
-  });
-
-  it('the list/cards switch marks the view on screen, names both buttons and hands over only a view', async () => {
-    const t = mountToolbar({ viewToggle: true, viewMode: 'cards' });
-    const segment = el(t, ':scope > ion-segment.data-table__view-segment');
-    expect([segment?.value, segment?.getAttribute('data-testid')]).toEqual(['cards', 'bills-view']);
-    const buttons = [...(segment?.querySelectorAll<Ionic>('ion-segment-button') ?? [])];
-    expect(buttons.map((b) => [b.value, b.getAttribute('data-testid'), b.getAttribute('title'), b.getAttribute('aria-label')])).toEqual([
-      ['table', 'bills-view-table', 'View as list', 'View as list'],
-      ['cards', 'bills-view-cards', 'View as cards', 'View as cards'],
-    ]);
-    expect(buttons.map((b) => b.querySelector<Ionic>('ion-icon')?.icon)).toEqual([ionIconSrc(DATA_TABLE_ICONS.list), ionIconSrc(DATA_TABLE_ICONS.cards)]);
-    for (const value of ['table', 'grid', 'cards']) send(segment, 'ionChange', value);
-    expect(t.emitted('view')).toEqual([['table'], ['cards']]);
-    await t.setProps({ viewToggle: false });
-    expect(el(t, 'ion-segment')).toBeNull();
   });
 
   it('the funnel is outlined at rest, solid while filtering or open, and asks for the filters panel', async () => {
@@ -231,7 +214,7 @@ describe('DataTableToolbar', () => {
       { hasSearch: true, columnPicker: true, addable: true },
       { slots: { filters: '<select class="own-filter"></select>', toolbar: '<button class="own-tool">Own</button>' } },
     );
-    const known = ['data-table__search', 'own-filter', 'data-table__spacer', 'data-table__columns-select', 'data-table__add-button', 'own-tool'];
+    const known = ['data-table__search', 'own-filter', 'data-table__spacer', 'data-table__columns-button', 'data-table__add-button', 'own-tool'];
     expect([...t.element.children].map((child) => known.find((k) => child.classList.contains(k)))).toEqual(known);
   });
 
@@ -249,13 +232,13 @@ describe('DataTableToolbar', () => {
 
   it('speaks Spanish', () => {
     const t = mountToolbar(
-      { hasSearch: true, columnPicker: true, pageSizeSelectable: true, viewToggle: true, showFunnel: true, filtering: true, filterCount: 2, addable: true },
+      { hasSearch: true, columnPicker: true, pageSizeSelectable: true, showFunnel: true, filtering: true, filterCount: 2, addable: true },
       { locale: 'es' },
     );
     expect(el(t, 'ion-searchbar')?.placeholder).toBe('Buscar…');
-    expect([el(t, '.data-table__columns-select')?.getAttribute('aria-label'), el(t, '.data-table__columns-select')?.selectedText]).toEqual(['Columnas visibles', 'Columnas']);
+    expect(el(t, '.data-table__columns-button')?.getAttribute('title')).toBe('Columnas visibles');
     expect(el(t, '.data-table__page-size-select')?.getAttribute('aria-label')).toBe('Filas por página');
-    expect([...t.element.querySelectorAll('ion-segment-button')].map((b) => b.getAttribute('aria-label'))).toEqual(['Vista lista', 'Vista tarjetas']);
+    expect(t.element.querySelector('ion-segment')).toBeNull();
     expect([funnel(t)?.getAttribute('title'), aria(funnel(t), 'aria-label')]).toEqual(['Filtros', 'Filtros (2 activos)']);
     expect(el(t, '.data-table__add-button')?.getAttribute('aria-label')).toBe('Añadir');
   });

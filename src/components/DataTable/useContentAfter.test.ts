@@ -1,13 +1,13 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, h, nextTick, onMounted, type Ref, ref } from 'vue';
+import { defineComponent, h, nextTick, type Ref, ref } from 'vue';
 
 import { useContentAfter } from './useContentAfter';
 
 /** The observer reports after the change that fired it. */
 const observed = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-/** A table in its parent, watched as the layout does: once mounted, and again when `fill` changes. */
+/** A table in its parent: it watches it once mounted, and again when `fill` changes. */
 function mountTable(fill = ref(true)) {
   const writes: boolean[] = [];
   let contentAfter: Ref<boolean> | undefined;
@@ -19,7 +19,6 @@ function mountTable(fill = ref(true)) {
         target.value = value;
       });
       contentAfter = part.contentAfter;
-      onMounted(() => part.observeSiblings());
       return () => h('div', { ref: root }, h('span'));
     },
   });
@@ -63,6 +62,16 @@ describe('useContentAfter: is there content in flow after a table that fills its
     sibling();
     await observed();
     expect(writes).toEqual([false, true]);
+  });
+
+  it('reads the parent again when the window resizes, and stops once the table is unmounted', async () => {
+    const { wrapper, writes } = mountTable();
+    const before = writes.length;
+    window.dispatchEvent(new Event('resize'));
+    expect(writes.length).toBe(before + 1);
+    wrapper.unmount();
+    window.dispatchEvent(new Event('resize'));
+    expect(writes.length).toBe(before + 1);
   });
 
   it('only what follows the table counts', async () => {

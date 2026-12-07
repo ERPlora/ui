@@ -1,12 +1,12 @@
-<script setup lang="ts" generic="T extends object">
-// The table's toolbar row: its title with the records counted, the search box, the page's own filters, the column
-// chooser, rows per page, the list/cards switch, the filters funnel and the create and primary buttons. The table
+<script setup lang="ts">
+// The table's toolbar row: its title with the records counted, the search box, the page's own filters, the button
+// that opens the column chooser, rows per page, the filters funnel and the create and primary buttons. The table
 // keeps what each control changes: this row paints them and hands every pick over.
-import { IonButton, IonIcon, IonSearchbar, IonSegment, IonSegmentButton, IonSelect, IonSelectOption } from '@ionic/vue';
+import { IonButton, IonIcon, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/vue';
 import { computed, onMounted, onUpdated, ref } from 'vue';
 
 import { syncSearchbarInputName } from './searchbarName';
-import type { DataTableColumn, DataTableLabels, DataTablePrimaryAction, DataTableView } from './types';
+import type { DataTableLabels, DataTablePrimaryAction } from './types';
 import { usePartChrome } from './usePartChrome';
 
 const props = withDefaults(
@@ -23,18 +23,13 @@ const props = withDefaults(
     search: string;
     /** Hint of the search box. Default: the «Search…» label. */
     searchPlaceholder?: string;
-    /** Every column: the options of the column chooser. */
-    columns: DataTableColumn<T>[];
-    /** What the column chooser marks: what the current view paints. */
-    shownColumns: DataTableColumn<T>[];
+    /** The button that opens the column chooser. */
     columnPicker: boolean;
-    /** A phone: neither the column chooser nor the rows-per-page select. */
+    /** A phone: no rows-per-page select (its rows grow at the end of the scroll). */
     isMobile: boolean;
     pageSizeSelectable: boolean;
     pageSize: number;
     pageSizeOptions: number[];
-    viewToggle: boolean;
-    viewMode: DataTableView;
     /** The funnel that opens the filters panel. */
     showFunnel: boolean;
     filterPanelOpen: boolean;
@@ -54,9 +49,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   search: [value: string];
-  columns: [keys: string[]];
+  /** The column chooser was asked for. */
+  columns: [];
   pageSize: [size: number];
-  view: [view: DataTableView];
   /** The funnel was pressed: the filters panel opens, or closes. */
   filters: [];
   add: [];
@@ -76,15 +71,7 @@ const funnelName = computed(() => {
 function onSearch(ev: Event): void {
   emit('search', (ev.target as HTMLInputElement | null)?.value ?? '');
 }
-const onColumnsPicked = (ev: CustomEvent<{ value?: unknown }>): void =>
-  emit('columns', Array.isArray(ev.detail.value) ? ev.detail.value.map(String) : []);
 const onPageSizeSelect = (ev: CustomEvent<{ value?: unknown }>): void => emit('pageSize', Number(ev.detail.value));
-/** The list/cards ion-segment: anything but a view is ignored. */
-function onViewPicked(ev: CustomEvent<{ value?: unknown }>): void {
-  const view = ev.detail.value;
-  if (view !== 'table' && view !== 'cards') return;
-  emit('view', view);
-}
 
 // The search box is named after its hint, and its clear button with its own text, after every render.
 function nameSearchBox(): void {
@@ -126,24 +113,22 @@ onUpdated(nameSearchBox);
     </div>
     <slot name="filters" />
     <span class="data-table__spacer" />
-    <ion-select
-      v-if="columnPicker && !isMobile"
-      class="data-table__columns-select"
-      :multiple="true"
-      interface="popover"
+    <ion-button
+      v-if="columnPicker"
+      class="data-table__columns-button"
+      size="small"
+      fill="outline"
       :aria-label="label('columnsVisible')"
-      :value="shownColumns.map((c) => c.key)"
-      :selected-text="label('columns')"
-      @ion-change="onColumnsPicked"
+      :title="label('columnsVisible')"
+      :data-testid="tid('columns')"
+      @click="emit('columns')"
     >
-      <ion-select-option
-        v-for="column in columns"
-        :key="column.key"
-        :value="column.key"
-      >
-        {{ column.label }}
-      </ion-select-option>
-    </ion-select>
+      <ion-icon
+        slot="icon-only"
+        :icon="icon(ICONS.columns)"
+        aria-hidden="true"
+      />
+    </ion-button>
     <ion-select
       v-if="pageSizeSelectable && !isMobile"
       class="data-table__page-size-select"
@@ -160,37 +145,6 @@ onUpdated(nameSearchBox);
         {{ size }}
       </ion-select-option>
     </ion-select>
-    <!-- The list/cards switch is Ionic's segment: it marks the checked one. -->
-    <ion-segment
-      v-if="viewToggle"
-      class="data-table__view-segment"
-      :data-testid="tid('view')"
-      :value="viewMode"
-      @ion-change="onViewPicked"
-    >
-      <ion-segment-button
-        value="table"
-        :data-testid="tid('view-table')"
-        :title="label('viewList')"
-        :aria-label="label('viewList')"
-      >
-        <ion-icon
-          :icon="icon(ICONS.list)"
-          aria-hidden="true"
-        />
-      </ion-segment-button>
-      <ion-segment-button
-        value="cards"
-        :data-testid="tid('view-cards')"
-        :title="label('viewCards')"
-        :aria-label="label('viewCards')"
-      >
-        <ion-icon
-          :icon="icon(ICONS.cards)"
-          aria-hidden="true"
-        />
-      </ion-segment-button>
-    </ion-segment>
     <!-- The funnel, solid while filtering, with the count of filtered columns.
          A toggle (`aria-pressed`): an ion-button hands a CHANGED aria-label/-pressed/-checked to its
          native button, never an aria-expanded (it stays on the host, where no reader sees it). -->
@@ -287,31 +241,26 @@ onUpdated(nameSearchBox);
    measured in Chromium). */
 .data-table__search :deep(.searchbar-input) { text-overflow: ellipsis; }
 
-/* List/cards switch: Ionic's segment. An ion-segment is 100% wide by default:
-   here it takes only its buttons; icon-only buttons as tall as the toolbar controls. */
-.data-table__view-segment { flex: 0 0 auto; width: auto; }
-.data-table__view-segment ion-segment-button { min-width: 44px; min-height: 44px; }
-
 /* The toolbar's main buttons («Add», `primaryAction`): filled (controls.css), a 44px square icon like the funnel; a
    primary action that keeps its text (`showLabel`) grows to fit it. */
 .data-table__add-button { min-height: 44px; min-width: 44px; --border-radius: 10px; --padding-start: 0; --padding-end: 0; margin: 0; }
 .data-table__add-button--labelled { --padding-start: 0.9rem; --padding-end: 1rem; font-weight: 600; }
 .data-table__add-button--labelled ion-icon { margin-inline-end: 0.35rem; }
 
+/* The column chooser: a 44px tool button like the funnel. */
+.data-table__columns-button { --padding-start: 0; --padding-end: 0; --border-radius: 10px; width: 44px; height: 44px; margin: 0; }
 /* Toolbar selects: visible background and border, like the search box. */
-.data-table__columns-select { min-width: 6.5rem; max-width: 9rem; min-height: 44px; font-size: 13px; background: var(--background); color: var(--color); border: 1px solid var(--control-border); border-radius: 10px; --padding-start: 0.6rem; --padding-end: 0.4rem; --padding-top: 0.3rem; --padding-bottom: 0.3rem; }
 .data-table__page-size-select { min-width: 4.25rem; max-width: 5.5rem; min-height: 44px; font-size: 13px; background: var(--background); color: var(--color); border: 1px solid var(--control-border); border-radius: 10px; --padding-start: 0.6rem; --padding-end: 0.4rem; --padding-top: 0.35rem; --padding-bottom: 0.35rem; }
 /* A select the page adds in the `filters` (or `toolbar`) slot: boxed like the two above and as wide as the option it
    shows. Ionic's select fills its box, so a fixed cap cut a longer option («Todos los tipos») even with room to spare. */
 .data-table__bar-main > :slotted(ion-select) { width: auto; min-width: 6.5rem; max-width: 16rem; min-height: 44px; font-size: 13px; background: var(--background); color: var(--color); border: 1px solid var(--control-border); border-radius: 10px; --padding-start: 0.6rem; --padding-end: 0.4rem; --padding-top: 0.3rem; --padding-bottom: 0.3rem; }
 
-/* The funnel of the filters panel (`filterable`): a 44px tool button, solid while filtering, with the count of
+/* The funnel of the filters panel: a 44px tool button, solid while filtering, with the count of
    filtered columns. */
 .data-table__filter-button { position: relative; --padding-start: 0; --padding-end: 0; --border-radius: 10px; width: 44px; height: 44px; margin: 0; --overflow: visible; }
 .data-table__filter-button .data-table__filter-count { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px; background: var(--primary); color: var(--primary-contrast); font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; pointer-events: none; }
 
 @media (pointer: coarse), (max-width: 834px) {
-  .data-table__view-segment ion-segment-button { min-height: 44px; }
   .data-table__filter-button { width: 44px; height: 44px; }
   .data-table__add-button { min-height: 44px; }
 }

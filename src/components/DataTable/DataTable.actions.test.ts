@@ -4,7 +4,8 @@ import { h, ref } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import DataTable from './DataTable.vue';
-import { byTestId, cards, click, mountTable, PopoverStub, settle, text, viewport } from './__tests__/harness';
+import { PopoverStub } from '../../testing/ionic';
+import { byTestId, click, mountTable, settle, text, viewport } from './__tests__/harness';
 
 type Row = Record<string, unknown>;
 
@@ -19,41 +20,27 @@ afterEach(() => {
 });
 
 const actionCells = (t: ReturnType<typeof mountTable>) =>
-  [...t.element.querySelectorAll('.data-table__row--data .data-table__cell--actions')] as HTMLElement[];
+  [...t.element.querySelectorAll('tbody > tr.data-table__row > .data-table__cell--actions')] as HTMLElement[];
 const buttons = (cell: Element | undefined) => [...(cell?.querySelectorAll('ion-button') ?? [])] as HTMLElement[];
 const menuItems = (t: ReturnType<typeof mountTable>) => [...t.element.querySelectorAll('.data-table__row-menu ion-item')] as HTMLElement[];
 const itemLabel = (item: HTMLElement) => item.querySelector('ion-label')?.innerHTML.trim();
-
-async function layOut(t: ReturnType<typeof mountTable>, container: number, content: number): Promise<void> {
-  const scroll = t.element.querySelector('.data-table__scroll') as HTMLElement;
-  Object.defineProperty(scroll, 'clientWidth', { configurable: true, get: () => container });
-  Object.defineProperty(scroll, 'scrollWidth', { configurable: true, get: () => content });
-  window.dispatchEvent(new Event('resize'));
-  await settle();
-}
 
 describe('row actions keep their own label and row', () => {
   const rows = [{ id: '1', total: 100, refunded: 30 }, { id: '2', total: 50, refunded: 0 }];
   const refund = { id: 'refund', label: (row: Row) => `Refund the rest (${Number(row.total) - Number(row.refunded)} €)` };
 
-  it('paints a different label per row in the list and the cards', async () => {
-    const props = { rows, columns: [{ key: 'total', label: 'Total' }], actions: [refund], testid: 'invoice' };
-    const list = mountTable(props);
-    const cardsView = mountTable({ ...props, views: true, defaultView: 'cards' });
+  it('paints a different label per row', async () => {
+    const list = mountTable({ rows, columns: [{ key: 'total', label: 'Total' }], actions: [refund], testid: 'invoice' });
     await settle();
     expect(actionCells(list).map((cell) => text(buttons(cell)[0]))).toEqual(['Refund the rest (70 €)', 'Refund the rest (50 €)']);
-    expect(cards(cardsView).map((card) => text(card.querySelector('.data-table__card-actions ion-button')))).toEqual([
-      'Refund the rest (70 €)',
-      'Refund the rest (50 €)',
-    ]);
   });
 
-  it('uses that label as accessible name and emits its id with that row', async () => {
+  it('names it with that label and the row’s first column, and emits its id with that row', async () => {
     const t = mountTable({ rows, columns: [{ key: 'total', label: 'Total' }], actions: [{ ...refund, icon: 'arrow-undo-outline' }], testid: 'invoice' });
     await settle();
     const second = buttons(actionCells(t)[1])[0];
-    expect(second.getAttribute('aria-label')).toBe('Refund the rest (50 €)');
-    expect(second.getAttribute('title')).toBe('Refund the rest (50 €)');
+    expect(second.getAttribute('aria-label')).toBe('Refund the rest (50 €): 50');
+    expect(second.getAttribute('title')).toBe('Refund the rest (50 €): 50');
     await click(second);
     expect(t.emitted('action')).toEqual([[{ actionId: 'refund', row: rows[1] }]]);
   });
@@ -76,7 +63,7 @@ describe('action state and tone', () => {
     expect(button.disabled).toBe(true);
     expect(button.querySelector('ion-spinner[slot="icon-only"]')).not.toBeNull();
     expect(text(button)).toBe('');
-    expect(button.getAttribute('aria-label')).toBe('Sync');
+    expect(button.getAttribute('aria-label')).toBe('Sync: Invoice');
   });
 
   it('busy, a labelled action keeps its text beside the spinner', async () => {
@@ -137,33 +124,27 @@ describe('hidden actions leave no phantom controls', () => {
   });
 });
 
-describe('the actions column still fits by measurement', () => {
-  it('reserves max-content before measuring and then the primary button and menu width', async () => {
+describe('the actions column', () => {
+  it('is as wide as the buttons of the row that shows most, «⋮» included, and never leaves for width', async () => {
     const t = mountTable({
       rows: [{ id: '1', name: 'Invoice' }],
       columns: [{ key: 'name', label: 'Name' }],
-      actions: [{ id: 'open', label: 'Open', pinned: true }, { id: 'delete', label: 'Delete' }],
+      actions: [
+        { id: 'open', label: 'Open', icon: 'open-outline', pinned: true },
+        { id: 'edit', label: 'Edit', icon: 'create-outline' },
+        { id: 'delete', label: 'Delete', icon: 'trash-outline' },
+      ],
     });
     await settle();
-    const header = t.element.querySelector('.data-table__row--head') as HTMLElement;
-    expect(header.style.gridTemplateColumns.split(' ').at(-1)).toBe('max-content');
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      const width = this.localName === 'ion-button' ? 44 : 0;
-      return { width, height: 44, top: 0, left: 0, right: width, bottom: 44, x: 0, y: 0, toJSON: () => ({}) } as DOMRect;
-    });
-    await t.setProps({ rows: [{ id: '2', name: 'Other' }] });
-    await settle();
-    expect(header.style.gridTemplateColumns.split(' ').at(-1)).toBe('88px');
+    const cols = [...t.element.querySelectorAll('.data-table__table > colgroup > col')] as HTMLElement[];
+    expect(cols.at(-1)?.style.width).toBe(`${3 * 44 + 2 * 4 + 8}px`);
   });
 
-  it('names the actions header for assistive tech when its label does not fit', async () => {
+  it('its header is named for assistive tech, never painted', async () => {
     const t = mountTable({ rows: [{ id: '1', name: 'Invoice' }], columns: [{ key: 'name', label: 'Name' }], actions: [{ id: 'open', label: 'Open' }] });
     await settle();
-    const cell = t.element.querySelector('.data-table__row--head .data-table__cell--actions') as HTMLElement;
-    Object.defineProperty(cell, 'clientWidth', { configurable: true, get: () => 40 });
-    const label = cell.querySelector('span') as HTMLElement;
-    Object.defineProperty(label, 'scrollWidth', { configurable: true, get: () => 63 });
-    await layOut(t, 700, 800);
+    const cell = t.element.querySelector('thead .data-table__cell--actions') as HTMLElement;
+    expect(cell.getAttribute('scope')).toBe('col');
     expect(text(cell.querySelector('.data-table__sr-only'))).toBe('Actions');
   });
 });
@@ -205,41 +186,35 @@ describe('the row menu keeps the action contract', () => {
 });
 
 describe('custom controls and the default primary action', () => {
-  it('keeps the row-actions slot in the list and the cards without opening the record', async () => {
+  it('keeps the row-actions slot in the row without opening the record', async () => {
     const slots = { 'row-actions': '<template #row-actions="{ row }"><button class="own">Go {{ row.id }}</button></template>' };
-    const props = { rows: [{ id: '1', name: 'One' }], columns: [{ key: 'name', label: 'Name' }], rowClickable: true };
-    const list = mountTable(props, { slots });
-    const cardsView = mountTable({ ...props, views: true, defaultView: 'cards' }, { slots });
+    const list = mountTable({ rows: [{ id: '1', name: 'One' }], columns: [{ key: 'name', label: 'Name' }], rowClickable: true }, { slots });
     await settle();
+    expect(text(list.element.querySelector('tbody .data-table__cell--actions .own'))).toBe('Go 1');
     await click(list.element.querySelector('.data-table__cell--actions .own'));
     expect(list.emitted('rowClick')).toBeUndefined();
-    expect(text(cardsView.element.querySelector('.data-table__card-actions .own'))).toBe('Go 1');
   });
 
   // Slots are not reactive: a page that starts giving one later (a `v-if` on its template) is only seen if the
   // table reads its slots on every render, not once in a computed.
-  it('a row-actions or card slot the page gives after the first paint reaches the list and the cards', async () => {
+  it('a row-actions or cell slot the page gives after the first paint reaches the rows', async () => {
     const given = ref(false);
-    const props = { rows: [{ id: '1', name: 'One' }], columns: [{ key: 'name', label: 'Name' }], actions: [{ id: 'edit', label: 'Edit' }], views: true };
+    const props = { rows: [{ id: '1', name: 'One' }], columns: [{ key: 'name', label: 'Name', cell: 'name' }], actions: [{ id: 'edit', label: 'Edit' }] };
     const own = {
       'row-actions': ({ row }: { row: Row }) => h('b', { class: 'own' }, `Go ${row.id}`),
-      card: ({ row }: { row: Row }) => h('i', { class: 'mine' }, `Card ${row.id}`),
+      name: ({ row }: { row: Row }) => h('i', { class: 'mine' }, `Name ${row.id}`),
     };
-    const page = (defaultView: string) =>
-      mount({ render: () => h(DataTable as never, { ...props, defaultView }, given.value ? own : {}) }, {
-        global: { plugins: [createShellI18n({ locale: 'en' })], stubs: { IonPopover: PopoverStub } },
-      });
-    const list = page('list');
-    const cardsView = page('cards');
+    const list = mount({ render: () => h(DataTable as never, props, given.value ? own : {}) }, {
+      global: { plugins: [createShellI18n({ locale: 'en' })], stubs: { IonPopover: PopoverStub } },
+    });
     await settle();
     given.value = true;
     await settle();
     expect(text(list.element.querySelector('.data-table__cell--actions .own'))).toBe('Go 1');
-    expect(text(cardsView.element.querySelector('.data-table__card-actions .own'))).toBe('Go 1');
-    expect(text(cardsView.element.querySelector('.mine'))).toBe('Card 1');
+    expect(text(list.element.querySelector('th .mine'))).toBe('Name 1');
   });
 
-  it('the list keeps two buttons; the card keeps its main one, and «⋮» holds the rest', async () => {
+  it('a row keeps two buttons, icon-only, and «⋮» holds the rest', async () => {
     const props = {
       rows: [{ id: '1', name: 'Invoicing' }],
       columns: [{ key: 'name', label: 'App' }],
@@ -251,17 +226,13 @@ describe('custom controls and the default primary action', () => {
       testid: 'apps',
     };
     const list = mountTable(props);
-    const cardsView = mountTable({ ...props, views: true, defaultView: 'cards' });
     await settle();
-    const inline = (t: ReturnType<typeof mountTable>) =>
-      [...t.element.querySelectorAll('[data-testid="apps-row"] ion-button')].map((button) => button.getAttribute('data-testid'));
-    expect(inline(list)).toEqual(['apps-row-1-open', 'apps-row-1-toggle', 'apps-row-1-menu']);
-    expect(inline(cardsView)).toEqual(['apps-row-1-open', 'apps-row-1-menu']);
-    expect(text(byTestId(list, 'apps-row-1-open')[0]), 'icon-only in the list').toBe('');
-    expect(text(byTestId(cardsView, 'apps-row-1-open')[0]), 'icon-only on the card too').toBe('');
-    expect(byTestId(cardsView, 'apps-row-1-open')[0].getAttribute('title')).toBe('Open');
-    await click(byTestId(cardsView, 'apps-row-1-menu')[0]);
-    expect(menuItems(cardsView).map(itemLabel)).toEqual(['Turn off', 'Delete']);
+    const inline = [...list.element.querySelectorAll('[data-testid="apps-row"] ion-button')].map((button) => button.getAttribute('data-testid'));
+    expect(inline).toEqual(['apps-row-1-open', 'apps-row-1-toggle', 'apps-row-1-menu']);
+    expect(text(byTestId(list, 'apps-row-1-open')[0]), 'icon-only').toBe('');
+    expect(byTestId(list, 'apps-row-1-open')[0].getAttribute('title')).toBe('Open: Invoicing');
+    await click(byTestId(list, 'apps-row-1-menu')[0]);
+    expect(menuItems(list).map(itemLabel)).toEqual(['Delete']);
   });
 });
 
@@ -272,17 +243,16 @@ describe('a column with a switch', () => {
     { key: 'state', label: 'State', toggle: { checked: (row: Row) => row.on === true, label: (row: Row) => `Turn ${String(row.name)} off` } },
   ];
 
-  it('the list and the cards emit `toggle` with the column, the row and the state asked for', async () => {
-    const list = mountTable({ rows, columns, testid: 'apps' });
-    const cardsView = mountTable({ rows, columns, testid: 'apps', views: true, defaultView: 'cards' });
+  it('emits `toggle` with the column, the row and the state asked for, in the row and under it', async () => {
+    const t = mountTable({ rows, columns: [columns[0], { ...columns[1], hidden: true }], testid: 'apps', expanded: 'invoice' });
+    const inRow = mountTable({ rows, columns, testid: 'apps' });
     await settle();
-    for (const t of [list, cardsView]) {
-      const toggle = t.element.querySelector('[data-testid="apps-row"] ion-toggle') as HTMLElement;
+    const toggles = [t.element.querySelector('.data-table__child ion-toggle'), inRow.element.querySelector('[data-testid="apps-row"] ion-toggle')] as HTMLElement[];
+    for (const [index, toggle] of toggles.entries()) {
       expect(toggle.getAttribute('aria-label')).toBe('Turn Invoicing off');
       toggle.dispatchEvent(new CustomEvent('ionChange', { detail: { checked: false } }));
       await settle();
-      expect(t.emitted('toggle')).toEqual([[{ column: 'state', row: rows[0], checked: false }]]);
+      expect([t, inRow][index].emitted('toggle')).toEqual([[{ column: 'state', row: rows[0], checked: false }]]);
     }
-    expect(cardsView.element.querySelector('.data-table__card-head ion-toggle')).not.toBeNull();
   });
 });

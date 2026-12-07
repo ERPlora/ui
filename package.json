@@ -11,6 +11,7 @@
     "./components": "./src/components/index.ts",
     "./testing": "./src/testing/index.ts",
     "./testing/data-table": "./src/testing/dataTable.ts",
+    "./testing/ionic": "./src/testing/ionic.ts",
     "./testing/mail": "./src/testing/mail.ts"
   },
   "scripts": {

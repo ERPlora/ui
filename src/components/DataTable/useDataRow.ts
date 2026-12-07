@@ -2,7 +2,7 @@ import { ref, watch } from 'vue';
 
 import type { DataTableAction, DataTableActionCell, DataTableColumn, DataTableToggleEvent } from './types';
 
-/** What a data row takes, whether the list paints it as a row of the grid or as a card. */
+/** What a data row of the table takes. */
 export interface DataRowProps<T> {
   row: T;
   rows?: T[];

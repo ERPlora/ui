@@ -40,11 +40,11 @@ function run(action: DataTableAction<T>): void {
 <template>
   <div class="data-table__actions">
     <ion-button
-      v-for="{ action, primary } in items"
+      v-for="{ action } in items"
       :key="action.id"
-      :class="{ 'data-table__action--labelled': labelled(action), 'data-table__action--main': primary }"
+      :class="{ 'data-table__action--labelled': labelled(action) }"
       size="small"
-      :fill="primary || action.pinned ? 'outline' : 'clear'"
+      :fill="action.pinned ? 'outline' : 'clear'"
       :style="toneStyle(action.color ?? 'medium', 'clear')"
       :data-testid="hook(action.id)"
       :disabled="disabled(action)"
@@ -107,6 +107,5 @@ function run(action: DataTableAction<T>): void {
 .data-table__actions ion-button { flex: 0 0 auto; min-width: 44px; min-height: 44px; margin: 0; }
 .data-table__actions .data-table__action--labelled { font-size: 13px; font-weight: 500; --padding-start: 0.5rem; --padding-end: 0.6rem; }
 .data-table__action--labelled > [slot="start"] { margin-inline: 0 0.3rem; }
-.data-table__actions .data-table__action--main { font-weight: 600; }
 .data-table__actions ion-spinner { width: 18px; height: 18px; }
 </style>

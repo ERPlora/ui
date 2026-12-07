@@ -6,8 +6,9 @@ import en from './locales/en.json';
 import type {
   DataTableAction,
   DataTableActionEvent,
+  DataTableCellType,
   DataTableColumn,
-  DataTableColumnPriority,
+  DataTableColumnChoice,
   DataTableEntityLabel,
   DataTableFilterField,
   DataTableFilters,
@@ -17,7 +18,6 @@ import type {
   DataTablePrimaryAction,
   DataTableRowKey,
   DataTableSort,
-  DataTableView,
 } from './types';
 
 interface Item {
@@ -32,13 +32,12 @@ describe('DataTable types', () => {
       key: 'total',
       label: 'Total',
       align: 'right',
-      width: '8rem',
+      minWidth: '8rem',
       sortable: true,
       format: (value, row) => `${String(value)} (${row.name})`,
       sortValue: (row) => row.total,
       cell: 'total-cell',
       hidden: false,
-      pinned: 'end',
     };
     expectTypeOf(column.format).parameter(1).toEqualTypeOf<Item>();
     expect(column.key).toBe('total');
@@ -68,21 +67,39 @@ describe('DataTable types', () => {
     expect(wrong).toBe('missing');
   });
 
-  it('views, sort and the primary action are small closed shapes', () => {
-    expectTypeOf<DataTableView>().toEqualTypeOf<'table' | 'cards'>();
+  it('sort and the primary action are small closed shapes', () => {
     expectTypeOf<DataTableSort>().toEqualTypeOf<{ sort: string; dir: 'asc' | 'desc' }>();
     const primary: DataTablePrimaryAction = { label: 'New order', icon: 'add' };
     expect(primary.label).toBe('New order');
   });
 
-  it('a column says how much it matters; an action may stay out or live only in «⋮»', () => {
-    expectTypeOf<DataTableColumnPriority>().toEqualTypeOf<'high' | 'normal' | 'low'>();
-    const column: DataTableColumn<Item> = { key: 'address', label: 'Web address', priority: 'low' };
+  it('a column says how long it stays by a number, what its cell holds and the narrowest it goes', () => {
+    expectTypeOf<DataTableColumn<Item>['priority']>().toEqualTypeOf<number | undefined>();
+    expectTypeOf<DataTableCellType>().toEqualTypeOf<'text' | 'actions'>();
+    const column: DataTableColumn<Item> = { key: 'address', label: 'Web address', priority: 20, minWidth: '9rem', cellType: 'text' };
+    // @ts-expect-error -- a priority is a number, no longer a level
+    const level: DataTableColumn<Item> = { key: 'name', label: 'Name', priority: 'low' };
+    expect([column.priority, level.key]).toEqual([20, 'name']);
+  });
+
+  it('a column has no card icon, no grid track and no pinned end any more', () => {
+    // @ts-expect-error -- the card view is gone
+    const icon: DataTableColumn<Item> = { key: 'name', label: 'Name', cardIcon: 'person-outline' };
+    // @ts-expect-error -- `minWidth` is the only width
+    const track: DataTableColumn<Item> = { key: 'name', label: 'Name', width: 'minmax(8rem,1fr)' };
+    // @ts-expect-error -- only the row actions stay at the end
+    const pinned: DataTableColumn<Item> = { key: 'name', label: 'Name', pinned: 'end' };
+    expect([icon.key, track.key, pinned.key]).toEqual(['name', 'name', 'name']);
+  });
+
+  it('the person’s column choice puts each column in the table or under the row', () => {
+    expectTypeOf<DataTableColumnChoice>().toEqualTypeOf<Record<string, 'table' | 'row'>>();
+  });
+
+  it('an action may take a button first or live only in «⋮»', () => {
     const open: DataTableAction<Item> = { id: 'open', label: 'Open', pinned: true };
     const transfer: DataTableAction<Item> = { id: 'transfer', label: 'Transfer ownership', menuOnly: true };
-    // @ts-expect-error -- not a priority
-    const wrong: DataTableColumn<Item> = { key: 'name', label: 'Name', priority: 'urgent' };
-    expect([column.priority, open.pinned, transfer.menuOnly, wrong.key]).toEqual(['low', true, true, 'name']);
+    expect([open.pinned, transfer.menuOnly]).toEqual([true, true]);
   });
 
   it('a column filter is text, a closed domain, a day, a range, a date range, a yes/no or a lookup; the filters are names to texts', () => {

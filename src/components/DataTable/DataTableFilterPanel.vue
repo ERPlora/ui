@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends object">
-// The filters panel of the table (`filterable`, or its cards): one control per filtered column on a draft of
+// The filters panel of the table, behind its toolbar's funnel: one control per filtered column on a draft of
 // the filters applied; «Clear» lifts them all now, «Apply» hands the draft over. The table opens it, places it
 // beside the list or as a sheet, and applies what it hands over.
 import { IonButton, IonIcon, IonInput, IonSelect, IonSelectOption } from '@ionic/vue';

@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 
-import { useMediaQuery } from './useMediaQuery';
+import { useMediaQuery, usePhoneWidth } from './useMediaQuery';
 
 type Listener = (event: { matches: boolean }) => void;
 let listeners: Listener[] = [];
@@ -19,12 +19,12 @@ function stubMedia(matches: boolean): void {
   }));
 }
 
-function probe(query: string) {
+function probe(query: string, use: (query: string) => { value: boolean } = useMediaQuery) {
   let value: { value: boolean } = { value: false };
   const wrapper = mount(
     defineComponent({
       setup() {
-        value = useMediaQuery(query);
+        value = use(query);
         return () => h('span', String(value.value));
       },
     }),
@@ -58,5 +58,18 @@ describe('useMediaQuery', () => {
   it('without matchMedia it never matches', () => {
     vi.stubGlobal('matchMedia', undefined);
     expect(probe('(max-width: 640px)').value.value).toBe(false);
+  });
+});
+
+describe('usePhoneWidth: the window of a phone', () => {
+  it('asks for a window of 640 px or less', () => {
+    const asked: string[] = [];
+    vi.stubGlobal('matchMedia', (media: string) => {
+      asked.push(media);
+      return { media, matches: true, addEventListener: () => {}, removeEventListener: () => {} };
+    });
+    const { value } = probe('', () => usePhoneWidth());
+    expect(asked).toEqual(['(max-width: 640px)']);
+    expect(value.value).toBe(true);
   });
 });

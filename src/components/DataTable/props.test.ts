@@ -15,20 +15,23 @@ const UNSET = [
   'filters',
   'filterFields',
   'filterErrors',
+  'pageSize',
+  'page',
   'maxWindow',
   'sort',
   'labels',
   'primaryAction',
-  'defaultView',
+  'columnChoice',
+  'expanded',
   'selected',
-  'cardTitle',
-  'cardTitleColumn',
-  'cardIcon',
   'entityLabel',
   'testid',
 ];
 const propsOf = (t: Mounted) => t.props() as Record<string, unknown>;
-const SWITCHES = ['loading', 'searchable', 'filterable', 'serverSide', 'addable', 'hideToolbarWhenEmpty', 'fill', 'rowClickable', 'selectable'];
+const SWITCHES = ['loading', 'searchable', 'serverSide', 'addable', 'hideToolbarWhenEmpty', 'fill', 'rowClickable', 'selectable'];
+/** What the table gave up with its card view and its old width ladder: none of it comes back. */
+const GONE_PROPS = ['views', 'defaultView', 'cardTitle', 'cardTitleColumn', 'cardIcon', 'cardBreakpoint', 'filterable'];
+const GONE_EVENTS = ['viewChange', 'columnsChange'];
 
 describe('what the DataTable declares', () => {
   afterEach(clearPage);
@@ -37,19 +40,15 @@ describe('what the DataTable declares', () => {
     const t = mountTable({ columns: NAME, rows: PEOPLE });
     expect(t.props()).toMatchObject({
       rowKey: 'id',
-      pageSize: 10,
       pageSizeOptions: [10, 25, 50, 100],
       pageSizeChooser: true,
       searchKeys: [],
       total: 0,
-      page: 0,
       sortDir: 'asc',
       actions: [],
       maxInlineActions: 2,
       columnPicker: true,
       title: '',
-      views: false,
-      cardBreakpoint: 640,
     });
     expect(UNSET.filter((name) => propsOf(t)[name] !== undefined)).toEqual([]);
   });
@@ -59,9 +58,9 @@ describe('what the DataTable declares', () => {
   });
 
   it('its switches read like HTML attributes: written alone they are on, left out they are off', () => {
-    const on = mountTable({ columns: NAME, rows: PEOPLE, ...Object.fromEntries(SWITCHES.map((name) => [name, ''])), views: '' });
+    const on = mountTable({ columns: NAME, rows: PEOPLE, ...Object.fromEntries(SWITCHES.map((name) => [name, ''])) });
     const off = mountTable({ columns: NAME, rows: PEOPLE });
-    for (const name of [...SWITCHES, 'views']) expect([name, propsOf(on)[name]]).toEqual([name, true]);
+    for (const name of SWITCHES) expect([name, propsOf(on)[name]]).toEqual([name, true]);
     for (const name of SWITCHES) expect([name, propsOf(off)[name]]).toEqual([name, false]);
   });
 
@@ -78,11 +77,16 @@ describe('what the DataTable declares', () => {
       'update:filters',
       'filtersChange',
       'update:selected',
-      'columnsChange',
-      'viewChange',
+      'update:columnChoice',
+      'update:expanded',
       'add',
       'primaryAction',
       'retry',
     ]);
+  });
+
+  it('none of what went with the card view comes back as a prop or an event', () => {
+    expect(GONE_PROPS.filter((name) => name in DataTable.props)).toEqual([]);
+    expect(GONE_EVENTS.filter((name) => DataTable.emits.includes(name))).toEqual([]);
   });
 });

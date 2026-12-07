@@ -30,6 +30,8 @@ function setup(options: { server?: boolean; filters?: DataTableFilters; fields?:
   return { ...f, filters, update, query, refiltered };
 }
 const keys = (columns: readonly DataTableColumn<Row>[]) => columns.map((column) => column.key);
+/** One control of the filters panel changed, the others kept as they are. */
+const setOne = (f: ReturnType<typeof setup>, name: string, value: string) => f.setFilters({ ...f.filterValues.value, [name]: value });
 
 describe('useColumnFilters', () => {
   it('every filter is a column: the columns’ own in order, then the fields; nothing filters at first', () => {
@@ -38,9 +40,9 @@ describe('useColumnFilters', () => {
     expect([f.filterValues.value, f.filterCountNow.value, f.filtering.value]).toEqual([{}, 0, false]);
   });
 
-  it('client mode: a control applies at once, the rows start again and only `update:filters` is told', () => {
+  it('client mode: a change applies at once, the rows start again and only `update:filters` is told', () => {
     const f = setup();
-    f.setFilter('name', 'ana');
+    setOne(f, 'name', 'ana');
     expect(f.filterValues.value).toEqual({ name: 'ana' });
     expect(f.update).toHaveBeenCalledExactlyOnceWith({ name: 'ana' });
     expect(f.refiltered).toHaveBeenCalledOnce();
@@ -49,8 +51,8 @@ describe('useColumnFilters', () => {
 
   it('server mode: the active filters are asked for again and the rows are the parent’s to restart', () => {
     const f = setup({ server: true });
-    f.setFilter('status', 'open');
-    f.setFilter('rate_from', '5');
+    setOne(f, 'status', 'open');
+    setOne(f, 'rate_from', '5');
     expect(f.query.mock.calls).toEqual([[{ status: 'open' }], [{ status: 'open', rate_from: '5' }]]);
     expect(f.update.mock.calls).toEqual(f.query.mock.calls);
     expect(f.refiltered).not.toHaveBeenCalled();
@@ -64,8 +66,8 @@ describe('useColumnFilters', () => {
 
   it('a blank value or a name no filter declares is no change: nothing is told and the rows stay', () => {
     const f = setup({ server: true });
-    f.setFilter('name', '  ');
-    f.setFilter('stale', 'x');
+    setOne(f, 'name', '  ');
+    setOne(f, 'stale', 'x');
     expect(f.filterValues.value).toEqual({});
     expect([f.update, f.query, f.refiltered].map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0]);
   });
@@ -88,8 +90,8 @@ describe('useColumnFilters', () => {
 
   it('a new value for a filter in use is a change', () => {
     const f = setup({ server: true });
-    f.setFilter('name', 'ana');
-    f.setFilter('name', 'luis');
+    setOne(f, 'name', 'ana');
+    setOne(f, 'name', 'luis');
     expect(f.query.mock.calls).toEqual([[{ name: 'ana' }], [{ name: 'luis' }]]);
     expect(f.filterValues.value).toEqual({ name: 'luis' });
   });

@@ -48,6 +48,24 @@ describe('DataTable catalogues', () => {
     expect(es.dataTable.showing).toBe('Mostrando {from}–{to} de');
     expect(es.dataTable.loadError).toBe('No se han podido cargar los datos');
   });
+
+  it('name the arrow that opens a row, the columns under it and the column chooser, in en and es', () => {
+    expect([en.dataTable.openRow, en.dataTable.closeRow]).toEqual(['Show hidden fields', 'Hide hidden fields']);
+    expect([es.dataTable.openRow, es.dataTable.closeRow]).toEqual(['Mostrar campos ocultos', 'Ocultar campos ocultos']);
+    expect(fillLabel(en.dataTable.moreColumns, { n: 1 })).toBe('1 more column');
+    expect(fillLabel(es.dataTable.moreColumns, { n: 3 })).toBe('3 columnas más');
+    expect(fillLabel(es.dataTable.moreColumnsOpen, { n: 2 })).toBe('2 columnas más. Abrir el selector de columnas');
+    expect([es.dataTable.columnsAutomatic, es.dataTable.columnInTable, es.dataTable.columnUnderRow, es.dataTable.columnsPreview]).toEqual([
+      'Automático',
+      'En la tabla',
+      'Al abrir la fila',
+      'Vista previa',
+    ]);
+  });
+
+  it('have no texts left for a list/cards switch', () => {
+    expect(['viewList', 'viewCards'].filter((key) => key in en.dataTable || key in es.dataTable)).toEqual([]);
+  });
 });
 
 describe('fillLabel', () => {

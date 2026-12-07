@@ -11,7 +11,7 @@ import { usePartChrome } from './usePartChrome';
 const props = withDefaults(
   defineProps<{
     pager: PagerState<unknown>;
-    /** The rows load at the end of their scroll (the cards, a phone's list) instead of paging. */
+    /** The rows load at the end of their scroll (a phone's list) instead of paging. */
     windowed: boolean;
     /** Windowed in server mode with a query longer than the parent's window: previous / next instead. */
     phonePaged: boolean;

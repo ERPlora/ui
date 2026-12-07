@@ -23,7 +23,7 @@ export function useRowMenu<T>(source: {
     return (key ? source.rows().find((each) => source.keyOf(each) === key) : undefined) ?? kept;
   });
   const actions = computed(() => (row.value ? source.menuOf(row.value) : []));
-  // The box widened under an open menu and every action is a button again: nothing left to offer.
+  // The row changed under an open menu and nothing is left in it to offer.
   watch(
     () => actions.value.length,
     (count) => {

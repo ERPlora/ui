@@ -12,7 +12,7 @@ const plans: DataTableAction<Row> = { id: 'plans', label: 'See plans', icon: 'io
 const use: DataTableAction<Row> = { id: 'use', label: 'Use template' };
 const remove: DataTableAction<Row> = { id: 'remove', label: 'Remove', icon: 'ion:trash-outline', menuOnly: true };
 
-function mountActions(items: { action: DataTableAction<Row>; primary?: boolean }[], menu: DataTableAction<Row>[] = []) {
+function mountActions(items: { action: DataTableAction<Row> }[], menu: DataTableAction<Row>[] = []) {
   const props: Record<string, unknown> = { items, menu };
   return mount(DataTableRowActions, {
     props: { row, rowId: '1', testid: 'apps', moreLabel: 'More actions', items: [], menu: [], ...props },
@@ -34,7 +34,6 @@ describe('DataTableRowActions in a list row', () => {
     const opened = button(mountActions([{ action: open }, { action: edit }]), 'open');
     expect((opened.element as HTMLElement & { fill?: string }).fill).toBe('outline');
     expect(opened.text()).toBe('');
-    expect(opened.classes()).not.toContain('data-table__action--main');
   });
 
   it('`showLabel` keeps its text beside the icon', () => {
@@ -97,28 +96,15 @@ describe('DataTableRowActions in a list row', () => {
   });
 });
 
-describe('DataTableRowActions on a card', () => {
-  it('the main action with an icon is an outlined icon-only button, named by its label, also as its tooltip', () => {
-    const main = button(mountActions([{ action: edit, primary: true }], [remove]), 'edit');
-    expect(main.text()).toBe('');
-    expect([main.attributes('aria-label'), main.attributes('title')]).toEqual(['Edit', 'Edit']);
-    expect((main.element as HTMLElement & { fill?: string }).fill).toBe('outline');
-    expect(main.classes()).toContain('data-table__action--main');
-    expect(main.classes()).not.toContain('data-table__action--labelled');
-    expect(main.find('ion-icon[slot="icon-only"]').exists()).toBe(true);
+describe('DataTableRowActions: an action in progress, and one without an icon', () => {
+  it('busy, an icon-only action shows the spinner in the icon’s place', () => {
+    const busy = button(mountActions([{ action: { ...edit, loading: () => true } }]), 'edit');
+    expect(busy.find('ion-spinner[slot="icon-only"]').exists()).toBe(true);
+    expect(busy.text()).toBe('');
   });
 
-  it('busy, the main icon-only action shows the spinner in the icon’s place', () => {
-    const main = button(mountActions([{ action: { ...edit, loading: () => true }, primary: true }]), 'edit');
-    expect(main.find('ion-spinner[slot="icon-only"]').exists()).toBe(true);
-    expect(main.text()).toBe('');
-  });
-
-  it('the main action keeps its text with `showLabel` or without an icon', () => {
-    const shown = button(mountActions([{ action: plans, primary: true }]), 'plans');
-    expect([shown.text(), shown.classes()]).toEqual(['See plans', expect.arrayContaining(['data-table__action--main', 'data-table__action--labelled'])]);
-    expect(shown.find('ion-icon[slot="start"]').exists()).toBe(true);
-    const plain = button(mountActions([{ action: use, primary: true }]), 'use');
+  it('an action without an icon paints its text', () => {
+    const plain = button(mountActions([{ action: use }]), 'use');
     expect([plain.text(), plain.classes()]).toEqual(['Use template', expect.arrayContaining(['data-table__action--labelled'])]);
   });
 });

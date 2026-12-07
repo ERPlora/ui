@@ -1,0 +1,170 @@
+import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, watch } from 'vue';
+
+import { identityMinWidthPx, minWidthPx } from './cellTypes';
+import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
+import { columnWidths } from './columnWidths';
+import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
+import type { DataTableColumn } from './types';
+import { useActionsWidth } from './useActionsWidth';
+import { useColumnsWidth } from './useColumnsWidth';
+import { usePhoneWidth } from './useMediaQuery';
+
+/** The cell of the arrow that opens a row: one 44px button. */
+export const EXPAND_CELL_PX = 44;
+const FALLBACK_REM_PX = 16;
+/** The widest a data column grows to show its content before the first column grows: a long text stops here. */
+const DATA_COLUMN_MAX_REM = 20;
+
+export interface ColumnFitSource<T> {
+  /** The box the rows have; its width decides which columns fit. */
+  box: () => HTMLElement | null;
+  /** Every column, the identity first. */
+  columns: () => readonly DataTableColumn<T>[];
+  placements: () => Readonly<Record<string, ColumnPlacement>>;
+  /** The cells that are not data columns, but for the expand arrow and the row actions, in px: the checkbox. */
+  fixedPx: () => number;
+  /** The row actions cell as estimated before it is painted, with the rows' buttons and folded into «⋮»; none for a
+   *  table without row actions. Once painted, the cell is measured. */
+  actions?: () => ActionsWidths | null;
+}
+
+/** The root font size in px: `rem` follows the interface size the person picked. */
+function remPx(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_REM_PX;
+}
+
+/** The columns that fit beside `fixedPx`, and beside the arrow too once some column goes under the row. */
+function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): ColumnFit {
+  const bare = fitColumns({ ...input, fixedPx });
+  return bare.hidden.length ? fitColumns({ ...input, fixedPx: fixedPx + EXPAND_CELL_PX }) : bare;
+}
+
+/** The row actions cell with its buttons and folded: what the rows measured in each state once painted in it, the
+ *  estimate until then, and never less than its «⋮», whether or not a row on screen shows an action. A measurement
+ *  counts for the state the rows showed when it was taken, and only while the rows on screen keep the same buttons:
+ *  a row that gains or loses one starts again from the estimate. `measure` takes one of the cells as painted now. */
+function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolean>): { widths: ComputedRef<ActionsWidths>; measure: () => void } {
+  const estimate = computed(() => source.actions?.() ?? null);
+  const painted = reactive<ActionsWidths>({ buttons: 0, folded: 0 });
+  watch([() => estimate.value?.buttons, () => estimate.value?.folded], () => Object.assign(painted, { buttons: 0, folded: 0 }), { flush: 'sync' });
+  const measure = useActionsWidth(source.box, (px) => {
+    if (px > 0) painted[shownFolded.value ? 'folded' : 'buttons'] = px;
+  });
+  const widths = computed(() => {
+    if (!estimate.value) return { buttons: 0, folded: 0 };
+    const { buttons, folded } = estimate.value;
+    const atLeastMenu = (px: number): number => Math.max(MIN_ACTIONS_CELL_PX, px);
+    return { buttons: atLeastMenu(painted.buttons || buttons), folded: atLeastMenu(painted.folded || folded) };
+  });
+  return { widths, measure };
+}
+
+/** The width of the box, in CSS px like `rem` (`clientWidth`, never `getBoundingClientRect`, which a zoomed interface
+ *  scales), measured as it arrives and whenever a `ResizeObserver` says it changed; and the root font size. */
+function useBoxWidth(box: () => HTMLElement | null) {
+  const width = ref(0);
+  const rem = ref(FALLBACK_REM_PX);
+  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+  function measure(): void {
+    width.value = box()?.clientWidth ?? 0;
+    rem.value = remPx();
+  }
+  watch(
+    box,
+    (el) => {
+      observer?.disconnect();
+      if (el) observer?.observe(el);
+      measure();
+    },
+    { immediate: true, flush: 'post' },
+  );
+  onBeforeUnmount(() => observer?.disconnect());
+  return { width, rem };
+}
+
+interface WidthsSource {
+  /** What each column's content needs on one line, by column key. */
+  needs: Ref<Readonly<Record<string, number>>>;
+  /** The box's width; 0 while it is not laid out. */
+  width: Ref<number>;
+  rem: Ref<number>;
+  fitInput: ComputedRef<Omit<ColumnFitInput, 'fixedPx'>>;
+  fit: ComputedRef<ColumnFit>;
+  /** The cells that are not data columns, the expand arrow aside. */
+  fixedPx: () => number;
+  /** The first column is the record's identity. */
+  identity: () => boolean;
+}
+
+/** How wide each column in the table but the first is, from what its cells measure; empty while the box is not laid
+ *  out. The columns in the table stay what the minimum widths decide, so measuring never moves a column in or out. */
+function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, number>> {
+  return computed(() => {
+    if (source.width.value <= 0) return {};
+    const { shown, hidden } = source.fit.value;
+    const minimums = new Map(source.fitInput.value.columns.map((column) => [column.key, column.minWidthPx]));
+    return columnWidths({
+      availablePx: source.width.value - source.fixedPx() - (hidden.length ? EXPAND_CELL_PX : 0),
+      columns: shown.map((key, index) => ({
+        key,
+        minPx: minimums.get(key) ?? 0,
+        needPx: source.needs.value[key] ?? 0,
+        maxPx: index === 0 ? undefined : DATA_COLUMN_MAX_REM * source.rem.value,
+      })),
+      firstTakesRest: source.identity(),
+    });
+  });
+}
+
+/** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
+ *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
+ *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
+ *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
+ *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks. Each
+ *  data column is as wide as its content within its limits (`widths`). */
+export function useColumnFit<T>(source: ColumnFitSource<T>) {
+  const { width, rem } = useBoxWidth(source.box);
+  const phone = usePhoneWidth();
+  const { measured: needs, words } = useColumnsWidth(source.box);
+  const shownFolded = ref(false);
+  const { widths: actionsWidths, measure: measureActions } = useActionsWidths(source, shownFolded);
+
+  const fitInput = computed(() => ({
+    availablePx: width.value > 0 ? width.value : Number.POSITIVE_INFINITY,
+    columns: source.columns().map(
+      (column, index): FitColumn => ({
+        key: column.key,
+        priority: column.priority,
+        minWidthPx: Math.max(index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
+      }),
+    ),
+    choices: source.placements(),
+  }));
+  const fitAt = (actionsPx: number): ColumnFit => fitWithArrow(fitInput.value, source.fixedPx() + actionsPx);
+  const actionsFolded = computed(() => {
+    const { buttons, folded } = actionsWidths.value;
+    return fitAt(folded).shown.length > fitAt(buttons).shown.length;
+  });
+  // Folding may paint the very same cells (a pinned button alone): nothing in the box changes to measure them again.
+  watch(
+    actionsFolded,
+    (folded) => {
+      shownFolded.value = folded;
+      measureActions();
+    },
+    { flush: 'post' },
+  );
+  const actionsPx = computed(() => (actionsFolded.value ? actionsWidths.value.folded : actionsWidths.value.buttons));
+  const fit = computed<ColumnFit>(() => fitAt(actionsPx.value));
+  const widths = useColumnWidths({
+    needs,
+    width,
+    rem,
+    fitInput,
+    fit,
+    fixedPx: () => source.fixedPx() + actionsPx.value,
+    identity: () => Boolean(source.columns()[0]?.identity),
+  });
+
+  return { fit, actionsPx, actionsFolded, widths };
+}

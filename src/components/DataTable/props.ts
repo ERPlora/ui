@@ -2,6 +2,7 @@ import type {
   DataTableAction,
   DataTableActionEvent,
   DataTableColumn,
+  DataTableColumnChoice,
   DataTableEntityLabel,
   DataTableFilterField,
   DataTableFilters,
@@ -11,7 +12,6 @@ import type {
   DataTableSort,
   DataTableSortDir,
   DataTableToggleEvent,
-  DataTableView,
 } from './types';
 
 /** What a page hands the DataTable. */
@@ -21,6 +21,8 @@ export interface DataTableProps<T> {
   rows: T[];
   /** Stable key of a row: a field or a function (`id` by default). */
   rowKey?: DataTableRowKey<T>;
+  /** Rows per page (10 when unset). Client mode: a page given here is applied as it changes, and the person's pick
+   *  is kept and emitted (`pageSizeChange`); unset, the table keeps its own. Server mode: the parent's. */
   pageSize?: number;
   /** Options of the rows-per-page selector; empty = no selector (and no footer on a single page). */
   pageSizeOptions?: number[];
@@ -45,12 +47,8 @@ export interface DataTableProps<T> {
   search?: string;
   /** `v-model:filters` (the column filters by name). `undefined` = not controlled. */
   filters?: DataTableFilters;
-  /** The column filters live behind the toolbar's funnel (with the count in use), in a panel inside
-   *  the table, instead of a row under the toolbar. Same `filters`, `filtersChange` and hooks. The
-   *  cards fold them so without it; this folds them in the list view too. */
-  filterable?: boolean;
-  /** Filters with no column of their own (a field the list does not paint): after the columns' own,
-   *  in the panel and the filter row; never in the column chooser (`DataTableFilterField`). */
+  /** Filters with no column of their own (a field the list does not paint): after the columns' own, in the
+   *  filters panel behind the toolbar's funnel; never in the column chooser (`DataTableFilterField`). */
   filterFields?: DataTableFilterField[];
   /** What the server refused (a 422's `fieldErrors`, or the page's own reading of an amount), by
    *  filter name: painted under its control until that value changes; the funnel turns red. */
@@ -59,31 +57,36 @@ export interface DataTableProps<T> {
   serverSide?: boolean;
   /** Server mode: records of the whole query. */
   total?: number;
-  /** Server mode: current page, 0-based. */
+  /** The current page, 0-based. Client mode: applied as it changes, and the person's moves are kept and emitted
+   *  (`pageChange`); unset, the table keeps its own. Server mode: the parent's (0 when unset). */
   page?: number;
-  /** Server mode, windowed (cards, a phone): the most rows the parent can keep in its window (the server's
-   *  longest page). A query with more pages there too (previous / next) instead of growing at the end of
-   *  the scroll; without it, the window always grows. */
+  /** Server mode, on a phone: the most rows the parent can keep in its window (the server's longest page). A query
+   *  with more pages there too (previous / next) instead of growing at the end of the scroll; without it, the window
+   *  always grows. */
   maxWindow?: number;
-  /** Server mode: active sort column. */
+  /** The sort column. Client mode: applied as it changes, and a header pick is kept and emitted (`sortChange`);
+   *  unset, the table keeps its own. Server mode: the parent's. */
   sort?: string;
-  /** Server mode: direction of the active sort. */
+  /** The direction of `sort`. */
   sortDir?: DataTableSortDir;
   /** Overrides of the chrome texts for this table (the rest come from i18n). */
   labels?: Partial<DataTableLabels>;
-  /** Row action buttons (emit `action`). Every row action goes here, not in the `row-actions`
-   *  slot: these fold into «⋮» when the box is narrow. Mark the row's main one `pinned`
-   *  (it never folds) and a delicate one `menuOnly` (never a button). */
+  /** Row action buttons (emit `action`), named for the row by its first column («Edit: Carlos»). Every row action
+   *  goes here, not in the `row-actions` slot. Mark the row's main one `pinned` (it takes a button first) and a
+   *  delicate one `menuOnly` (never a button). */
   actions?: DataTableAction<T>[];
-  /** Buttons a list row keeps, two at most (and by default); the rest go into «⋮», a `pinned` one
-   *  taking a place first. A card keeps one, its main action. */
+  /** Buttons a row keeps, two at most (and by default); the rest go into «⋮», a `pinned` one taking a place first. */
   maxInlineActions?: number;
   /** A labelled create button in the toolbar (emits `add`). */
   addable?: boolean;
   /** The highlighted button of the toolbar (emits `primaryAction`). */
   primaryAction?: DataTablePrimaryAction;
-  /** The visible-columns chooser (on by default). */
+  /** The column chooser, in the toolbar and behind «+N» (on by default). */
   columnPicker?: boolean;
+  /** `v-model:columnChoice`: where the person put each column. `undefined` = the table keeps its own. */
+  columnChoice?: DataTableColumnChoice;
+  /** `v-model:expanded`: the key of the row open under itself, `null` for none. `undefined` = the table keeps its own. */
+  expanded?: string | null;
   /** A list with no record at all (loaded, nothing searched) paints only its empty state: no
    *  toolbar, no footer. A load, a failure or a search that finds nothing keep the toolbar. */
   hideToolbarWhenEmpty?: boolean;
@@ -91,27 +94,12 @@ export interface DataTableProps<T> {
   fill?: boolean;
   /** Heading of the toolbar, with the record count. */
   title?: string;
-  /** List/cards switch: `true` or the views offered. Cards are only shown when declared here. */
-  views?: boolean | DataTableView[];
-  defaultView?: DataTableView;
-  /** The whole row (and card) opens the record: emits `rowClick`, also on Enter/Space. */
+  /** The whole row opens the record: emits `rowClick`, also on Enter/Space. */
   rowClickable?: boolean;
   /** Row selection with checkboxes and a selection bar. */
   selectable?: boolean;
   /** `v-model:selected` (row keys). `undefined` = the table keeps its own selection. */
   selected?: string[];
-  cardTitle?: (row: T) => string | number | null | undefined;
-  /** Key of the column the card title stands for: never repeated in the card body, even when the
-   *  title's text is not that column's (a name over a code). Without `cardTitle`, the title is
-   *  that column's painted text. Without it, the body leaves out the column whose text IS the
-   *  title. */
-  cardTitleColumn?: string;
-  cardIcon?: (row: T) => string | undefined;
-  /** Phone breakpoint in px of the WINDOW (640 by default): at or below it the table behaves as on a
-   *  phone (cards when `views` offers them, no pager, no column chooser). Per table: raise it for
-   *  a wide list (Businesses 900, Members or Invoices 1100…). It is a floor: above it the cards
-   *  still come when the list does not fit its own box. */
-  cardBreakpoint?: number;
   /** What the footer counts: `{ one, many }` or a function of the count returning the noun
    *  («4 businesses», «1 invoice»). Default: the «record(s)» label. */
   entityLabel?: DataTableEntityLabel;
@@ -122,7 +110,7 @@ export interface DataTableProps<T> {
 /** What the DataTable takes for a prop the page leaves out. */
 export const DATA_TABLE_DEFAULTS = {
   rowKey: 'id' as never,
-  pageSize: 10,
+  pageSize: undefined,
   pageSizeOptions: () => [10, 25, 50, 100],
   pageSizeChooser: true,
   emptyMessage: undefined,
@@ -135,7 +123,7 @@ export const DATA_TABLE_DEFAULTS = {
   filterErrors: undefined,
   filterFields: undefined,
   total: 0,
-  page: 0,
+  page: undefined,
   maxWindow: undefined,
   sort: undefined,
   sortDir: 'asc' as const,
@@ -144,14 +132,10 @@ export const DATA_TABLE_DEFAULTS = {
   maxInlineActions: 2,
   primaryAction: undefined,
   columnPicker: true,
+  columnChoice: undefined,
+  expanded: undefined,
   title: '',
-  views: false,
-  defaultView: undefined,
   selected: undefined,
-  cardTitle: undefined,
-  cardTitleColumn: undefined,
-  cardIcon: undefined,
-  cardBreakpoint: 640,
   entityLabel: undefined,
   testid: undefined,
 };
@@ -162,7 +146,7 @@ export type DataTableEmits<T> = {
   action: [event: DataTableActionEvent<T>];
   sortChange: [sort: DataTableSort];
   pageChange: [page: number];
-  /** Server mode, windowed (cards, a phone): grow the window of `rows` by one page, from the first row. */
+  /** Server mode, on a phone: grow the window of `rows` by one page, from the first row. */
   loadMore: [];
   /** A column's switch was flipped (`DataTableColumn.toggle`). */
   toggle: [payload: DataTableToggleEvent<T>];
@@ -172,24 +156,23 @@ export type DataTableEmits<T> = {
   /** Server mode: the column filters changed; query again with these (the active ones, by name). */
   filtersChange: [filters: DataTableFilters];
   'update:selected': [keys: string[]];
-  columnsChange: [visible: string[]];
-  viewChange: [view: DataTableView];
+  'update:columnChoice': [choice: DataTableColumnChoice];
+  'update:expanded': [key: string | null];
   add: [];
   primaryAction: [];
   retry: [];
 };
 
 type RowSlot<T> = (props: { row: T }) => unknown;
-/** A column's `cell` slot (any name a column declares). */
-type CellSlot<T> = (props: { row: T; value: unknown; column: DataTableColumn<T> }) => unknown;
+/** A column's `cell` slot (any name a column declares); `detail` when it is painted under the opened row. */
+export type DataTableCellSlot<T> = (props: { row: T; value: unknown; column: DataTableColumn<T>; detail: boolean }) => unknown;
 /** What the DataTable lets the page paint. */
 export type DataTableSlots<T> = {
   /** The page's filters (a status select…): right after the search box. */
   filters?(): unknown;
   toolbar?(): unknown;
   'row-actions'?: RowSlot<T>;
-  card?: RowSlot<T>;
   /** Replaces the content of the empty state (the search is the page's, through v-model:search). */
   empty?(): unknown;
-  [cell: string]: CellSlot<T> | undefined;
+  [cell: string]: DataTableCellSlot<T> | undefined;
 };

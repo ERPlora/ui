@@ -1,0 +1,98 @@
+// What the first column keeps beside the data columns, with the row actions as a phone and a desk paint them.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { clearLayout, columnHeaders, layOutBox } from '../../testing/dataTable';
+import { clearPage, mountTable, settle } from './__tests__/harness';
+
+const EDIT_AND_MORE = [
+  { id: 'edit', label: 'Edit', icon: 'create-outline' },
+  { id: 'delete', label: 'Delete', icon: 'trash-outline', menuOnly: true },
+];
+
+// A product list of ten columns: the name with its icon, then data columns with their own widths and priorities.
+const PRODUCTS = [
+  { key: 'name', label: 'Product', identity: { icon: () => 'ion:cart-outline', subtitle: (row: { sku: string }) => row.sku } },
+  { key: 'sku', label: 'SKU', minWidth: '4rem', priority: 1 },
+  { key: 'stock', label: 'Stock', minWidth: '4.5rem', priority: 0 },
+  { key: 'cost', label: 'Cost', minWidth: '4.9rem', priority: 3 },
+  { key: 'price', label: 'Price', minWidth: '5rem', priority: 0 },
+  { key: 'sales', label: 'Sales', minWidth: '5rem', priority: 3 },
+  { key: 'margin', label: 'Margin', minWidth: '5rem', priority: 3 },
+  { key: 'category', label: 'Category', minWidth: '6.25rem', priority: 2 },
+  { key: 'provider', label: 'Provider', minWidth: '8.75rem', priority: 3 },
+  { key: 'status', label: 'Status', minWidth: '6.25rem', priority: 1 },
+];
+const product = (name: string) => ({ id: name, name, sku: 'SKU-1', stock: 3, cost: 1, price: 2, sales: 9, margin: 50, category: 'Drinks', provider: 'Norte', status: 'Active' });
+
+// Three columns: a name painted by the page's slot (its text and its code), a status of 10rem and a price.
+const THREE = [
+  { key: 'name', label: 'Product', cell: 'name' },
+  { key: 'status', label: 'Status', minWidth: '10rem' },
+  { key: 'price', label: 'Price', align: 'right' },
+];
+const NAME_SLOT = { name: '<template #name="{ value, row }"><strong>{{ value }}</strong><span>{{ row.sku }}</span></template>' };
+
+beforeEach(() => {
+  // happy-dom lays nothing out: a run of text is 8px a character.
+  vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+    return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+  });
+});
+
+afterEach(() => {
+  clearLayout();
+  vi.restoreAllMocks();
+  clearPage();
+});
+
+async function shown(props: Record<string, unknown>, slots: Record<string, string> = {}): Promise<string[]> {
+  const t = mountTable({ actions: EDIT_AND_MORE, ...props }, { attachTo: document.body, slots });
+  await settle();
+  await settle();
+  return columnHeaders(t);
+}
+
+describe('the name beside the data columns', () => {
+  it('at 820 px the name keeps its icon and room for a name: the least important data columns leave first', async () => {
+    layOutBox(778, 820);
+    const rows = ['Croissant', 'Champán (caja)', 'Tostada con tomate'].map(product);
+    // «Edit» folds into «⋮»: that lets the cost in.
+    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Cost', 'Price', 'Category', 'Status']);
+  });
+
+  it('a word of the name wider than that room makes one more data column leave, instead of breaking the word', async () => {
+    layOutBox(778, 820);
+    // A word of 32 characters is 256px, more than the 8rem and the icon (184px) the name keeps.
+    const rows = ['Croissant', 'Supercalifragilísticoespialidoso'].map(product);
+    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'SKU', 'Stock', 'Price', 'Category', 'Status']);
+  });
+
+  it('on a 390 px phone, three columns: the actions fold into «⋮» and the 10rem status fits beside the name', async () => {
+    layOutBox(356, 390);
+    const rows = ['Agua mineral', 'Champán (caja)'].map(product);
+    expect(await shown({ rows, columns: THREE }, NAME_SLOT)).toEqual(['Product', 'Status']);
+  });
+
+  it('a status a page paints at the default minimum keeps its widest word: the least important column leaves first', async () => {
+    // The name 8rem (128px), a status and two 5rem columns, the arrow 44px once one of them leaves.
+    layOutBox(128 + 88 + 2 * 80, 820);
+    const columns = [
+      { key: 'name', label: 'Name' },
+      { key: 'status', label: 'Status', cell: 'status', priority: 1 },
+      { key: 'price', label: 'Price', minWidth: '5rem', priority: 2 },
+      { key: 'notes', label: 'Notes', minWidth: '5rem', priority: 3 },
+    ];
+    const pill = { status: '<template #status="{ value }"><span class="status-pill"><span class="status-pill__label">{{ value }}</span></span></template>' };
+    const row = (status: string) => ({ id: status, name: 'Té', status, price: '2 €', notes: 'Soon' });
+    expect(await shown({ rows: [row('Pagada')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price', 'Notes']);
+    clearPage();
+    // «Confirmación» is 12 characters (96px), wider than the 5.5rem (88px) a column keeps by default.
+    expect(await shown({ rows: [row('Confirmación pendiente')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price']);
+  });
+
+  it('on a phone, a name with a long word keeps it whole and the status waits under the row', async () => {
+    layOutBox(356, 390);
+    const rows = ['Agua mineral', 'Administración general'].map(product);
+    expect(await shown({ rows, columns: THREE }, NAME_SLOT)).toEqual(['Product']);
+  });
+});

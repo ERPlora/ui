@@ -37,31 +37,46 @@ defineSlots<{ empty?: () => unknown }>();
     :data-testid="testid ? `${testid}-loading` : undefined"
   >
     <span class="data-table__loading-label">{{ labels.loading }}</span>
-    <div
-      class="data-table__skeletons"
+    <table
+      class="data-table__skeleton-table"
       aria-hidden="true"
     >
-      <div
-        v-for="n in 3"
-        :key="n"
-        class="data-table__skeleton-card"
-      >
-        <ion-skeleton-text
-          animated
-          class="data-table__skeleton-icon"
-        />
-        <div class="data-table__skeleton-lines">
-          <ion-skeleton-text
-            animated
-            style="width: 62%"
-          />
-          <ion-skeleton-text
-            animated
-            style="width: 88%"
-          />
-        </div>
-      </div>
-    </div>
+      <colgroup><col><col style="width: 30%"></colgroup>
+      <thead class="data-table__skeleton-head">
+        <tr>
+          <th
+            v-for="n in 2"
+            :key="n"
+            scope="col"
+          >
+            <ion-skeleton-text
+              animated
+              class="data-table__skeleton-line"
+            />
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="n in 6"
+          :key="n"
+          class="data-table__skeleton-row"
+        >
+          <th scope="row">
+            <ion-skeleton-text
+              animated
+              class="data-table__skeleton-line"
+            />
+          </th>
+          <td>
+            <ion-skeleton-text
+              animated
+              class="data-table__skeleton-line"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
   <div
     v-else-if="kind === 'error'"
@@ -117,12 +132,14 @@ defineSlots<{ empty?: () => unknown }>();
 .data-table__empty, .data-table__error, .data-table__loading { display: flex; flex-direction: column; justify-content: safe center; padding: 2rem 1rem; }
 /* A page's own empty notice sits in the middle; the failed load's notice keeps the full width. */
 .data-table__empty { align-items: center; }
-.data-table__loading { align-items: center; gap: 0.75rem; padding: 3.5rem 1rem; text-align: center; color: var(--color-muted); }
+.data-table__loading { align-items: stretch; padding: 0; }
 .data-table__empty ion-button, .data-table__error ion-button { min-height: 44px; }
-.data-table__loading-label { color: var(--color-muted); font-size: 0.875rem; text-align: center; }
-.data-table__skeletons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.75rem; width: 100%; }
-.data-table__skeleton-card { display: flex; align-items: center; gap: 0.75rem; min-height: 108px; padding: 1rem; border: 1px solid var(--border-color-soft); border-radius: var(--ep-radius-lg); background: var(--background); }
-.data-table__skeleton-icon { flex: none; width: 44px; height: 44px; margin: 0; border-radius: var(--ep-radius-sm); }
-.data-table__skeleton-lines { flex: 1; display: grid; gap: 0.65rem; }
-.data-table__skeleton-lines ion-skeleton-text { height: 12px; margin: 0; border-radius: 6px; }
+.data-table__loading-label { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.data-table__skeleton-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.data-table__skeleton-table th, .data-table__skeleton-table td { height: 60px; padding: 6px 8px; text-align: start; }
+.data-table__skeleton-head { background: var(--ep-surface-muted); }
+.data-table__skeleton-head th { height: 48px; border-bottom: 1px solid var(--border-color); }
+.data-table__skeleton-row { border-bottom: 1px solid var(--border-color-soft); }
+.data-table__skeleton-row > th, .data-table__skeleton-row > td { border-bottom: 1px solid var(--border-color-soft); }
+.data-table__skeleton-table ion-skeleton-text { display: block; width: 100%; height: 12px; margin: 0; border-radius: 6px; }
 </style>

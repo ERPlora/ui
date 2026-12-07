@@ -181,7 +181,8 @@ cristal entra y sale con `transform`, y mientras se funde deja de ser cristal.
 ## 7. Responsive y accesibilidad
 
 - Móvil, tablet y escritorio se diseñan juntos. La tablet es el dispositivo principal del TPV.
-- En móvil la navegación se agrupa y las listas pueden ser tarjetas; no se eliminan acciones.
+- En móvil la navegación se agrupa; las listas son la misma tabla, que esconde columnas y las enseña al
+  abrir la fila; no se eliminan acciones.
 - Sin desplazamiento horizontal de página. Los scrollers especializados se anuncian y no capturan la
   página entera. Los textos largos parten entre palabras y las acciones no se cortan.
 - Controles de al menos 44×44 px con `@media (pointer: coarse)` y objetivo de 48 px en producto;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { base, change, control, ids, typeIn } from './__tests__/filter-table';
-import { byTestId, cards, click, crossBreakpoint, dataRows, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
+import { byTestId, click, crossBreakpoint, mountTable, settle, text, viewport } from './__tests__/harness';
 
 beforeEach(() => {
   viewport(false);
@@ -12,128 +12,35 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-// An open row of filter controls under the toolbar would take half a phone before the first card, so
-// whenever the table paints cards the column filters behave as with `filterable`.
-describe('in the card view the column filters fold behind the funnel', () => {
+describe('the filters panel across the phone breakpoint', () => {
   const funnel = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-toggle')[0] as HTMLElement | undefined;
   const panel = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-panel')[0] as HTMLElement | undefined;
   const count = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-count')[0] as HTMLElement | undefined;
-  const filterRow = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters');
-  const cardIds = (t: ReturnType<typeof mountTable>) => cards(t).map((c) => c.getAttribute('data-id'));
-  const pick = (t: ReturnType<typeof mountTable>, view: 'table' | 'cards') =>
-    ionChange(t.element.querySelector('.data-table__view-segment') as HTMLElement, { value: view });
 
-  it('cards by default, without `filterable`: no filter row, a funnel whose panel filters the cards and closes on «Apply»', async () => {
-    const t = mountTable({ ...base, views: true, defaultView: 'cards' }, { attachTo: document.body });
-    await settle();
-    expect(cards(t)).toHaveLength(3);
-    expect(filterRow(t)).toHaveLength(0);
-    expect(funnel(t)).toBeDefined();
-    expect(count(t)).toBeUndefined();
-    await click(funnel(t));
-    expect(panel(t)).toBeDefined();
-    await change(control(t, 'status'), 'inactive');
-    expect(cardIds(t)).toEqual(['1', '2', '3']);
-    await click(byTestId(t, 'rules-filters-apply')[0]);
-    expect(cardIds(t)).toEqual(['2']);
-    expect(panel(t)).toBeUndefined();
-    expect(text(count(t))).toBe('1');
-    expect(t.emitted('update:filters')).toEqual([[{ status: 'inactive' }]]);
-  });
-
-  it('cards picked by hand fold the row; the list again opens it', async () => {
-    const t = mountTable({ ...base, views: true });
-    await settle();
-    expect(filterRow(t)).toHaveLength(1);
-    await pick(t, 'cards');
-    expect(cards(t)).toHaveLength(3);
-    expect(filterRow(t)).toHaveLength(0);
-    expect(funnel(t)).toBeDefined();
-    await pick(t, 'table');
-    expect(filterRow(t)).toHaveLength(1);
-    expect(funnel(t)).toBeUndefined();
-  });
-
-  it('on a phone (cards forced by `cardBreakpoint`) the funnel opens the modal sheet', async () => {
+  it('on a phone the funnel opens the panel as a modal sheet', async () => {
     viewport(true);
-    const t = mountTable({ ...base, views: true }, { attachTo: document.body });
+    const t = mountTable(base, { attachTo: document.body });
     await settle();
-    expect(cards(t)).toHaveLength(3);
-    expect(filterRow(t)).toHaveLength(0);
     await click(funnel(t));
     expect(panel(t)?.getAttribute('aria-modal')).toBe('true');
   });
 
-  it('the table view, wide, without `filterable`: the filter row stays open and there is no funnel', async () => {
-    const t = mountTable({ ...base, views: true, defaultView: 'table' });
+  it('crossing the breakpoint keeps the filter in use: still counted, the rows still filtered, nothing told again', async () => {
+    const t = mountTable({ ...base, filters: { status: 'active' } });
     await settle();
-    expect(dataRows(t)).toHaveLength(3);
-    expect(filterRow(t)).toHaveLength(1);
-    expect(funnel(t)).toBeUndefined();
-  });
-
-  it('a filter in use survives the switch: the funnel counts it in the cards, the row shows it in the list, and nothing is asked again', async () => {
-    const t = mountTable({ ...base, views: true, serverSide: true, total: 3, pageSizeOptions: [10] });
-    await settle();
-    await change(control(t, 'status'), 'inactive');
-    expect(t.emitted('filtersChange')).toEqual([[{ status: 'inactive' }]]);
-    await pick(t, 'cards');
-    expect(filterRow(t)).toHaveLength(0);
-    expect(text(count(t))).toBe('1');
-    await pick(t, 'table');
-    expect(control(t, 'status').value).toBe('inactive');
-    expect(funnel(t)).toBeUndefined();
-    expect(t.emitted('filtersChange')).toHaveLength(1);
-  });
-
-  it('crossing the phone breakpoint keeps the filter in use, folded in the cards and open again in the wide list', async () => {
-    const t = mountTable({ ...base, views: true, filters: { status: 'active' } });
-    await settle();
-    expect(filterRow(t)).toHaveLength(1);
     crossBreakpoint(true);
     await settle();
-    expect(cards(t)).toHaveLength(2);
-    expect(filterRow(t)).toHaveLength(0);
     expect(text(count(t))).toBe('1');
+    expect(ids(t)).toEqual(['1', '3']);
     crossBreakpoint(false);
     await settle();
-    expect(control(t, 'status').value).toBe('active');
-    expect(dataRows(t).map((row) => row.getAttribute('data-id'))).toEqual(['1', '3']);
+    expect(ids(t)).toEqual(['1', '3']);
     expect(t.emitted('update:filters')).toBeUndefined();
-  });
-
-  it('a panel open in the cards closes when the list comes back, and what it applied stays', async () => {
-    const t = mountTable({ ...base, views: true, defaultView: 'cards', filters: { status: 'inactive' } }, { attachTo: document.body });
-    await settle();
-    await click(funnel(t));
-    expect(panel(t)).toBeDefined();
-    await pick(t, 'table');
-    expect(panel(t)).toBeUndefined();
-    expect(filterRow(t)).toHaveLength(1);
-    expect(control(t, 'status').value).toBe('inactive');
-  });
-
-  it('`filterable` stays behind the funnel in both views', async () => {
-    const t = mountTable({ ...base, views: true, filterable: true });
-    await settle();
-    expect(filterRow(t)).toHaveLength(0);
-    expect(funnel(t)).toBeDefined();
-    await pick(t, 'cards');
-    expect(filterRow(t)).toHaveLength(0);
-    expect(funnel(t)).toBeDefined();
-  });
-
-  it('a list without cards keeps its filter row on a phone (there is nothing to fold for)', async () => {
-    viewport(true);
-    const t = mountTable(base);
-    await settle();
-    expect(filterRow(t)).toHaveLength(1);
-    expect(funnel(t)).toBeUndefined();
   });
 });
 
-describe('the filters panel (`filterable`)', () => {
-  const panelBase = { ...base, filterable: true, views: true, addable: true };
+describe('the filters panel', () => {
+  const panelBase = { ...base, addable: true };
   const funnel = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-toggle')[0] as HTMLElement & { fill?: string };
   const panel = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-panel')[0] as HTMLElement | undefined;
   const count = (t: ReturnType<typeof mountTable>) => byTestId(t, 'rules-filters-count')[0] as HTMLElement | undefined;
@@ -149,13 +56,13 @@ describe('the filters panel (`filterable`)', () => {
     return panel(t)!;
   }
 
-  it('a funnel in the toolbar, after the list/cards switch and before «Add»; no filter row under the toolbar', async () => {
+  it('a funnel in the toolbar, after the column chooser and before «Add»; no filter row under the toolbar', async () => {
     const t = mountTable(panelBase);
     await settle();
     expect(byTestId(t, 'rules-filters')).toHaveLength(0);
     const bar = [...t.element.querySelector('.data-table__bar-main')!.children];
     const at = (el: Element | null) => bar.indexOf(el as Element);
-    expect(at(funnel(t))).toBeGreaterThan(at(t.element.querySelector('.data-table__view-segment')));
+    expect(at(funnel(t))).toBeGreaterThan(at(t.element.querySelector('.data-table__columns-button')));
     expect(at(funnel(t))).toBeLessThan(at(t.element.querySelector('.data-table__add-button')));
     expect(funnel(t).classList.contains('data-table__filter-button')).toBe(true);
     expect(aria(funnel(t), 'aria-label')).toBe('Filters');
@@ -165,14 +72,7 @@ describe('the filters panel (`filterable`)', () => {
     expect(panel(t)).toBeUndefined();
   });
 
-  it('without `filterable` the column filters keep their row and there is no funnel', async () => {
-    const t = mountTable(base);
-    await settle();
-    expect(byTestId(t, 'rules-filters')).toHaveLength(1);
-    expect(byTestId(t, 'rules-filters-toggle')).toHaveLength(0);
-  });
-
-  it('`filterable` with no filtered column paints no funnel', async () => {
+  it('with no filtered column there is no funnel', async () => {
     const t = mountTable({ ...panelBase, columns: [{ key: 'name', label: 'Name' }] });
     await settle();
     expect(byTestId(t, 'rules-filters-toggle')).toHaveLength(0);

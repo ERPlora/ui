@@ -15,8 +15,6 @@ afterEach(() => {
 });
 
 interface ProbeOptions {
-  filterable?: boolean;
-  cards?: boolean;
   columns?: DataTableColumn<Row>[];
   /** The funnel's native button, in its shadow root, as an `ion-button` has once loaded. */
   nativeButton?: boolean;
@@ -24,8 +22,6 @@ interface ProbeOptions {
 
 /** A table root as the panel finds it: the funnel, and the drawer inside the surface while open. */
 function mountProbe(options: ProbeOptions = {}) {
-  const filterable = ref(options.filterable ?? true);
-  const cards = ref(options.cards ?? false);
   const columns = ref(options.columns ?? FILTERED);
   const setFilters = vi.fn<(filters: DataTableFilters) => void>();
   let panel!: ReturnType<typeof useFilterPanel<Row>>;
@@ -34,8 +30,6 @@ function mountProbe(options: ProbeOptions = {}) {
       const root = ref<HTMLElement | null>(null);
       panel = useFilterPanel<Row>({
         root,
-        filterable: () => filterable.value,
-        cardsOn: () => cards.value,
         filterColumns: () => columns.value,
         setFilters,
       });
@@ -52,9 +46,8 @@ function mountProbe(options: ProbeOptions = {}) {
   const funnel = el.querySelector<HTMLElement>('.data-table__filter-button')!;
   const native = options.nativeButton ? funnel.attachShadow({ mode: 'open' }).appendChild(document.createElement('button')) : null;
   const drawer = () => el.querySelector<HTMLElement>('.data-table__drawer');
-  return { panel, filterable, cards, columns, setFilters, funnel, native, drawer };
+  return { panel, columns, setFilters, funnel, native, drawer };
 }
-type Probe = ReturnType<typeof mountProbe>;
 
 /** The panel's state change rendered, and the focus moved after it. */
 async function rendered(): Promise<void> {
@@ -63,15 +56,11 @@ async function rendered(): Promise<void> {
 }
 
 describe('useFilterPanel', () => {
-  it('the filters fold behind the funnel with `filterable` or in the cards, and the funnel needs a filter to show', async () => {
-    const p = mountProbe({ filterable: true });
-    expect([p.panel.filtersFolded.value, p.panel.showFunnel.value]).toEqual([true, true]);
-    p.filterable.value = false;
-    expect([p.panel.filtersFolded.value, p.panel.showFunnel.value]).toEqual([false, false]);
-    p.cards.value = true;
-    expect([p.panel.filtersFolded.value, p.panel.showFunnel.value]).toEqual([true, true]);
+  it('the filters always live behind the funnel, which shows while some column or field filters', () => {
+    const p = mountProbe();
+    expect(p.panel.showFunnel.value).toBe(true);
     p.columns.value = [];
-    expect([p.panel.filtersFolded.value, p.panel.showFunnel.value]).toEqual([true, false]);
+    expect(p.panel.showFunnel.value).toBe(false);
   });
 
   it('the funnel opens the panel and puts the focus in its drawer; again, it closes it', async () => {
@@ -123,15 +112,11 @@ describe('useFilterPanel', () => {
     expect(document.activeElement === p.funnel, 'the focus is back on the funnel').toBe(true);
   });
 
-  it.each<[string, ProbeOptions, (p: Probe) => unknown]>([
-    ['the page drops `filterable`', { filterable: true }, (p) => (p.filterable.value = false)],
-    ['the columns stop declaring filters', { filterable: true }, (p) => (p.columns.value = [])],
-    ['the list comes back from the cards', { filterable: false, cards: true }, (p) => (p.cards.value = false)],
-  ])('the open panel closes when %s, and nothing is applied', async (_case, start, change) => {
-    const p = mountProbe(start);
+  it('the open panel closes when the columns stop declaring filters, and nothing is applied', async () => {
+    const p = mountProbe();
     p.panel.toggleFilterPanel();
     await rendered();
-    change(p);
+    p.columns.value = [];
     await rendered();
     expect(p.panel.filterPanelOpen.value).toBe(false);
     expect(p.setFilters).not.toHaveBeenCalled();

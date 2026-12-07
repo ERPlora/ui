@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import { PopoverStub } from '../../testing/ionic';
 import DataTableRowMenu from './DataTableRowMenu.vue';
 import type { DataTableAction } from './types';
 
@@ -9,7 +10,6 @@ const row: Row = { id: 'r1', name: 'Bar La Plaza' };
 const archive: DataTableAction<Row> = { id: 'archive', label: (r) => `Archive ${r.name}`, icon: 'ion:archive-outline' };
 const remove: DataTableAction<Row> = { id: 'delete', label: 'Delete', icon: 'ion:trash-outline', color: 'danger' };
 const locked: DataTableAction<Row> = { id: 'lock', label: 'Lock', disabled: () => true };
-const PopoverStub = { props: { isOpen: Boolean }, emits: ['didDismiss'], template: '<div v-if="isOpen"><slot /></div>' };
 
 function mountMenu(extra: Record<string, unknown> = {}) {
   const props: Record<string, unknown> = { row, actions: [archive, remove, locked], ...extra };

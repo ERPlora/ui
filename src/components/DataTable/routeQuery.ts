@@ -34,8 +34,9 @@ export interface TableQueryConfig {
 
 const RESERVED = ['search', 'sort', 'dir', 'page', 'size', 'columns', 'expanded', 'open', 'modal'];
 const DIRS: readonly DataTableSortDir[] = ['asc', 'desc'];
-/** Opening or closing one of these is a step the back button undoes; any other change replaces the current one. */
-const HISTORY_STEPS = ['expanded', 'open', 'modal'] as const;
+/** Opening or closing a record or a dialog is a step the back button undoes; any other change, opening a row
+ *  included, replaces the current one. */
+const HISTORY_STEPS = ['open', 'modal'] as const;
 
 /** Reads the table's state from the address; a missing or invalid value gives its default. PURE. */
 export function parseQuery(query: RouteQuery, config: TableQueryConfig): TableQueryState {

@@ -3,7 +3,8 @@
 // row's height, and the row under it looked like it was not there.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ionChange, mockResizeObserver, mountTable, settle, viewport } from './__tests__/harness';
+import { mockResizeObserver } from '../../testing/dataTable';
+import { mountTable, settle, viewport } from './__tests__/harness';
 
 let observers: { fire: () => void };
 
@@ -35,7 +36,7 @@ const people = Array.from({ length: 4 }, (_, i) => ({ id: String(i), name: `Pers
 
 describe('the rows of a filled table reach the pager', () => {
   it('four rows 5 px taller than the room: the box keeps the room, the fourth row shows and scrolls', async () => {
-    const t = mountTable({ rows: people, columns: [{ key: 'name', label: 'Name' }], fill: true, views: ['table', 'cards'] });
+    const t = mountTable({ rows: people, columns: [{ key: 'name', label: 'Name' }], fill: true });
     await settle();
     // Header 35, then four rows of 80: 355 px in a room of 350.
     layOut(t, 350, (index) => (index === 0 ? 35 : 80));
@@ -43,17 +44,5 @@ describe('the rows of a filled table reach the pager', () => {
     expect(cap(t), 'measured after a resize').toBe('');
     window.dispatchEvent(new Event('resize'));
     expect(cap(t), 'measured after the window resized').toBe('');
-  });
-
-  it('also after the list was swapped for the cards and back', async () => {
-    const t = mountTable({ rows: people, columns: [{ key: 'name', label: 'Name' }], fill: true, views: ['table', 'cards'] });
-    await settle();
-    const segment = t.element.querySelector('.data-table__view-segment') as HTMLElement;
-    await ionChange(segment, { value: 'cards' });
-    await ionChange(segment, { value: 'table' });
-    await settle();
-    layOut(t, 300, (index) => (index === 0 ? 40 : 80));
-    observers.fire();
-    expect(cap(t)).toBe('');
   });
 });

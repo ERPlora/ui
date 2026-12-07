@@ -18,7 +18,7 @@ function endBox<T>(column: DataTableColumn<T>): Record<string, string | number |
   };
 }
 
-/** What a column filter's control paints besides its value, in the filter row and in the filters panel:
+/** What a column filter's control paints besides its value, in the filters panel:
  *  its name, its choices, the boxes of a range's ends, the label of the value a lookup holds, and what the
  *  server refused (`filterErrors`) until that value changes. */
 export function useFilterControls<T extends object>(source: {

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { dateFieldProps, pickIn } from '../DateTimeField/__tests__/pickers';
 import { mountFilterPart } from './__tests__/filter-part';
 import { byTestId, click, mountTable, settle, text } from './__tests__/harness';
-import { gridSource, pagerSource, panelSource, rowSource, selectionSource, tableSource, toolbarSource } from './__tests__/part-sources';
+import { pagerSource, panelSource, rowSource, selectionSource, tableSource, tableViewSource, toolbarSource } from './__tests__/part-sources';
 import DataTableFilterPanel from './DataTableFilterPanel.vue';
 import DataTableLookup from './DataTableLookup.vue';
 import type { DataTableColumn, DataTableFilters, DataTableLabels } from './types';
@@ -196,7 +196,7 @@ describe('DataTableFilterPanel', () => {
   it('its controls take the table’s shell shield from the sheet the parts share, as the table and its footer do: none repeats it', () => {
     const shared = selectors(CONTROLS_CSS);
     expect(shared).toEqual(expect.arrayContaining(['*', ':where(.data-table) ion-button', ':where(.data-table) ion-select', '.data-table__primary-button']));
-    for (const [name, source] of [['DataTable.vue', tableSource], ['DataTablePager.vue', pagerSource], ['DataTableFilterPanel.vue', panelSource], ['DataTableFilterRow.vue', rowSource], ['DataTableToolbar.vue', toolbarSource], ['DataTableGrid.vue', gridSource], ['DataTableSelectionBar.vue', selectionSource]]) {
+    for (const [name, source] of [['DataTable.vue', tableSource], ['DataTablePager.vue', pagerSource], ['DataTableFilterPanel.vue', panelSource], ['DataTableRow.vue', rowSource], ['DataTableToolbar.vue', toolbarSource], ['DataTableTable.vue', tableViewSource], ['DataTableSelectionBar.vue', selectionSource]]) {
       expect([name, source.includes('<style scoped src="./controls.css"></style>')]).toEqual([name, true]);
       expect([name, selectors(ownStyle(source)).filter((selector) => shared.includes(selector))]).toEqual([name, []]);
     }
@@ -205,7 +205,7 @@ describe('DataTableFilterPanel', () => {
 
 describe('DataTableFilterPanel inside the table', () => {
   const table = (props: Record<string, unknown>) =>
-    mountTable({ rows: [{ id: '1', name: 'Ana' }], columns: COLUMNS, testid: 'rules', filterable: true, ...props }, { attachTo: document.body });
+    mountTable({ rows: [{ id: '1', name: 'Ana' }], columns: COLUMNS, testid: 'rules', ...props }, { attachTo: document.body });
   const funnel = (t: ReturnType<typeof table>) => byTestId(t, 'rules-filters-toggle')[0] as HTMLElement & { color?: string };
 
   it('shares the table’s one state of its filter controls: an error answered in the panel lifts the funnel’s warning', async () => {

@@ -1,251 +1,133 @@
-// DataTable layout with the browser's measurements played back (happy-dom lays nothing out):
-// horizontal overflow (#67), phone cards and the view switch (#274, #247, #76), the hand-over to
-// cards when the list does not fit even folded (#267) and `fill` with content after it (#218).
+// DataTable layout with the browser's measurements played back (happy-dom lays nothing out): the box the rows have,
+// measured when it arrives and whenever it changes, never a sideways scroll; what a phone is; and `fill` with content
+// after it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cards, crossBreakpoint, dataRows, ionChange, mountTable, settle, text, viewport } from './__tests__/harness';
+import { clearLayout, layOutBox, resize } from '../../testing/dataTable';
+import { clearPage, headers, mountTable, settle, text, viewport } from './__tests__/harness';
+import { tableViewSource } from './__tests__/part-sources';
 
 beforeEach(() => {
   viewport(false);
 });
 
 afterEach(() => {
+  clearLayout();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
+  clearPage();
 });
 
 const NAME = [{ key: 'name', label: 'Name' }];
-const ROWS = [{ id: 1, name: 'Corte' }, { id: 2, name: 'Barba' }];
-const isCards = (t: ReturnType<typeof mountTable>) => !!t.element.querySelector('.data-table__cards');
+const ROWS = [{ id: 1, name: 'Corte', price: '10 €', time: '30 min' }, { id: 2, name: 'Barba', price: '8 €', time: '20 min' }];
+const COLUMNS = [...NAME, { key: 'price', label: 'Price' }, { key: 'time', label: 'Time' }];
 
-describe('the list says when it overflows sideways (#67)', () => {
-  const scroll = (t: ReturnType<typeof mountTable>) => t.element.querySelector('.data-table__scroll') as HTMLElement;
-
-  it('only when it does not fit, measured on resize', async () => {
-    const t = mountTable({ rows: ROWS, columns: NAME, actions: [{ id: 'open', label: 'Open' }] });
-    await settle();
-    expect(scroll(t).classList.contains('data-table__scroll--overflow')).toBe(false);
-    Object.defineProperty(scroll(t), 'scrollWidth', { configurable: true, value: 1860 });
-    Object.defineProperty(scroll(t), 'clientWidth', { configurable: true, value: 1440 });
-    window.dispatchEvent(new Event('resize'));
-    await settle();
-    expect(scroll(t).classList.contains('data-table__scroll--overflow')).toBe(true);
+describe('the table never scrolls sideways', () => {
+  it('its columns share the box’s width, and what does not fit waits under the row instead', () => {
+    const style = tableViewSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    expect(style).toMatch(/\.data-table__table \{[^}]*width: 100%;[^}]*table-layout: fixed;/);
+    expect(style).toMatch(/\.data-table__scroll \{[^}]*overflow-x: hidden;/);
   });
 
-  it('even when the width arrives AFTER the render (Ionic hydrating): the scroller is observed', async () => {
-    const callbacks: Array<() => void> = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(cb: () => void) {
-          callbacks.push(cb);
-        }
-        observe(): void {}
-        unobserve(): void {}
-        disconnect(): void {}
-      },
-    );
-    const t = mountTable({ rows: ROWS, columns: NAME });
+  it('a box that only gets its width after the render (Ionic hydrating) is fitted once it has it', async () => {
+    layOutBox(0);
+    const t = mountTable({ rows: ROWS, columns: COLUMNS });
     await settle();
-    expect(callbacks).not.toHaveLength(0);
-    Object.defineProperty(scroll(t), 'scrollWidth', { configurable: true, value: 1791 });
-    Object.defineProperty(scroll(t), 'clientWidth', { configurable: true, value: 1440 });
-    callbacks.forEach((cb) => cb());
+    expect(headers(t)).toEqual(['Name', 'Price', 'Time']);
+    await resize(128 + 88);
+    expect(headers(t)).toEqual(['Name', '+2']);
+  });
+
+  it('the box narrowing (a side menu, the filters panel beside it) gives columns up; widening takes them back', async () => {
+    layOutBox(128 + 2 * 88);
+    const t = mountTable({ rows: ROWS, columns: COLUMNS });
     await settle();
-    expect(scroll(t).classList.contains('data-table__scroll--overflow')).toBe(true);
+    await settle();
+    expect(headers(t)).toEqual(['Name', 'Price', 'Time']);
+    await resize(128 + 2 * 88 - 1);
+    expect(headers(t)).toEqual(['Name', 'Price', '+1']);
+    await resize(1200);
+    expect(headers(t)).toEqual(['Name', 'Price', 'Time']);
   });
 });
 
-describe('cards on a phone, and the list/cards switch (#274, #247)', () => {
-  // The switch is an ion-segment (Ioan, 2026-10-13): Ionic marks the checked button for assistive
-  // tech (`aria-selected`) from the segment's value.
-  const segment = (t: ReturnType<typeof mountTable>) => t.element.querySelector('.data-table__view-segment') as HTMLElement & { value?: string };
-  const toggles = (t: ReturnType<typeof mountTable>) => [...segment(t).querySelectorAll('ion-segment-button')] as HTMLElement[];
-  const pick = (t: ReturnType<typeof mountTable>, view: 'table' | 'cards') => ionChange(segment(t), { value: view });
-
-  it('a phone starts in cards when cards are declared; a desk starts as a list', async () => {
-    viewport(true);
-    const phone = mountTable({ rows: ROWS, columns: NAME, views: true });
-    viewport(false);
-    const desk = mountTable({ rows: ROWS, columns: NAME, views: true });
-    viewport(true);
-    const noCards = mountTable({ rows: ROWS, columns: NAME });
+describe('the visual structure around the cells', () => {
+  it('keeps a visually hidden caption when the table has no title', async () => {
+    layOutBox(800);
+    const t = mountTable({ rows: ROWS, columns: NAME });
     await settle();
-    expect(isCards(phone)).toBe(true);
-    expect(isCards(desk)).toBe(false);
-    expect(isCards(noCards), 'without `views` it stays a list, as the Lit original').toBe(false);
+    const caption = t.find('.data-table__table > caption');
+    expect(caption.exists()).toBe(true);
+    expect(caption.classes()).toContain('data-table__sr-only');
+    expect(caption.text()).toBe('');
   });
 
-  it('crossing the breakpoint switches; the person’s pick then wins', async () => {
-    const t = mountTable({ rows: ROWS, columns: NAME, views: ['table', 'cards'] });
+  it('puts every root of a cell slot inside the same flex content box', async () => {
+    layOutBox(800);
+    const t = mountTable(
+      { rows: ROWS, columns: [{ key: 'name', label: 'Name', cell: 'name' }] },
+      { slots: { name: '<template #name="{ value }"><strong class="first">{{ value }}</strong><span class="second">Available</span></template>' } },
+    );
     await settle();
-    crossBreakpoint(true);
-    await settle();
-    expect(isCards(t)).toBe(true);
-    await pick(t, 'table');
-    expect(isCards(t)).toBe(false);
-    expect(t.emitted('viewChange')).toEqual([['table']]);
-    await t.setProps({ rows: [...ROWS] });
-    await settle();
-    expect(isCards(t)).toBe(false);
+    const content = t.find('th.data-table__cell--identity > .data-table__cell-content');
+    expect(content.exists()).toBe(true);
+    expect(content.find(':scope > .first').exists()).toBe(true);
+    expect(content.find(':scope > .second').exists()).toBe(true);
   });
 
-  it('the switch shows which view is on, both ways', async () => {
-    const t = mountTable({ rows: ROWS, columns: NAME, views: ['table', 'cards'], addable: true });
+  it('does not print the raw boolean beside the switch that represents it', async () => {
+    layOutBox(800);
+    const t = mountTable({
+      rows: [{ id: 'app', name: 'Invoicing', on: true }],
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'on', label: 'Active', toggle: { checked: (row: { on: boolean }) => row.on, label: () => 'Turn off' } },
+      ],
+    });
     await settle();
-    expect(segment(t).value).toBe('table');
-    await pick(t, 'cards');
-    expect(isCards(t)).toBe(true);
-    expect(segment(t).value).toBe('cards');
-    await pick(t, 'table');
-    expect(segment(t).value).toBe('table');
+    const cell = t.find('tbody ion-toggle').element.closest('td');
+    expect(text(cell)).toBe('');
   });
+});
 
-  it('a table that starts in cards shows cards; `labels` name each table’s own switch', async () => {
-    const t = mountTable({ rows: ROWS, columns: NAME, views: true, defaultView: 'cards', labels: { viewList: 'View periods as list', viewCards: 'View periods as cards' } });
-    const es = mountTable({ rows: ROWS, columns: NAME, views: true }, { locale: 'es' });
-    await settle();
-    expect(segment(t).value).toBe('cards');
-    expect(toggles(t).map((b) => b.getAttribute('aria-label'))).toEqual(['View periods as list', 'View periods as cards']);
-    expect(toggles(es).map((b) => b.getAttribute('aria-label'))).toEqual(['Vista lista', 'Vista tarjetas']);
-  });
-
-  it('a phone toolbar has no column chooser nor rows-per-page; a desk has both (#76)', async () => {
-    viewport(true);
-    const phone = mountTable({ rows: ROWS, columns: NAME, views: true, addable: true });
-    viewport(false);
-    const desk = mountTable({ rows: ROWS, columns: NAME, views: true, addable: true });
-    await settle();
-    expect(phone.find('.data-table__columns-select').exists()).toBe(false);
-    expect(phone.find('.data-table__page-size-select').exists()).toBe(false);
-    expect(desk.find('.data-table__columns-select').exists()).toBe(true);
-    expect(desk.find('.data-table__page-size-select').exists()).toBe(true);
-  });
-
-  it('a different `cardBreakpoint` is a different phone', async () => {
+describe('a phone', () => {
+  it('is a window of 640 px or less, whatever the table', async () => {
     const queries: string[] = [];
     vi.stubGlobal('matchMedia', (query: string) => {
       queries.push(query);
       return { media: query, matches: false, addEventListener: () => {}, removeEventListener: () => {} };
     });
-    mountTable({ rows: ROWS, columns: NAME, cardBreakpoint: 900 });
+    mountTable({ rows: ROWS, columns: NAME });
     await settle();
-    expect(queries).toContain('(max-width: 900px)');
+    expect(queries).toContain('(max-width: 640px)');
+  });
+
+  it('keeps the column chooser and drops the rows-per-page select (its rows grow at the end); a desk has both', async () => {
+    viewport(true);
+    const phone = mountTable({ rows: ROWS, columns: COLUMNS, addable: true });
+    viewport(false);
+    const desk = mountTable({ rows: ROWS, columns: COLUMNS, addable: true });
+    await settle();
+    expect(phone.find('.data-table__columns-button').exists()).toBe(true);
+    expect(phone.find('.data-table__page-size-select').exists()).toBe(false);
+    expect(desk.find('.data-table__columns-button').exists()).toBe(true);
+    expect(desk.find('.data-table__page-size-select').exists()).toBe(true);
+  });
+
+  it('paints the same table as a desk', async () => {
+    viewport(true);
+    const t = mountTable({ rows: ROWS, columns: COLUMNS });
+    await settle();
+    expect(t.find('table.data-table__table').exists()).toBe(true);
+    expect(headers(t)).toEqual(['Name', 'Price', 'Time']);
   });
 });
 
-describe('a list that does not fit even folded shows cards (#267)', () => {
-  // The cash sessions of cash_register as Chromium measured them: 748px folded, +144px with the
-  // four buttons out; a 992px window with the side menu open leaves the table 720px.
-  const COLUMNS = ['session', 'opened', 'status', 'opening', 'expected', 'closing', 'difference'].map((key) => ({ key, label: key }));
-  const ACTIONS = ['detail', 'movement', 'count', 'close'].map((id) => ({ id, label: id, icon: 'document-text-outline' }));
-  const SESSIONS = [
-    { id: '1', session: 'S-1', opened: '23:45', status: 'Closed', opening: '100,00 €', expected: '250,50 €', closing: '249,50 €', difference: '-1,00 €' },
-    { id: '2', session: 'S-2', opened: '23:50', status: 'Open', opening: '100,00 €', expected: '100,00 €', closing: '', difference: '' },
-  ];
-  let hole = 720;
-  let foldedMin = 748;
-
-  function playBackLayout(): void {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.matches('.data-table, .data-table__bar, .data-table__scroll') ? hole : 0;
-    });
-    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
-      if (!this.classList.contains('data-table__scroll')) return 0;
-      const folded = !!this.querySelector('[aria-haspopup="menu"]') || !this.querySelector('.data-table__cell--actions');
-      return Math.max(folded ? foldedMin : foldedMin + 144, hole);
-    });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
-      () => ({ width: 32, height: 32, top: 0, left: 0, right: 32, bottom: 32, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect,
-    );
-  }
-
-  async function relayout(): Promise<void> {
-    for (let i = 0; i < 4; i++) {
-      window.dispatchEvent(new Event('resize'));
-      await settle();
-    }
-  }
-
-  async function mount(props: Record<string, unknown> = {}) {
-    const t = mountTable({ rows: SESSIONS, columns: COLUMNS, actions: ACTIONS, views: true, ...props });
-    await settle();
-    await relayout();
-    return t;
-  }
-
-  beforeEach(() => {
-    hole = 720;
-    foldedMin = 748;
-    playBackLayout();
-  });
-
-  it('720px hole: cards, so nothing sits under the «…»; every figure is readable', async () => {
-    const t = await mount();
-    expect(isCards(t)).toBe(true);
-    expect(t.find('.data-table__cards').text()).toContain('-1,00 €');
-  });
-
-  it('holes where it fits folded (752px, 820px, 1168px) stay a list', async () => {
-    for (const w of [752, 820, 1168]) {
-      hole = w;
-      expect(isCards(await mount()), `${w}px`).toBe(false);
-    }
-  });
-
-  it('the hole growing brings the list back, also when only the table’s own box changes', async () => {
-    const observed: Array<() => void> = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(private readonly cb: () => void) {}
-        observe(el: Element): void {
-          if (el.classList.contains('data-table')) observed.push(() => this.cb());
-        }
-        unobserve(): void {}
-        disconnect(): void {}
-      },
-    );
-    const t = await mount();
-    expect(isCards(t)).toBe(true);
-    hole = 992;
-    for (const fire of observed) fire();
-    await settle();
-    expect(isCards(t)).toBe(false);
-  });
-
-  it('never without cards declared, nor without a pinned column (it only scrolls then)', async () => {
-    expect(isCards(await mount({ views: false }))).toBe(false);
-    expect(isCards(await mount({ actions: [] }))).toBe(false);
-  });
-
-  it('the person choosing the list by hand wins', async () => {
-    const t = await mount();
-    await ionChange(t.element.querySelector('.data-table__view-segment') as HTMLElement, { value: 'table' });
-    await relayout();
-    expect(isCards(t)).toBe(false);
-  });
-
-  it('the same columns in a new array keep the cards; columns that fit take the list back', async () => {
-    const t = await mount();
-    await t.setProps({ columns: COLUMNS.map((c) => ({ ...c })) });
-    await settle();
-    expect(isCards(t)).toBe(true);
-    foldedMin = 560;
-    await t.setProps({ columns: COLUMNS.slice(0, 5) });
-    await relayout();
-    expect(isCards(t)).toBe(false);
-    expect(dataRows(t)).toHaveLength(2);
-  });
-});
-
-describe('`fill`: on a phone the list grows with the page when content follows it (#218)', () => {
+describe('`fill`: on a phone the list grows with the page when content follows it', () => {
   it('is marked while an in-flow element follows the table, not for out-of-flow or hidden ones', async () => {
     viewport(true);
     const page = document.createElement('div');
     document.body.appendChild(page);
-    const t = mountTable({ rows: ROWS, columns: NAME, views: true, fill: true }, { attachTo: page });
+    const t = mountTable({ rows: ROWS, columns: NAME, fill: true }, { attachTo: page });
     await settle();
     expect(t.classes()).toContain('data-table--fill');
     expect(t.classes()).not.toContain('data-table--content-after');
@@ -264,7 +146,6 @@ describe('`fill`: on a phone the list grows with the page when content follows i
     parent.appendChild(overlay);
     await settle();
     expect(t.classes()).not.toContain('data-table--content-after');
-    expect(cards(t)).toHaveLength(2);
     expect(text(t.element)).toContain('Corte');
   });
 
