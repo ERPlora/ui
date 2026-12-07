@@ -31,3 +31,4 @@ export type { Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './
 export { useAssistantPageTools } from './useAssistantPageTools';
 export { DEVICE_VOICE, languageOf } from './voices';
 export type { AssistantLanguage, AssistantVoice } from './voices';
+export { default as AssistantWriting } from './AssistantWriting.vue';
