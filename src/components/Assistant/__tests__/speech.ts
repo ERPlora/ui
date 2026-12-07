@@ -1,6 +1,8 @@
 /** The browser's speech recognition, as Chrome tells it: it starts, hears sentences and ends, or fails. */
 export class FakeRecognition {
   static last: FakeRecognition;
+  /** How many recognitions were created; each test starts it at 0. */
+  static created = 0;
   lang = '';
   continuous = false;
   interimResults = false;
@@ -13,6 +15,7 @@ export class FakeRecognition {
   aborts = 0;
   constructor() {
     FakeRecognition.last = this;
+    FakeRecognition.created += 1;
   }
   start(): void {
     this.starts += 1;

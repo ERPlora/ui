@@ -12,6 +12,7 @@ let assistant: Assistant;
 let posted: TurnBody[];
 
 beforeEach(() => {
+  FakeRecognition.created = 0;
   posted = [];
   assistant = createAssistant({
     storage: memoryStorage(),
@@ -238,12 +239,12 @@ describe('AssistantComposer', () => {
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     await flush();
-    expect(FakeRecognition.last.starts).toBe(1);
+    expect(FakeRecognition.created).toBe(1);
     await startListening();
     expect(micName(m)).toBe('Detener la grabación');
     FakeRecognition.last.hear('dos cafés');
     await stop(m);
-    expect(FakeRecognition.last.starts).toBe(1);
+    expect(FakeRecognition.created).toBe(1);
     expect(assistant.state.draft).toBe('dos cafés');
   });
 
@@ -274,25 +275,16 @@ describe('AssistantComposer', () => {
     expect(problem(m)).toBe('Microphone access is blocked. Allow it in your browser to dictate.');
   });
 
-  // The installed app (Android, Windows) has no browser bar, so a refused microphone is allowed again in the
-  // device's settings; in a browser, in the browser.
-  it('a microphone refused inside the installed app points to the device settings, in a browser to the browser', async () => {
-    const refusal = async (locale: 'en' | 'es') => {
-      const m = await composer({ voice: microphone(), locale });
-      await refuse(m);
-      const said = problem(m);
-      m.wrapper.unmount();
-      return said;
-    };
+  it('inside the installed app the microphone is not offered, even where the browser has a speech recognition', async () => {
     const win = window as unknown as { __TAURI__?: unknown };
     win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
     try {
-      expect(await refusal('es')).toBe('El acceso al micrófono está denegado. Permítelo en los ajustes del dispositivo para dictar.');
-      expect(await refusal('en')).toBe('Microphone access is blocked. Allow it in your device settings to dictate.');
+      const m = await composer({ voice: microphone() });
+      expect(m.wrapper.find('[data-testid="assistant-mic"]').exists()).toBe(false);
     } finally {
       delete win.__TAURI__;
     }
-    expect(await refusal('es')).toBe('El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.');
-    expect(await refusal('en')).toBe('Microphone access is blocked. Allow it in your browser to dictate.');
+    const browser = await composer({ voice: microphone() });
+    expect(micName(browser)).toBe('Dictar por voz');
   });
 });

@@ -1,13 +1,12 @@
 // One dictation for every screen that dictates to the assistant: the composer's «Dictate by voice» and an app's key
-// that opens the assistant by dictating. The browser's own speech recognition does it: where the browser has none, the
-// screen offers no dictation. While the browser asks for the microphone another tap starts no second dictation. Each
+// that opens the assistant by dictating. The browser's own speech recognition does it: where the browser has none, and
+// inside the installed app, the screen offers no dictation. While the browser asks for the microphone another tap starts no second dictation. Each
 // sentence lands in the assistant's box as the browser understands it, after what was written, and is never sent by
 // itself: the person reads what was understood and sends it. Leaving the screen ends a dictation, one the browser was
 // still starting too.
 import { computed, type MaybeRefOrGetter, type Ref, onBeforeUnmount, ref, type ShallowRef, shallowRef, toValue } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { nativeBridge } from '../../shell/native-bridge';
 import { DEVICE_LANGS } from './deviceVoice';
 import { browserVoice, canDictate, finalWordsOf, type SpeechRecognitionLike, type VoiceEnv } from './input';
 import { useAssistant } from './state';
@@ -17,7 +16,7 @@ import { languageOf } from './voices';
 export const MAX_DICTATION_MS = 120_000;
 
 /** Why a dictation did not land; the chat's catalogue says each as `assistant.voice.<problem>`. */
-export type DictationProblem = 'denied' | 'deniedInApp' | 'empty' | 'failed';
+export type DictationProblem = 'denied' | 'empty' | 'failed';
 
 /** The browser's errors that mean the microphone was not allowed. */
 const REFUSED = new Set(['not-allowed', 'service-not-allowed']);
@@ -60,7 +59,7 @@ interface BegunDictation {
 /** The problem a browser error is said as, before any word was heard. */
 function problemOf(error: string | undefined): DictationProblem {
   if (error === 'no-speech') return 'empty';
-  if (REFUSED.has(error ?? '')) return nativeBridge() ? 'deniedInApp' : 'denied';
+  if (REFUSED.has(error ?? '')) return 'denied';
   console.error('assistant: dictation failed', error);
   return 'failed';
 }

@@ -15,6 +15,7 @@ let posted: TurnBody[];
 const mounted: { unmount(): void }[] = [];
 
 beforeEach(() => {
+  FakeRecognition.created = 0;
   posted = [];
   assistant = createAssistant({
     storage: memoryStorage(),
@@ -155,7 +156,7 @@ describe('useDictation', () => {
     await host(microphone());
     dictation.toggle();
     dictation.toggle();
-    expect(FakeRecognition.last.starts).toBe(1);
+    expect(FakeRecognition.created).toBe(1);
     FakeRecognition.last.listen();
     expect(dictation.recording.value).toBe(true);
   });
@@ -179,28 +180,28 @@ describe('useDictation', () => {
     expect(problems).toEqual(['empty']);
   });
 
-  it('a refused microphone is denied, inside the installed app deniedInApp', async () => {
-    const said: DictationProblem[] = [];
-    for (const [error, inApp] of [
-      ['not-allowed', false],
-      ['service-not-allowed', false],
-      ['not-allowed', true],
-    ] as const) {
-      const win = window as unknown as { __TAURI__?: unknown };
-      if (inApp) win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
-      try {
-        await host(microphone());
-        dictation.toggle();
-        FakeRecognition.last.fail(error);
-        FakeRecognition.last.end();
-        await settle();
-        said.push(...problems);
-        expect(dictation.recording.value).toBe(false);
-      } finally {
-        delete win.__TAURI__;
-      }
+  it('a refused microphone is denied', async () => {
+    for (const error of ['not-allowed', 'service-not-allowed']) {
+      problems = [];
+      await host(microphone());
+      dictation.toggle();
+      FakeRecognition.last.fail(error);
+      FakeRecognition.last.end();
+      await settle();
+      expect(problems).toEqual(['denied']);
+      expect(dictation.recording.value).toBe(false);
     }
-    expect(said).toEqual(['denied', 'denied', 'deniedInApp']);
+  });
+
+  it('inside the installed app no dictation is offered', async () => {
+    const win = window as unknown as { __TAURI__?: unknown };
+    win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
+    try {
+      await host(microphone());
+      expect(dictation.available.value).toBe(false);
+    } finally {
+      delete win.__TAURI__;
+    }
   });
 
   it('a recognition that fails is said as failed, logged, and the box and the panel stay as they were', async () => {

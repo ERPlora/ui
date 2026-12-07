@@ -90,6 +90,16 @@ describe('dictation', () => {
     expect(canDictate({ SpeechRecognition: undefined })).toBe(false);
   });
 
+  it('not inside the installed app: its view may have the speech recognition and hear nothing', () => {
+    const win = window as unknown as { __TAURI__?: unknown };
+    win.__TAURI__ = { core: { invoke: () => Promise.resolve(null) } };
+    try {
+      expect(canDictate({ SpeechRecognition: FakeRecognition })).toBe(false);
+    } finally {
+      delete win.__TAURI__;
+    }
+  });
+
   it("the browser's recognition: Chrome's, under either of its names, or none", () => {
     expect(browserVoice()).toEqual({ SpeechRecognition: undefined });
     const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };

@@ -1,6 +1,7 @@
 // The limits mirror what erplora.com accepts (the SaaS's assistant/attachments.py): files of the types it reads, at
 // most 8 MB each (its door takes about 9) and 20 MB per question. A file the host's own tools take (`AssistantConfig.toolFiles`)
 // has the host's limit instead.
+import { nativeBridge } from '../../shell/native-bridge';
 import type { AssistantToolFile } from './config';
 
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
@@ -117,8 +118,9 @@ export function browserVoice(): VoiceEnv {
   return { SpeechRecognition: typeof Candidate === 'function' ? (Candidate as SpeechRecognitionCtor) : undefined };
 }
 
+/** Only in a browser: the installed app's view may have the speech recognition and still hear nothing. */
 export function canDictate(env: VoiceEnv): boolean {
-  return typeof env.SpeechRecognition === 'function';
+  return typeof env.SpeechRecognition === 'function' && nativeBridge() === null;
 }
 
 /** The words a recognition finished hearing in `event`, joined; none while it is still making them out. */
