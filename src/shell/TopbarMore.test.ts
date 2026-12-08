@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { componentCss, declaration } from '../components/__tests__/themeContrast';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
-import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { PopoverStub } from '../testing/ionic';
 import HubIcon from './HubIcon.vue';
 import { createShellI18n } from './i18n';
 import TopbarMore from './TopbarMore.vue';
@@ -23,7 +23,7 @@ function laterRow(action: () => void) {
 function mountMore(rows: () => unknown[], locale = 'en') {
   return mount(TopbarMore, {
     slots: { default: rows },
-    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
+    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: PopoverStub } },
   });
 }
 
@@ -58,7 +58,7 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
   it('a screen reader hears it open and closed: its state reaches the button Ionic draws inside', async () => {
     const wrapper = mount(TopbarMore, {
       slots: { default: () => [h('button', 'Edit')] },
-      global: { plugins: [createShellI18n({ locale: 'en' })], stubs: { IonPopover: IonPopoverStub } },
+      global: { plugins: [createShellI18n({ locale: 'en' })], stubs: { IonPopover: PopoverStub } },
       attachTo: document.body,
     });
     const more = wrapper.get('[data-testid="topbar-more"]');
@@ -67,9 +67,34 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
 
     await more.trigger('click');
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
-    wrapper.getComponent(IonPopoverStub).vm.$emit('didDismiss');
+    wrapper.getComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
     wrapper.unmount();
+  });
+
+  it('opened again while the last menu is still going away, the new one stays open', async () => {
+    const wrapper = mountMore(() => [h('button', { 'data-testid': 'edit' }, 'Edit')]);
+    const more = wrapper.get('[data-testid="topbar-more"]');
+    await more.trigger('click');
+    await menuOf(wrapper).get('[data-testid="edit"]').trigger('click');
+    expect(menuOf(wrapper).exists()).toBe(false);
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(true);
+  });
+
+  it('closed by a tap outside, the next tap on «⋮» opens it at once', async () => {
+    const wrapper = mountMore(() => [h('button', 'Edit')]);
+    const more = wrapper.get('[data-testid="topbar-more"]');
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(false);
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(true);
   });
 
   it('runs what a row asks with closeThen only once the menu has gone, and only once', async () => {
@@ -80,11 +105,12 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
     expect(menuOf(wrapper).exists()).toBe(false);
     await flushPromises();
     expect(action).not.toHaveBeenCalled();
-    const popover = wrapper.getComponent(IonPopoverStub);
+    const popover = wrapper.getComponent(PopoverStub);
     popover.vm.$emit('didDismiss');
     expect(action).toHaveBeenCalledOnce();
     await wrapper.get('[data-testid="topbar-more"]').trigger('click');
-    popover.vm.$emit('didDismiss');
+    popover.vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    popover.vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
     await flushPromises();
     expect(action).toHaveBeenCalledOnce();
     expect(menuOf(wrapper).exists()).toBe(false);

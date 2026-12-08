@@ -6,7 +6,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import type { Component } from 'vue';
 import { nextTick } from 'vue';
 
-import { IonPopoverStub } from '../../../shell/__tests__/ionPopoverStub';
+import { PopoverStub } from '../../../testing/ionic';
 import { createShellI18n } from '../../../shell/i18n';
 import DateField from '../DateField.vue';
 
@@ -24,14 +24,14 @@ export async function mountPicker(component: Component, props: Record<string, un
   const wrapper = mount(component, {
     props,
     attachTo: document.body,
-    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
+    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: PopoverStub } },
   });
   await settle();
   const testid = String(props.testid);
   const field = () => wrapper.get(`ion-input[data-testid="${testid}"]`);
   const control = () => field().element as Control;
   const input = () => wrapper.findComponent(IonInput);
-  const popover = () => wrapper.findComponent(IonPopoverStub);
+  const popover = () => wrapper.findComponent(PopoverStub);
   const picker = () => wrapper.findComponent(IonDatetime);
   const isOpen = () => popover().props('isOpen') === true;
   async function tap() {

@@ -47,10 +47,12 @@ describe('DataTableRowMenu', () => {
     expect(items(wrapper)[2].attributes('aria-disabled')).toBe('true');
   });
 
-  it('nothing to show without a row; closing is reported', async () => {
+  it('nothing to show without a row; closing is reported as it starts, not again once it is gone', async () => {
     expect(mountMenu({ row: undefined }).find('ion-item').exists()).toBe(false);
     const wrapper = mountMenu();
-    await wrapper.findComponent(PopoverStub).vm.$emit('didDismiss');
+    await wrapper.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    expect(wrapper.emitted('dismiss')).toHaveLength(1);
+    await wrapper.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
     expect(wrapper.emitted('dismiss')).toHaveLength(1);
   });
 });
