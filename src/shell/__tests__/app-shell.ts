@@ -9,7 +9,7 @@ import { createShellI18n } from '../i18n';
 import { SESSION_KEY, createShellSession, type SessionMe, type SessionStatus } from '../session';
 import { type ShellConfig, SHELL_CONFIG_KEY } from '../shell-config';
 import { type ShellUserMenu, USER_MENU_KEY } from '../user-menu';
-import { IonPopoverStub } from './ionPopoverStub';
+import { PopoverStub } from '../../testing/ionic';
 
 export type El = HTMLElement & Record<string, unknown>;
 
@@ -70,7 +70,7 @@ export function mountApp(
         [SHELL_CONFIG_KEY as symbol]: config,
         ...(userMenu ? { [USER_MENU_KEY as symbol]: userMenu } : {}),
       },
-      stubs: { IonRouterOutlet: { template: '<div class="router-outlet-stub" />' }, IonPopover: IonPopoverStub },
+      stubs: { IonRouterOutlet: { template: '<div class="router-outlet-stub" />' }, IonPopover: PopoverStub },
     },
   });
 }

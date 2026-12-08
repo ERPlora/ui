@@ -77,11 +77,23 @@ describe('the menu of a table’s list tools', () => {
     expect(w.emitted('import')).toBeUndefined();
   });
 
-  it('closed by a tap outside, it says so and runs nothing', async () => {
+  it('closed by a tap outside, it says so as Ionic begins taking it away, and runs nothing', async () => {
     const w = mountMenu();
-    w.findComponent(PopoverStub).vm.$emit('didDismiss');
+    w.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    await settle();
+    expect(w.emitted('close')).toHaveLength(1);
+    w.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
     await settle();
     expect(w.emitted('close')).toHaveLength(1);
     expect(w.emitted('import')).toBeUndefined();
+  });
+
+  it('once gone, says nothing: a menu opened again meanwhile is a new one that stays', async () => {
+    const w = mountMenu();
+    await click(w.find('[data-testid="t-download-csv"]').element);
+    expect(w.emitted('close')).toHaveLength(1);
+    w.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await settle();
+    expect(w.emitted('close')).toHaveLength(1);
   });
 });

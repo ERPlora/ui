@@ -39,7 +39,7 @@ function pick(action: DataTableAction<T>): void {
     :is-open="open"
     :event="event"
     :dismiss-on-select="true"
-    @did-dismiss="emit('dismiss')"
+    @will-dismiss="emit('dismiss')"
   >
     <ion-content>
       <ion-list lines="none">

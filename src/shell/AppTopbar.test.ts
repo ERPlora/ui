@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
 import { barOfWidth } from './__tests__/bar-width';
 import { HUB_CONFIG, HUB_ME } from './__tests__/hub-topbar';
-import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { PopoverStub } from '../testing/ionic';
 import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
@@ -219,7 +219,7 @@ describe("AppTopbar with the hub's sidebar", () => {
           [SHELL_CONFIG_KEY as symbol]: { homePath: '/', ...config },
           [SESSION_KEY as symbol]: createShellSession(ref(me ?? undefined), ref('live')),
         },
-        stubs: { IonModal: IonModalStub, IonPopover: IonPopoverStub },
+        stubs: { IonModal: IonModalStub, IonPopover: PopoverStub },
       },
     });
   }
@@ -387,7 +387,7 @@ describe('AppTopbar: on a narrow page, two or more actions fold into «More acti
   async function mountBar(slot: () => unknown[], width: number, locale = 'en') {
     barWidth = barOfWidth(width);
     const wrapper = mount(onPage(AppTopbar, { title: 'Table 4', backHref: '/demo/items' }, { actions: slot }), {
-      global: { plugins: [router, createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
+      global: { plugins: [router, createShellI18n({ locale })], stubs: { IonPopover: PopoverStub } },
     });
     await flushPromises();
     return wrapper;

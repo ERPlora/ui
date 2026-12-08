@@ -28,13 +28,18 @@ describe('PopoverStub: an `ion-popover` that shows its content in happy-dom', ()
   const Page = defineComponent({
     setup() {
       const open = ref(false);
+      const closing = ref(0);
       const dismissed = ref(0);
-      return { open, dismissed };
+      return { open, closing, dismissed };
     },
     render() {
       return h('div', [
         h('button', { class: 'toggle', onClick: () => (this.open = !this.open) }),
-        h(PopoverStub, { isOpen: this.open, 'data-testid': 'menu', onDidDismiss: () => this.dismissed++ }, () => h('p', 'Edit')),
+        h(
+          PopoverStub,
+          { isOpen: this.open, 'data-testid': 'menu', onWillDismiss: () => this.closing++, onDidDismiss: () => this.dismissed++ },
+          () => h('p', 'Edit'),
+        ),
       ]);
     },
   });
@@ -54,6 +59,13 @@ describe('PopoverStub: an `ion-popover` that shows its content in happy-dom', ()
     wrapper.findComponent(PopoverStub).vm.$emit('didDismiss');
     await wrapper.vm.$nextTick();
     expect((wrapper.vm as unknown as { dismissed: number }).dismissed).toBe(1);
+  });
+
+  it('hands `willDismiss` over to the page, as Ionic does when the popover begins closing', async () => {
+    const wrapper = mount(Page);
+    wrapper.findComponent(PopoverStub).vm.$emit('willDismiss');
+    await wrapper.vm.$nextTick();
+    expect((wrapper.vm as unknown as { closing: number }).closing).toBe(1);
   });
 });
 
