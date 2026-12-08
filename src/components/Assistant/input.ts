@@ -6,7 +6,6 @@ import type { AssistantToolFile } from './config';
 
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_QUESTION_BYTES = 20 * 1024 * 1024;
-export const MAX_RECORDING_MS = 120_000;
 
 const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const SHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -6,10 +6,6 @@
 import type { Page } from '@playwright/test';
 
 import type { SpeechRecognitionLike, SpeechResultEvent } from '../components/Assistant/input';
-// The browser's speech recognition in the e2e. Headless Chromium has no real one, so before the page loads each
-// spec puts this one in its place: a dictation listens a moment after it is asked, and the test says the words
-// (`say`), ends the dictation (`endDictation`) or fails it (`failDictation`). Nothing leaves the browser: no
-// recording and no request to transcribe it.
 
 /** What a dictation needs of the browser's speech recognition, and what the test does with the one listening. */
 export interface SpeechRecognizer extends SpeechRecognitionLike {
