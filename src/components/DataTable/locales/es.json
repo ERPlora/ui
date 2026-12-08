@@ -51,6 +51,16 @@
     "lookupClear": "Quitar {label}",
     "filterYes": "Sí",
     "filterNo": "No",
-    "filtersInvalid": "Filtros (revisa los marcados)"
+    "filtersInvalid": "Filtros (revisa los marcados)",
+    "download": "Descargar",
+    "downloading": "Preparando la descarga…",
+    "downloadFailed": "No se pudo descargar la lista.",
+    "downloadAs": "Descargar {format}",
+    "formatXlsx": "Excel",
+    "formatPdf": "PDF",
+    "formatCsv": "CSV",
+    "import": "Importar",
+    "importing": "Importando…",
+    "listActions": "Acciones de la lista"
   }
 }

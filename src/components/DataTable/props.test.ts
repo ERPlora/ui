@@ -25,10 +25,11 @@ const UNSET = [
   'expanded',
   'selected',
   'entityLabel',
+  'listQuery',
   'testid',
 ];
 const propsOf = (t: Mounted) => t.props() as Record<string, unknown>;
-const SWITCHES = ['loading', 'searchable', 'serverSide', 'addable', 'hideToolbarWhenEmpty', 'fill', 'rowClickable', 'selectable'];
+const SWITCHES = ['loading', 'searchable', 'serverSide', 'addable', 'hideToolbarWhenEmpty', 'fill', 'rowClickable', 'selectable', 'importable', 'importing'];
 /** What the table gave up with its card view and its old width ladder: none of it comes back. */
 const GONE_PROPS = ['views', 'defaultView', 'cardTitle', 'cardTitleColumn', 'cardIcon', 'cardBreakpoint', 'filterable'];
 const GONE_EVENTS = ['viewChange', 'columnsChange'];
@@ -82,6 +83,7 @@ describe('what the DataTable declares', () => {
       'add',
       'primaryAction',
       'retry',
+      'import',
     ]);
   });
 

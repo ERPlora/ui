@@ -187,6 +187,9 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** A control in the table's filters panel, behind the toolbar's funnel. Client mode filters `rows`; server mode
    *  emits `filtersChange`. */
   filter?: DataTableColumnFilter;
+  /** The field of the list's rows a download writes for this column, when `key` is not one (`customer_name` behind a
+   *  column `customer`). Default: `key`. */
+  exportKey?: string;
 }
 
 /** A row action label: fixed text, or read from the row (it is also the accessible name unless `ariaLabel`). */

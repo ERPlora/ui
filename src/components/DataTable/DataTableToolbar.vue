@@ -1,13 +1,16 @@
 <script setup lang="ts">
 // The table's toolbar row: its title with the records counted, the search box, the page's own filters, the button
-// that opens the column chooser, rows per page, the filters funnel and the create and primary buttons. The table
-// keeps what each control changes: this row paints them and hands every pick over.
+// that opens the column chooser, rows per page, the filters funnel, the list's tools and the create and primary
+// buttons. The table keeps what each control changes: this row paints them and hands every pick over.
 import { IonButton, IonIcon, IonSearchbar, IonSelect, IonSelectOption } from '@ionic/vue';
 import { computed, onMounted, onUpdated, ref } from 'vue';
 
+import DataTableListTools from './DataTableListTools.vue';
+import { type DataTableListTools as ListTools, toolCount } from './listTools';
 import { syncSearchbarInputName } from './searchbarName';
 import type { DataTableLabels, DataTablePrimaryAction } from './types';
 import { usePartChrome } from './usePartChrome';
+import { useToolsCrowd } from './useToolsCrowd';
 
 const props = withDefaults(
   defineProps<{
@@ -41,10 +44,12 @@ const props = withDefaults(
     filterCount: number;
     addable: boolean;
     primaryAction?: DataTablePrimaryAction;
+    /** «Download», «Import» and the project's pieces; none without them. */
+    listTools?: ListTools;
     labels?: Partial<DataTableLabels>;
     testid?: string;
   }>(),
-  { searchPlaceholder: undefined, primaryAction: undefined, labels: undefined, testid: undefined },
+  { searchPlaceholder: undefined, primaryAction: undefined, listTools: undefined, labels: undefined, testid: undefined },
 );
 
 const emit = defineEmits<{
@@ -56,11 +61,16 @@ const emit = defineEmits<{
   filters: [];
   add: [];
   primaryAction: [];
+  import: [file: File];
 }>();
 
 const { ICONS, icon, label, tid } = usePartChrome(props);
 const root = ref<HTMLElement | null>(null);
 const searchHint = computed(() => props.searchPlaceholder ?? label('search'));
+const toolsCount = computed(() => (props.listTools ? toolCount(props.listTools) : 0));
+const crowded = useToolsCrowd({ bar: () => root.value, count: () => toolsCount.value });
+/** On a phone, or where the row has no room for each, more than one tool folds into «List actions». */
+const toolsFolded = computed(() => toolsCount.value > 1 && (props.isMobile || crowded.value));
 const funnelName = computed(() => {
   if (props.refused) return label('filtersInvalid');
   const n = props.filterCount;
@@ -84,7 +94,7 @@ onUpdated(nameSearchBox);
 <template>
   <div
     ref="root"
-    class="data-table__bar-main"
+    :class="['data-table__bar-main', { 'data-table__bar-main--titled': !!title && !!listTools }]"
   >
     <div
       v-if="title"
@@ -173,6 +183,14 @@ onUpdated(nameSearchBox);
         :data-testid="tid('filters-count')"
       >{{ filterCount }}</span>
     </ion-button>
+    <DataTableListTools
+      v-if="listTools"
+      v-bind="listTools"
+      :folded="toolsFolded"
+      :labels="labels"
+      :testid="testid"
+      @import="emit('import', $event)"
+    />
     <!-- The «+» says it alone: its label is its accessible name and its tooltip. -->
     <ion-button
       v-if="addable"
@@ -235,6 +253,12 @@ onUpdated(nameSearchBox);
 /* The search box takes its own line on a phone and on a tablet: beside the row's selects and buttons it shrank to its
    minimum and its hint was cut. After the rule above, which has the same weight. */
 @media (max-width: 1024px) { .data-table__search { flex-basis: 100%; max-width: none; } }
+/* There the list's tools go at the end of the title's line, which has room, so the line of the controls does not grow;
+   the title gives up width to them and wraps between words. */
+@media (max-width: 1024px) {
+  .data-table__bar-main--titled > :not(.data-table__title-wrap, .data-table__list-tools) { order: 1; }
+  .data-table__bar-main--titled > .data-table__title-wrap { flex: 1 1 0; min-width: 0; }
+}
 /* One clear cross: Chromium's native cancel button of `type=search` hidden. Alone in its rule. */
 .data-table__search :deep(input::-webkit-search-cancel-button) { -webkit-appearance: none; appearance: none; display: none; }
 /* The example text ends in «…» where the box is short of it (otherwise, at 820px it is cut with no sign,
