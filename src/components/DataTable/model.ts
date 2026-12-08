@@ -19,6 +19,11 @@ export const DATA_TABLE_ICONS = {
   expand: 'chevron-down-outline',
   columns: 'options-outline',
   automatic: 'sparkles-outline',
+  download: 'download-outline',
+  import: 'cloud-upload-outline',
+  excel: 'grid-outline',
+  pdf: 'document-text-outline',
+  csv: 'document-outline',
 } as const;
 
 function fields(row: object): Fields {

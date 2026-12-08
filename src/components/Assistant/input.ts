@@ -1,12 +1,11 @@
 // The limits mirror what erplora.com accepts (the SaaS's assistant/attachments.py): files of the types it reads, at
-// most 8 MB each (its door takes about 9) and 20 MB per question; a dictation in a type it transcribes, at most two
-// minutes (its door takes 2 MB). A file the host's own tools take (`AssistantConfig.toolFiles`) has the host's limit
-// instead.
+// most 8 MB each (its door takes about 9) and 20 MB per question. A file the host's own tools take (`AssistantConfig.toolFiles`)
+// has the host's limit instead.
+import { nativeBridge } from '../../shell/native-bridge';
 import type { AssistantToolFile } from './config';
 
 export const MAX_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_QUESTION_BYTES = 20 * 1024 * 1024;
-export const MAX_RECORDING_MS = 120_000;
 
 const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const SHEET = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -78,72 +77,57 @@ export function bytesOf(data: string): number {
 }
 
 export interface VoiceEnv {
-  getUserMedia?: (constraints: MediaStreamConstraints) => Promise<MediaStream>;
-  MediaRecorder?: typeof MediaRecorder;
+  /** The browser's speech recognition (the Web Speech API: `SpeechRecognition`, `webkitSpeechRecognition` in Chrome);
+   *  none where the browser has none. */
+  SpeechRecognition?: SpeechRecognitionCtor;
 }
 
-/** The browser's microphone and recorder, when it has them. */
+/** A sentence the browser heard; `0` is its only reading. */
+export interface SpeechResult {
+  isFinal: boolean;
+  [index: number]: { transcript: string };
+}
+
+export interface SpeechResultEvent {
+  /** The first sentence of the event: the ones before it were told of already. */
+  resultIndex: number;
+  results: ArrayLike<SpeechResult>;
+}
+
+/** What a dictation needs of the browser's speech recognition. */
+export interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onstart: (() => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onresult: ((event: SpeechResultEvent) => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+/** The browser's speech recognition, when it has it. */
 export function browserVoice(): VoiceEnv {
-  const devices = globalThis.navigator?.mediaDevices;
-  return {
-    getUserMedia: typeof devices?.getUserMedia === 'function' ? (constraints) => devices.getUserMedia(constraints) : undefined,
-    MediaRecorder: typeof globalThis.MediaRecorder === 'function' ? globalThis.MediaRecorder : undefined,
-  };
+  const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  const Candidate = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
+  return { SpeechRecognition: typeof Candidate === 'function' ? (Candidate as SpeechRecognitionCtor) : undefined };
 }
 
+/** Only in a browser: the installed app's view may have the speech recognition and still hear nothing. */
 export function canDictate(env: VoiceEnv): boolean {
-  return typeof env.getUserMedia === 'function' && typeof env.MediaRecorder === 'function';
+  return typeof env.SpeechRecognition === 'function' && nativeBridge() === null;
 }
 
-/** The types erplora.com transcribes, in the order a browser is asked for them (Chrome, Firefox, Safari). */
-const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
-
-export interface Recording {
-  /** Ends it: the clip and its type, without codecs (`audio/webm`). */
-  stop(): Promise<{ blob: Blob; mime: string }>;
-  /** Throws it away. */
-  cancel(): void;
-}
-
-/** Starts recording; `ended` is called if it stops by itself (two minutes). Throws if the microphone is refused. */
-export async function recordVoice(env: VoiceEnv, ended?: () => void): Promise<Recording> {
-  if (!env.getUserMedia || !env.MediaRecorder) throw new Error('assistant: dictation is not available');
-  const Recorder = env.MediaRecorder;
-  const stream = await env.getUserMedia({ audio: true });
-  const mimeType = RECORDING_TYPES.find((type) => Recorder.isTypeSupported?.(type));
-  const recorder = new Recorder(stream, mimeType ? { mimeType } : {});
-  const chunks: Blob[] = [];
-  const release = () => stream.getTracks().forEach((track) => track.stop());
-  let finished: ((clip: { blob: Blob; mime: string }) => void) | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  recorder.ondataavailable = (event: BlobEvent | { data: Blob }) => {
-    if (event.data.size > 0) chunks.push(event.data);
-  };
-  recorder.onstop = () => {
-    if (timer) clearTimeout(timer);
-    release();
-    const mime = (recorder.mimeType || mimeType || 'audio/webm').split(';')[0].trim();
-    finished?.({ blob: new Blob(chunks, { type: mime }), mime });
-  };
-  recorder.start();
-  const result = new Promise<{ blob: Blob; mime: string }>((resolve) => {
-    finished = resolve;
-  });
-  timer = setTimeout(() => {
-    if (recorder.state !== 'inactive') {
-      recorder.stop();
-      ended?.();
-    }
-  }, MAX_RECORDING_MS);
-  return {
-    stop() {
-      if (recorder.state !== 'inactive') recorder.stop();
-      return result;
-    },
-    cancel() {
-      finished = null;
-      if (recorder.state !== 'inactive') recorder.stop();
-      else release();
-    },
-  };
+/** The words a recognition finished hearing in `event`, joined; none while it is still making them out. */
+export function finalWordsOf(event: SpeechResultEvent): string {
+  const words: string[] = [];
+  for (let i = event.resultIndex; i < event.results.length; i += 1) {
+    const sentence = event.results[i];
+    if (sentence?.isFinal) words.push((sentence[0]?.transcript ?? '').trim());
+  }
+  return words.join(' ').trim();
 }

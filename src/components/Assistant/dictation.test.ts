@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 
-import { ApiError } from '../../sdk/errors';
-import type { LiveClient } from '../../sdk/live-client';
 import { configure, flush, memoryStorage, mountAssistant } from './__tests__/mount-assistant';
-import type { AssistantClip } from './config';
+import { FakeRecognition, microphone } from './__tests__/speech';
 import { configureAssistant } from './config';
-import { type Dictation, type DictationProblem, MAX_AUDIO_BYTES, useDictation } from './dictation';
-import { MAX_RECORDING_MS, type VoiceEnv } from './input';
+import { type Dictation, type DictationProblem, MAX_DICTATION_MS, useDictation } from './dictation';
+import { type VoiceEnv } from './input';
 import { type Assistant, createAssistant, installAssistant } from './state';
 import type { TurnBody } from './stream';
 
@@ -17,6 +15,7 @@ let posted: TurnBody[];
 const mounted: { unmount(): void }[] = [];
 
 beforeEach(() => {
+  FakeRecognition.created = 0;
   posted = [];
   assistant = createAssistant({
     storage: memoryStorage(),
@@ -27,11 +26,10 @@ beforeEach(() => {
   });
   assistant.forUser('u1');
   installAssistant(assistant);
-  FakeRecorder.clip = new Blob(['voz'], { type: 'audio/webm' });
 });
 
 afterEach(() => {
-  // No recording outlives its test (nor its two-minute timer): unmounting throws each one away.
+  // No dictation outlives its test (nor its two-minute timer): unmounting throws each one away.
   for (const host of mounted.splice(0)) host.unmount();
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -39,45 +37,6 @@ afterEach(() => {
   configureAssistant(undefined);
   document.body.innerHTML = '';
 });
-
-class FakeRecorder {
-  static isTypeSupported = () => true;
-  static last: FakeRecorder;
-  /** What the next recording holds. */
-  static clip: Blob;
-  state = 'inactive';
-  mimeType = 'audio/webm;codecs=opus';
-  ondataavailable: ((event: { data: Blob }) => void) | null = null;
-  onstop: (() => void) | null = null;
-  constructor() {
-    FakeRecorder.last = this;
-  }
-  start() {
-    this.state = 'recording';
-  }
-  stop() {
-    this.state = 'inactive';
-    this.ondataavailable?.({ data: FakeRecorder.clip });
-    this.onstop?.();
-  }
-}
-
-function microphone() {
-  const track = { stop: vi.fn() };
-  const stream = { getTracks: () => [track] } as unknown as MediaStream;
-  return { track, stream, getUserMedia: vi.fn(async () => stream), MediaRecorder: FakeRecorder as never };
-}
-
-/** A microphone the browser is still asking for: `allow()` answers. */
-function askingMicrophone() {
-  const mic = microphone();
-  let answer: (stream: MediaStream) => void = () => undefined;
-  const getUserMedia = vi.fn(() => new Promise<MediaStream>((resolve) => (answer = resolve)));
-  return { ...mic, getUserMedia, allow: () => answer(mic.stream) };
-}
-
-/** What the host's server answers a transcription with. */
-type Answer = (clip: AssistantClip) => Response | Promise<Response>;
 
 let dictation: Dictation;
 let problems: DictationProblem[];
@@ -90,19 +49,10 @@ const Host = defineComponent({
   },
 });
 
-async function host(voice: VoiceEnv, answer: Answer = () => Response.json({ text: 'dos cafés', language: 'es' })) {
+async function host(voice: VoiceEnv, locale: 'en' | 'es' = 'es') {
   problems = [];
-  const sent: AssistantClip[] = [];
-  // The host's transcription, through the page's client: what it was given, and the server's answer or its refusal.
-  const transcribe = vi.fn(async (_client: LiveClient, clip: AssistantClip) => {
-    sent.push(clip);
-    const response = await answer(clip);
-    const body = (await response.json()) as { text: string; code?: string; message?: string };
-    if (!response.ok) throw new ApiError(response.status, body.code ?? 'error', body.message ?? '');
-    return body;
-  });
-  configure({ transcribe });
-  const m = await mountAssistant(Host, { locale: 'es', props: { voice } });
+  configure();
+  const m = await mountAssistant(Host, { locale, props: { voice } });
   const unmount = () => {
     const index = mounted.indexOf(handle);
     if (index >= 0) mounted.splice(index, 1);
@@ -110,50 +60,47 @@ async function host(voice: VoiceEnv, answer: Answer = () => Response.json({ text
   };
   const handle = { unmount };
   mounted.push(handle);
-  return { ...m, sent, transcribe, unmount };
+  return { ...m, unmount };
 }
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 6; i += 1) await flush();
 }
 
-/** Records and stops one dictation. */
-async function dictate(): Promise<void> {
-  await dictation.toggle();
-  await dictation.toggle();
+/** Taps, lets the browser start listening, says `words` and taps again. */
+async function dictate(words = 'dos cafés'): Promise<void> {
+  dictation.toggle();
+  FakeRecognition.last.listen();
+  FakeRecognition.last.hear(words);
+  dictation.toggle();
+  FakeRecognition.last.end();
   await settle();
 }
 
 describe('useDictation', () => {
-  it('only where the browser can record', async () => {
+  it('only where the browser recognises speech', async () => {
     await host(microphone());
     expect(dictation.available.value).toBe(true);
-    await host({});
+    await host({ SpeechRecognition: undefined });
     expect(dictation.available.value).toBe(false);
   });
 
-  it('only for a host that transcribes', async () => {
-    configure();
-    const m = await mountAssistant(Host, { locale: 'es', props: { voice: microphone() } });
-    mounted.push(m.wrapper);
-    expect(dictation.available.value).toBe(false);
-  });
-
-  it('a tap records and the next stops: the words land in the box after what was written, the panel opens, nothing is sent', async () => {
-    const m = await host(microphone());
+  it('a tap listens and the next stops: the words land in the box after what was written, the panel opens, nothing is sent', async () => {
+    await host(microphone());
     assistant.state.draft = 'Apunta ';
-    await dictation.toggle();
-    expect(dictation.recording.value).toBe(true);
+    dictation.toggle();
+    expect(dictation.starting.value).toBe(true);
+    FakeRecognition.last.listen();
+    expect([dictation.starting.value, dictation.recording.value]).toEqual([false, true]);
     expect(assistant.state.open).toBe(false);
-    const stopping = dictation.toggle();
-    expect(dictation.transcribing.value).toBe(true);
-    await stopping;
+    FakeRecognition.last.hear('dos cafés');
+    dictation.toggle();
+    expect(FakeRecognition.last.stops).toBe(1);
+    FakeRecognition.last.end();
     await settle();
-    expect(m.sent).toEqual([{ audio: 'dm96', mime_type: 'audio/webm', language: 'es' }]);
-    expect(m.transcribe).toHaveBeenCalledWith(m.client, m.sent[0]);
     expect(assistant.state.draft).toBe('Apunta dos cafés');
     expect(assistant.state.open).toBe(true);
-    expect([dictation.recording.value, dictation.transcribing.value]).toEqual([false, false]);
+    expect([dictation.recording.value, dictation.starting.value]).toEqual([false, false]);
     expect(posted).toEqual([]);
     expect(problems).toEqual([]);
   });
@@ -164,141 +111,186 @@ describe('useDictation', () => {
     expect(assistant.state.draft).toBe('dos cafés');
   });
 
-  // One recording per tap.
-  it('while the browser asks for the microphone, another tap opens no second recording', async () => {
-    const mic = askingMicrophone();
-    await host(mic);
-    const first = dictation.toggle();
-    expect(dictation.starting.value).toBe(true);
-    const second = dictation.toggle();
-    expect(mic.getUserMedia).toHaveBeenCalledTimes(1);
-    mic.allow();
-    await Promise.all([first, second]);
-    expect([dictation.starting.value, dictation.recording.value]).toEqual([false, true]);
+  it('each sentence lands as the browser finishes hearing it, while it still listens', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos cafés');
+    FakeRecognition.last.hear('y una tarta');
+    expect(assistant.state.draft).toBe('dos cafés y una tarta');
+    expect(dictation.recording.value).toBe(true);
   });
 
-  it('a recording over 2 MB is refused as too long, untranscribed, and the box and the panel stay as they were', async () => {
-    const m = await host(microphone());
-    assistant.state.draft = 'Apunta';
-    FakeRecorder.clip = new Blob([new Uint8Array(MAX_AUDIO_BYTES + 1)], { type: 'audio/webm' });
-    await dictate();
-    expect(problems).toEqual(['tooLong']);
-    expect(m.sent).toEqual([]);
-    expect([assistant.state.draft, assistant.state.open]).toEqual(['Apunta', false]);
-    expect(dictation.transcribing.value).toBe(false);
+  it('words the browser is still making out are not written until it is sure', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos', false);
+    expect(assistant.state.draft).toBe('');
   });
 
-  it('a recording of exactly 2 MB is transcribed', async () => {
-    const m = await host(microphone());
-    FakeRecorder.clip = new Blob([new Uint8Array(MAX_AUDIO_BYTES)], { type: 'audio/webm' });
-    await dictate();
+  it('hears in the language of the screen, with its region, and goes on until a tap stops it', async () => {
+    await host(microphone(), 'es');
+    dictation.toggle();
+    expect(FakeRecognition.last.lang).toBe('es-ES');
+    expect(FakeRecognition.last.continuous).toBe(true);
+    dictation.cancel();
+    await host(microphone(), 'en');
+    dictation.toggle();
+    expect(FakeRecognition.last.lang).toBe('en-US');
+  });
+
+  it('it ends by itself when the person stops talking: the words stay in the box', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos cafés');
+    FakeRecognition.last.end();
+    await settle();
+    expect([assistant.state.draft, dictation.recording.value]).toEqual(['dos cafés', false]);
     expect(problems).toEqual([]);
-    expect(m.sent).toHaveLength(1);
+  });
+
+  // One dictation per tap.
+  it('while the browser asks for the microphone, another tap starts no second dictation', async () => {
+    await host(microphone());
+    dictation.toggle();
+    dictation.toggle();
+    expect(FakeRecognition.created).toBe(1);
+    FakeRecognition.last.listen();
+    expect(dictation.recording.value).toBe(true);
   });
 
   it('a dictation nobody said anything in is said as empty, and the box and the panel stay as they were', async () => {
-    await host(microphone(), () => Response.json({ text: '  ', language: 'es' }));
+    await host(microphone());
     assistant.state.draft = 'Apunta';
-    await dictate();
+    await dictate('');
     expect(problems).toEqual(['empty']);
     expect([assistant.state.draft, assistant.state.open]).toEqual(['Apunta', false]);
+    expect(dictation.recording.value).toBe(false);
   });
 
-  it('a transcription that fails is said as failed, and the box and the panel stay as they were', async () => {
+  it('a browser that hears nothing is said as empty once', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.fail('no-speech');
+    FakeRecognition.last.end();
+    await settle();
+    expect(problems).toEqual(['empty']);
+  });
+
+  it('a refused microphone is denied', async () => {
+    for (const error of ['not-allowed', 'service-not-allowed']) {
+      problems = [];
+      await host(microphone());
+      dictation.toggle();
+      FakeRecognition.last.fail(error);
+      FakeRecognition.last.end();
+      await settle();
+      expect(problems).toEqual(['denied']);
+      expect(dictation.recording.value).toBe(false);
+    }
+  });
+
+  it('inside the installed app no dictation is offered', async () => {
+    const win = window as unknown as { __TAURI__?: unknown };
+    win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
+    try {
+      await host(microphone());
+      expect(dictation.available.value).toBe(false);
+    } finally {
+      delete win.__TAURI__;
+    }
+  });
+
+  it('a recognition that fails is said as failed, logged, and the box and the panel stay as they were', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    await host(microphone(), () => Response.json({ code: 'unavailable', message: 'down' }, { status: 503 }));
+    await host(microphone());
     assistant.state.draft = 'Apunta';
-    await dictate();
+    dictation.toggle();
+    FakeRecognition.last.fail('network');
+    FakeRecognition.last.end();
+    await settle();
     expect(problems).toEqual(['failed']);
     expect([assistant.state.draft, assistant.state.open]).toEqual(['Apunta', false]);
-    expect(dictation.transcribing.value).toBe(false);
+    expect([dictation.recording.value, dictation.starting.value]).toEqual([false, false]);
     expect(logged).toHaveBeenCalled();
   });
 
-  it('a refused microphone is denied, inside the installed app deniedInApp, and one that does not start failed', async () => {
+  it('a recognition that does not start is said as failed', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const said: DictationProblem[] = [];
-    const refusing = (error: Error) => ({ ...microphone(), getUserMedia: vi.fn(async () => Promise.reject(error)) });
-    for (const [error, inApp] of [
-      [new DOMException('no', 'NotAllowedError'), false],
-      [new DOMException('no', 'SecurityError'), false],
-      [new DOMException('no', 'NotAllowedError'), true],
-      [new DOMException('busy', 'NotReadableError'), false],
-    ] as const) {
-      const win = window as unknown as { __TAURI__?: unknown };
-      if (inApp) win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
-      try {
-        await host(refusing(error));
-        await dictation.toggle();
-        said.push(...problems);
-        expect([dictation.starting.value, dictation.recording.value]).toEqual([false, false]);
-      } finally {
-        delete win.__TAURI__;
-      }
-    }
-    expect(said).toEqual(['denied', 'denied', 'deniedInApp', 'failed']);
+    await host({
+      SpeechRecognition: class {
+        start(): void {
+          throw new DOMException('busy', 'InvalidStateError');
+        }
+      } as unknown as VoiceEnv['SpeechRecognition'],
+    });
+    dictation.toggle();
+    await settle();
+    expect(problems).toEqual(['failed']);
+    expect(dictation.starting.value).toBe(false);
   });
 
-  it('at two minutes it stops by itself and what was said is transcribed', async () => {
-    const m = await host(microphone());
+  it('a failure after words were heard keeps them and says nothing', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos cafés');
+    FakeRecognition.last.fail('network');
+    FakeRecognition.last.end();
+    await settle();
+    expect([assistant.state.draft, problems]).toEqual(['dos cafés', []]);
+  });
+
+  it('at two minutes it stops by itself and what was said is in the box', async () => {
+    await host(microphone());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await dictation.toggle();
-    expect(dictation.recording.value).toBe(true);
-    await vi.advanceTimersByTimeAsync(MAX_RECORDING_MS);
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos cafés');
+    await vi.advanceTimersByTimeAsync(MAX_DICTATION_MS);
+    expect(FakeRecognition.last.stops).toBe(1);
+    FakeRecognition.last.end();
     vi.useRealTimers();
     await settle();
-    expect(m.sent).toHaveLength(1);
     expect([dictation.recording.value, assistant.state.draft, assistant.state.open]).toEqual([false, 'dos cafés', true]);
   });
 
-  it('cancel throws the recording away and frees the microphone, untranscribed', async () => {
-    const mic = microphone();
-    const m = await host(mic);
-    await dictation.toggle();
+  it('cancel ends the dictation and throws away what it hears from then on', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    FakeRecognition.last.hear('dos cafés');
     dictation.cancel();
+    FakeRecognition.last.hear('y una tarta');
+    FakeRecognition.last.fail('aborted');
+    FakeRecognition.last.end();
     await settle();
-    expect([dictation.recording.value, FakeRecorder.last.state]).toEqual([false, 'inactive']);
-    expect(mic.track.stop).toHaveBeenCalled();
-    expect(m.sent).toEqual([]);
+    expect(FakeRecognition.last.aborts).toBe(1);
+    expect([assistant.state.draft, assistant.state.open, problems]).toEqual(['dos cafés', true, []]);
+    expect(dictation.recording.value).toBe(false);
   });
 
-  it('leaving the screen throws the recording away, untranscribed', async () => {
-    const mic = microphone();
-    const m = await host(mic);
-    await dictation.toggle();
+  it('leaving the screen ends the dictation and what it hears from then on is not written', async () => {
+    const m = await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
     m.unmount();
+    FakeRecognition.last.hear('dos cafés');
+    FakeRecognition.last.end();
     await settle();
-    expect(FakeRecorder.last.state).toBe('inactive');
-    expect(mic.track.stop).toHaveBeenCalled();
-    expect(m.sent).toEqual([]);
+    expect([assistant.state.draft, assistant.state.open]).toEqual(['', false]);
+    expect(FakeRecognition.last.aborts).toBe(1);
   });
 
-  // The composer leaves with the panel: closing it while «Transcribing…» keeps what was said in the box, as before, and
-  // does not open the panel the person has just closed.
-  it('leaving the screen while it transcribes: the words still land in the box, and the panel stays as it is', async () => {
-    let reply: (response: Response) => void = () => undefined;
-    const m = await host(microphone(), () => new Promise<Response>((resolve) => (reply = resolve)));
-    await dictation.toggle();
-    const stopping = dictation.toggle();
-    await settle();
-    expect(m.sent).toHaveLength(1);
+  it('leaving the screen while the browser asks for the microphone: it does not listen when it arrives', async () => {
+    const m = await host(microphone());
+    dictation.toggle();
     m.unmount();
-    reply(Response.json({ text: 'dos cafés', language: 'es' }));
-    await stopping;
-    await settle();
-    expect([assistant.state.draft, assistant.state.open]).toEqual(['dos cafés', false]);
-  });
-
-  it('leaving the screen while the browser asks for the microphone frees it as soon as it arrives', async () => {
-    const mic = askingMicrophone();
-    const m = await host(mic);
-    const first = dictation.toggle();
-    m.unmount();
-    mic.allow();
-    await first;
-    await settle();
-    expect(FakeRecorder.last.state).toBe('inactive');
-    expect(mic.track.stop).toHaveBeenCalled();
-    expect([dictation.recording.value, m.sent]).toEqual([false, []]);
+    FakeRecognition.last.listen();
+    expect([dictation.starting.value, dictation.recording.value]).toEqual([false, false]);
+    expect(FakeRecognition.last.aborts).toBeGreaterThanOrEqual(1);
   });
 });

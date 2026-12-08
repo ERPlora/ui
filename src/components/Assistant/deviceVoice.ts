@@ -1,6 +1,5 @@
-// The browser's own voice (`speechSynthesis`): the fallback of the server's voice and a choice of its own
-// (`DEVICE_VOICE`). The Android webview has no `speechSynthesis`, so in the installed app the system's voice reads
-// instead (`nativeVoice.ts`).
+// The browser's own voice (`speechSynthesis`). The Android webview has no `speechSynthesis`, so in the installed
+// app the system's voice reads instead (`nativeVoice.ts`).
 import type { AssistantLanguage } from './voices';
 
 /** Always with the region: a bare `es` leaves the device to read in its first voice of any region. */

@@ -3,7 +3,7 @@
 // (`configureAssistant`). From 768 px it docks on the right and pushes the screen, which keeps working; on a phone it
 // covers the screen over a veil. The device remembers whether it is open. The card of a write and the report dialog
 // show over everything, even with the panel closed.
-import { IonButton, IonSelect, IonSelectOption } from '@ionic/vue';
+import { IonButton } from '@ionic/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -220,7 +220,7 @@ function signIn(): void {
   window.location.reload();
 }
 
-const { canSpeak, speaking, failedRead, listen, voiceChoice, voiceOptions, chooseVoice } = useReadAloud({
+const { canSpeak, speaking, failedRead, listen } = useReadAloud({
   open: () => state.open,
   nameOf,
 });
@@ -261,23 +261,6 @@ onBeforeUnmount(() => {
           />
           {{ t('assistant.title') }}
         </h2>
-        <ion-select
-          v-if="voiceOptions.length"
-          class="assistant-voice"
-          data-testid="assistant-voice"
-          interface="popover"
-          :aria-label="t('assistant.speech.voice')"
-          :value="voiceChoice"
-          @ion-change="chooseVoice"
-        >
-          <ion-select-option
-            v-for="option in voiceOptions"
-            :key="option.id"
-            :value="option.id"
-          >
-            {{ option.label }}
-          </ion-select-option>
-        </ion-select>
         <ion-button
           v-if="state.thread.bubbles.length"
           fill="clear"
@@ -474,15 +457,6 @@ onBeforeUnmount(() => {
 .assistant-title-icon {
   flex: none;
   color: var(--ion-color-primary);
-}
-.assistant-voice {
-  flex: none;
-  max-width: 10rem;
-  min-height: 36px;
-  font-size: 0.875rem;
-  color: var(--ion-color-medium-shade, #5f6368);
-  --padding-start: 8px;
-  --padding-end: 4px;
 }
 .assistant-thread {
   flex: 1 1 auto;

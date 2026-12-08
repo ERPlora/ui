@@ -78,7 +78,7 @@ describe('assistantMessages', () => {
   it('say nothing of reading aloud that the chat never says (`assistant.speech`: no orphan words)', () => {
     const named = namedKeys();
     const speech = [...EN.keys()].filter((key) => key.startsWith('assistant.speech.'));
-    expect(speech.sort()).toEqual(['assistant.speech.device', 'assistant.speech.failed', 'assistant.speech.voice']);
+    expect(speech.sort()).toEqual(['assistant.speech.failed']);
     expect(speech.filter((key) => !named.has(key))).toEqual([]);
   });
 });

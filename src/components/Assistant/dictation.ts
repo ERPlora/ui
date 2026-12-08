@@ -1,117 +1,173 @@
 // One dictation for every screen that dictates to the assistant: the composer's «Dictate by voice» and an app's key
-// that opens the assistant by dictating. While the browser asks for the microphone another tap opens no second
-// recording. The words land in the assistant's box after what was written and are never sent by themselves: the person
-// reads what was understood and sends it. Leaving the screen throws away a recording the browser was still starting too
-// (its microphone is freed as soon as it arrives); a transcription already on its way still lands, without opening the
-// panel.
-import { computed, type MaybeRefOrGetter, onBeforeUnmount, ref, shallowRef, toValue } from 'vue';
+// that opens the assistant by dictating. The browser's own speech recognition does it: where the browser has none, and
+// inside the installed app, the screen offers no dictation. While the browser asks for the microphone another tap starts no second dictation. Each
+// sentence lands in the assistant's box as the browser understands it, after what was written, and is never sent by
+// itself: the person reads what was understood and sends it. Leaving the screen ends a dictation, one the browser was
+// still starting too.
+import { computed, type MaybeRefOrGetter, type Ref, onBeforeUnmount, ref, type ShallowRef, shallowRef, toValue } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useLiveClient } from '../../sdk/live-client';
-import { nativeBridge } from '../../shell/native-bridge';
-import { base64Of } from '../MessageComposer';
-import { assistantConfig } from './config';
-import { browserVoice, canDictate, type Recording, recordVoice, type VoiceEnv } from './input';
+import { DEVICE_LANGS } from './deviceVoice';
+import { browserVoice, canDictate, finalWordsOf, type SpeechRecognitionLike, type VoiceEnv } from './input';
 import { useAssistant } from './state';
+import { languageOf } from './voices';
 
-/** A dictation is transcribed up to 2 MB of audio. */
-export const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
+/** A dictation ends by itself after this, and what was said is already in the box. */
+export const MAX_DICTATION_MS = 120_000;
 
 /** Why a dictation did not land; the chat's catalogue says each as `assistant.voice.<problem>`. */
-export type DictationProblem = 'denied' | 'deniedInApp' | 'tooLong' | 'empty' | 'failed';
+export type DictationProblem = 'denied' | 'empty' | 'failed';
+
+/** The browser's errors that mean the microphone was not allowed. */
+const REFUSED = new Set(['not-allowed', 'service-not-allowed']);
 
 export interface DictationOptions {
-  /** The microphone and the recorder; the browser's when not given. */
+  /** The browser's speech recognition; the browser's own when not given. */
   voice?: MaybeRefOrGetter<VoiceEnv>;
   onProblem?: (problem: DictationProblem) => void;
 }
 
-/** Called from `setup()`: the dictation of that screen, thrown away when it unmounts. */
+/** The screen's dictation while it lasts. */
+interface DictationState {
+  /** The browser is listening to it. */
+  current: ShallowRef<SpeechRecognitionLike | null>;
+  /** The browser is still asking for the microphone. */
+  starting: Ref<boolean>;
+  /** Grows each time a dictation is thrown away; what that one says from then on is dropped. */
+  generation: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
+/** What the screen gives a dictation and does with what it hears. */
+interface DictationHost {
+  voice(): VoiceEnv;
+  language(): string;
+  words(words: string): void;
+  problem(problem: DictationProblem): void;
+}
+
+/** One dictation, from the tap that starts it to the browser letting go. */
+interface BegunDictation {
+  recognition: SpeechRecognitionLike;
+  /** The state's generation when it started. */
+  mine: number;
+  heard: boolean;
+  /** Its problem was already said: the end of the dictation says nothing more. */
+  settled: boolean;
+}
+
+/** The problem a browser error is said as, before any word was heard. */
+function problemOf(error: string | undefined): DictationProblem {
+  if (error === 'no-speech') return 'empty';
+  if (REFUSED.has(error ?? '')) return 'denied';
+  console.error('assistant: dictation failed', error);
+  return 'failed';
+}
+
+/** The browser stopped listening: nobody said anything and nothing was said yet is an empty dictation. */
+function ended(dictation: BegunDictation, state: DictationState, host: DictationHost): void {
+  if (state.timer) clearTimeout(state.timer);
+  state.timer = null;
+  state.starting.value = false;
+  if (state.current.value === dictation.recognition) state.current.value = null;
+  if (dictation.mine === state.generation && !dictation.heard && !dictation.settled) host.problem('empty');
+}
+
+function follow(dictation: BegunDictation, state: DictationState, host: DictationHost): void {
+  const { recognition } = dictation;
+  const thrownAway = () => dictation.mine !== state.generation;
+  recognition.onresult = (event) => {
+    const words = finalWordsOf(event);
+    if (thrownAway() || !words) return;
+    dictation.heard = true;
+    host.words(words);
+  };
+  recognition.onerror = (event) => {
+    // After words were heard they stay in the box: a failure then has nothing to add.
+    if (thrownAway() || dictation.heard || event.error === 'aborted') return;
+    dictation.settled = true;
+    host.problem(problemOf(event.error));
+  };
+  recognition.onend = () => ended(dictation, state, host);
+}
+
+function startDictation(state: DictationState, host: DictationHost): void {
+  const Recognizer = host.voice().SpeechRecognition;
+  if (!Recognizer) return;
+  const dictation: BegunDictation = { recognition: new Recognizer(), mine: state.generation, heard: false, settled: false };
+  const { recognition } = dictation;
+  recognition.lang = host.language();
+  // It goes on until a tap stops it or nobody talks for a while.
+  recognition.continuous = true;
+  recognition.interimResults = false;
+  recognition.onstart = () => {
+    if (dictation.mine !== state.generation) return recognition.abort();
+    state.starting.value = false;
+    state.current.value = recognition;
+    state.timer = setTimeout(() => recognition.stop(), MAX_DICTATION_MS);
+  };
+  follow(dictation, state, host);
+  state.starting.value = true;
+  try {
+    recognition.start();
+  } catch (error) {
+    console.error('assistant: dictation failed', error);
+    state.starting.value = false;
+    host.problem('failed');
+  }
+}
+
+/** Ends the dictation now; what it says from then on is dropped, because the screen moved on. */
+function throwAway(state: DictationState): void {
+  state.generation += 1;
+  state.starting.value = false;
+  if (state.timer) clearTimeout(state.timer);
+  state.timer = null;
+  const listening = state.current.value;
+  state.current.value = null;
+  listening?.abort();
+}
+
+/** Called from `setup()`: the dictation of that screen, ended when it unmounts. */
 export function useDictation(options: DictationOptions = {}) {
   const { locale } = useI18n({ useScope: 'global' });
-  const client = useLiveClient();
   const assistant = useAssistant();
-  const { transcribe: transcribeClip } = assistantConfig();
   const fallback = options.voice === undefined ? browserVoice() : undefined;
   const voice = (): VoiceEnv => fallback ?? toValue(options.voice) ?? {};
-
-  const current = shallowRef<Recording | null>(null);
-  const transcribing = ref(false);
-  /** The browser is still asking for the microphone. */
-  const starting = ref(false);
-  /** Bumped by `cancel`: a recording that arrives after it is thrown away; a transcription, not opening the panel. */
-  let generation = 0;
-
-  const available = computed(() => transcribeClip !== undefined && canDictate(voice()));
-  const recording = computed(() => current.value !== null);
-
-  function say(problem: DictationProblem): void {
-    options.onProblem?.(problem);
-  }
-
-  async function transcribe(clip: Recording): Promise<void> {
-    const mine = generation;
-    transcribing.value = true;
-    try {
-      const { blob, mime } = await clip.stop();
-      if (blob.size > MAX_AUDIO_BYTES) return say('tooLong');
-      if (!transcribeClip) return say('failed');
-      const answer = await transcribeClip(client, { audio: await base64Of(blob), mime_type: mime, language: locale.value });
-      const words = answer.text.trim();
-      if (!words) return say('empty');
+  const state: DictationState = {
+    current: shallowRef(null),
+    starting: ref(false),
+    generation: 0,
+    timer: null,
+  };
+  const host: DictationHost = {
+    voice,
+    language: () => DEVICE_LANGS[languageOf(locale.value)],
+    words: (words) => {
       const before = assistant.state.draft.trimEnd();
       assistant.state.draft = before ? `${before} ${words}` : words;
-      // Left meanwhile (the panel closed while «Transcribing…»): the words wait in the box, the panel stays as it is.
-      if (mine === generation) assistant.setOpen(true);
-    } catch (error) {
-      console.error('assistant: dictation failed', error);
-      say('failed');
-    } finally {
-      transcribing.value = false;
-    }
-  }
+      assistant.setOpen(true);
+    },
+    problem: (problem) => options.onProblem?.(problem),
+  };
+  const available = computed(() => canDictate(voice()));
+  const recording = computed(() => state.current.value !== null);
 
-  async function start(): Promise<void> {
-    const mine = generation;
-    starting.value = true;
-    try {
-      // Two minutes: it stops by itself and what was said is transcribed.
-      const started = await recordVoice(voice(), () => {
-        if (current.value === started) {
-          current.value = null;
-          void transcribe(started);
-        }
-      });
-      if (mine !== generation) return started.cancel();
-      current.value = started;
-    } catch (error) {
-      const denied = error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
-      if (!denied) console.error('assistant: the microphone did not start', error);
-      // The installed app has no browser bar: there the microphone is allowed again in the device's settings.
-      say(denied ? (nativeBridge() ? 'deniedInApp' : 'denied') : 'failed');
-    } finally {
-      starting.value = false;
-    }
-  }
-
-  /** A tap: records, or stops and transcribes what was recorded. */
-  async function toggle(): Promise<void> {
-    if (transcribing.value || starting.value) return;
-    const clip = current.value;
-    if (!clip) return start();
-    current.value = null;
-    return transcribe(clip);
+  /** A tap: starts listening, or stops and keeps what was heard. */
+  function toggle(): void {
+    if (state.starting.value) return;
+    const listening = state.current.value;
+    if (listening) return listening.stop();
+    startDictation(state, host);
   }
 
   function cancel(): void {
-    generation += 1;
-    current.value?.cancel();
-    current.value = null;
+    throwAway(state);
   }
 
   onBeforeUnmount(cancel);
 
-  return { available, recording, transcribing, starting, toggle, cancel };
+  return { available, recording, starting: state.starting, toggle, cancel };
 }
 
 export type Dictation = ReturnType<typeof useDictation>;

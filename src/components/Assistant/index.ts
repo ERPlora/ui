@@ -1,5 +1,5 @@
 // The assistant's chat, the same for the Hub and the SaaS (each with its own tools): the panel, its topbar button, the
-// conversation's state, dictation, the voices it reads aloud in and the card's words. The host configures it once when it boots
+// conversation's state, dictation and the card's words. The host configures it once when it boots
 // (`configureAssistant`) and merges its words (`assistantMessages`) into its catalogues.
 export { default as AssistantButton } from './AssistantButton.vue';
 export { default as AssistantEmpty } from './AssistantEmpty.vue';
@@ -10,14 +10,12 @@ export type { AssistantCard, AssistantField, CardFormat } from './card';
 export { assistantConfig, configureAssistant, spentNoteKeyOf, verbKeyOf } from './config';
 export type {
   AssistantApproval,
-  AssistantClip,
   AssistantConfig,
   AssistantReportInput,
-  AssistantSpeech,
   AssistantToolFile,
   AssistantUsage,
 } from './config';
-export { MAX_AUDIO_BYTES, useDictation } from './dictation';
+export { useDictation } from './dictation';
 export type { Dictation, DictationOptions, DictationProblem } from './dictation';
 export type { Bubble, ChatMessage } from './history';
 export { ASSISTANT_ICONS } from './icons';
@@ -29,6 +27,6 @@ export { createAssistant, forgetAssistant, installAssistant, useAssistant } from
 export type { Assistant, AssistantDeps, AssistantState } from './state';
 export type { Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
 export { useAssistantPageTools } from './useAssistantPageTools';
-export { DEVICE_VOICE, languageOf } from './voices';
-export type { AssistantLanguage, AssistantVoice } from './voices';
+export { languageOf } from './voices';
+export type { AssistantLanguage } from './voices';
 export { default as AssistantWriting } from './AssistantWriting.vue';

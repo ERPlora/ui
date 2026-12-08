@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LiveClient } from '../../sdk/live-client';
 import { accessibleName, configure, flush, memoryStorage, mountAssistant } from './__tests__/mount-assistant';
-import { type AssistantClip, type AssistantToolFile, configureAssistant } from './config';
+import { FakeRecognition, microphone } from './__tests__/speech';
+import { type AssistantToolFile } from './config';
+import { configureAssistant } from './config';
 import { type Assistant, createAssistant, installAssistant } from './state';
 import type { TurnBody, TurnOptions } from './stream';
 import AssistantComposer from './AssistantComposer.vue';
@@ -11,6 +12,7 @@ let assistant: Assistant;
 let posted: TurnBody[];
 
 beforeEach(() => {
+  FakeRecognition.created = 0;
   posted = [];
   assistant = createAssistant({
     storage: memoryStorage(),
@@ -34,53 +36,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-class Recorder {
-  static isTypeSupported = () => true;
-  static current: Recorder;
-  state = 'inactive';
-  mimeType = 'audio/webm;codecs=opus';
-  ondataavailable: ((event: { data: Blob }) => void) | null = null;
-  onstop: (() => void) | null = null;
-  constructor() {
-    Recorder.current = this;
-  }
-  start() {
-    this.state = 'recording';
-  }
-  stop() {
-    this.state = 'inactive';
-    this.ondataavailable?.({ data: new Blob(['voz'], { type: 'audio/webm' }) });
-    this.onstop?.();
-  }
-}
-
-const microphone = () => ({
-  getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: () => undefined }] }) as unknown as MediaStream),
-  MediaRecorder: Recorder as never,
-});
-
 interface ComposerOptions {
   offline?: boolean;
   voice?: object;
-  answer?: () => { text: string };
   locale?: 'en' | 'es';
-  transcribes?: boolean;
   toolFiles?: AssistantToolFile[];
 }
 
 async function composer(options: ComposerOptions = {}) {
-  const sent: AssistantClip[] = [];
-  // The host's transcription (the Hub's, through erplora.com), unless the test's host has none.
-  const transcribe = vi.fn(async (_client: LiveClient, clip: AssistantClip) => {
-    sent.push(clip);
-    return (options.answer ?? (() => ({ text: 'dos cafés' })))();
-  });
-  configure({ ...(options.transcribes === false ? {} : { transcribe }), ...(options.toolFiles ? { toolFiles: options.toolFiles } : {}) });
+  configure({ ...(options.toolFiles ? { toolFiles: options.toolFiles } : {}) });
   const m = await mountAssistant(AssistantComposer, {
     locale: options.locale ?? 'es',
     props: { offline: options.offline ?? false, voice: options.voice ?? {} },
   });
-  return { ...m, sent };
+  return m;
 }
 
 const box = (m: Awaited<ReturnType<typeof composer>>) => m.wrapper.get('[data-testid="assistant-input"]');
@@ -94,6 +63,39 @@ function key(m: Awaited<ReturnType<typeof composer>>, fields: KeyboardEventInit)
   const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...fields });
   box(m).element.dispatchEvent(event);
   return event;
+}
+
+type Mounted = Awaited<ReturnType<typeof composer>>;
+
+const micName = (m: Mounted) => accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element);
+
+const problem = (m: Mounted) => m.wrapper.get('[data-testid="assistant-composer-problem"]').text();
+
+/** The browser starts listening to the dictation that was asked for. */
+async function startListening() {
+  FakeRecognition.last.listen();
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+/** Taps the microphone and the browser starts listening. */
+async function listen(m: Mounted) {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  await startListening();
+}
+
+/** Taps the microphone and the browser refuses it with `error`. */
+async function refuse(m: Mounted, error = 'not-allowed') {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  FakeRecognition.last.fail(error);
+  FakeRecognition.last.end();
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+/** Taps the microphone again: the dictation ends and what it heard stays. */
+async function stop(m: Mounted) {
+  await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+  FakeRecognition.last.end();
+  for (let i = 0; i < 6; i += 1) await flush();
 }
 
 async function attach(m: Awaited<ReturnType<typeof composer>>, ...files: File[]) {
@@ -207,111 +209,82 @@ describe('AssistantComposer', () => {
     expect(m.wrapper.findAll('[data-testid="assistant-file"]')).toHaveLength(0);
   });
 
-  it('no microphone where the browser cannot record', async () => {
+  it('no microphone where the browser cannot recognise speech', async () => {
     const m = await composer({ voice: {} });
     expect(m.wrapper.find('[data-testid="assistant-mic"]').exists()).toBe(false);
   });
 
-  it('no microphone for a host that does not transcribe', async () => {
-    const m = await composer({ voice: microphone(), transcribes: false });
-    expect(m.wrapper.find('[data-testid="assistant-mic"]').exists()).toBe(false);
-  });
-
-  // The microphone in the panel: voice to text through erplora.com.
+  // The microphone in the panel: voice to text by the browser itself.
   it('dictating: the words land in the box after what was written, and nothing is sent', async () => {
-    const voice = microphone();
-    const m = await composer({ voice });
+    const m = await composer({ voice: microphone() });
     await type(m, 'Apunta');
     const mic = m.wrapper.get('[data-testid="assistant-mic"]');
-    expect(accessibleName(mic.element)).toBe('Dictar por voz');
-    expect(mic.attributes('title')).toBe('Dictar por voz');
-    await mic.trigger('click');
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
-    expect(m.wrapper.get('[data-testid="assistant-mic"]').attributes('title')).toBe('Detener la grabación');
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 6; i += 1) await flush();
-    expect(m.sent).toEqual([{ audio: 'dm96', mime_type: 'audio/webm', language: 'es' }]);
+    expect([accessibleName(mic.element), mic.attributes('title')]).toEqual(['Dictar por voz', 'Dictar por voz']);
+    await listen(m);
+    expect([micName(m), m.wrapper.get('[data-testid="assistant-mic"]').attributes('title')]).toEqual([
+      'Detener la grabación',
+      'Detener la grabación',
+    ]);
+    FakeRecognition.last.hear('dos cafés');
+    await stop(m);
+    expect(FakeRecognition.last.stops).toBe(1);
     expect(assistant.state.draft).toBe('Apunta dos cafés');
+    expect(micName(m)).toBe('Dictar por voz');
     expect(posted).toEqual([]);
   });
 
-  // A second tap while the browser still asks for the microphone must not open a second recording: the first one
-  // would stay on, untranscribed, until its two minutes.
-  it('two taps while the browser asks for the microphone open one recording, and the next tap transcribes it', async () => {
-    let allow: (stream: MediaStream) => void = () => undefined;
-    const voice = {
-      ...microphone(),
-      getUserMedia: vi.fn(() => new Promise<MediaStream>((resolve) => (allow = resolve))),
-    };
-    const m = await composer({ voice });
+  // A second tap while the browser still asks for the microphone must not start a second dictation.
+  it('two taps while the browser asks for the microphone open one dictation, and the next tap ends it', async () => {
+    const m = await composer({ voice: microphone() });
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
     await flush();
-    expect(voice.getUserMedia).toHaveBeenCalledTimes(1);
-    allow({ getTracks: () => [{ stop: () => undefined }] } as unknown as MediaStream);
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 6; i += 1) await flush();
-    expect(m.sent).toHaveLength(1);
+    expect(FakeRecognition.created).toBe(1);
+    await startListening();
+    expect(micName(m)).toBe('Detener la grabación');
+    FakeRecognition.last.hear('dos cafés');
+    await stop(m);
+    expect(FakeRecognition.created).toBe(1);
     expect(assistant.state.draft).toBe('dos cafés');
-    expect(voice.getUserMedia).toHaveBeenCalledTimes(1);
   });
 
   it('a microphone refused, or a dictation nobody said anything in, says so in a line', async () => {
-    const denied = { ...microphone(), getUserMedia: vi.fn(async () => Promise.reject(new DOMException('no', 'NotAllowedError'))) };
-    const m = await composer({ voice: denied });
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(m.wrapper.get('[data-testid="assistant-composer-problem"]').text()).toBe(
-      'El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.',
-    );
-    m.wrapper.unmount();
-    const silent = await composer({ voice: microphone(), answer: () => ({ text: '  ' }) });
-    await silent.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 3; i += 1) await flush();
-    await silent.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 6; i += 1) await flush();
-    expect(silent.wrapper.get('[data-testid="assistant-composer-problem"]').text()).toBe(
-      'No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.',
-    );
+    const refused = await composer({ voice: microphone() });
+    await refuse(refused);
+    expect(problem(refused)).toBe('El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.');
+    refused.wrapper.unmount();
+    const silent = await composer({ voice: microphone() });
+    await listen(silent);
+    await stop(silent);
+    expect(problem(silent)).toBe('No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.');
   });
 
-  it('the line about a refused microphone stays until the next tap, which records once it is allowed', async () => {
-    const voice = microphone();
-    voice.getUserMedia.mockRejectedValueOnce(new DOMException('no', 'NotAllowedError'));
-    const m = await composer({ voice });
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 3; i += 1) await flush();
+  it('the line about a refused microphone stays until the next tap, which listens once it is allowed', async () => {
+    const m = await composer({ voice: microphone() });
+    await refuse(m);
     expect(m.wrapper.find('[data-testid="assistant-composer-problem"]').exists()).toBe(true);
-    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-    for (let i = 0; i < 3; i += 1) await flush();
+    await listen(m);
     expect(m.wrapper.find('[data-testid="assistant-composer-problem"]').exists()).toBe(false);
-    expect(accessibleName(m.wrapper.get('[data-testid="assistant-mic"]').element)).toBe('Detener la grabación');
+    expect(micName(m)).toBe('Detener la grabación');
   });
 
-  // The installed app (Android, Windows) has no browser bar, so a refused microphone is allowed again in the
-  // device's settings; in a browser, in the browser.
-  it('a microphone refused inside the installed app points to the device settings, in a browser to the browser', async () => {
+  // A refusal the browser blames on its settings (a policy that forbids the microphone) is said like a denied one.
+  it('a microphone a browser policy forbids says the same as a refused one', async () => {
+    const m = await composer({ voice: microphone(), locale: 'en' });
+    await refuse(m, 'service-not-allowed');
+    expect(problem(m)).toBe('Microphone access is blocked. Allow it in your browser to dictate.');
+  });
+
+  it('inside the installed app the microphone is not offered, even where the browser has a speech recognition', async () => {
     const win = window as unknown as { __TAURI__?: unknown };
-    const refusal = async (locale: 'en' | 'es') => {
-      const denied = { ...microphone(), getUserMedia: vi.fn(async () => Promise.reject(new DOMException('no', 'NotAllowedError'))) };
-      const m = await composer({ voice: denied, locale });
-      await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
-      for (let i = 0; i < 3; i += 1) await flush();
-      const said = m.wrapper.get('[data-testid="assistant-composer-problem"]').text();
-      m.wrapper.unmount();
-      return said;
-    };
     win.__TAURI__ = { core: { invoke: vi.fn(async () => null) } };
     try {
-      expect(await refusal('es')).toBe('El acceso al micrófono está denegado. Permítelo en los ajustes del dispositivo para dictar.');
-      expect(await refusal('en')).toBe('Microphone access is blocked. Allow it in your device settings to dictate.');
+      const m = await composer({ voice: microphone() });
+      expect(m.wrapper.find('[data-testid="assistant-mic"]').exists()).toBe(false);
     } finally {
       delete win.__TAURI__;
     }
-    expect(await refusal('es')).toBe('El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.');
-    expect(await refusal('en')).toBe('Microphone access is blocked. Allow it in your browser to dictate.');
+    const browser = await composer({ voice: microphone() });
+    expect(micName(browser)).toBe('Dictar por voz');
   });
 });

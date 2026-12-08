@@ -4,7 +4,6 @@
 // Every optional field is a piece of the chat: without it, that piece is not there.
 import type { LiveClient } from '../../sdk/live-client';
 import type { ShellSession } from '../../shell/session';
-import type { AssistantLanguage, AssistantVoice } from './voices';
 
 /** The month's messages of the assistant: `limit` 0 is a plan without it; a demo counts none. */
 export interface AssistantUsage {
@@ -12,24 +11,6 @@ export interface AssistantUsage {
   limit: number;
   resets_at: string | null;
   demo: boolean;
-}
-
-/** A dictation to turn into words: the recording in base64, its type and the language it was said in. */
-export interface AssistantClip {
-  audio: string;
-  mime_type: string;
-  language: string;
-}
-
-/** A text to read aloud in a server voice: the voice's id in the host's catalogue (`AssistantConfig.voices`; empty: the
- *  server's own for the language) and the language it is read in. */
-export interface AssistantSpeech {
-  text: string;
-  language: AssistantLanguage;
-  voice: string;
-  /** Aborted when the person stops the reading (or asks for another) before the audio arrives: the host passes it to
-   *  its `fetch`, so the server's work and the download stop too. */
-  signal?: AbortSignal;
 }
 
 export interface AssistantReportInput {
@@ -86,19 +67,11 @@ export interface AssistantConfig {
   lastMessageOnly?: boolean;
   /** Reads the month's allowance; rejects when it cannot be read (then the panel says nothing of it). */
   usage?: (client: LiveClient) => Promise<AssistantUsage>;
-  /** Turns a dictation into words; without it, no microphone. */
-  transcribe?: (client: LiveClient, clip: AssistantClip) => Promise<{ text: string }>;
   /** Sends the report of an answer; without it, no «Report a problem». */
   report?: (client: LiveClient, report: AssistantReportInput) => Promise<unknown>;
-  /** Whether an answer offers «Read aloud» (the server's voice or the device's, where it has one); on when not given,
-   *  `false` turns it off. */
+  /** Whether an answer offers «Read aloud» in the device's voice, where it has one; on when not given, `false` turns it
+   *  off. */
   readAloud?: boolean;
-  /** The audio (mp3) of a text read in a server voice; rejects when it cannot (not configured, down), and the device's
-   *  voice reads it instead. Without it, the device's voice and no choice of voice. */
-  speak?: (input: AssistantSpeech) => Promise<Blob>;
-  /** The server voices the person may choose among, with `speak`, the first of each language by default: the ids are
-   *  the contract between the host and its server. Without them, nothing to choose and `speak` is asked with no voice. */
-  voices?: readonly AssistantVoice[];
   /** Who sees the assistant's button; everyone signed in when not given. */
   canUse?: (session: ShellSession) => boolean;
   /** Who may upgrade the plan (only ever offered on the web); nobody when not given. */

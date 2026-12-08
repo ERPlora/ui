@@ -12,7 +12,8 @@
     "./testing": "./src/testing/index.ts",
     "./testing/data-table": "./src/testing/dataTable.ts",
     "./testing/ionic": "./src/testing/ionic.ts",
-    "./testing/mail": "./src/testing/mail.ts"
+    "./testing/mail": "./src/testing/mail.ts",
+    "./testing/speech": "./src/testing/speech.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -36,6 +37,7 @@
     "vue-router": "^4.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.0",
     "@vue/test-utils": "^2.0.0",
     "eslint": "^9.0.0",
     "eslint-plugin-vue": "^10.11.1",
