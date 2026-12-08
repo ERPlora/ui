@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "src/components/Assistant/dictation.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/components/Assistant/guide.ts": {
     "max-params": {
       "count": 1
@@ -28,11 +23,6 @@
   "src/components/Assistant/nativeVoice.ts": {
     "max-lines-per-function": {
       "count": 2
-    }
-  },
-  "src/components/Assistant/readAloud.ts": {
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/components/DataTable/model.ts": {

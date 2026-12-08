@@ -53,4 +53,8 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
   it('serves the mails alone for an e2e in plain Node (Playwright), without the icons Vite bakes', () => {
     expect((pkg.exports as Record<string, string>)['./testing/mail']).toBe('./src/testing/mail.ts');
   });
+
+  it('serves the browser speech recognition of an e2e alone, without the icons Vite bakes', () => {
+    expect((pkg.exports as Record<string, string>)['./testing/speech']).toBe('./src/testing/speech.ts');
+  });
 });
