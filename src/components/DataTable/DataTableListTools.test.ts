@@ -144,6 +144,38 @@ describe('«Download»', () => {
   });
 });
 
+// Ionic takes about 300 ms to take a closed menu off the screen, and only then says it is gone; meanwhile the button
+// under it can be pressed again. The menu that press opens is a new one: the old one going away must not close it.
+describe('opened again while the last menu is still going away', () => {
+  const menuShown = (w: VueWrapper): boolean => w.element.querySelector('[data-stub="ion-popover"]') !== null;
+  const lastMenuGone = async (w: VueWrapper): Promise<void> => {
+    w.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await settle();
+  };
+
+  it('after a format was picked, the new menu stays open', async () => {
+    const w = mountTools();
+    await click(hook(w, 'download'));
+    await click(hook(w, 'download-csv'));
+    await settle();
+    expect(menuShown(w)).toBe(false);
+    await click(hook(w, 'download'));
+    await lastMenuGone(w);
+    expect(menuShown(w)).toBe(true);
+  });
+
+  it('after a tap outside closed it, the new menu stays open too', async () => {
+    const w = mountTools();
+    await click(hook(w, 'download'));
+    w.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    await settle();
+    expect(menuShown(w)).toBe(false);
+    await click(hook(w, 'download'));
+    await lastMenuGone(w);
+    expect(menuShown(w)).toBe(true);
+  });
+});
+
 describe('«Import»', () => {
   it('is there only where the list imports', () => {
     expect(hook(mountTools(), 'import')).toBeNull();

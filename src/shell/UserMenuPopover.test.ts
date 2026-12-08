@@ -17,17 +17,16 @@ import { resetUserThemePreferences, themeMode } from './theme';
 import { type ShellUserMenu, USER_MENU_KEY } from './user-menu';
 import UserMenuPopover from './UserMenuPopover.vue';
 
-/** `ion-popover` presents itself only in a real browser: the stub shows its content while open. */
+/** `ion-popover` presents itself only in a real browser: the stub shows its content while open, and a tap on its
+ *  backdrop begins closing it, as Ionic's does. */
 const PopoverStub = defineComponent({
   name: 'IonPopover',
   inheritAttrs: false,
   props: { isOpen: Boolean, event: { type: null, default: undefined } },
-  emits: ['didDismiss'],
+  emits: ['willDismiss', 'didDismiss'],
   setup(props, { slots, attrs, emit }) {
-    return () =>
-      props.isOpen
-        ? h('div', { ...attrs, 'data-stub': 'ion-popover', onClick: (e: Event) => e.target === e.currentTarget && emit('didDismiss') }, slots.default?.())
-        : null;
+    const backdrop = (e: Event) => e.target === e.currentTarget && emit('willDismiss', { detail: { role: 'backdrop' } });
+    return () => (props.isOpen ? h('div', { ...attrs, 'data-stub': 'ion-popover', onClick: backdrop }, slots.default?.()) : null);
   },
 });
 
@@ -126,10 +125,17 @@ describe('UserMenuPopover (the user menu, under the person at the top of the sid
     expect(toastError).toHaveBeenCalledWith('Could not sign out. Try again.');
   });
 
-  it('Ionic dismissing it (backdrop, Escape) asks to be closed too', async () => {
+  it('Ionic dismissing it (backdrop, Escape) asks to be closed too, as it begins', async () => {
     const wrapper = mountPopover();
     await wrapper.get('[data-stub="ion-popover"]').trigger('click');
     expect(wrapper.emitted('dismiss')).toHaveLength(1);
+  });
+
+  it('once gone, asks nothing: a menu opened again while it went away stays open', async () => {
+    const wrapper = mountPopover();
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await flushPromises();
+    expect(wrapper.emitted('dismiss')).toBeUndefined();
   });
 });
 

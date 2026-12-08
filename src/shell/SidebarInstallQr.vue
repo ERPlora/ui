@@ -87,7 +87,7 @@ function showOver(event: Event): void {
       :event="shownBy"
       side="top"
       alignment="center"
-      @did-dismiss="shownOver = false"
+      @will-dismiss="shownOver = false"
     >
       <SidebarInstallQrCode
         class="sidebar-install-qr-over"

@@ -3,7 +3,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { IonPopoverStub } from '../../shell/__tests__/ionPopoverStub';
+import { PopoverStub } from '../../testing/ionic';
 import { createShellI18n } from '../../shell/i18n';
 import { settle } from './__tests__/pickers';
 import DateField from './DateField.vue';
@@ -14,7 +14,7 @@ async function setup(props: Record<string, unknown> = {}, locale = 'en') {
   const wrapper = mount(DateTimeField, {
     props: { modelValue: '2026-11-23T09:30', label: 'Clock in', testid: 'clock-in', ...props },
     attachTo: document.body,
-    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
+    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: PopoverStub } },
   });
   await settle();
   const day = () => wrapper.getComponent(DateField);
