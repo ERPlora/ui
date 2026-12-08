@@ -191,7 +191,8 @@ export interface DataTableColumn<T = Record<string, unknown>> {
    *  column `customer`). Default: `key`. */
   exportKey?: string;
   /** The text a download writes for each value of a closed list the column paints in words (a status, an
-   *  environment), when no `select` filter of its own names them. Default: the options of its `select` filter. */
+   *  environment), when no `select` filter of its own names them. Default: the options of its `select` filter. A yes
+   *  or no is named by the values `'true'` and `'false'`, as the server matches it; an empty value stays empty. */
   exportOptions?: DataTableFilterOption[];
 }
 
