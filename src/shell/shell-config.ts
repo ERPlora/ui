@@ -1,6 +1,7 @@
 import { type App, type Component, computed, type ComputedRef, inject, type InjectionKey } from 'vue';
 import { useRoute } from 'vue-router';
 
+import type { DataTableExportRequest } from '../components/DataTable/listTools';
 import type { ActionNoticeSource } from './action-center/types';
 import { SESSION_KEY } from './session';
 import type { ShellSidebar } from './sidebar';
@@ -46,6 +47,16 @@ export interface ShellChrome {
    * again for the next person; it paints nothing of its own (the hub's device notices).
    */
   background?: Component;
+  /**
+   * Writes the whole list of a table into a file and saves it («Download» of the toolbar of every table with a
+   * `listQuery`); it resolves once saved. An `ApiError` it rejects with is shown as its message; unset: no «Download».
+   */
+  exportList?: (request: DataTableExportRequest) => Promise<void>;
+  /**
+   * The pieces the project mounts in the toolbar of every table with a `listQuery`, each with `DataTableToolProps`
+   * (the hub's «Analyze»). Read inside a `computed`: it may follow the session and return only what the person may use.
+   */
+  tableTools?: () => readonly Component[];
 }
 
 const DEFAULTS: ShellConfig = { homePath: '/' };

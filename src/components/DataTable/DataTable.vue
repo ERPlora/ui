@@ -16,7 +16,7 @@
 // `-column-<key>`, `-columns-automatic`, `-loading`, `-retry`, `-page-prev`, `-page-next`, `-filters-toggle`,
 // `-filters-count`, `-filters-panel`, `-filter-<name>` (a range: `-filter-<key>_from`, `-filter-<key>_to`; a lookup
 // adds `-chosen`, `-clear`, `-search`, `-option`, `-empty`, `-error`, `-field-error`), `-filters-apply`,
-// `-filters-close`…
+// `-filters-close`, `-download`, `-download-<xlsx|pdf|csv>`, `-import`, `-import-file`, `-list-actions`…
 import { computed, ref } from 'vue';
 
 import DataTableColumnsModal from './DataTableColumnsModal.vue';
@@ -29,6 +29,7 @@ import DataTableState from './DataTableState.vue';
 import DataTableTable from './DataTableTable.vue';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
+import { type DataTableListTools, toolCount } from './listTools';
 import { filterRows, rowKeyOf, searchRows } from './model';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
 import { actionsCellWidths, listRowActions } from './rowActions';
@@ -42,6 +43,7 @@ import { useContentAfter } from './useContentAfter';
 import { useExpandedRows } from './useExpandedRows';
 import { useFilterControls } from './useFilterControls';
 import { useFilterPanel } from './useFilterPanel';
+import { useListTools } from './useListTools';
 import { usePhoneWidth } from './useMediaQuery';
 import { usePagination } from './usePagination';
 import { useRowMenu } from './useRowMenu';
@@ -126,6 +128,23 @@ const clientRows = computed(() =>
   sorting.sortedRows(filterRows(searchRows(props.rows, props.searchKeys, q.value), filterColumns.value, filterValues.value)),
 );
 
+// ── The list's tools: «Download», «Import» and the project's pieces ──────────────────────────
+const tools = useListTools({ listQuery: () => props.listQuery });
+const listTools = computed<DataTableListTools | undefined>(() => {
+  const offered: DataTableListTools = {
+    listQuery: props.listQuery,
+    exportList: tools.download.value ? tools.exportList : undefined,
+    pieces: tools.pieces.value,
+    title: props.title,
+    columns: props.columns,
+    filterColumns: filterColumns.value,
+    filters: filterValues.value,
+    importable: props.importable,
+    importing: props.importing,
+  };
+  return toolCount(offered) > 0 ? offered : undefined;
+});
+
 // ── What is painted instead of rows, and the chrome around them ──────────────────────────────
 const hasSearch = computed(() => props.searchable || props.searchKeys.length > 0);
 const hasToolbar = computed(
@@ -135,6 +154,7 @@ const hasToolbar = computed(
     props.columnPicker ||
     props.addable ||
     !!props.primaryAction ||
+    !!listTools.value ||
     filterColumns.value.length > 0 ||
     !!slots.filters ||
     !!slots.toolbar,
@@ -228,6 +248,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           :filter-count="filterCountNow"
           :addable="addable"
           :primary-action="primaryAction"
+          :list-tools="listTools"
           :labels="labels"
           :testid="hooks"
           @search="onSearch"
@@ -236,6 +257,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           @filters="toggleFilterPanel"
           @add="emit('add')"
           @primary-action="emit('primaryAction')"
+          @import="emit('import', $event)"
         >
           <template
             v-if="slots.filters"

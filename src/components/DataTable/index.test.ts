@@ -5,6 +5,7 @@ import * as components from '../index';
 import DataTable from './DataTable.vue';
 import * as entry from './index';
 import { syncSearchbarInputName } from './searchbarName';
+import { useTableToolMenu } from './tableToolMenu';
 
 /** The names the card view and the old width ladder took with them: a page or a part of the table that wrote one
  *  again would be building on what no longer exists. */
@@ -45,6 +46,12 @@ describe('DataTable entry points', () => {
   it('shares the helper that names a searchbar input, from `@erplora/ui/components` and the root', () => {
     expect((components as Record<string, unknown>).syncSearchbarInputName).toBe(syncSearchbarInputName);
     expect((root as Record<string, unknown>).syncSearchbarInputName).toBe(syncSearchbarInputName);
+  });
+
+  // A project's piece of the toolbar asks whether it is listed in the folded menu, from `@erplora/ui/components`.
+  it('shares the menu a piece of the toolbar is listed in, from `@erplora/ui/components` and the root', () => {
+    expect((components as Record<string, unknown>).useTableToolMenu).toBe(useTableToolMenu);
+    expect((root as Record<string, unknown>).useTableToolMenu).toBe(useTableToolMenu);
   });
 
   it('exports nothing the card view or the old width ladder took with them', () => {
