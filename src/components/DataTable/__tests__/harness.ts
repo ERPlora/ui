@@ -43,6 +43,8 @@ export interface MountOptions {
   slots?: Record<string, unknown>;
   attachTo?: HTMLElement;
   i18n?: boolean;
+  /** What the shell provides (its config, with `chrome.exportList` and `chrome.tableTools`). */
+  provide?: Record<string | symbol, unknown>;
 }
 
 export type Table = VueWrapper;
@@ -55,6 +57,7 @@ export function mountTable(props: Record<string, unknown>, options: MountOptions
     global: {
       plugins: options.i18n === false ? [] : [createShellI18n({ locale: options.locale ?? 'en' })],
       stubs: { IonPopover: PopoverStub, IonModal: IonModalStub },
+      provide: options.provide,
     },
   });
 }

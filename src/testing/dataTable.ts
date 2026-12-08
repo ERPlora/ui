@@ -1,7 +1,8 @@
 // `@erplora/ui/testing/data-table`: what the test of a page needs to read its DataTable (the columns in the table,
 // a row's cells, what waits under a row) and to press the row actions, wherever they are on screen (a button, or
 // inside «⋮», which Ionic presents only in a real browser); and to lay the table out as wide as on a screen
-// (`layOutBox`, `resize`). The Ionic stand-ins a page mounts with are in `@erplora/ui/testing/ionic`.
+// (`layOutBox`, `resize`); and to use its list tools (`downloadList`, `importFile`). The Ionic stand-ins a page mounts
+// with are in `@erplora/ui/testing/ionic`.
 import type { VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 
@@ -12,6 +13,7 @@ import DataTableRowActions from '../components/DataTable/DataTableRowActions.vue
 import type { DataTableAction, DataTableActionCell } from '../components/DataTable/types';
 
 export { clearLayout, layOutBox, mockResizeObserver, resize, ResizeObserverMock } from './dataTableLayout';
+export { downloadList, importFile, listQueryOf, offeredListTools, provideListTools } from './dataTableTools';
 
 type Cell = { items: DataTableActionCell<object>['items']; menu: DataTableAction<object>[]; row: object };
 type Found = { wrapper: VueWrapper; cell: Cell };

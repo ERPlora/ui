@@ -1,3 +1,4 @@
+import type { DataTableListQuery } from './listTools';
 import type {
   DataTableAction,
   DataTableActionEvent,
@@ -103,6 +104,13 @@ export interface DataTableProps<T> {
   /** What the footer counts: `{ one, many }` or a function of the count returning the noun
    *  («4 businesses», «1 invoice»). Default: the «record(s)» label. */
   entityLabel?: DataTableEntityLabel;
+  /** The list's read operation and its parameters now: «Download» (with the shell's `exportList`) and the project's
+   *  pieces of the toolbar. Without it, neither. */
+  listQuery?: DataTableListQuery;
+  /** «Import» in the toolbar: the file picked (`.csv`, `.xlsx`) is emitted as `import`. */
+  importable?: boolean;
+  /** The page is importing: «Import» shows its progress and cannot be pressed. */
+  importing?: boolean;
   /** Prefix of the `data-testid` hooks; none without it. */
   testid?: string;
 }
@@ -137,6 +145,7 @@ export const DATA_TABLE_DEFAULTS = {
   title: '',
   selected: undefined,
   entityLabel: undefined,
+  listQuery: undefined,
   testid: undefined,
 };
 
@@ -161,6 +170,8 @@ export type DataTableEmits<T> = {
   add: [];
   primaryAction: [];
   retry: [];
+  /** The file picked in «Import». */
+  import: [file: File];
 };
 
 type RowSlot<T> = (props: { row: T }) => unknown;
