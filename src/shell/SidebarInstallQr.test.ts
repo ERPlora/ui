@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { unnamedButtons } from '../testing/a11y';
-import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { PopoverStub } from '../testing/ionic';
 import { createShellI18n } from './i18n';
 import { INSTALL_QR_OPTIONS } from './install-qr';
 import { railCollapsed } from './sidebar';
@@ -11,7 +11,7 @@ import SidebarInstallQr from './SidebarInstallQr.vue';
 
 function mountQr(locale = 'en') {
   return mount(SidebarInstallQr, {
-    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: IonPopoverStub } },
+    global: { plugins: [createShellI18n({ locale })], stubs: { IonPopover: PopoverStub } },
   });
 }
 
@@ -101,7 +101,7 @@ describe('SidebarInstallQr', () => {
       'Scan the code. To keep it there, add it to your home screen from your browser menu.',
     );
 
-    wrapper.getComponent(IonPopoverStub).vm.$emit('didDismiss');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss');
     await flushPromises();
     expect(wrapper.find('[data-stub="ion-popover"]').exists()).toBe(false);
   });
