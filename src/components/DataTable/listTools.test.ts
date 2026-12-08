@@ -41,6 +41,23 @@ describe('the columns a download writes', () => {
     expect(exportColumns([column, empty])).toEqual([{ key: 'name', label: 'Name' }, { key: 'kind', label: 'Kind' }]);
   });
 
+  it('carry the texts a closed list without a filter names for its values', () => {
+    const column: DataTableColumn<Row> = {
+      key: 'environment',
+      label: 'Environment',
+      format: (value) => (value === 'testing' ? 'Testing' : 'Production'),
+      exportOptions: [{ value: 'testing', label: 'Testing' }, { value: 'production', label: 'Production' }],
+    };
+    expect(exportColumns([column])).toEqual([
+      { key: 'environment', label: 'Environment', options: { testing: 'Testing', production: 'Production' } },
+    ]);
+  });
+
+  it('carry the texts a column names for the download over those of its filter', () => {
+    const column: DataTableColumn<Row> = { ...STATUS, exportOptions: [{ value: 'paid', label: 'Paid on time' }] };
+    expect(exportColumns([column])[0].options).toEqual({ paid: 'Paid on time' });
+  });
+
   it('write the field a column names when its key is not one of the row', () => {
     const column: DataTableColumn<Row> = { key: 'customer', label: 'Customer', exportKey: 'customer_name' };
     expect(exportColumns([column])).toEqual([{ key: 'customer_name', label: 'Customer' }]);
