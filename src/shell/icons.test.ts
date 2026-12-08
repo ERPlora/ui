@@ -328,3 +328,14 @@ describe('ION_ICONS: bar-chart-outline (draw a chart as bars)', () => {
     expectRegisteredIonicons([['bar-chart-outline', ionicons.barChartOutline]]);
   });
 });
+
+// The pin that marks a choice of a menu as always on the menu, and its outline while it is not.
+describe('ION_ICONS: pin and pin-outline (always on the menu)', () => {
+  it('registers them by their kebab-case Ionicons name, as ion: names resolve', async () => {
+    const ionicons = await import('ionicons/icons');
+    expectRegisteredIonicons([
+      ['pin', ionicons.pin],
+      ['pin-outline', ionicons.pinOutline],
+    ]);
+  });
+});
