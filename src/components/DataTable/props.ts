@@ -111,6 +111,9 @@ export interface DataTableProps<T> {
   importable?: boolean;
   /** The page is importing: «Import» shows its progress and cannot be pressed. */
   importing?: boolean;
+  /** Files dragged from the computer and dropped anywhere on the table are emitted as `filesDrop`; while they are over
+   *  it, the whole table says so (`labels.fileDrop`, `labels.fileDropHint`). The table neither uploads nor checks them. */
+  fileDrop?: boolean;
   /** Prefix of the `data-testid` hooks; none without it. */
   testid?: string;
 }
@@ -172,6 +175,8 @@ export type DataTableEmits<T> = {
   retry: [];
   /** The file picked in «Import». */
   import: [file: File];
+  /** The files dropped on the table (`fileDrop`), as the browser gave them. */
+  filesDrop: [files: File[]];
 };
 
 type RowSlot<T> = (props: { row: T }) => unknown;

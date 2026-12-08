@@ -19,6 +19,7 @@
 // `-filters-close`, `-download`, `-download-<xlsx|pdf|csv>`, `-import`, `-import-file`, `-list-actions`…
 import { computed, ref } from 'vue';
 
+import { FileDropOverlay, useFileDrop } from '../FileDrop';
 import DataTableColumnsModal from './DataTableColumnsModal.vue';
 import DataTableFilterPanel from './DataTableFilterPanel.vue';
 import DataTableInfinite from './DataTableInfinite.vue';
@@ -64,6 +65,7 @@ const keyOf = (row: T): string => rowKeyOf(row, props.rowKey ?? ('id' as DataTab
 const rowId = (row: T, index: number): string => keyOf(row) || `#${index}`;
 const titleOf = (row: T): string => rowTitle(props.columns, row);
 const isMobile = usePhoneWidth();
+const { dropping } = useFileDrop(root, { enabled: () => props.fileDrop, onFiles: (files) => emit('filesDrop', files) });
 const { contentAfter } = useContentAfter({ root, fill: () => props.fill }, (target, value) => {
   target.value = value;
 });
@@ -218,8 +220,14 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 <template>
   <div
     ref="root"
-    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter }]"
+    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter, 'data-table--file-drop': fileDrop }]"
   >
+    <FileDropOverlay
+      v-if="dropping"
+      :heading="label('fileDrop')"
+      :hint="label('fileDropHint')"
+      :testid="tid('file-drop')"
+    />
     <div
       :class="['data-table__surface', { 'data-table__surface--panel': filterPanelOpen }]"
       :aria-busy="loading ? 'true' : undefined"
@@ -471,6 +479,8 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 .data-table--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .data-table--fill .data-table__surface { flex: 1 1 auto; min-height: 0; }
 .data-table--fill .data-table__bar, .data-table--fill .data-table__pager { flex: 0 0 auto; }
+/* The notice of files dragged over the table covers it whole. */
+.data-table--file-drop { position: relative; }
 .data-table--fill .data-table__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* Without rows only a state block is painted: it fills the gap between toolbar and pager, and scrolls inside it when it is taller. */
 .data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading { flex: 1 1 auto; min-height: 0; overflow: auto; }
