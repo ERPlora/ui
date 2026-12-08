@@ -190,6 +190,9 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** The field of the list's rows a download writes for this column, when `key` is not one (`customer_name` behind a
    *  column `customer`). Default: `key`. */
   exportKey?: string;
+  /** The text a download writes for each value of a closed list the column paints in words (a status, an
+   *  environment), when no `select` filter of its own names them. Default: the options of its `select` filter. */
+  exportOptions?: DataTableFilterOption[];
 }
 
 /** A row action label: fixed text, or read from the row (it is also the accessible name unless `ariaLabel`). */

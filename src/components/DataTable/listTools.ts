@@ -59,8 +59,9 @@ export interface DataTableListTools {
 
 function optionTexts<T>(column: DataTableColumn<T>): Record<string, string> | undefined {
   const filter = column.filter;
-  if (filter?.type !== 'select' || !filter.options?.length) return undefined;
-  return Object.fromEntries(filter.options.map((option) => [option.value, option.label]));
+  const options = column.exportOptions ?? (filter?.type === 'select' ? filter.options : undefined);
+  if (!options?.length) return undefined;
+  return Object.fromEntries(options.map((option) => [option.value, option.label]));
 }
 
 /** Every column of the table, those under the row too, but not a column of controls. */

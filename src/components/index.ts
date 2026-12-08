@@ -33,4 +33,5 @@ export * from './CopyField';
 export * from './ShareDialog';
 export * from './SupportChat';
 export * from './Inbox';
+export * from './FileDrop';
 export { useOnline } from './online';
