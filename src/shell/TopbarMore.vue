@@ -24,8 +24,9 @@ function closeThen(action: () => void): void {
   open.value = false;
 }
 
+// The state follows the start of a closing (`willDismiss`): a «⋮» tapped while the menu plays its way out opens a new
+// one, which the end of the old one must not close.
 function onDismissed(): void {
-  open.value = false;
   const action = afterClose;
   afterClose = undefined;
   action?.();
@@ -52,6 +53,7 @@ provide(TOPBAR_MENU_KEY, { closeThen });
   <ion-popover
     :is-open="open"
     :event="anchor"
+    @will-dismiss="open = false"
     @did-dismiss="onDismissed"
   >
     <!-- A button group, as in the bar, so Ionic paints them clear: a menu, not solid blocks.

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IonModalStub } from '../components/FormModal/__tests__/ionModalStub';
 import { unnamedButtons } from '../testing/a11y';
 import { barOfWidth } from './__tests__/bar-width';
-import { IonPopoverStub } from './__tests__/ionPopoverStub';
+import { PopoverStub } from '../testing/ionic';
 import { onPage } from './__tests__/on-page';
 import AppTopbar from './AppTopbar.vue';
 import { createShellI18n } from './i18n';
@@ -72,7 +72,7 @@ async function mountBar(width: number, config: Partial<ShellConfig>, { actions =
         [SHELL_CONFIG_KEY as symbol]: { homePath: '/', ...config },
         [SESSION_KEY as symbol]: createShellSession(ref(CASHIER), ref('live')),
       },
-      stubs: { IonModal: IonModalStub, IonPopover: IonPopoverStub },
+      stubs: { IonModal: IonModalStub, IonPopover: PopoverStub },
     },
   });
   await flushPromises();
@@ -121,7 +121,7 @@ describe('AppTopbar on a phone: two buttons at the end of the bar, the bell alwa
     await (await openMore(bar)).get('[data-testid="topbar-more-apps"]').trigger('click');
     expect(menu(bar).exists()).toBe(false);
     expect(bar.find('[data-testid="apps-launcher-app"]').exists()).toBe(false);
-    bar.getComponent(IonPopoverStub).vm.$emit('didDismiss');
+    bar.getComponent(PopoverStub).vm.$emit('didDismiss');
     await flushPromises();
     expect(bar.get('[data-testid="apps-launcher-app"]').text()).toContain('Sales');
   });

@@ -167,14 +167,27 @@ describe('PickerField: what the picker answers', () => {
     }
   });
 
-  it('once the popover is gone (Done, Cancel, outside, Escape) another tap opens it again', async () => {
+  it('once Ionic begins closing it (outside, Escape), another tap opens a picker that its going away does not close', async () => {
     const s = await setup();
     await s.tap();
-    s.popover().vm.$emit('didDismiss');
+    s.popover().vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
     await s.wrapper.vm.$nextTick();
     expect(s.isOpen()).toBe(false);
     expect(s.wrapper.emitted('pick')).toBeUndefined();
     await s.tap();
+    s.popover().vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
+    await s.wrapper.vm.$nextTick();
+    expect(s.isOpen()).toBe(true);
+  });
+
+  it('a tap right after choosing opens a picker that the last one going away does not close', async () => {
+    const s = await setup({ value: '2026-11-23' });
+    await s.tap();
+    await s.choose('2026-11-24');
+    expect(s.isOpen()).toBe(false);
+    await s.tap();
+    s.popover().vm.$emit('didDismiss', { detail: { role: undefined } });
+    await s.wrapper.vm.$nextTick();
     expect(s.isOpen()).toBe(true);
   });
 });
