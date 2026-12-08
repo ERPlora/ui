@@ -35,7 +35,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   pick: [format: DataTableExportFormat];
   import: [];
-  /** The menu is to close (a row was picked) or has closed. */
+  /** The menu is to close (a row was picked) or Ionic began closing it (a tap outside, Escape). */
   close: [];
 }>();
 
@@ -52,8 +52,9 @@ function closeThen(action: () => void): void {
   afterClose = action;
   emit('close');
 }
+// The state follows the start of a closing: a menu opened again while this one plays its way out is a new one that its
+// end must not close.
 function onDismissed(): void {
-  emit('close');
   const action = afterClose;
   afterClose = undefined;
   action?.();
@@ -75,6 +76,7 @@ function pickImport(): void {
     class="data-table__tools-menu"
     :is-open="open"
     :event="event"
+    @will-dismiss="emit('close')"
     @did-dismiss="onDismissed"
   >
     <ion-content>

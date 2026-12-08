@@ -2,13 +2,14 @@
 // page in happy-dom. They load neither Ionic nor the DataTable, so the test of a page without Vue can use them too.
 import { defineComponent, h } from 'vue';
 
-/** `ion-popover` presents itself only in a real browser: the stub shows its content while open. Pass it as
+/** `ion-popover` presents itself only in a real browser: the stub shows its content while open, and a test emits
+ *  `willDismiss` (Ionic begins closing it) and `didDismiss` (it is gone). Pass it as
  *  `global.stubs: { IonPopover: PopoverStub }`. */
 export const PopoverStub = defineComponent({
   name: 'IonPopover',
   inheritAttrs: false,
   props: { isOpen: Boolean, event: { type: null, default: undefined } },
-  emits: ['didDismiss'],
+  emits: ['willDismiss', 'didDismiss'],
   setup(props, { slots, attrs }) {
     return () => (props.isOpen ? h('div', { ...attrs, 'data-stub': 'ion-popover' }, slots.default?.()) : null);
   },

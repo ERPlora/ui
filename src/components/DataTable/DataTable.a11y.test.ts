@@ -142,8 +142,8 @@ describe('a row action says which row it affects', () => {
       const item = byTestId(t, `members-row-${id}-remove`)[0];
       expect(text(item)).toBe('Remove');
       named.push(ariaLabel(item));
-      // Its backdrop closes the menu before another row's «⋮» can be tapped.
-      t.findComponent(PopoverStub).vm.$emit('didDismiss');
+      // A tap on its backdrop closes the menu before another row's «⋮» is tapped.
+      t.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
       await settle();
     }
     expect(named).toEqual(['Remove Carlos Ruiz', 'Remove Ana Gil']);
@@ -228,7 +228,7 @@ describe('by default, a row action is named with the row’s first column', () =
     for (const id of ['1', '2']) {
       await click(byTestId(t, `shops-row-${id}-menu`)[0]);
       named.push(ariaLabel(byTestId(t, `shops-row-${id}-delete`)[0]));
-      t.findComponent(PopoverStub).vm.$emit('didDismiss');
+      t.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
       await settle();
     }
     expect(named).toEqual(['Delete: Bar La Plaza', 'Delete: Café Sol']);

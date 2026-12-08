@@ -175,6 +175,31 @@ describe('the row menu keeps the action contract', () => {
     expect(menuItems(t)).toHaveLength(0);
   });
 
+  it('the menu of another row, opened while the last one is still going away, stays open', async () => {
+    const t = mountTable({ rows, columns: [{ key: 'name', label: 'Name' }], actions, testid: 'record' });
+    await settle();
+    await click(byTestId(t, 'record-row-1-menu')[0]);
+    await click(menuItems(t)[0]);
+    expect(menuItems(t)).toHaveLength(0);
+    await click(byTestId(t, 'record-row-2-menu')[0]);
+    t.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await settle();
+    expect(byTestId(t, 'record-row-2-archive')).toHaveLength(1);
+  });
+
+  it('closed by a tap outside, the next «⋮» opens its menu at once', async () => {
+    const t = mountTable({ rows, columns: [{ key: 'name', label: 'Name' }], actions, testid: 'record' });
+    await settle();
+    await click(byTestId(t, 'record-row-1-menu')[0]);
+    t.findComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    await settle();
+    expect(menuItems(t)).toHaveLength(0);
+    await click(byTestId(t, 'record-row-1-menu')[0]);
+    t.findComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
+    await settle();
+    expect(menuItems(t).map(itemLabel)).toEqual(['Archive', 'Delete']);
+  });
+
   it('keeps the action hook in one place, on the button or on its menu item', async () => {
     const t = mountTable({ rows, columns: [{ key: 'name', label: 'Name' }], actions, testid: 'record' });
     await settle();
