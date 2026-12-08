@@ -1,9 +1,9 @@
 // Files dragged from the computer and dropped on an element to upload them: the element takes them, and the rest of
 // its page keeps the browser from opening a file dropped there, which would lose the screen.
-import { type MaybeRefOrGetter, onBeforeUnmount, onMounted, type Ref, shallowRef, toValue } from 'vue';
+import { type MaybeRefOrGetter, onBeforeUnmount, onMounted, type Ref, shallowRef, toValue, watch } from 'vue';
 
 export interface FileDropOptions {
-  /** Whether the element takes files now; when not, drags are left alone. */
+  /** Whether the element takes files now; when not, nothing listens and drags are left alone. */
   enabled: MaybeRefOrGetter<boolean>;
   onFiles: (files: File[]) => void;
 }
@@ -26,7 +26,7 @@ export function useFileDrop(zone: Readonly<Ref<HTMLElement | null>>, options: Fi
   let entered: EventTarget | null = null;
 
   const takes = (event: DragEvent): boolean =>
-    toValue(options.enabled) && carriesFiles(event) && zone.value !== null && !zone.value.closest('.ion-page-hidden');
+    carriesFiles(event) && zone.value !== null && !zone.value.closest('.ion-page-hidden');
   const inside = (event: DragEvent): boolean => zone.value !== null && event.composedPath().includes(zone.value);
 
   function settle(): void {
@@ -51,12 +51,19 @@ export function useFileDrop(zone: Readonly<Ref<HTMLElement | null>>, options: Fi
     if (event.dataTransfer) event.dataTransfer.dropEffect = dropping.value ? 'copy' : 'none';
   }
 
+  function listen(on: boolean): void {
+    for (const type of DRAG_EVENTS) {
+      if (on) window.addEventListener(type, handle);
+      else window.removeEventListener(type, handle);
+    }
+    if (!on) settle();
+  }
+
   onMounted(() => {
-    for (const type of DRAG_EVENTS) window.addEventListener(type, handle);
+    if (toValue(options.enabled)) listen(true);
+    watch(() => toValue(options.enabled), listen, { flush: 'sync' });
   });
-  onBeforeUnmount(() => {
-    for (const type of DRAG_EVENTS) window.removeEventListener(type, handle);
-  });
+  onBeforeUnmount(() => listen(false));
 
   return { dropping };
 }
