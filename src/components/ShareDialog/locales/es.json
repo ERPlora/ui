@@ -1,0 +1,9 @@
+{
+  "shareDialog": {
+    "title": "Compartir y QR",
+    "close": "Cerrar",
+    "downloadPng": "Descargar PNG",
+    "downloadSvg": "Descargar SVG",
+    "downloadFailed": "No se ha podido descargar el archivo."
+  }
+}
