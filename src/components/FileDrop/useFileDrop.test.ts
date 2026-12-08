@@ -145,6 +145,23 @@ describe('useFileDrop', () => {
     expect(p.onFiles).toHaveBeenCalledWith([invoice]);
   });
 
+  it('does not listen on the window while it is off', () => {
+    const listening = vi.spyOn(window, 'addEventListener');
+    const leaving = vi.spyOn(window, 'removeEventListener');
+    const drags = (spy: typeof listening) => spy.mock.calls.map(([type]) => type).filter((type) => /^drag|^drop$/.test(type));
+    try {
+      const p = page({ enabled: false });
+      expect(drags(listening)).toEqual([]);
+      p.enabled.value = true;
+      expect(drags(listening)).toEqual(['dragenter', 'dragover', 'dragleave', 'drop']);
+      p.enabled.value = false;
+      expect(drags(leaving)).toEqual(['dragenter', 'dragover', 'dragleave', 'drop']);
+    } finally {
+      listening.mockRestore();
+      leaving.mockRestore();
+    }
+  });
+
   it('does nothing while its page is hidden behind the one on screen', () => {
     const p = page({ hidden: true });
     const dropped = fire(p.menu, 'drop').event;
