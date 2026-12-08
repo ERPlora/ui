@@ -109,7 +109,7 @@ function onChange(event: CustomEvent<{ value?: string | string[] | null }>): voi
     <ion-popover
       :class="['ep-picker-field__popover', `ep-picker-field__popover--${presentation}`]"
       :is-open="open"
-      @did-dismiss="open = false"
+      @will-dismiss="open = false"
     >
       <ion-datetime
         :presentation="presentation"

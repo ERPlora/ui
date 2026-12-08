@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The parent owns whether it is open; picking an entry, signing out or Ionic dismissing it (backdrop,
-// Escape) emits `dismiss`.
+// The parent owns whether it is open; picking an entry, signing out or Ionic beginning to dismiss it (backdrop,
+// Escape) emits `dismiss`. Never its end: a menu opened again while this one plays its way out is a new one.
 import { IonContent, IonItem, IonLabel, IonList, IonPopover, IonSegment, IonSegmentButton, menuController } from '@ionic/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -85,7 +85,7 @@ async function signOut(): Promise<void> {
     :event="event"
     side="bottom"
     :alignment="alignment"
-    @did-dismiss="emit('dismiss')"
+    @will-dismiss="emit('dismiss')"
   >
     <ion-content>
       <ion-list lines="none">

@@ -67,9 +67,34 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
 
     await more.trigger('click');
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
-    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss');
+    wrapper.getComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
     wrapper.unmount();
+  });
+
+  it('opened again while the last menu is still going away, the new one stays open', async () => {
+    const wrapper = mountMore(() => [h('button', { 'data-testid': 'edit' }, 'Edit')]);
+    const more = wrapper.get('[data-testid="topbar-more"]');
+    await more.trigger('click');
+    await menuOf(wrapper).get('[data-testid="edit"]').trigger('click');
+    expect(menuOf(wrapper).exists()).toBe(false);
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: undefined } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(true);
+  });
+
+  it('closed by a tap outside, the next tap on «⋮» opens it at once', async () => {
+    const wrapper = mountMore(() => [h('button', 'Edit')]);
+    const more = wrapper.get('[data-testid="topbar-more"]');
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(false);
+    await more.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
+    await flushPromises();
+    expect(menuOf(wrapper).exists()).toBe(true);
   });
 
   it('runs what a row asks with closeThen only once the menu has gone, and only once', async () => {
@@ -84,7 +109,8 @@ describe('TopbarMore (the bar «⋮» on a phone)', () => {
     popover.vm.$emit('didDismiss');
     expect(action).toHaveBeenCalledOnce();
     await wrapper.get('[data-testid="topbar-more"]').trigger('click');
-    popover.vm.$emit('didDismiss');
+    popover.vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
+    popover.vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
     await flushPromises();
     expect(action).toHaveBeenCalledOnce();
     expect(menuOf(wrapper).exists()).toBe(false);

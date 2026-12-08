@@ -101,9 +101,15 @@ describe('SidebarInstallQr', () => {
       'Scan the code. To keep it there, add it to your home screen from your browser menu.',
     );
 
-    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss');
+    wrapper.getComponent(PopoverStub).vm.$emit('willDismiss', { detail: { role: 'backdrop' } });
     await flushPromises();
     expect(wrapper.find('[data-stub="ion-popover"]').exists()).toBe(false);
+
+    // Tapped again while the last one still goes away, the code shows and stays.
+    await row.trigger('click');
+    wrapper.getComponent(PopoverStub).vm.$emit('didDismiss', { detail: { role: 'backdrop' } });
+    await flushPromises();
+    expect(wrapper.find('[data-stub="ion-popover"]').exists()).toBe(true);
   });
 
   it('its row and its code over the page speak the language of the person', async () => {
