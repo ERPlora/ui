@@ -84,6 +84,7 @@ describe('what the DataTable declares', () => {
       'primaryAction',
       'retry',
       'import',
+      'filesDrop',
     ]);
   });
 

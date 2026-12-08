@@ -61,6 +61,8 @@
     "formatCsv": "CSV",
     "import": "Import",
     "importing": "Importing…",
-    "listActions": "List actions"
+    "listActions": "List actions",
+    "fileDrop": "Drop the files here to upload them",
+    "fileDropHint": "One or more at a time"
   }
 }
