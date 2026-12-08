@@ -1,5 +1,5 @@
-// `useFileDrop`: files dragged from the computer are taken anywhere on one element, the element says so while they are
-// over it, and a drop anywhere else on its page is not left for the browser to open.
+// `useFileDrop`: while it is on and its page is on screen, files dragged from the computer are taken anywhere on the
+// page, which says so while they are over it; one taker per page, and nothing listens while it is off.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h, nextTick, ref, useTemplateRef } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,8 +32,8 @@ function page(options: { enabled?: boolean; hidden?: boolean } = {}) {
   const enabled = ref(options.enabled ?? true);
   const Probe = defineComponent({
     setup() {
-      const { dropping } = useFileDrop(useTemplateRef<HTMLElement>('zone'), { enabled, onFiles });
-      return () => h('section', { ref: 'zone', 'data-dropping': String(dropping.value) }, [
+      const { dropping } = useFileDrop(useTemplateRef<HTMLElement>('anchor'), { enabled, onFiles });
+      return () => h('section', { ref: 'anchor', 'data-dropping': String(dropping.value) }, [
         h('p', { class: 'row' }, 'row'),
         h('p', { class: 'other-row' }, 'other row'),
       ]);
@@ -50,7 +50,6 @@ function page(options: { enabled?: boolean; hidden?: boolean } = {}) {
   mounted.push(wrapper);
   return {
     wrapper, onFiles, enabled, menu, header,
-    zone: () => wrapper.find('section').element,
     row: () => wrapper.find('.row').element,
     otherRow: () => wrapper.find('.other-row').element,
     dropping: () => wrapper.find('section').attributes('data-dropping') === 'true',
@@ -63,64 +62,44 @@ afterEach(() => {
 });
 
 describe('useFileDrop', () => {
-  it('shows that files dragged over the element are taken, and lets them be copied there', async () => {
+  it.each(['row', 'header', 'menu'] as const)('shows that files dragged over the %s are taken, and lets them be copied', async (where) => {
     const p = page();
-    expect(fire(p.row(), 'dragenter').event.defaultPrevented).toBe(true);
-    const { event, transfer } = fire(p.row(), 'dragover');
+    const target = where === 'row' ? p.row() : p[where];
+    expect(fire(target, 'dragenter').event.defaultPrevented).toBe(true);
+    const { event, transfer } = fire(target, 'dragover');
     await nextTick();
     expect(event.defaultPrevented).toBe(true);
     expect(transfer.dropEffect).toBe('copy');
     expect(p.dropping()).toBe(true);
   });
 
-  it('hands over every file dropped anywhere on the element and stops showing it', async () => {
+  it('hands over every file dropped anywhere on the page and stops showing it', async () => {
     const p = page();
     const second = new File(['%PDF'], 'receipt.pdf', { type: 'application/pdf' });
-    fire(p.zone(), 'dragenter');
-    const { event } = fire(p.zone(), 'drop', { files: [invoice, second] });
+    fire(p.menu, 'dragenter');
+    const { event } = fire(p.menu, 'drop', { files: [invoice, second] });
     await nextTick();
     expect(event.defaultPrevented).toBe(true);
     expect(p.onFiles).toHaveBeenCalledWith([invoice, second]);
     expect(p.dropping()).toBe(false);
   });
 
-  it('keeps showing it while the files move from one row to another', async () => {
-    const p = page();
-    fire(p.row(), 'dragenter');
-    fire(p.otherRow(), 'dragenter');
-    fire(p.row(), 'dragleave');
-    await nextTick();
-    expect(p.dropping()).toBe(true);
-  });
-
-  it('stops showing it when the files leave the window or the drag is let go', async () => {
-    const p = page();
-    fire(p.row(), 'dragenter');
-    fire(p.row(), 'dragleave');
-    await nextTick();
-    expect(p.dropping()).toBe(false);
-  });
-
-  it.each(['header', 'menu'] as const)('does not take files on the %s, yet keeps the browser from opening them there', async (where) => {
-    const p = page();
-    fire(p[where], 'dragenter');
-    const { event, transfer } = fire(p[where], 'dragover');
-    const dropped = fire(p[where], 'drop').event;
-    await nextTick();
-    expect(p.dropping()).toBe(false);
-    expect(event.defaultPrevented).toBe(true);
-    expect(transfer.dropEffect).toBe('none');
-    expect(dropped.defaultPrevented).toBe(true);
-    expect(p.onFiles).not.toHaveBeenCalled();
-  });
-
-  it('stops showing it when the files move off the element', async () => {
+  it('keeps showing it while the files move from one element to another', async () => {
     const p = page();
     fire(p.row(), 'dragenter');
     fire(p.header, 'dragenter');
     fire(p.row(), 'dragleave');
     await nextTick();
+    expect(p.dropping()).toBe(true);
+  });
+
+  it('stops showing it when the files leave the window or the drag is let go with Escape', async () => {
+    const p = page();
+    fire(p.row(), 'dragenter');
+    fire(p.row(), 'dragleave');
+    await nextTick();
     expect(p.dropping()).toBe(false);
+    expect(p.onFiles).not.toHaveBeenCalled();
   });
 
   it('leaves alone a drag that carries no files, like a row moved inside the page', () => {
@@ -167,6 +146,28 @@ describe('useFileDrop', () => {
     const dropped = fire(p.menu, 'drop').event;
     expect(dropped.defaultPrevented).toBe(false);
     expect(p.onFiles).not.toHaveBeenCalled();
+  });
+
+  it('with two on the page, the first turned on takes the files, and the other once the first is gone', async () => {
+    const first = page();
+    const second = page();
+    fire(first.row(), 'dragenter');
+    await nextTick();
+    expect([first.dropping(), second.dropping()]).toEqual([true, false]);
+    fire(first.row(), 'drop');
+    expect(first.onFiles).toHaveBeenCalledTimes(1);
+    expect(second.onFiles).not.toHaveBeenCalled();
+    first.wrapper.unmount();
+    fire(second.row(), 'drop');
+    expect(second.onFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page hidden behind the one on screen does not keep the files from the one on screen', () => {
+    const behind = page({ hidden: true });
+    const onScreen = page();
+    fire(onScreen.row(), 'drop');
+    expect(behind.onFiles).not.toHaveBeenCalled();
+    expect(onScreen.onFiles).toHaveBeenCalledWith([invoice]);
   });
 
   it('stops listening once the element is gone', () => {
