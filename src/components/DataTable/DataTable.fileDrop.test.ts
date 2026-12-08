@@ -1,5 +1,6 @@
-// `fileDrop`: with it, the whole table takes the files dragged from the computer, says so while they are over it and
-// hands them over in `filesDrop`; without it, the table leaves drags alone as it always did.
+// `fileDrop`: with it, the whole page of the table takes the files dragged from the computer, darkens behind a card
+// that says so while they are over it, and the table hands them over in `filesDrop`; without it, the table leaves
+// drags alone as it always did.
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { clearPage, mountTable, NAME, PEOPLE, settle } from './__tests__/harness';
@@ -14,18 +15,24 @@ function fire(target: Element, type: 'dragenter' | 'dragover' | 'drop', files: F
   return event;
 }
 
-/** A table on a page, under the page's header. */
+/** A table on a page, under the page's header, with the app's menu beside the page. */
 function onPage(props: Record<string, unknown>, locale: 'en' | 'es' = 'en') {
+  const menu = document.createElement('nav');
   const header = document.createElement('ion-header');
   const anchor = document.createElement('div');
-  document.body.append(header, anchor);
+  document.body.append(menu, header, anchor);
   const table = mountTable({ columns: NAME, title: 'Expenses', ...props }, { attachTo: anchor, locale });
-  return { table, header };
+  tables.push(table);
+  return { table, header, menu };
 }
 
-const overlay = (t: ReturnType<typeof mountTable>) => t.find('.data-table > .file-drop');
+const tables: ReturnType<typeof mountTable>[] = [];
+const overlay = () => document.body.querySelector<HTMLElement>(':scope > .file-drop');
 
-afterEach(clearPage);
+afterEach(() => {
+  tables.splice(0).forEach((table) => table.unmount());
+  clearPage();
+});
 
 describe('DataTable · fileDrop', () => {
   it('is off by default: no notice, nothing taken, nothing handed over', async () => {
@@ -34,42 +41,36 @@ describe('DataTable · fileDrop', () => {
     const row = table.get('tbody tr').element;
     fire(row, 'dragenter');
     await settle();
-    expect(overlay(table).exists()).toBe(false);
+    expect(overlay()).toBeNull();
     expect(fire(row, 'drop').defaultPrevented).toBe(false);
     expect(table.emitted('filesDrop')).toBeUndefined();
   });
 
-  it('on, says over the whole table that it takes the files and hands over all those dropped on a row', async () => {
+  it('on, darkens the whole screen behind a card that says it takes the files, and hands over all those dropped', async () => {
     const { table } = onPage({ rows: PEOPLE, fileDrop: true, testid: 'expenses' });
     await settle();
     const row = table.get('tbody tr').element;
     expect(fire(row, 'dragenter').defaultPrevented).toBe(true);
     await settle();
-    expect(overlay(table).attributes('data-testid')).toBe('expenses-file-drop');
-    expect(overlay(table).get('strong').text()).toBe('Drop the files here to upload them');
-    expect(overlay(table).get('.file-drop__hint').text()).toBe('One or more at a time');
+    expect(overlay()?.dataset.testid).toBe('expenses-file-drop');
+    expect(overlay()?.querySelector('strong')?.textContent).toBe('Drop the files here to upload them');
+    expect(overlay()?.querySelector('.file-drop__hint')?.textContent).toBe('One or more at a time');
     expect(fire(row, 'drop', [bill, ticket]).defaultPrevented).toBe(true);
     await settle();
     expect(table.emitted('filesDrop')).toEqual([[[bill, ticket]]]);
-    expect(overlay(table).exists()).toBe(false);
+    expect(overlay()).toBeNull();
   });
 
-  it('takes them on its toolbar and on its empty state too', async () => {
-    const { table } = onPage({ rows: [], fileDrop: true, emptyMessage: 'No expenses yet' });
+  it('takes them anywhere on the page: its toolbar, its empty state, the header and the app’s menu', async () => {
+    const { table, header, menu } = onPage({ rows: [], fileDrop: true, emptyMessage: 'No expenses yet' });
     await settle();
-    fire(table.get('.data-table__bar').element, 'drop');
-    fire(table.get('.data-table__empty').element, 'drop');
-    expect(table.emitted('filesDrop')).toHaveLength(2);
-  });
-
-  it('takes nothing on the rest of the page, yet keeps the browser from opening it there', async () => {
-    const { table, header } = onPage({ rows: PEOPLE, fileDrop: true });
+    fire(menu, 'dragenter');
     await settle();
-    fire(header, 'dragenter');
-    await settle();
-    expect(overlay(table).exists()).toBe(false);
-    expect(fire(header, 'drop').defaultPrevented).toBe(true);
-    expect(table.emitted('filesDrop')).toBeUndefined();
+    expect(overlay()).not.toBeNull();
+    for (const target of [table.get('.data-table__bar').element, table.get('.data-table__empty').element, header, menu]) {
+      expect(fire(target, 'drop').defaultPrevented).toBe(true);
+    }
+    expect(table.emitted('filesDrop')).toHaveLength(4);
   });
 
   it('says it in the person’s language, or in the page’s own words', async () => {
@@ -77,14 +78,15 @@ describe('DataTable · fileDrop', () => {
     await settle();
     fire(spanish.table.get('tbody tr').element, 'dragenter');
     await settle();
-    expect(overlay(spanish.table).get('strong').text()).toBe('Suelta aquí los archivos para subirlos');
-    expect(overlay(spanish.table).get('.file-drop__hint').text()).toBe('Uno o varios a la vez');
+    expect(overlay()?.querySelector('strong')?.textContent).toBe('Suelta aquí los archivos para subirlos');
+    expect(overlay()?.querySelector('.file-drop__hint')?.textContent).toBe('Uno o varios a la vez');
+    tables.splice(0).forEach((table) => table.unmount());
     clearPage();
     const own = onPage({ rows: PEOPLE, fileDrop: true, labels: { fileDrop: 'Drop your invoices here', fileDropHint: 'PDF or images' } });
     await settle();
     fire(own.table.get('tbody tr').element, 'dragenter');
     await settle();
-    expect(overlay(own.table).get('strong').text()).toBe('Drop your invoices here');
-    expect(overlay(own.table).get('.file-drop__hint').text()).toBe('PDF or images');
+    expect(overlay()?.querySelector('strong')?.textContent).toBe('Drop your invoices here');
+    expect(overlay()?.querySelector('.file-drop__hint')?.textContent).toBe('PDF or images');
   });
 });
