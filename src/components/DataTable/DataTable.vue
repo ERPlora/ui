@@ -220,7 +220,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 <template>
   <div
     ref="root"
-    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter, 'data-table--file-drop': fileDrop }]"
+    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter }]"
   >
     <FileDropOverlay
       v-if="dropping"
@@ -479,8 +479,6 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 .data-table--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .data-table--fill .data-table__surface { flex: 1 1 auto; min-height: 0; }
 .data-table--fill .data-table__bar, .data-table--fill .data-table__pager { flex: 0 0 auto; }
-/* The notice of files dragged over the table covers it whole. */
-.data-table--file-drop { position: relative; }
 .data-table--fill .data-table__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* Without rows only a state block is painted: it fills the gap between toolbar and pager, and scrolls inside it when it is taller. */
 .data-table--fill .data-table__empty, .data-table--fill .data-table__error, .data-table--fill .data-table__loading { flex: 1 1 auto; min-height: 0; overflow: auto; }
