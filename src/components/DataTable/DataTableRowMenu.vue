@@ -32,8 +32,7 @@ function pick(action: DataTableAction<T>): void {
 </script>
 
 <template>
-  <!-- Ionic presents it out of the table, beside the «⋮» that opened it. Closing is reported as it starts: a «⋮»
-       tapped while it plays its way out opens a new menu that its end must not close. -->
+  <!-- Ionic presents it out of the table, beside the «⋮» that opened it. -->
   <ion-popover
     v-if="row"
     class="data-table__row-menu"
