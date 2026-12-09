@@ -58,9 +58,11 @@ describe('cellText', () => {
     expect(cellText(date, { day: null }, 'es')).toBe('');
   });
 
-  it('what a `format` says wins: the text of a row with no labels or no day', () => {
-    expect(cellText(col({ key: 'apps', cellType: 'tags', tags: () => [], format: () => '—' }), {})).toBe('—');
-    expect(cellText(col({ key: 'day', cellType: 'date', format: () => 'Today' }), { day: '2026-11-30' })).toBe('Today');
+  it('there, `format` says what a row with no labels or no day paints, and nothing else', () => {
+    const tags = col({ key: 'apps', cellType: 'tags', tags: (r) => r.apps as string[], format: () => '—' });
+    expect([cellText(tags, { apps: [] }), cellText(tags, { apps: ['Sales'] })]).toEqual(['—', 'Sales']);
+    const date = col({ key: 'day', cellType: 'date', format: () => '—' });
+    expect([cellText(date, { day: null }, 'es'), cellText(date, { day: '2026-11-30' }, 'es')]).toEqual(['—', '30 nov 2026']);
   });
 });
 

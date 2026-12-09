@@ -37,16 +37,23 @@ export function rowKeyOf<T extends object>(row: T, rowKey: DataTableRowKey<T>): 
   return value === null || value === undefined ? '' : String(value);
 }
 
-/** The text a column paints for a row: what its `format` says, else its labels, its day (in `locale`, the page's by
- *  default) or its value. `String()`: a module's `format` may hand back a non-string. */
+/** What the kind of a cell says by itself: its labels, its day. `''` for a row without any. */
+function ownText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
+  if (column.cellType === 'tags') return (column.tags?.(row) ?? []).join(', ');
+  if (column.cellType === 'date') return formatDateTime(fields(row)[column.key] as string | null | undefined, locale, { only: 'day' });
+  return '';
+}
+
+/** The text a column paints for a row: its labels or its day (in `locale`, the page's by default), else what its
+ *  `format` says, else its value. `String()`: a module's `format` may hand back a non-string. */
 export function cellText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
+  const own = ownText(column, row, locale);
+  if (own) return own;
   const value = fields(row)[column.key];
   if (column.format) {
     const text: unknown = column.format(value, row);
     return text === null || text === undefined ? '' : String(text);
   }
-  if (column.cellType === 'tags') return (column.tags?.(row) ?? []).join(', ');
-  if (column.cellType === 'date') return formatDateTime(value as string | null | undefined, locale, { only: 'day' });
   return value === null || value === undefined ? '' : String(value);
 }
 

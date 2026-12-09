@@ -167,8 +167,8 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** Field of the row, or a logical id when `format`/`cell` paint something else. */
   key: string;
   label: string;
-  /** Text to paint; receives `row[key]` and the row. Without it the raw value is painted (the labels of a `tags`
-   *  cell, the day of a `date` one). */
+  /** Text to paint; receives `row[key]` and the row. Without it the raw value is painted. A `tags`
+   *  or a `date` cell writes its own text and takes this one for a row without labels or without a day («—»). */
   format?: (value: unknown, row: T) => string;
   /** What a client-side sort compares: e.g. a status sorted by rank. Without it a formatted column
    *  compares `row[key]` when it is data (number, boolean, Date, ISO date/time or numeric string; null
@@ -194,7 +194,7 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   minWidth?: string;
   /** What the cell holds; `text` by default. `identity`, `toggle` and `cell` paint their own. */
   cellType?: DataTableCellType;
-  /** The labels of a `tags` cell, the ones to keep first. Without any, the cell paints the column's text. */
+  /** The labels of a `tags` cell, the ones to keep first. */
   tags?: (row: T) => readonly string[];
   /** What an `amount` cell adds under its figure: «Refunded 4,00 €». */
   secondary?: (row: T) => string | null | undefined;

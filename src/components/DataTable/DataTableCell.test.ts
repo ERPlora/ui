@@ -126,7 +126,7 @@ describe('DataTableCell: what one column paints for one row', () => {
 
   it('a `date` column of a row without a day paints what the column says, also when it is tight', () => {
     const none = { ...row, since: null };
-    const cell = mountCell({ key: 'since', label: 'Since', cellType: 'date', format: (value) => (value ? String(value) : '—') }, { row: none, tight: true });
+    const cell = mountCell({ key: 'since', label: 'Since', cellType: 'date', format: () => '—' }, { row: none, tight: true });
     expect([cell.find('.data-table__text').text(), cell.find('.data-table__short').exists()]).toEqual(['—', false]);
   });
 
