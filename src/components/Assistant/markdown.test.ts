@@ -202,7 +202,7 @@ describe('runningText', () => {
 
   it('a cell of four words or more reads as running text, its marks and links counted by their words', () => {
     expect(runningText(cell('Para quien busca un efecto natural'))).toBe(true);
-    expect(runningText(cell('Ideal **para** quien [lo pide](/settings)'))).toBe(true);
+    expect(runningText(cell('**Para** quien [lo pide](/settings)'))).toBe(true);
   });
 
   it('a label keeps its words whole: a name, an amount, a date, three words at most', () => {

@@ -45,6 +45,9 @@ describe('AssistantMarkdown', () => {
     const { wrapper } = await mountText('| Servicio | Nota para quien lo pide |\n|---|---|\n| Decoloración | Para quien quiere un cambio radical |');
     expect(wrapper.findAll('td').map((cell) => cell.classes('assistant-cell-text'))).toEqual([false, true]);
     expect(wrapper.findAll('th.assistant-cell-text')).toHaveLength(0);
+    const [label, running] = wrapper.findAll('td').map((cell) => cell.element);
+    const selectors = compiledSelectors((AssistantMarkdown as { __scopeId?: string }).__scopeId ?? '');
+    expect(selectors.some((selector) => running.matches(selector) && !label.matches(selector)), 'a rule of its own').toBe(true);
     wrapper.unmount();
   });
 
