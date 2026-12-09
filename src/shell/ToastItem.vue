@@ -129,7 +129,8 @@ function onPointerCancel(): void {
 <style scoped>
 .ep-toast {
   --tone: var(--ep-toast-info);
-  border-radius: var(--ep-radius-pill);
+  /* The pill of one line (half the 56px of its body): a taller one keeps that corner, clear of its text. */
+  border-radius: min(var(--ep-radius-pill), 28px);
   background: var(--ep-toast-bg);
   -webkit-backdrop-filter: var(--ep-glass-backdrop);
   backdrop-filter: var(--ep-glass-backdrop);
@@ -185,12 +186,7 @@ function onPointerCancel(): void {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
-  /* One line, two when it is long, cut between words. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  /* Whole, over the lines it needs: nothing opens a notice to read the rest. */
   overflow-wrap: break-word;
 }
 

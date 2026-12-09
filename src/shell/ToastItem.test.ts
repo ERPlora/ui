@@ -115,12 +115,18 @@ describe('ToastItem: one toast', () => {
 describe('ToastItem: a long message', () => {
   const css = componentCss(join(__dirname, 'ToastItem.vue'));
 
-  it('stops at two lines, and its box has no vertical padding where a third line would show', () => {
-    expect(declaration(css, '.ep-toast__message', '-webkit-line-clamp')).toBe('2');
-    expect(declaration(css, '.ep-toast__message', 'overflow')).toBe('hidden');
-    for (const property of ['padding', 'padding-block', 'padding-top', 'padding-bottom']) {
+  // A notice is the only place that says why something failed, and nothing opens it: cut at two lines, an upload never
+  // told which file was refused.
+  it('takes the lines it needs, whole, a long word broken where it must', () => {
+    for (const property of ['display', '-webkit-line-clamp', 'line-clamp', 'overflow', 'text-overflow', 'white-space']) {
       expect(declaration(css, '.ep-toast__message', property), property).toBeUndefined();
     }
+    expect(declaration(css, '.ep-toast__message', 'overflow-wrap')).toBe('break-word');
+  });
+
+  it('its corners stay those of one line, so on many the text does not run into them', () => {
+    expect(declaration(css, '.ep-toast', 'border-radius')).toBe('min(var(--ep-radius-pill), 28px)');
+    expect(declaration(css, '.ep-toast__body', 'min-height'), 'twice the corner').toBe('56px');
   });
 });
 
