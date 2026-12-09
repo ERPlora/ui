@@ -4,7 +4,17 @@
 import { reactive } from 'vue';
 
 import { assistantConfig } from './config';
-import { type Bubble, type ContentPart, clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread } from './history';
+import {
+  type Bubble,
+  clearThread,
+  clearThreads,
+  type ContentPart,
+  emptyThread,
+  HISTORY_KEY,
+  loadThread,
+  saveThread,
+  withoutUnansweredCalls,
+} from './history';
 import { type Decision, postTurn } from './stream';
 import { run, type TurnContext, type TurnDeps, type TurnState } from './turn';
 
@@ -109,7 +119,7 @@ async function ask(s: Session, text: string, options: { setup?: boolean }): Prom
   if (state.busy || (!question && files.length === 0)) return;
   if (options.setup) state.thread.setup = true;
   state.thread.bubbles.push({ id: s.id(), role: 'user', text: question, files: files.map((file) => file.name), notices: [], done: true });
-  state.thread.conversation.push({ role: 'user', content: contentOf(question, files) });
+  state.thread.conversation = [...withoutUnansweredCalls(state.thread.conversation), { role: 'user', content: contentOf(question, files) }];
   state.draft = '';
   state.files = [];
   begin(s, question);
@@ -142,9 +152,9 @@ async function retry(s: Session): Promise<void> {
   if (!last || last.role !== 'assistant' || !last.error) return;
   const question = last.question ?? '';
   state.thread.bubbles.pop();
-  if (state.thread.conversation.at(-1)?.role !== 'user') {
-    state.thread.conversation.push({ role: 'user', content: question });
-  }
+  const conversation = withoutUnansweredCalls(state.thread.conversation);
+  if (conversation.at(-1)?.role !== 'user') conversation.push({ role: 'user', content: question });
+  state.thread.conversation = conversation;
   begin(s, question);
   await run(s);
 }
