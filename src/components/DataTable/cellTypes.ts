@@ -1,7 +1,8 @@
 import type { DataTableCellType, DataTableColumn } from './types';
 
-/** The narrowest a column goes when it does not say: a short text, or one 44px button. */
-const CELL_MIN_WIDTH: Record<DataTableCellType, string> = { text: '5.5rem', actions: '2.75rem' };
+/** The narrowest a column goes when it does not say: room for what never leaves it (a short text, a figure, a day in
+ *  figures, a label beside its «+N», one 44px button). */
+const CELL_MIN_WIDTH: Record<DataTableCellType, string> = { text: '5.5rem', amount: '5.5rem', date: '5rem', tags: '8rem', actions: '2.75rem' };
 /** The first column names the row: it keeps room for a name before any other column. On a phone the name gives up
  *  more of its room before a data column leaves. */
 const IDENTITY_MIN_WIDTH = '8rem';

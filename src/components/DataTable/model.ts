@@ -1,4 +1,5 @@
 // Pure logic of the DataTable, with no DOM and no Vue: what can be proved without a layout engine.
+import { formatDateTime } from '../format/dateTime';
 import type { PagerInput, PagerState } from './pager';
 import type { DataTableColumn, DataTableFilterField, DataTableFilters, DataTableRowKey, DataTableSortDir } from './types';
 
@@ -36,8 +37,18 @@ export function rowKeyOf<T extends object>(row: T, rowKey: DataTableRowKey<T>): 
   return value === null || value === undefined ? '' : String(value);
 }
 
-/** The text a column paints for a row. `String()`: a module's `format` may hand back a non-string. */
-export function cellText<T extends object>(column: DataTableColumn<T>, row: T): string {
+/** What the kind of a cell says by itself: its labels, its day. `''` for a row without any. */
+function ownText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
+  if (column.cellType === 'tags') return (column.tags?.(row) ?? []).join(', ');
+  if (column.cellType === 'date') return formatDateTime(fields(row)[column.key] as string | null | undefined, locale, { only: 'day' });
+  return '';
+}
+
+/** The text a column paints for a row: its labels or its day (in `locale`, the page's by default), else what its
+ *  `format` says, else its value. `String()`: a module's `format` may hand back a non-string. */
+export function cellText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
+  const own = ownText(column, row, locale);
+  if (own) return own;
   const value = fields(row)[column.key];
   if (column.format) {
     const text: unknown = column.format(value, row);
@@ -58,6 +69,7 @@ const ISO_DATE_OR_TIME = /^(\d{4}-\d{2}-\d{2}|\d{2}:\d{2})/;
 export function sortKey<T extends object>(column: DataTableColumn<T>, row: T): unknown {
   if (column.sortValue) return column.sortValue(row);
   const value = fields(row)[column.key];
+  if (column.cellType === 'tags') return cellText(column, row);
   if (!column.format || value === null) return value;
   if (typeof value === 'number' || typeof value === 'boolean' || value instanceof Date) return value;
   if (typeof value === 'string') {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { cellMinWidth, identityMinWidthPx, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
+import type { DataTableCellType } from './types';
 
 describe('cellMinWidth: the narrowest a column goes', () => {
   it('is the column’s own minWidth when it says one', () => {
@@ -19,6 +20,11 @@ describe('cellMinWidth: the narrowest a column goes', () => {
     const text = lengthPx(cellMinWidth({ key: 'sku', label: 'SKU' }, false), 16) ?? 0;
     expect(actions).toBeGreaterThanOrEqual(44);
     expect(actions).toBeLessThan(text);
+  });
+
+  it('a figure, a day and some labels each keep room for what never leaves: the figure, the short day, a label and «+N»', () => {
+    const px = (cellType: DataTableCellType) => lengthPx(cellMinWidth({ key: 'x', label: 'X', cellType }, false), 16) ?? 0;
+    expect([px('amount'), px('date'), px('tags')]).toEqual([88, 80, 128]);
   });
 
   it('the identity column keeps more room than a text column for its name', () => {

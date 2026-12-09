@@ -56,7 +56,7 @@ const Host = defineComponent({
   },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { fit, actionsPx, actionsFolded, widths } = useColumnFit({
+    const { fit, actionsPx, actionsFolded, widths, tight } = useColumnFit({
       box: () => box.value,
       columns: () => props.columns,
       placements: () => props.placements,
@@ -66,7 +66,7 @@ const Host = defineComponent({
     return () =>
       h(
         'div',
-        { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value), 'data-widths': JSON.stringify(widths.value) },
+        { ref: box, 'data-fit': JSON.stringify(fit.value), 'data-actions-px': actionsPx.value, 'data-folded': String(actionsFolded.value), 'data-widths': JSON.stringify(widths.value), 'data-tight': JSON.stringify([...tight.value]) },
         [
           ...(props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : []),
           ...names(props.names),
@@ -406,6 +406,17 @@ describe('useColumnFit: how wide each column in the table is', () => {
     const columns = [{ key: 'date', label: 'Date', minWidth: '5rem' }, ...COLUMNS.slice(1)];
     // 80 + 3 × 80 = 320px of 1000: every column grows in proportion, to 250px.
     expect(widthsOf(await mounted({ columns, values: [{ date: '06/12/2026', sku: 'SKU-1' }] }))).toEqual({ sku: 250, price: 250, notes: 250 });
+  });
+
+  it('tells the columns in the table whose cells do not show whole, and none while the box is not laid out', async () => {
+    const tightOf = async (px: number) => {
+      width = px;
+      const wrapper = await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A', price: '2,00 €' }] });
+      return JSON.parse(wrapper.attributes('data-tight') ?? '[]');
+    };
+    expect(await tightOf(1280)).toEqual([]);
+    expect(await tightOf(NAME_MIN + 3 * 80 + 52 + 10)).toEqual(['sku']);
+    expect(await tightOf(0)).toEqual([]);
   });
 
   it('measuring again gives the same widths and the same columns', async () => {
