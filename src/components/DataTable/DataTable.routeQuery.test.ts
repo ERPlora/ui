@@ -199,4 +199,42 @@ describe('`route-query` in server mode: the page hears the address as it would t
     expect(page.element.getAttribute('data-page-at-mount')).toBe('3');
     expect(query(router)).toEqual({ search: 'ana', status: 'active', page: '4' });
   });
+
+  it('a list that starts filtered and had that filter cleared asks for every row on a reload', async () => {
+    const asked: Record<string, string>[] = [];
+    const List = {
+      setup() {
+        const filters = ref<Record<string, string>>({ status: 'active' });
+        onMounted(() => asked.push(filters.value));
+        return () =>
+          h(DataTable as never, {
+            rows: ROWS,
+            columns: COLUMNS,
+            testid: 'rules',
+            serverSide: true,
+            total: 3,
+            routeQuery: true,
+            filters: filters.value,
+            onFiltersChange: (value: Record<string, string>) => (filters.value = value),
+          });
+      },
+    };
+    const open = async (address: string) => {
+      const router = await routerAt(address);
+      const list = mount(List, {
+        attachTo: document.body,
+        global: { plugins: [router, createShellI18n({ locale: 'en' })], stubs: { IonPopover: PopoverStub, IonModal: IonModalStub } },
+      });
+      await settle();
+      return { router, list };
+    };
+    const { router, list } = await open('/list');
+    expect(query(router)).toEqual({});
+    await click(list.element.querySelector('[data-testid="rules-filters-toggle"]'));
+    await click(list.element.querySelector('[data-testid="rules-filters-clear"]'));
+    await settle();
+    expect(query(router)).toMatchObject({ status: '' });
+    await open('/list?status=');
+    expect(asked).toEqual([{ status: 'active' }, {}]);
+  });
 });
