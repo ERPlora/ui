@@ -55,9 +55,9 @@ describe('DataTableTags: the labels of a cell', () => {
     boxes.fire();
     await nextTick();
     expect(shown(cell)).toEqual(['Inventory', '+2']);
-    await cell.setProps({ tags: ['Taxes'] });
+    await cell.setProps({ tags: ['Tax', 'POS', 'ABC'] });
     await nextTick();
-    expect(shown(cell)).toEqual(['Taxes']);
+    expect(shown(cell)).toEqual(['Tax', 'POS', 'ABC']);
   });
 
   it('while the table measures the column, its labels are all there, whole, and no «+N»', () => {

@@ -136,6 +136,13 @@ describe('client sort follows the value, not the painted text', () => {
     sortRows(rows, col({ key: 'n' }), 'asc');
     expect(rows).toEqual([{ n: 2 }, { n: 1 }]);
   });
+
+  it('a `tags` column sorts by its labels, also when its key is no field of the row, and a `date` one by its day', () => {
+    const rows = [{ id: 'b', apps: ['Taxes'], day: '2026-11-30' }, { id: 'a', apps: ['Sales', 'Taxes'], day: '2026-05-01' }];
+    const needs = col({ key: 'needs', cellType: 'tags', tags: (r) => r.apps as string[] });
+    expect(sortRows(rows, needs, 'asc').map((r) => r.id)).toEqual(['a', 'b']);
+    expect(sortRows(rows, col({ key: 'day', cellType: 'date' }), 'asc').map((r) => r.id)).toEqual(['a', 'b']);
+  });
 });
 
 describe('searchRows', () => {
