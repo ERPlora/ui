@@ -57,6 +57,12 @@ describe('useRefusal', () => {
     expect(refusal.fieldErrors.value).toEqual({ 'send_to.2.name': 'Too long.', send_tomorrow: 'No.' });
   });
 
+  it('an item with a control of its own goes alone', () => {
+    const { refusal } = setup({ ...BY_FIELDS, fields: { 'phones.0': 'Not a phone.', 'phones.1': 'Not a phone.' } });
+    refusal.changed('phones.1');
+    expect(refusal.fieldErrors.value).toEqual({ 'phones.0': 'Not a phone.' });
+  });
+
   it('a field the refusal does not name changes nothing of the others', () => {
     const { refusal } = setup(BY_FIELDS);
     refusal.changed('phone');

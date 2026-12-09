@@ -12,8 +12,7 @@ export const NON_FIELD_ERRORS = '__all__';
 
 /** Whether the refused `key` is about `field`: the field itself, or an item of the list typed in it (`send_to.2`, the third
  *  email of «Send to»). A field of a row (`lines.0.price`) has a control of its own. */
-export const isAbout = (key: string, field: string): boolean =>
-  key === field || (key.startsWith(`${field}.`) && /^\d+$/.test(key.slice(field.length + 1)));
+export const isAbout = (key: string, field: string): boolean => key === field || key.replace(/\.\d+$/, '') === field;
 
 export interface Refusal {
   /** Every field the refusal names, with its message (`{}` without a refusal by fields). */
