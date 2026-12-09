@@ -5,9 +5,20 @@
 export interface FormatDateTimeOptions {
   /** IANA time zone; the device's by default (tests pin it). */
   timeZone?: string;
-  /** `'time'`: the hour alone («10:05 AM», «10:05»), for an instant whose day the page already says. */
-  only?: 'time';
+  /** `'time'`: the hour alone («10:05 AM», «10:05»), for an instant whose day the page already says. `'day'`: the day
+   *  alone («Nov 30, 2026», «30 nov 2026»), or in figures with `'shortDay'` («11/30/26», «30/11/26»). */
+  only?: 'time' | 'day' | 'shortDay';
 }
+
+/** What each choice of `only` writes. */
+const STYLES: Record<NonNullable<FormatDateTimeOptions['only']> | 'all', Intl.DateTimeFormatOptions> = {
+  all: { dateStyle: 'medium', timeStyle: 'short' },
+  time: { timeStyle: 'short' },
+  day: { dateStyle: 'medium' },
+  shortDay: { dateStyle: 'short' },
+};
+/** A day without an hour: the same one in every time zone. */
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The language of the app's source texts: what a missing or broken locale falls back to. */
 const FALLBACK_LOCALE = 'en';
@@ -18,9 +29,8 @@ function formatter(locale: string, { timeZone, only }: FormatDateTimeOptions): I
   const key = `${locale}|${timeZone ?? ''}|${only ?? ''}`;
   let found = formatters.get(key);
   if (!found) {
-    const options: Intl.DateTimeFormatOptions = { dateStyle: only === 'time' ? undefined : 'medium', timeStyle: 'short', timeZone };
     try {
-      found = new Intl.DateTimeFormat(locale, options);
+      found = new Intl.DateTimeFormat(locale, { ...STYLES[only ?? 'all'], timeZone });
     } catch (error) {
       // A malformed language tag; a bad time zone is the caller's bug and still throws.
       if (!(error instanceof RangeError) || locale === FALLBACK_LOCALE) throw error;
@@ -44,5 +54,6 @@ export function formatDateTime(
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return typeof value === 'string' ? value : '';
   const language = locale || (typeof document === 'undefined' ? '' : document.documentElement.lang) || FALLBACK_LOCALE;
-  return formatter(language, options).format(date);
+  const dayAlone = options.only !== undefined && options.only !== 'time' && typeof value === 'string' && DAY.test(value);
+  return formatter(language, dayAlone ? { ...options, timeZone: 'UTC' } : options).format(date);
 }

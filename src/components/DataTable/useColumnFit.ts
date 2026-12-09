@@ -2,7 +2,7 @@ import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, w
 
 import { identityMinWidthPx, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
-import { columnWidths } from './columnWidths';
+import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
 import type { DataTableColumn } from './types';
 import { useActionsWidth } from './useActionsWidth';
@@ -85,6 +85,8 @@ function useBoxWidth(box: () => HTMLElement | null) {
 interface WidthsSource {
   /** What each column's content needs on one line, by column key. */
   needs: Ref<Readonly<Record<string, number>>>;
+  /** The same without its header. */
+  cellNeeds: Ref<Readonly<Record<string, number>>>;
   /** The box's width; 0 while it is not laid out. */
   width: Ref<number>;
   rem: Ref<number>;
@@ -96,16 +98,17 @@ interface WidthsSource {
   identity: () => boolean;
 }
 
-/** How wide each column in the table but the first is, from what its cells measure; empty while the box is not laid
- *  out. The columns in the table stay what the minimum widths decide, so measuring never moves a column in or out. */
-function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, number>> {
-  return computed(() => {
+/** How wide each column in the table but the first is, from what its cells measure (`widths`), and which ones are
+ *  narrower than their widest cell (`tight`); both empty while the box is not laid out. The columns in the table stay
+ *  what the minimum widths decide, so measuring never moves a column in or out. */
+function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<string, number>>; tight: ComputedRef<ReadonlySet<string>> } {
+  const availablePx = computed(() => source.width.value - source.fixedPx() - (source.fit.value.hidden.length ? EXPAND_CELL_PX : 0));
+  const widths = computed(() => {
     if (source.width.value <= 0) return {};
-    const { shown, hidden } = source.fit.value;
     const minimums = new Map(source.fitInput.value.columns.map((column) => [column.key, column.minWidthPx]));
     return columnWidths({
-      availablePx: source.width.value - source.fixedPx() - (hidden.length ? EXPAND_CELL_PX : 0),
-      columns: shown.map((key, index) => ({
+      availablePx: availablePx.value,
+      columns: source.fit.value.shown.map((key, index) => ({
         key,
         minPx: minimums.get(key) ?? 0,
         needPx: source.needs.value[key] ?? 0,
@@ -114,6 +117,15 @@ function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, numbe
       firstTakesRest: source.identity(),
     });
   });
+  const tight = computed(
+    () =>
+      new Set(
+        source.width.value > 0
+          ? tightColumns({ availablePx: availablePx.value, shown: source.fit.value.shown, widths: widths.value, needs: source.cellNeeds.value })
+          : [],
+      ),
+  );
+  return { widths, tight };
 }
 
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
@@ -121,11 +133,11 @@ function useColumnWidths(source: WidthsSource): ComputedRef<Record<string, numbe
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
  *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks. Each
- *  data column is as wide as its content within its limits (`widths`). */
+ *  data column is as wide as its content within its limits (`widths`); one that stays narrower is `tight`. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
-  const { measured: needs, words } = useColumnsWidth(source.box);
+  const { measured: needs, cells: cellNeeds, words } = useColumnsWidth(source.box);
   const shownFolded = ref(false);
   const { widths: actionsWidths, measure: measureActions } = useActionsWidths(source, shownFolded);
 
@@ -156,8 +168,9 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   );
   const actionsPx = computed(() => (actionsFolded.value ? actionsWidths.value.folded : actionsWidths.value.buttons));
   const fit = computed<ColumnFit>(() => fitAt(actionsPx.value));
-  const widths = useColumnWidths({
+  const { widths, tight } = useColumnWidths({
     needs,
+    cellNeeds,
     width,
     rem,
     fitInput,
@@ -166,5 +179,5 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     identity: () => Boolean(source.columns()[0]?.identity),
   });
 
-  return { fit, actionsPx, actionsFolded, widths };
+  return { fit, actionsPx, actionsFolded, widths, tight };
 }

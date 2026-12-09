@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { columnWidths, type WidthColumn } from './columnWidths';
+import { columnWidths, tightColumns, type WidthColumn } from './columnWidths';
 
 const name = (needPx = 0, minPx = 184): WidthColumn => ({ key: 'name', minPx, needPx });
 const data = (key: string, minPx: number, needPx: number, maxPx = 320): WidthColumn => ({ key, minPx, needPx, maxPx });
@@ -96,5 +96,24 @@ describe('columnWidths: edge cases', () => {
         expect(firstOf(availablePx, widths)).toBeGreaterThanOrEqual(184);
       }
     }
+  });
+});
+
+describe('tightColumns: the columns whose cells do not show whole', () => {
+  const shown = ['name', 'date', 'total'];
+
+  it('the ones narrower than their widest cell, by the width the table gave them', () => {
+    expect(tightColumns({ availablePx: 400, shown, widths: { date: 80, total: 120 }, needs: { name: 150, date: 98, total: 120 } })).toEqual(['date']);
+  });
+
+  it('the first one has what the others leave', () => {
+    const needs = { name: 150, date: 80, total: 120 };
+    expect(tightColumns({ availablePx: 350, shown, widths: { date: 80, total: 120 }, needs })).toEqual([]);
+    expect(tightColumns({ availablePx: 349, shown, widths: { date: 80, total: 120 }, needs })).toEqual(['name']);
+    expect(tightColumns({ availablePx: 100, shown: ['name'], widths: {}, needs })).toEqual(['name']);
+  });
+
+  it('none of a column not measured yet', () => {
+    expect(tightColumns({ availablePx: 400, shown, widths: { date: 80, total: 120 }, needs: {} })).toEqual([]);
   });
 });
