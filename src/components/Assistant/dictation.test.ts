@@ -42,17 +42,21 @@ let dictation: Dictation;
 let problems: DictationProblem[];
 
 const Host = defineComponent({
-  props: { voice: { type: Object, required: true } },
+  props: { voice: { type: Object, required: true }, into: { type: Function, default: undefined } },
   setup(props) {
-    dictation = useDictation({ voice: () => props.voice as VoiceEnv, onProblem: (problem) => problems.push(problem) });
+    dictation = useDictation({
+      voice: () => props.voice as VoiceEnv,
+      onProblem: (problem) => problems.push(problem),
+      ...(props.into ? { into: props.into as (words: string) => void } : {}),
+    });
     return () => h('div');
   },
 });
 
-async function host(voice: VoiceEnv, locale: 'en' | 'es' = 'es') {
+async function host(voice: VoiceEnv, locale: 'en' | 'es' = 'es', into?: (words: string) => void) {
   problems = [];
   configure();
-  const m = await mountAssistant(Host, { locale, props: { voice } });
+  const m = await mountAssistant(Host, { locale, props: { voice, into } });
   const unmount = () => {
     const index = mounted.indexOf(handle);
     if (index >= 0) mounted.splice(index, 1);
@@ -103,6 +107,35 @@ describe('useDictation', () => {
     expect([dictation.recording.value, dictation.starting.value]).toEqual([false, false]);
     expect(posted).toEqual([]);
     expect(problems).toEqual([]);
+  });
+
+  it('a screen with its own box takes the words: the assistant\'s box and its panel stay as they were', async () => {
+    const heard: string[] = [];
+    await host(microphone(), 'es', (words) => heard.push(words));
+    assistant.state.draft = 'Apunta';
+    await dictate('ventas de este mes');
+    expect(heard).toEqual(['ventas de este mes']);
+    expect([assistant.state.draft, assistant.state.open]).toEqual(['Apunta', false]);
+  });
+
+  it('offline a tap does not listen and says so, because the browser hears over the internet', async () => {
+    await host(microphone());
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    dictation.toggle();
+    expect(FakeRecognition.created).toBe(0);
+    expect(problems).toEqual(['offline']);
+    expect([dictation.starting.value, dictation.recording.value]).toEqual([false, false]);
+  });
+
+  it('losing the connection while it listens: the next tap throws the dictation away and says why', async () => {
+    await host(microphone());
+    dictation.toggle();
+    FakeRecognition.last.listen();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    dictation.toggle();
+    expect([FakeRecognition.last.aborts, FakeRecognition.last.stops]).toEqual([1, 0]);
+    expect(problems).toEqual(['offline']);
+    expect(dictation.recording.value).toBe(false);
   });
 
   it('into an empty box the words land alone', async () => {

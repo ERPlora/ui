@@ -42,7 +42,8 @@
     "voice": {
       "denied": "El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.",
       "failed": "No se ha podido transcribir el audio. Inténtalo de nuevo.",
-      "empty": "No se ha oído nada. Inténtalo de nuevo más cerca del micrófono."
+      "empty": "No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.",
+      "offline": "Sin conexión: para dictar hace falta internet."
     },
     "errors": {
       "unreachable": "No se pudo contactar con el asistente. Comprueba la conexión y vuelve a intentarlo.",

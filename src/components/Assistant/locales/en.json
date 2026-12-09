@@ -42,7 +42,8 @@
     "voice": {
       "denied": "Microphone access is blocked. Allow it in your browser to dictate.",
       "failed": "The audio could not be transcribed. Try again.",
-      "empty": "Nothing was heard. Try again closer to the microphone."
+      "empty": "Nothing was heard. Try again closer to the microphone.",
+      "offline": "No connection: dictating needs the internet."
     },
     "errors": {
       "unreachable": "The assistant could not be reached. Check the connection and try again.",
