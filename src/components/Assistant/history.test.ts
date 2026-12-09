@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { memoryStorage } from './__tests__/mount-assistant';
-import { clearThread, emptyThread, HISTORY_KEY, loadThread, saveThread, type Thread } from './history';
+import { clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread, type Thread } from './history';
 
 function thread(fields: Partial<Thread> = {}): Thread {
   return {
@@ -88,5 +88,30 @@ describe('the thread of a tab', () => {
     saveThread(storage, thread());
     clearThread(storage);
     expect(storage.getItem(HISTORY_KEY)).toBeNull();
+  });
+});
+
+describe('the thread of a page with its own conversation', () => {
+  const NOTEBOOK = `${HISTORY_KEY}.reports.notebook.r1`;
+
+  it('is kept under its own key, apart from the chat of the tab', () => {
+    const storage = memoryStorage();
+    saveThread(storage, thread(), NOTEBOOK);
+    expect(storage.getItem(HISTORY_KEY)).toBeNull();
+    expect(loadThread(storage, 'u1')).toEqual(emptyThread('u1'));
+    expect(loadThread(storage, 'u1', NOTEBOOK)).toEqual(thread());
+    clearThread(storage, NOTEBOOK);
+    expect(storage.getItem(NOTEBOOK)).toBeNull();
+  });
+
+  it('every one of them goes when the tab forgets its threads, and nothing else does', () => {
+    const storage = memoryStorage();
+    saveThread(storage, thread());
+    saveThread(storage, thread(), NOTEBOOK);
+    saveThread(storage, thread(), `${HISTORY_KEY}.reports.notebook.r2`);
+    storage.setItem('erplora.device', 'd1');
+    storage.setItem(`${HISTORY_KEY}s`, 'not a thread');
+    clearThreads(storage);
+    expect(Array.from({ length: storage.length }, (_, index) => storage.key(index))).toEqual(['erplora.device', `${HISTORY_KEY}s`]);
   });
 });
