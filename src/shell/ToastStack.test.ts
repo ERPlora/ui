@@ -140,6 +140,16 @@ describe('ToastStack: what it paints', () => {
     expect(declaration(css, '.ep-toast', 'position')).not.toBe('absolute');
   });
 
+  it('holds the room between both edges, which a long message takes half of at most, its toasts at their own edge', () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'ToastStack.vue'));
+    expect(declaration(css, '.ep-toast-stack', 'container-type')).toBe('size');
+    for (const edge of ['top', 'bottom']) {
+      expect(declaration(css, '.ep-toast-stack', edge), edge).toMatch(new RegExp(`^calc\\(var\\(--ion-safe-area-${edge}, 0px\\) \\+ 1[26]px\\)$`));
+    }
+    expect(declaration(css, ".ep-toast-stack[data-position='bottom']", 'align-items')).toBe('flex-end');
+    expect(declaration(css, ".ep-toast-stack[data-position='top']", 'align-items')).toBe('flex-start');
+  });
+
   it('is centred on the content beside the docked assistant, not on the window', () => {
     // Compiled as the browser gets it: a scoped `:global(html.x) .stack` would come out as `html.x` alone.
     const css = compiledComponentCss(join(dirname(fileURLToPath(import.meta.url)), 'ToastStack.vue'));

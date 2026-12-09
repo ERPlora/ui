@@ -3,9 +3,10 @@
 // message, its action and, when it does not leave by itself or is an error, a close button. It says what the person
 // does with it (`dismiss`, `action`, `tap`) and the stack acts on it; where it sits comes from the stack.
 import { IonButton } from '@ionic/vue';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useScrollEdges } from '../components/FloorPlan/useScrollEdges';
 import HubIcon from './HubIcon.vue';
 import { createSwipe, type SwipeAway, type SwipeOut } from './toast-motion';
 import type { Toast, ToastTone } from './toast-store';
@@ -34,6 +35,10 @@ const { t } = useI18n();
 
 const closable = computed(() => props.toast.duration === 0 || props.toast.tone === 'error');
 const buttons = computed(() => closable.value || props.toast.action !== undefined);
+
+/** Its message is longer than the room it has: a finger up or down reads the rest instead of sliding it away. */
+const { edges } = useScrollEdges(useTemplateRef<HTMLElement>('message'));
+const scrollable = computed(() => edges.value.top || edges.value.bottom);
 
 const drag = ref({ x: 0, y: 0 });
 const dragging = ref(false);
@@ -71,17 +76,19 @@ async function onPointerUp(event: PointerEvent): Promise<void> {
   if (!gesture.moved && event.pointerType === 'touch') emit('tap');
 }
 
+/** The browser took the finger: to scroll the message, whoever is reading it holds the stack open, as with a tap. */
 function onPointerCancel(): void {
   swipe = undefined;
   dragging.value = false;
   drag.value = { x: 0, y: 0 };
+  if (scrollable.value) emit('tap');
 }
 </script>
 
 <template>
   <div
     class="ep-toast"
-    :class="{ 'is-dragging': dragging, 'has-buttons': buttons }"
+    :class="{ 'is-dragging': dragging, 'has-buttons': buttons, 'is-scrollable': scrollable }"
     :role="toast.tone === 'error' ? 'alert' : 'status'"
     tabindex="0"
     data-testid="toast"
@@ -100,7 +107,10 @@ function onPointerCancel(): void {
         class="ep-toast__icon"
         :name="TONE_ICONS[toast.tone]"
       />
-      <span class="ep-toast__message">{{ toast.message }}</span>
+      <span
+        ref="message"
+        class="ep-toast__message"
+      >{{ toast.message }}</span>
       <ion-button
         v-if="toast.action"
         fill="clear"
@@ -129,7 +139,8 @@ function onPointerCancel(): void {
 <style scoped>
 .ep-toast {
   --tone: var(--ep-toast-info);
-  border-radius: var(--ep-radius-pill);
+  /* The pill of one line (half the 56px of its body): a taller one keeps that corner, clear of its text. */
+  border-radius: min(var(--ep-radius-pill), 28px);
   background: var(--ep-toast-bg);
   -webkit-backdrop-filter: var(--ep-glass-backdrop);
   backdrop-filter: var(--ep-glass-backdrop);
@@ -185,13 +196,21 @@ function onPointerCancel(): void {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
-  /* One line, two when it is long, cut between words. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  /* Whole, over the lines it needs: nothing opens a notice to read the rest. Past half the room of the stack it scrolls
+     inside, so a list of refused files never covers the screen. */
+  max-height: 50cqh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   overflow-wrap: break-word;
+  scrollbar-color: var(--ep-toast-muted) transparent;
+  scrollbar-width: thin;
+  /* A box with `overflow` gives the finger back to the browser, whatever its toast says: while nothing scrolls, the toast
+     keeps it, to slide away. */
+  touch-action: none;
+}
+
+.ep-toast.is-scrollable .ep-toast__message {
+  touch-action: pan-y;
 }
 
 .ep-toast ion-button {

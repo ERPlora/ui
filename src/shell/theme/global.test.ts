@@ -78,6 +78,23 @@ describe('global.css: the icon of a button keeps its gap to the label', () => {
   });
 });
 
+describe('global.css: the title of a sheet', () => {
+  it('in ios it sits in the flex row between the buttons, not over them', () => {
+    expect(baseRule('ion-modal ion-title.ios')).toBe('position: relative; padding-inline: 4px;');
+  });
+
+  // Ionic's title is one line cut with «…»: its shadow `.toolbar-title` says `white-space: nowrap`, out of reach of the
+  // page's styles, so a task read «TSK-20261209-0002 — Pedir…» with its whole title nowhere else in its sheet. The words
+  // sit in an element of their own, which takes the lines it needs, as Material's and iOS's dialogs do.
+  it('its words take the lines they need instead of being cut with «…», a long word broken where it must', () => {
+    expect(baseRule('ion-modal ion-title > *')).toBe('white-space: normal; overflow-wrap: break-word;');
+  });
+
+  it('no other base rule touches what a sheet holds', () => {
+    expect(baseSelectors('ion-modal')).toEqual(['ion-modal ion-title.ios', 'ion-modal ion-title > *']);
+  });
+});
+
 /** An outlined field, by the class Ionic gives it. */
 const FIELDS = ['.input-fill-outline', '.textarea-fill-outline', '.select-fill-outline'];
 const NEXT_IS_A_FIELD = FIELDS.map((field) => `+ ${field}`).join(', ');
