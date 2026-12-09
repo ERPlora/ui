@@ -61,6 +61,36 @@ describe('postTurn', () => {
     await expect(postTurn({ messages: [] }, { url: URL, onFrame: () => undefined, fetcher, doc: page() })).rejects.toBeInstanceOf(TypeError);
   });
 
+  it('an answer that breaks off once it has started (the page reloading, a network that drops half-way) is cut, not unreachable', async () => {
+    const encoder = new TextEncoder();
+    let reads = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        reads += 1;
+        if (reads === 1) controller.enqueue(encoder.encode('data: {"type":"text","text":"Hola"}\n\n'));
+        else controller.error(new TypeError('network error'));
+      },
+    });
+    const fetcher = vi.fn(async () => new Response(body, { status: 200 }));
+    const frames: TurnFrame[] = [];
+    const failure = postTurn({ messages: [] }, { url: URL, onFrame: (frame) => frames.push(frame), fetcher, doc: page() });
+    await expect(failure).rejects.toBeInstanceOf(ApiError);
+    await expect(failure).rejects.toMatchObject({ status: 200, code: 'assistant.cut' });
+    expect(frames).toEqual([{ type: 'text', text: 'Hola' }]);
+  });
+
+  it('«Stop» while the answer arrives stays a stop: the abort rejects as it is', async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new DOMException('The user aborted a request.', 'AbortError'));
+      },
+    });
+    const fetcher = vi.fn(async () => new Response(body, { status: 200 }));
+    const failure = postTurn({ messages: [] }, { url: URL, onFrame: () => undefined, fetcher, doc: page() });
+    await expect(failure).rejects.toBeInstanceOf(DOMException);
+    await expect(failure).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('a frame that cannot be read is skipped, the next ones still arrive', async () => {
     const fetcher = vi.fn(async () => new Response(streamOf(['data: {broken\n\ndata: {"type":"text","text":"ok"}\n\n']), { status: 200 }));
     const frames: TurnFrame[] = [];
