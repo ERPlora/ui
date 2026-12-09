@@ -4,7 +4,7 @@
 import { reactive } from 'vue';
 
 import { assistantConfig } from './config';
-import { type Bubble, type ContentPart, clearThread, emptyThread, loadThread, saveThread } from './history';
+import { type Bubble, type ContentPart, clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread } from './history';
 import { type Decision, postTurn } from './stream';
 import { run, type TurnContext, type TurnDeps, type TurnState } from './turn';
 
@@ -87,7 +87,7 @@ function forUser(s: Session, user: string): void {
   if (s.state.thread.user === user) return;
   const changed = s.state.thread.user !== '';
   reset(s, user);
-  s.state.thread = loadThread(s.storage, user);
+  s.state.thread = loadThread(s.storage, user, s.historyKey);
   if (changed) setOpen(s, false);
 }
 
@@ -113,7 +113,7 @@ async function ask(s: Session, text: string, options: { setup?: boolean }): Prom
   state.draft = '';
   state.files = [];
   begin(s, question);
-  saveThread(s.storage, state.thread);
+  saveThread(s.storage, state.thread, s.historyKey);
   await run(s);
 }
 
@@ -151,19 +151,19 @@ async function retry(s: Session): Promise<void> {
 
 function newConversation(s: Session): void {
   reset(s, s.state.thread.user);
-  clearThread(s.storage);
+  clearThread(s.storage, s.historyKey);
 }
 
 /** Forget everything of this tab (signing out). */
 function forget(s: Session): void {
   reset(s, '');
-  clearThread(s.storage);
+  clearThread(s.storage, s.historyKey);
 }
 
 function openForSetup(s: Session): void {
   s.state.thread.setup = true;
   setOpen(s, true);
-  saveThread(s.storage, s.state.thread);
+  saveThread(s.storage, s.state.thread, s.historyKey);
 }
 
 export function createAssistant(deps: AssistantDeps) {
@@ -183,6 +183,7 @@ export function createAssistant(deps: AssistantDeps) {
     imageNames: deps.imageNames,
     lastMessageOnly: deps.lastMessageOnly,
     storage: deps.storage,
+    historyKey: deps.historyKey,
     openStorage: deps.openStorage,
     id: deps.id ?? (() => globalThis.crypto.randomUUID()),
     screenExists: () => true,
@@ -220,20 +221,36 @@ export function browserStorage(name: 'sessionStorage' | 'localStorage'): Storage
 
 let shared: Assistant | undefined;
 
+/** The assistants of the pages with a conversation of their own, by the name of the page. */
+const pages = new Map<string, Assistant>();
+
+/** How the tab's turns go out, as the host configured them, and where they are kept. */
+function tabDeps(): AssistantDeps {
+  const config = assistantConfig();
+  return {
+    post: (body, options) => postTurn(body, { ...options, url: config.turnUrl, elevationToken: config.elevationToken }),
+    approval: config.approval,
+    imageNames: config.imageNames,
+    lastMessageOnly: config.lastMessageOnly,
+    storage: browserStorage('sessionStorage'),
+  };
+}
+
 /** The tab's assistant: the same for every component and every mount, posting as the host configured it. */
 export function useAssistant(): Assistant {
-  if (!shared) {
-    const config = assistantConfig();
-    shared = createAssistant({
-      post: (body, options) => postTurn(body, { ...options, url: config.turnUrl, elevationToken: config.elevationToken }),
-      approval: config.approval,
-      imageNames: config.imageNames,
-      lastMessageOnly: config.lastMessageOnly,
-      storage: browserStorage('sessionStorage'),
-      openStorage: browserStorage('localStorage'),
-    });
-  }
+  shared ??= createAssistant({ ...tabDeps(), openStorage: browserStorage('localStorage') });
   return shared;
+}
+
+/** The assistant of the page named `scope` (a report's notebook): it posts as the tab's, but its conversation is its
+ *  own, kept in the tab under its own key, and it never opens the panel. The same for every mount of that page. */
+export function pageAssistant(scope: string): Assistant {
+  let assistant = pages.get(scope);
+  if (!assistant) {
+    assistant = createAssistant({ ...tabDeps(), historyKey: `${HISTORY_KEY}.${scope}` });
+    pages.set(scope, assistant);
+  }
+  return assistant;
 }
 
 /** Puts `instance` as the tab's assistant (a test's own), or forgets it (`undefined`). */
@@ -241,8 +258,10 @@ export function installAssistant(instance: Assistant | undefined): void {
   shared = instance;
 }
 
-/** Signing out forgets the conversation of the tab, even if the panel was never opened. */
+/** Signing out forgets the conversations of the tab, the panel's and each page's, even if they were never opened. */
 export function forgetAssistant(): void {
-  if (shared) shared.forget();
-  else clearThread(browserStorage('sessionStorage'));
+  shared?.forget();
+  for (const page of pages.values()) page.forget();
+  pages.clear();
+  clearThreads(browserStorage('sessionStorage'));
 }

@@ -56,3 +56,12 @@ export function assistantWith(post: AssistantDeps['post'], storage = memoryStora
   assistant.setScreenCheck((path) => path === '/settings');
   return assistant;
 }
+
+/** The page's own configuration, as the host renders it: the turn's headers read it. */
+export function pageConfig(): void {
+  const config = document.createElement('script');
+  config.id = 'spa-config';
+  config.type = 'application/json';
+  config.textContent = JSON.stringify({ csrfCookieName: 'csrftoken', csrfHeader: 'X-CSRFToken', liveUrl: '/api/live', apiBase: '/api', lang: 'es', deviceIdStorageKey: 'erplora.device' });
+  document.body.append(config);
+}

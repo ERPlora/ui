@@ -1,19 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { assistantWith, done, hub } from './__tests__/assistant-state';
+import { assistantWith, done, hub, pageConfig } from './__tests__/assistant-state';
 import { memoryStorage } from './__tests__/mount-assistant';
 import { type AssistantApproval, configureAssistant } from './config';
 import { HISTORY_KEY } from './history';
 import { forgetAssistant, installAssistant, useAssistant } from './state';
-
-/** The page's own configuration, as the host renders it: the turn's headers read it. */
-function pageConfig(): void {
-  const config = document.createElement('script');
-  config.id = 'spa-config';
-  config.type = 'application/json';
-  config.textContent = JSON.stringify({ csrfCookieName: 'csrftoken', csrfHeader: 'X-CSRFToken', liveUrl: '/api/live', apiBase: '/api', lang: 'es', deviceIdStorageKey: 'erplora.device' });
-  document.body.append(config);
-}
 
 describe("the tab's assistant (`useAssistant`), as the host configured it", () => {
   afterEach(() => {

@@ -28,6 +28,7 @@ export { createAssistant, forgetAssistant, installAssistant, useAssistant } from
 export type { Assistant, AssistantDeps, AssistantState } from './state';
 export type { Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
 export { useAssistantPageTools } from './useAssistantPageTools';
+export { usePageAssistant } from './usePageAssistant';
 export { languageOf } from './voices';
 export type { AssistantLanguage } from './voices';
 export { default as AssistantWriting } from './AssistantWriting.vue';
