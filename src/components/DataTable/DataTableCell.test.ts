@@ -2,7 +2,9 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Component } from 'vue';
 
+import { scopedRule } from './__tests__/scoped-rule';
 import Part from './DataTableCell.vue';
+import source from './DataTableCell.vue?raw';
 import type { DataTableColumn } from './types';
 
 type App = { id: string; name: string; on: boolean; total: number; since: string | null; needs: string[] };
@@ -128,6 +130,13 @@ describe('DataTableCell: what one column paints for one row', () => {
     const none = { ...row, since: null };
     const cell = mountCell({ key: 'since', label: 'Since', cellType: 'date', format: () => '—' }, { row: none, tight: true });
     expect([cell.find('.data-table__text').text(), cell.find('.data-table__short').exists()]).toEqual(['—', false]);
+  });
+
+  it('what gave way leaves the screen but not the page: a screen reader reads it and the table measures the column with it', () => {
+    expect(scopedRule(source, '.data-table__cell-content :deep(.data-table__gave-way)')).toBe('position: absolute; inset-inline-start: 0; clip-path: inset(50%);');
+    expect(scopedRule(source, '[data-measuring] .data-table__cell-content :deep(.data-table__gave-way)')).toBe('position: static; clip-path: none;');
+    expect(scopedRule(source, '[data-measuring] .data-table__short')).toBe('display: none;');
+    expect(scopedRule(source, '.data-table__text')).toContain('position: relative;');
   });
 
   it('hands over a touch and a tap on its text, so the row can unfold it', async () => {

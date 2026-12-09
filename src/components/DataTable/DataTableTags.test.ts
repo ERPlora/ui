@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { mockResizeObserver } from '../../testing/dataTable';
+import { scopedRule } from './__tests__/scoped-rule';
 import Part from './DataTableTags.vue';
+import source from './DataTableTags.vue?raw';
 
 const TAGS = ['Inventory', 'Taxes', 'Payment methods'];
 let room = 0;
@@ -56,6 +58,12 @@ describe('DataTableTags: the labels of a cell', () => {
     await cell.setProps({ tags: ['Taxes'] });
     await nextTick();
     expect(shown(cell)).toEqual(['Taxes']);
+  });
+
+  it('while the table measures the column, its labels are all there, whole, and no «+N»', () => {
+    expect(scopedRule(source, '[data-measuring] .data-table__tag--alone')).toBe('flex: none;');
+    expect(scopedRule(source, '[data-measuring] .data-table__tag--rest')).toBe('display: none;');
+    expect(scopedRule(source, '.data-table__tags')).toContain('position: relative;');
   });
 
   it('whole under the opened row: every label and no «+N», however narrow', async () => {
