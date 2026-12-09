@@ -128,6 +128,22 @@ describe('useRouteQuery', () => {
     expect(router.currentRoute.value.query).toEqual({ status: '', tab: 'paid' });
   });
 
+  it('a search the table started with and the person cleared stays cleared while the address moves on', async () => {
+    const router = await routerAt('/list');
+    const { state } = mountState(true, router, { search: 'ana' });
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana' });
+    state.search = '';
+    await settle();
+    expect(state.search).toBe('');
+    state.page = 2;
+    await settle();
+    await router.replace({ query: { ...router.currentRoute.value.query, tab: 'paid' } });
+    await settle();
+    expect(state).toMatchObject({ search: '', page: 2 });
+    expect(router.currentRoute.value.query).toEqual({ page: '2', tab: 'paid' });
+  });
+
   it('Back to the address the table wrote, after a link to the same list, is put on the table', async () => {
     const router = await routerAt('/list');
     const { state } = mountState(true, router);
