@@ -15,7 +15,7 @@ export interface RouteQuerySource {
 
 type Field = keyof TableQueryState;
 /** The fields an address that leaves them out does not reset: sort, direction and size have their own defaults. */
-const KEPT_WHEN_LEFT_OUT: readonly Field[] = ['search', 'filters', 'columns', 'expanded', 'modal'];
+const KEPT_WHEN_LEFT_OUT: readonly Field[] = ['search', 'filters', 'page', 'columns', 'expanded', 'modal'];
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const entries = (query: RouteQuery) => Object.entries(query).filter(([, value]) => value !== undefined).sort(([a], [b]) => a.localeCompare(b));
@@ -89,7 +89,8 @@ function write(sync: Sync): void {
   if (!step || step.go === 'back') return;
   sync.pushedDialog = step.go === 'push' || (sync.pushedDialog && now.modal !== null);
   sync.written = step.query;
-  void sync.router[step.go]({ query: step.query });
+  // The screen's own `#` (a tab) stays: a location of only a query would drop it.
+  void sync.router[step.go]({ query: step.query, hash: sync.route.hash });
 }
 
 /** The dialog's own button closed it: Back takes its entry away, then the address gets what it applied. */

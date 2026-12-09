@@ -18,8 +18,8 @@ async function routerAt(address: string): Promise<Router> {
 }
 
 /** A table reduced to its state: what the address applies is what it shows. */
-function mountState(key: boolean | string | undefined, router?: Router) {
-  const state = reactive<TableQueryState>({ ...START, filters: { ...START.filters } });
+function mountState(key: boolean | string | undefined, router?: Router, initial: Partial<TableQueryState> = {}) {
+  const state = reactive<TableQueryState>({ ...START, filters: { ...START.filters }, ...initial });
   const apply = vi.fn((changes: Partial<TableQueryState>) => Object.assign(state, changes));
   const Table = defineComponent({
     setup() {
@@ -74,5 +74,22 @@ describe('useRouteQuery', () => {
     await settle();
     expect(state.filters).toEqual({});
     expect(router.currentRoute.value.query).toEqual({});
+  });
+
+  it('the page the table started on stays when the address says none', async () => {
+    const router = await routerAt('/list');
+    const { state, apply } = mountState(true, router, { page: 3 });
+    await settle();
+    expect(apply).not.toHaveBeenCalledWith({ page: 1 });
+    expect(state.page).toBe(3);
+  });
+
+  it('writing the address keeps the screen’s own `#` (a tab)', async () => {
+    const router = await routerAt('/list#paid');
+    const { state } = mountState(true, router);
+    await settle();
+    state.search = 'ana';
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana&status=open#paid');
   });
 });
