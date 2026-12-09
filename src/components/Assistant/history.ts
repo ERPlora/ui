@@ -1,7 +1,8 @@
 // The conversation lives only in this tab of the person's browser (`sessionStorage`), never on a server: a reload
 // brings it back, closing the tab loses it. It belongs to one person, so another one on the same till (a switch by PIN)
 // starts empty and the other's is removed. An attachment's data travels once, with its question; kept, it is its name.
-// A file the assistant handed (a CSV export) lives in the tab until it reloads; kept, it is its name too.
+// A file the assistant handed (a CSV export) lives in the tab until it reloads; kept, it is its name too. A page with a
+// conversation of its own (a report's notebook) keeps it under its own key, `HISTORY_KEY` and a dot before its name.
 import type { GroundingNotice, Reason } from './grounding';
 
 export const HISTORY_KEY = 'erplora.assistant.history';
@@ -91,10 +92,10 @@ function keptBubble(bubble: Bubble): Bubble {
   return { ...bubble, handed: bubble.handed.map(({ filename, content_type }) => ({ filename, content_type })) };
 }
 
-export function loadThread(storage: Storage | undefined, user: string): Thread {
+export function loadThread(storage: Storage | undefined, user: string, key = HISTORY_KEY): Thread {
   let raw: string | null = null;
   try {
-    raw = storage?.getItem(HISTORY_KEY) ?? null;
+    raw = storage?.getItem(key) ?? null;
   } catch {
     return emptyThread(user);
   }
@@ -106,7 +107,7 @@ export function loadThread(storage: Storage | undefined, user: string): Thread {
     return emptyThread(user);
   }
   if (!parsed || parsed.user !== user || !Array.isArray(parsed.conversation) || !Array.isArray(parsed.bubbles)) {
-    clearThread(storage);
+    clearThread(storage, key);
     return emptyThread(user);
   }
   return {
@@ -116,17 +117,27 @@ export function loadThread(storage: Storage | undefined, user: string): Thread {
   };
 }
 
-export function saveThread(storage: Storage | undefined, thread: Thread): void {
+export function saveThread(storage: Storage | undefined, thread: Thread, key = HISTORY_KEY): void {
   try {
-    storage?.setItem(HISTORY_KEY, JSON.stringify({ ...thread, conversation: withoutData(thread.conversation), bubbles: thread.bubbles.map(keptBubble) }));
+    storage?.setItem(key, JSON.stringify({ ...thread, conversation: withoutData(thread.conversation), bubbles: thread.bubbles.map(keptBubble) }));
   } catch {
     // A storage that refuses (private mode, full): the thread lives on in memory until the tab closes.
   }
 }
 
-export function clearThread(storage: Storage | undefined): void {
+export function clearThread(storage: Storage | undefined, key = HISTORY_KEY): void {
   try {
-    storage?.removeItem(HISTORY_KEY);
+    storage?.removeItem(key);
+  } catch {
+    // Nothing kept to remove.
+  }
+}
+
+/** Every thread the tab keeps: the chat's and each page's. */
+export function clearThreads(storage: Storage | undefined): void {
+  try {
+    const keys = Array.from({ length: storage?.length ?? 0 }, (_, index) => storage?.key(index) ?? '');
+    for (const key of keys) if (key === HISTORY_KEY || key.startsWith(`${HISTORY_KEY}.`)) storage?.removeItem(key);
   } catch {
     // Nothing kept to remove.
   }
