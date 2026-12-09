@@ -50,10 +50,7 @@ export function useColumnSort<T extends object>(source: {
   const current = computed<DataTableSort>(() => (source.serverSide() ? { sort: source.sort() ?? '', dir: source.sortDir() } : own.value));
   /** A sort from elsewhere (the address): asked of the parent in server mode, applied in client mode. */
   function set(sort: DataTableSort): void {
-    if (source.serverSide()) {
-      source.emit(sort);
-      return;
-    }
+    if (source.serverSide()) return source.emit(sort);
     source.reordered();
     setOwn(sort);
   }
