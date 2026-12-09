@@ -120,8 +120,10 @@ const Blocks: FunctionalComponent<{ blocks: Block[] }> = (inner) => inner.blocks
   text-decoration: underline;
   cursor: pointer;
 }
-/* A table fits the bubble, its long cells broken between words; one that still cannot (many columns) scrolls inside
-   its own box: at 390 px the panel never moves sideways. */
+/* A table fits the bubble, also a phone's or the narrow panel beside a tablet's screen: its cells break their text
+   between words and hyphenate a word of ten letters or more, by the page's language. Not `overflow-wrap: anywhere`:
+   with it the browser may squeeze a short column until «Precio» breaks letter by letter. One that still cannot fit
+   (many columns) scrolls inside its own box: the panel never moves sideways. */
 .assistant-md :deep(.assistant-table) {
   max-width: 100%;
   margin: 0 0 8px;
@@ -134,12 +136,13 @@ const Blocks: FunctionalComponent<{ blocks: Block[] }> = (inner) => inner.blocks
 }
 .assistant-md :deep(.assistant-table th),
 .assistant-md :deep(.assistant-table td) {
-  min-width: 4.5em;
-  padding: 4px 8px;
+  padding: 4px 6px;
   border: 1px solid var(--ion-color-step-150, #e3e3e3);
   text-align: start;
   vertical-align: top;
   overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 .assistant-md :deep(.assistant-table th) {
   font-weight: 600;
