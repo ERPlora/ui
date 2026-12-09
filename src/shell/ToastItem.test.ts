@@ -124,6 +124,43 @@ describe('ToastItem: a long message', () => {
     expect(declaration(css, '.ep-toast__message', 'overflow-wrap')).toBe('break-word');
   });
 
+  // Ten files refused at once ran past the top of a phone, over the whole screen and its own first lines.
+  it('one longer than half the room between the edges scrolls inside, so it never covers the screen', () => {
+    expect(declaration(css, '.ep-toast__message', 'max-height')).toBe('50cqh');
+    expect(declaration(css, '.ep-toast__message', 'overflow-y')).toBe('auto');
+    expect(declaration(css, '.ep-toast__message', 'overscroll-behavior')).toBe('contain');
+  });
+
+  it('a finger moves the words of one that scrolls, and only of that one', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(320);
+    const fits = mountItem();
+    await flushPromises();
+    expect(fits.get('.ep-toast').classes()).not.toContain('is-scrollable');
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(850);
+    const long = mountItem();
+    await flushPromises();
+    expect(long.get('.ep-toast').classes()).toContain('is-scrollable');
+    expect(declaration(css, '.ep-toast.is-scrollable .ep-toast__message', 'touch-action')).toBe('pan-y');
+    // A box that can scroll gives the browser back the finger its toast keeps: without it, none slid down to leave.
+    expect(declaration(css, '.ep-toast__message', 'touch-action')).toBe('none');
+  });
+
+  it('scrolling it with a finger holds it open, as a tap does', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(850);
+    const wrapper = mountItem();
+    await flushPromises();
+    const el = wrapper.get('.ep-toast').element;
+    el.dispatchEvent(pointer('pointerdown', 0, 0, 0, 'touch'));
+    el.dispatchEvent(pointer('pointermove', 0, 8, 20, 'touch'));
+    // The browser takes the finger for the scroll.
+    el.dispatchEvent(pointer('pointercancel', 0, 8, 30, 'touch'));
+    await flushPromises();
+    expect(wrapper.emitted('tap')).toHaveLength(1);
+    expect(wrapper.emitted('dismiss')).toBeUndefined();
+  });
+
   it('its corners stay those of one line, so on many the text does not run into them', () => {
     expect(declaration(css, '.ep-toast', 'border-radius')).toBe('min(var(--ep-radius-pill), 28px)');
     expect(declaration(css, '.ep-toast__body', 'min-height'), 'twice the corner').toBe('56px');
