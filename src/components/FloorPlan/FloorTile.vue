@@ -14,7 +14,7 @@ const props = withDefaults(
     /** The plan is being edited: the table is grabbed to move it. */
     editing?: boolean;
     dragging?: boolean;
-    /** The plan is too full for labels: no label under the table, and its name and title say it all. */
+    /** The plan is too full for labels: no label under the table (its name and title say what it would). */
     compact?: boolean;
   }>(),
   { inactiveLabel: '', editing: false, dragging: false, compact: false },
@@ -40,9 +40,6 @@ const style = computed(() => ({
 }));
 const unreachable = computed(() => props.table.pickable === false);
 const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefined));
-const label = computed(() =>
-  props.compact && props.inactiveLabel ? `${props.table.accessible} · ${props.inactiveLabel}` : props.table.accessible,
-);
 </script>
 
 <template>
@@ -58,11 +55,11 @@ const label = computed(() =>
     <button
       class="table-tile__button"
       type="button"
-      :aria-label="label"
+      :aria-label="table.accessible"
       :aria-disabled="unreachable ? 'true' : undefined"
       :tabindex="unreachable ? -1 : 0"
       :disabled="unreachable"
-      :title="label"
+      :title="table.accessible"
     >
       <span
         class="table-tile__number"

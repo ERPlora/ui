@@ -92,16 +92,13 @@ describe('FloorTile', () => {
     expect(tile().el.classList.contains('table-tile--inactive')).toBe(false);
   });
 
-  it('a compact table, on a plan too full for labels, has none under it, and its name and title still say all of it', () => {
+  it('a compact table, on a plan too full for labels, has none under it, and its name and title still say it', () => {
     const t = tile(held(), { compact: true });
     expect(t.el.classList.contains('table-tile--compact')).toBe(true);
     expect(t.wrapper.find('.table-tile__caption').exists()).toBe(false);
     expect([t.part('number').text(), t.part('line').text()]).toEqual(['4', '20:00']);
     expect(t.button().attributes('aria-label')).toBe(held().accessible);
-    const idle = tile(floorTable(), { compact: true, inactiveLabel: 'Inactive' });
-    expect(idle.part('inactive').exists()).toBe(false);
-    expect(idle.button().attributes('aria-label')).toBe(`${floorTable().accessible} · Inactive`);
-    expect(idle.button().attributes('title')).toBe(`${floorTable().accessible} · Inactive`);
+    expect(t.button().attributes('title')).toBe(held().accessible);
     expect(tile().el.classList.contains('table-tile--compact')).toBe(false);
     expect(tile().wrapper.find('.table-tile__caption').exists()).toBe(true);
   });
