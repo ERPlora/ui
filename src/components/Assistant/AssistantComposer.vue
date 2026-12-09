@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The assistant's box (`MessageComposer`), with its microphone, the files it reads and «Stop» while it answers. A
-// refusal (type, size, microphone, an empty dictation) is one line above the box until the next try. A dictation is heard
+// refusal (type, size, microphone, an empty or offline dictation) is one line above the box until the next try. A dictation is heard
 // by the browser itself and lands in the box after what was written; it is never sent by itself. What is written outlives
 // the panel (it is the assistant's `draft`).
 import { IonButton, IonIcon } from '@ionic/vue';
@@ -9,7 +9,8 @@ import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { base64Of, MessageComposer } from '../MessageComposer';
-import { useDictation } from './dictation';
+import type { DictationProblem } from './dictation';
+import DictateButton from './DictateButton.vue';
 import { ASSISTANT_ICONS } from './icons';
 import { assistantConfig } from './config';
 import { acceptOf, browserVoice, bytesOf, fileProblem, mimeOf, type Problem, type VoiceEnv } from './input';
@@ -24,15 +25,7 @@ const state = assistant.state;
 const toolFiles = assistantConfig().toolFiles ?? [];
 const accept = acceptOf(toolFiles);
 const problem = shallowRef<Problem | null>(null);
-const dictation = useDictation({
-  voice: () => props.voice,
-  onProblem: (reason) => {
-    problem.value = { key: `assistant.voice.${reason}`, values: {} };
-  },
-});
-const { available: canDictate, recording, starting } = dictation;
 
-const micLabel = computed(() => (recording.value ? t('assistant.stopRecording') : t('assistant.dictate')));
 const canSend = computed(() => !props.offline && !state.busy && (state.draft.trim() !== '' || state.files.length > 0));
 
 function send(): void {
@@ -65,9 +58,8 @@ function remove(index: number): void {
   state.files.splice(index, 1);
 }
 
-function toggleMic(): void {
-  problem.value = null;
-  dictation.toggle();
+function sayVoice(reason: DictationProblem | null): void {
+  problem.value = reason ? { key: `assistant.voice.${reason}`, values: {} } : null;
 }
 </script>
 
@@ -129,25 +121,12 @@ function toggleMic(): void {
       </ul>
     </template>
     <template #tools>
-      <ion-button
-        v-if="canDictate"
-        fill="clear"
-        size="small"
-        class="assistant-composer-tool"
-        data-testid="assistant-mic"
-        :color="recording ? 'danger' : 'medium'"
-        :disabled="state.busy || starting"
-        :aria-label="micLabel"
-        :title="micLabel"
-        :aria-pressed="recording ? 'true' : 'false'"
-        @click="toggleMic"
-      >
-        <ion-icon
-          slot="icon-only"
-          :src="recording ? ASSISTANT_ICONS.stop : ASSISTANT_ICONS.mic"
-          aria-hidden="true"
-        />
-      </ion-button>
+      <DictateButton
+        testid="assistant-mic"
+        :voice="voice"
+        :disabled="state.busy"
+        @problem="sayVoice"
+      />
     </template>
     <template
       v-if="state.busy"
@@ -218,12 +197,6 @@ function toggleMic(): void {
   background: transparent;
   color: inherit;
   cursor: pointer;
-}
-.assistant-composer-tool {
-  flex: none;
-  margin: 0;
-  --padding-start: 6px;
-  --padding-end: 6px;
 }
 .assistant-composer-stop {
   flex: none;

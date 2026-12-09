@@ -268,6 +268,16 @@ describe('AssistantComposer', () => {
     expect(micName(m)).toBe('Detener la grabación');
   });
 
+  it('offline a tap on the microphone says that dictating needs the internet, and listens to nothing', async () => {
+    const m = await composer({ voice: microphone() });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    await m.wrapper.get('[data-testid="assistant-mic"]').trigger('click');
+    await flush();
+    expect(problem(m)).toBe('Sin conexión: para dictar hace falta internet.');
+    expect(FakeRecognition.created).toBe(0);
+    vi.restoreAllMocks();
+  });
+
   // A refusal the browser blames on its settings (a policy that forbids the microphone) is said like a denied one.
   it('a microphone a browser policy forbids says the same as a refused one', async () => {
     const m = await composer({ voice: microphone(), locale: 'en' });

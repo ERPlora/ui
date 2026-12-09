@@ -15,6 +15,7 @@ export type {
   AssistantToolFile,
   AssistantUsage,
 } from './config';
+export { default as DictateButton } from './DictateButton.vue';
 export { useDictation } from './dictation';
 export type { Dictation, DictationOptions, DictationProblem } from './dictation';
 export type { Bubble, ChatMessage } from './history';
