@@ -61,23 +61,6 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     });
   });
 
-  // Ionic's title is one line cut with «…»: its shadow `.toolbar-title` says `white-space: nowrap`, out of reach of
-  // the page's styles, and a long question read «¿Marcar FACT-2026-000004 como paga…». The words sit in their own
-  // element, which takes the lines it needs, as Material's and iOS's dialogs do.
-  it('a long title takes the lines it needs instead of being cut with «…»', async () => {
-    const win = new Window({ width: 1280, height: 720 });
-    win.document.head.innerHTML = `<style>${STYLE}</style>`;
-    win.document.body.innerHTML = `
-      <ion-modal class="ep-form-modal">
-        <ion-title class="ep-form-modal__title" style="white-space: nowrap">
-          <span class="ep-form-modal__title-text">¿Marcar FACT-2026-000004 como pagada?</span>
-        </ion-title>
-      </ion-modal>`;
-    const whiteSpace = win.getComputedStyle(win.document.querySelector('.ep-form-modal__title-text')!).whiteSpace;
-    await win.happyDOM.close();
-    expect(whiteSpace).toBe('normal');
-  });
-
   /** The content shrinks to the window: a column down to the body, which scrolls and has no cap of its own (happy-dom
    *  leaves a property no rule declares empty, where a browser says `none`). */
   function expectContentShrinks(host: Record<string, string>, body: Record<string, string>): void {

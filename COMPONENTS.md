@@ -736,6 +736,11 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   `ion-modal` (`--max-height: calc(100% - 32px)` o un porcentaje), con `::part(content)` y su página en columna y
   `min-height: 0`, para que el contenido encoja y se desplace dentro; lo demás, por lo que lo contiene o, dentro de una
   pantalla, por su contenido (`cqh` del `ion-content` de `AppPage`). Lo comprueba `src/screen-heights.test.ts`.
+- El título de una hoja propia (un `ion-modal` que no es `FormModal`) que lleva un nombre, como el de una tarea, va en
+  un elemento dentro del `ion-title`, `<ion-title><span>{{ name }}</span></ion-title>`: así el tema lo deja
+  pasar a las líneas que necesite. Escrito directamente en el `ion-title`, Ionic lo corta en una línea con «…», y
+  muchas veces ese nombre no sale en ningún otro sitio de la hoja. En el Hub lo comprueba
+  `base/frontend/sheet-titles.test.ts`.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,
