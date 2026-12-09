@@ -5,7 +5,7 @@
 import { toValue, watch, type MaybeRefOrGetter } from 'vue';
 
 import { CONTROLS, FIELD_HOSTS, nameOf, shownMessageOf, writerOf } from './formFields';
-import { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
+import { isAbout, useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
 import type { FormModalError } from './types';
 
 type Reasons = Readonly<Record<string, string>>;
@@ -17,7 +17,7 @@ const NAMED = `${CONTROLS}, fieldset, output`;
  *  field corrects nothing. */
 const TEXT_FIELDS = 'ion-input, ion-textarea, ion-searchbar';
 
-/** The refused field the changed control is: by its own `name` when that is a key of the refusal, else by the reason
+/** The refused field the changed control is: by its own `name` when the refusal is about it, else by the reason
  *  it shows, when no other refused field has those words (two fields saying «Required.» are not told apart by guess).
  *  The keystroke lands on Ionic's native input, inside its field; a Combo says its choice from its wrapper, around one.
  *  `null`: it shows a reason it cannot tell apart; nothing: it tells nothing. */
@@ -28,7 +28,7 @@ function fieldOf(target: Element, reasons: Reasons): string | null | undefined {
   for (const el of [target.closest(FIELD_HOSTS), target, inside.length === 1 ? inside[0] : null]) {
     if (!el) continue;
     const name = nameOf(el);
-    if (name && pending.includes(name)) return name;
+    if (name && pending.some((key) => isAbout(key, name))) return name;
     const shown = shownMessageOf(el);
     if (shown) {
       const saying = pending.filter((key) => reasons[key] === shown);

@@ -50,6 +50,13 @@ describe('useRefusal', () => {
     expect(refusal.refusedFields.value).toEqual(BY_FIELDS.fields);
   });
 
+  it('changing a list typed in one field takes away what its items were refused for, not the fields of a row', () => {
+    const fields = { send_to: 'Too many.', 'send_to.2': 'Enter a valid email address.', 'send_to.2.name': 'Too long.', send_tomorrow: 'No.' };
+    const { refusal } = setup({ ...BY_FIELDS, fields });
+    refusal.changed('send_to');
+    expect(refusal.fieldErrors.value).toEqual({ 'send_to.2.name': 'Too long.', send_tomorrow: 'No.' });
+  });
+
   it('a field the refusal does not name changes nothing of the others', () => {
     const { refusal } = setup(BY_FIELDS);
     refusal.changed('phone');

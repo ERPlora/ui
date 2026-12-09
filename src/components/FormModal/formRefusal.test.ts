@@ -68,6 +68,15 @@ describe('useFormRefusal', () => {
     expect(seen.at(-1)).toEqual({ name: 'Too long.' });
   });
 
+  it('a list typed in one field goes by its name, though the refusal names one of its items', async () => {
+    const { seen } = mountForm(refusal({ 'postal_codes.1': 'Not a postal code.', name: 'Too long.' }), (errors) => [
+      field('codes', errors['postal_codes.1'], { name: 'postal_codes' }),
+      field('name', errors.name, { name: 'name' }),
+    ]);
+    await fire(byTestId('codes'));
+    expect(seen.at(-1)).toEqual({ name: 'Too long.' });
+  });
+
   it('hears the form once it is on screen, after the page loaded it', async () => {
     const { seen, shown } = mountForm(refusal({ phone: 'Not a valid phone.' }), (errors) => [field('phone', errors.phone, { name: 'phone' })], {
       formShown: false,

@@ -37,6 +37,14 @@ describe('useSettingsForm', () => {
       expect(form.fieldErrors.value).toEqual({ default_duration: 'Ensure this value is at most 480.', default_tax_category_key: 'No such tax.' });
     });
 
+    it('a list typed in one field loses the message of the item refused (the third email)', async () => {
+      const { form, error } = await refused();
+      error.value = { ...BY_FIELDS, fields: { 'page_title.2': 'Enter a valid email address.' } };
+      await nextTick();
+      form.set('page_title', 'ana@example.com, eva@example.com');
+      expect(form.fieldErrors.value).toEqual({});
+    });
+
     it('a field the server names otherwise loses the message under its name there', async () => {
       const { form } = await refused();
       form.set('tax', { id: 'reduced', label: 'Reduced VAT' });
