@@ -41,6 +41,13 @@ describe('AssistantMarkdown', () => {
     wrapper.unmount();
   });
 
+  it('a cell of running text in a table is marked so its long words may break; a label and the head are not', async () => {
+    const { wrapper } = await mountText('| Servicio | Nota para quien lo pide |\n|---|---|\n| Decoloración | Para quien quiere un cambio radical |');
+    expect(wrapper.findAll('td').map((cell) => cell.classes('assistant-cell-text'))).toEqual([false, true]);
+    expect(wrapper.findAll('th.assistant-cell-text')).toHaveLength(0);
+    wrapper.unmount();
+  });
+
   it('never turns what the model writes into HTML', async () => {
     const { wrapper } = await mountText('<img src=x onerror=alert(1)> **ok**');
     expect(wrapper.find('img').exists()).toBe(false);
@@ -110,14 +117,14 @@ describe('AssistantMarkdown', () => {
 
   it('its own styles reach everything it paints, quotes, code and links included', async () => {
     const { wrapper } = await mountText(
-      '## Caja\n\nUsa `x` y [tus ajustes](/settings).\n\n- uno\n\n1. dos\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n> ⚠️ Aviso\n> - tres\n> - cuatro\n\n---\n\nFin.',
+      '## Caja\n\nUsa `x` y [tus ajustes](/settings).\n\n- uno\n\n1. dos\n\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | una nota de cuatro palabras |\n\n> ⚠️ Aviso\n> - tres\n> - cuatro\n\n---\n\nFin.',
     );
     const id = (AssistantMarkdown as { __scopeId?: string }).__scopeId;
     expect(id).toMatch(/^data-v-/);
     const selectors = compiledSelectors(id ?? '');
     // Every element a rule of the stylesheet is written for (a list item takes its look from its list), none of them the
     // last of its parent: a rule for the last one alone does not count.
-    const painted = ['h4', 'p', 'code', 'a.assistant-link', 'ul', 'ol', '.assistant-table', 'th', 'td', 'blockquote', 'blockquote p', 'blockquote ul', 'hr.assistant-rule'];
+    const painted = ['h4', 'p', 'code', 'a.assistant-link', 'ul', 'ol', '.assistant-table', 'th', 'td', 'td.assistant-cell-text', 'blockquote', 'blockquote p', 'blockquote ul', 'hr.assistant-rule'];
     const unstyled = painted.filter((query) => {
       const element = wrapper.find(query);
       expect(element.exists(), query).toBe(true);

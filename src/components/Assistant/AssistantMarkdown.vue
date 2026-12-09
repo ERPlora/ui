@@ -4,7 +4,7 @@
 // label; any other path is text.
 import { computed, type FunctionalComponent, h, type VNodeChild } from 'vue';
 
-import { type Block, type Inline, parseMarkdown } from './markdown';
+import { type Block, type Inline, parseMarkdown, runningText } from './markdown';
 
 const props = defineProps<{
   text: string;
@@ -44,7 +44,9 @@ function paint(inline: Inline): VNodeChild {
   }
 }
 
-const cells = (tag: 'th' | 'td', row: Inline[][]) => h('tr', row.map((cell) => h(tag, cell.map(paint))));
+const cell = (tag: 'th' | 'td', inlines: Inline[]) =>
+  h(tag, { class: tag === 'td' && runningText(inlines) ? 'assistant-cell-text' : undefined }, inlines.map(paint));
+const cells = (tag: 'th' | 'td', row: Inline[][]) => h('tr', row.map((inlines) => cell(tag, inlines)));
 
 function paintBlock(block: Block): VNodeChild {
   switch (block.kind) {
@@ -120,10 +122,11 @@ const Blocks: FunctionalComponent<{ blocks: Block[] }> = (inner) => inner.blocks
   text-decoration: underline;
   cursor: pointer;
 }
-/* A table fits the bubble, also a phone's or the narrow panel beside a tablet's screen: its cells break their text
-   between words and hyphenate a word of ten letters or more, by the page's language. Not `overflow-wrap: anywhere`:
-   with it the browser may squeeze a short column until «Precio» breaks letter by letter. One that still cannot fit
-   (many columns) scrolls inside its own box: the panel never moves sideways. */
+/* A table fits the bubble, also a phone's or the narrow panel beside a tablet's screen: a cell of running text breaks
+   even a long word (with a hyphen where the browser knows the language), so its column gives way, while a label keeps
+   its words whole. Not `overflow-wrap: anywhere` on every cell: the browser would squeeze a column of labels until
+   «Precio» breaks letter by letter. One that still cannot fit (many columns of labels) scrolls inside its own box: the
+   panel never moves sideways. */
 .assistant-md :deep(.assistant-table) {
   max-width: 100%;
   margin: 0 0 8px;
@@ -141,8 +144,10 @@ const Blocks: FunctionalComponent<{ blocks: Block[] }> = (inner) => inner.blocks
   text-align: start;
   vertical-align: top;
   overflow-wrap: break-word;
+}
+.assistant-md :deep(.assistant-table .assistant-cell-text) {
+  overflow-wrap: anywhere;
   hyphens: auto;
-  hyphenate-limit-chars: 10 4 4;
 }
 .assistant-md :deep(.assistant-table th) {
   font-weight: 600;

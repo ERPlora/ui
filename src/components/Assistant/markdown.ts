@@ -248,6 +248,15 @@ function spokenInlines(inlines: Inline[], nameOf?: (path: string) => string | un
     .join('');
 }
 
+/** From how many words a table cell reads as running text (a note, a description) rather than a label. */
+const RUNNING_TEXT_WORDS = 4;
+
+/** Whether a table cell reads as running text: its long words may break, so its column gives way to the others when the
+ *  table is narrow; a label (a name, an amount, a date) keeps its words whole. */
+export function runningText(cell: Inline[]): boolean {
+  return spokenInlines(cell).split(/\s+/).filter(Boolean).length >= RUNNING_TEXT_WORDS;
+}
+
 /** What «Read aloud» says of an answer: its words, sentence by sentence — a screen by its name (`nameOf`), never a
  *  path or a mark; a table row by row, its cells with commas. */
 export function spokenText(blocks: Block[], nameOf?: (path: string) => string | undefined): string {
