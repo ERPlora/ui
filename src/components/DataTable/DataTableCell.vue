@@ -89,10 +89,9 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
     ><template v-if="shortDay"><span class="data-table__gave-way">{{ text }}</span><span
       class="data-table__short"
       aria-hidden="true"
-    >{{ shortDay }}</span></template><template v-else>{{ text }}</template><span
-      v-if="secondary"
+    >{{ shortDay }}</span></template><template v-else-if="secondary"><span class="data-table__figure">{{ text }}</span><span
       :class="['data-table__secondary', { 'data-table__gave-way': tight && !whole }]"
-    >{{ secondary }}</span></span>
+    >{{ secondary }}</span></template><template v-else>{{ text }}</template></span>
     <span
       v-if="note"
       :class="['data-table__cell-note', `data-table__cell-note--${note.tone}`]"

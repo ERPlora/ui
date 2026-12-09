@@ -103,6 +103,7 @@ describe('DataTableCell: what one column paints for one row', () => {
       secondary: () => 'Refunded 4,00 €',
     };
     const gone = (props: Record<string, unknown>) => mountCell(column, props).find('.data-table__secondary').classes('data-table__gave-way');
+    expect(mountCell(column).find('.data-table__figure').text(), 'the figure and its second one are two texts').toBe('10,00 €');
     expect(mountCell(column).find('.data-table__secondary').text()).toBe('Refunded 4,00 €');
     expect(mountCell(column).find('.data-table__text').attributes('title')).toBe('10,00 € · Refunded 4,00 €');
     expect([gone({}), gone({ tight: true }), gone({ tight: true, detail: true }), gone({ tight: true, unfolded: true })]).toEqual([false, true, false, false]);
