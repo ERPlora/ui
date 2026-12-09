@@ -200,7 +200,7 @@ const { choice, placements, automatic, place, reset: resetColumns, choose } = us
   given: () => props.columnChoice,
   tell: (choice) => emit('update:columnChoice', choice),
 });
-const { fit, actionsPx, actionsFolded, widths } = useColumnFit<T>({
+const { fit, actionsPx, actionsFolded, widths, tight } = useColumnFit<T>({
   box: () => table.value?.$el ?? null,
   columns: () => props.columns,
   placements: () => placements.value,
@@ -380,6 +380,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           :has-actions="hasActions"
           :actions-px="actionsPx"
           :widths="widths"
+          :tight="tight"
           :row-clickable="rowClickable"
           :column-picker="columnPicker"
           :caption="title"

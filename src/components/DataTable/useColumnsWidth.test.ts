@@ -175,10 +175,10 @@ const Host = defineComponent({
   },
   setup(props) {
     const box = ref<HTMLElement | null>(null);
-    const { measured, words } = useColumnsWidth(() => box.value);
+    const { measured, words, cells } = useColumnsWidth(() => box.value);
     const statusCell = (label: string) => cell(60, 26 + label.length * CHAR_PX, [pill(label)], 'status');
     return () =>
-      h('div', { ref: box, 'data-measured': JSON.stringify(measured.value), 'data-words': JSON.stringify(words.value) }, [
+      h('div', { ref: box, 'data-measured': JSON.stringify(measured.value), 'data-cells': JSON.stringify(cells.value), 'data-words': JSON.stringify(words.value) }, [
         h('table', [
           h('thead', [h('tr', [head(40, 50), h('th', { 'data-column': 'price' }, [h('span', { 'data-w': 30, 'data-whole': 45 }, 'Price')])])]),
           h('tbody', [
@@ -207,6 +207,13 @@ describe('useColumnsWidth: what each column needs, header and rows on screen', (
     await nextTick();
     await new Promise((r) => setTimeout(r, 0));
     expect(JSON.parse(wrapper.attributes('data-measured') ?? '{}')).toEqual({ sku: 50, price: 45 });
+  });
+
+  it('tells the cells apart from the header, which may ask for more than any of them', async () => {
+    const wrapper = mount(Host, { props: { skus: [20] }, attachTo: document.body });
+    await nextTick();
+    expect(JSON.parse(wrapper.attributes('data-measured') ?? '{}')).toMatchObject({ sku: 50 });
+    expect(JSON.parse(wrapper.attributes('data-cells') ?? '{}')).toEqual({ sku: 20 + 16, price: 64 + 16 });
   });
 
   it('lays the box out whole only while it measures: the page never paints it so', async () => {

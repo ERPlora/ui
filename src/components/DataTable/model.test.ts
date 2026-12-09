@@ -49,6 +49,19 @@ describe('cellText', () => {
     const numeric = col({ key: 'p', format: ((_v: unknown, r: Row) => r.p) as unknown as () => string });
     expect(cellText(numeric, { p: 7 })).toBe('7');
   });
+
+  it('a `tags` column reads as its labels, and a `date` one as its day in the person’s language', () => {
+    const tags = col({ key: 'apps', cellType: 'tags', tags: (r) => r.apps as string[] });
+    expect(cellText(tags, { apps: ['Sales', 'Taxes'] })).toBe('Sales, Taxes');
+    const date = col({ key: 'day', cellType: 'date' });
+    expect(cellText(date, { day: '2026-11-30' }, 'es')).toBe('30 nov 2026');
+    expect(cellText(date, { day: null }, 'es')).toBe('');
+  });
+
+  it('what a `format` says wins: the text of a row with no labels or no day', () => {
+    expect(cellText(col({ key: 'apps', cellType: 'tags', tags: () => [], format: () => '—' }), {})).toBe('—');
+    expect(cellText(col({ key: 'day', cellType: 'date', format: () => 'Today' }), { day: '2026-11-30' })).toBe('Today');
+  });
 });
 
 describe('client sort follows the value, not the painted text', () => {

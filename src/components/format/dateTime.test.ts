@@ -43,6 +43,19 @@ describe('formatDateTime', () => {
     expect(formatDateTime(ISO, 'not a locale', { timeZone: 'UTC', only: 'time' })).toMatch(/^10:05/);
   });
 
+  it('paints the day alone, long or short, in the person’s language', () => {
+    expect(plain(formatDateTime('2026-11-30', 'es', { only: 'day' }))).toBe('30 nov 2026');
+    expect(plain(formatDateTime('2026-11-30', 'en', { only: 'day' }))).toBe('Nov 30, 2026');
+    expect(formatDateTime('2026-11-30', 'es', { only: 'shortDay' })).toBe('30/11/26');
+    expect(formatDateTime('2026-11-30', 'en', { only: 'shortDay' })).toBe('11/30/26');
+  });
+
+  it('a day without an hour is that day in every time zone; an instant is the day on the clock of the zone', () => {
+    expect(formatDateTime('2026-11-30', 'es', { only: 'shortDay', timeZone: 'America/Los_Angeles' })).toBe('30/11/26');
+    expect(formatDateTime('2026-11-30T23:30:00Z', 'es', { only: 'shortDay', timeZone: 'Europe/Madrid' })).toBe('1/12/26');
+    expect(formatDateTime(null, 'es', { only: 'day' })).toBe('');
+  });
+
   it('takes a Date as well as an ISO string', () => {
     expect(plain(formatDateTime(new Date(ISO), 'en', { timeZone: 'UTC' }))).toBe('Oct 13, 2026, 10:05 AM');
   });
