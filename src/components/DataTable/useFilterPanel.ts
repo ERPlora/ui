@@ -47,5 +47,5 @@ export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
     if (!shown) filterPanelOpen.value = false;
   });
 
-  return { filterPanelOpen, showFunnel, panelIsSheet, closeFilterPanel, toggleFilterPanel, applyFilterPanel };
+  return { filterPanelOpen, showFunnel, panelIsSheet, openFilterPanel, closeFilterPanel, toggleFilterPanel, applyFilterPanel };
 }

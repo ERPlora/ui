@@ -3,6 +3,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { type Component, nextTick } from 'vue';
+import type { Router } from 'vue-router';
 
 import { createShellI18n } from '../../../shell/i18n';
 import { PopoverStub } from '../../../testing/ionic';
@@ -45,6 +46,8 @@ export interface MountOptions {
   i18n?: boolean;
   /** What the shell provides (its config, with `chrome.exportList` and `chrome.tableTools`). */
   provide?: Record<string | symbol, unknown>;
+  /** The app's router, for a table that keeps its state in the address (`routeQuery`). */
+  router?: Router;
 }
 
 export type Table = VueWrapper;
@@ -55,7 +58,7 @@ export function mountTable(props: Record<string, unknown>, options: MountOptions
     slots: options.slots as never,
     attachTo: options.attachTo,
     global: {
-      plugins: options.i18n === false ? [] : [createShellI18n({ locale: options.locale ?? 'en' })],
+      plugins: [...(options.i18n === false ? [] : [createShellI18n({ locale: options.locale ?? 'en' })]), ...(options.router ? [options.router] : [])],
       stubs: { IonPopover: PopoverStub, IonModal: IonModalStub },
       provide: options.provide,
     },

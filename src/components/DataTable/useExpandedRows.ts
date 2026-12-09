@@ -9,5 +9,5 @@ export function useExpandedRows(source: { given: () => string | null | undefined
     set(isOpen(key) ? null : key);
   }
 
-  return { expanded, isOpen, toggle };
+  return { expanded, isOpen, toggle, set };
 }
