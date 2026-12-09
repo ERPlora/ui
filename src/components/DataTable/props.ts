@@ -114,6 +114,11 @@ export interface DataTableProps<T> {
   /** Files dragged from the computer and dropped anywhere on the table are emitted as `filesDrop`; while they are over
    *  it, the whole table says so (`labels.fileDrop`, `labels.fileDropHint`). The table neither uploads nor checks them. */
   fileDrop?: boolean;
+  /** The list's state in the address (vue-router's `route.query`), so a reload, Back or a shared link shows it as it
+   *  was left: search, sort, filters (one parameter each, by its name), page, page size, columns, the open row and an
+   *  open dialog. `true` writes them under their own names; a second table of the screen passes its own prefix
+   *  (`slots` writes `slots.page=2`). Off by default: a table inside a dialog keeps its state to itself. */
+  routeQuery?: boolean | string;
   /** Prefix of the `data-testid` hooks; none without it. */
   testid?: string;
 }
@@ -149,6 +154,7 @@ export const DATA_TABLE_DEFAULTS = {
   selected: undefined,
   entityLabel: undefined,
   listQuery: undefined,
+  routeQuery: undefined,
   testid: undefined,
 };
 

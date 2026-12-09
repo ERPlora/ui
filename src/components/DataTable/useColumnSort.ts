@@ -46,13 +46,24 @@ export function useColumnSort<T extends object>(source: {
     source.reordered();
     setOwn({ sort: column.key, dir: clientSort.value === column.key && clientSortDir.value === 'asc' ? 'desc' : 'asc' });
   }
+  /** The sort on screen: the parent's in server mode, the table's own in client mode. */
+  const current = computed<DataTableSort>(() => (source.serverSide() ? { sort: source.sort() ?? '', dir: source.sortDir() } : own.value));
+  /** A sort from elsewhere (the address): asked of the parent in server mode, applied in client mode. */
+  function set(sort: DataTableSort): void {
+    if (source.serverSide()) {
+      source.emit(sort);
+      return;
+    }
+    source.reordered();
+    setOwn(sort);
+  }
   /** Client mode: the rows in the order picked on the headers; as they came until one is clicked. */
   function sortedRows(rows: readonly T[]): readonly T[] {
     const column = clientSort.value ? source.columns().find((c) => c.key === clientSort.value) : undefined;
     return column ? sortRows(rows, column, clientSortDir.value) : rows;
   }
 
-  return { isSortable, isSorted, caretIcon, ariaSort, onHeaderClick, sortedRows };
+  return { current, set, isSortable, isSorted, caretIcon, ariaSort, onHeaderClick, sortedRows };
 }
 
 export type ColumnSort<T extends object> = ReturnType<typeof useColumnSort<T>>;

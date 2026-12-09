@@ -40,5 +40,5 @@ export function useColumnChoice<T>(source: ColumnChoiceSource<T>) {
     set({});
   }
 
-  return { choice, placements, automatic, place, reset };
+  return { choice, placements, automatic, place, reset, choose: set };
 }

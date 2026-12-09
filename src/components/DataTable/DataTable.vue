@@ -31,9 +31,10 @@ import DataTableTable from './DataTableTable.vue';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
 import { type DataTableListTools, toolCount } from './listTools';
-import { filterRows, rowKeyOf, searchRows } from './model';
+import { filterKeys, filterRows, rowKeyOf, searchRows } from './model';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
 import { actionsCellWidths, listRowActions } from './rowActions';
+import type { TableQueryState } from './routeQuery';
 import { rowTitle } from './rowTitle';
 import type { DataTableAction, DataTableActionCell, DataTableRowKey } from './types';
 import { useColumnChoice } from './useColumnChoice';
@@ -48,6 +49,7 @@ import { useListTools } from './useListTools';
 import { usePhoneWidth } from './useMediaQuery';
 import { usePagination } from './usePagination';
 import { useRowMenu } from './useRowMenu';
+import { useRouteQuery } from './useRouteQuery';
 import { useRowSelection } from './useRowSelection';
 import { useSearch } from './useSearch';
 import { useTableStates } from './useTableStates';
@@ -103,7 +105,7 @@ const { filterValues, filterColumns, filterCountNow, filtering, setFilters, clea
   query: (filters) => emit('filtersChange', filters),
   refiltered: restartRows,
 });
-const { filterPanelOpen, showFunnel, panelIsSheet, closeFilterPanel, toggleFilterPanel, applyFilterPanel } = useFilterPanel<T>({
+const { filterPanelOpen, showFunnel, panelIsSheet, openFilterPanel, closeFilterPanel, toggleFilterPanel, applyFilterPanel } = useFilterPanel<T>({
   root,
   filterColumns: () => filterColumns.value,
   setFilters,
@@ -193,7 +195,7 @@ const rowMenu = useRowMenu<T>({ rows: () => props.rows, keyOf, menuOf: (row) => 
 const { open: rowMenuOpen, event: rowMenuEvent, row: menuRow, actions: menuActions, openFor: openRowMenu, pick: pickMenuAction } = rowMenu;
 
 // ── Columns: what fits the box, what waits under the row ──────────────────────────────────────
-const { placements, automatic, place, reset: resetColumns } = useColumnChoice<T>({
+const { choice, placements, automatic, place, reset: resetColumns, choose } = useColumnChoice<T>({
   columns: () => props.columns,
   given: () => props.columnChoice,
   tell: (choice) => emit('update:columnChoice', choice),
@@ -211,8 +213,49 @@ const { fit, actionsPx, actionsFolded, widths } = useColumnFit<T>({
 const byKey = computed(() => new Map(props.columns.map((column) => [column.key, column])));
 const shownColumns = computed(() => fit.value.shown.flatMap((key) => byKey.value.get(key) ?? []));
 const hiddenColumns = computed(() => fit.value.hidden.flatMap((key) => byKey.value.get(key) ?? []));
-const { expanded, toggle: toggleExpanded } = useExpandedRows({ given: () => props.expanded, tell: (key) => emit('update:expanded', key) });
+const { expanded, toggle: toggleExpanded, set: setExpanded } = useExpandedRows({ given: () => props.expanded, tell: (key) => emit('update:expanded', key) });
 const columnsOpen = ref(false);
+
+// ── The address: what the person sees comes back on a reload, Back or a shared link (`routeQuery`) ──
+const routeState = (): TableQueryState => ({
+  search: q.value,
+  ...sorting.current.value,
+  filters: { ...filterValues.value },
+  page: (props.serverSide ? (props.page ?? 0) : clientPage.value) + 1,
+  size: pageSizeNow.value,
+  columns: { ...choice.value },
+  expanded: expanded.value,
+  open: null,
+  modal: filterPanelOpen.value ? 'filters' : columnsOpen.value ? 'columns' : null,
+});
+const firstState = routeState();
+function showDialog(modal: string | null): void {
+  if (modal !== 'filters') closeFilterPanel();
+  else if (showFunnel.value) openFilterPanel();
+  columnsOpen.value = modal === 'columns' && props.columnPicker && props.columns.length > 1;
+}
+/** The address's state put on the table in the order the parent needs it: the page last. */
+function applyAddress(changes: Partial<TableQueryState>): void {
+  if (changes.size !== undefined) setPageSize(changes.size);
+  if (changes.sort !== undefined || changes.dir !== undefined) sorting.set({ ...sorting.current.value, ...changes });
+  if (changes.filters) setFilters(changes.filters);
+  if (changes.search !== undefined) onSearch(changes.search);
+  if (changes.columns) choose(changes.columns);
+  if (changes.expanded !== undefined) setExpanded(changes.expanded);
+  if (changes.modal !== undefined) showDialog(changes.modal);
+  if (changes.page !== undefined) goTo(changes.page - 1);
+}
+useRouteQuery({
+  key: props.routeQuery,
+  config: () => ({
+    defaults: { sort: firstState.sort, dir: firstState.dir, size: firstState.size },
+    pageSizes: props.pageSizeOptions,
+    filterNames: filterColumns.value.flatMap(filterKeys),
+    columnKeys: props.columns.map((column) => column.key),
+  }),
+  state: routeState,
+  apply: applyAddress,
+});
 /** The slots a row paints: `row-actions` and every column's cell, whether in the table or under the row. */
 const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : []), ...props.columns.flatMap((c) => (c.cell ? [c.cell] : []))];
 </script>
