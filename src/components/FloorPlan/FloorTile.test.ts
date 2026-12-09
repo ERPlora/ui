@@ -116,6 +116,15 @@ describe('FloorTile', () => {
     expect(style).not.toContain('cqi');
   });
 
+  it('wraps a long number at the room its table has across, less on a round one', () => {
+    const widest = (shape: FloorTable['shape']) => {
+      const t = tile(floorTable({ number: 'Terraza 20', shape }), { box: { ...BOX, width: 93.6 } });
+      return parseFloat((t.part('number').element as HTMLElement).style.maxWidth);
+    };
+    expect(widest('square')).toBeCloseTo(93.6 * 0.84);
+    expect(widest('round')).toBeLessThan(widest('square'));
+  });
+
   it('leaves out the line inside a table too small to read it, never its number', () => {
     const painted = (box: Partial<FloorBox>) => {
       const t = tile(floorTable(), { box: { ...BOX, ...box } });
