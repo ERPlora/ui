@@ -21,7 +21,9 @@ export interface TableQueryState {
 }
 
 export interface TableQueryConfig {
-  defaults: { sort: string; dir: DataTableSortDir; size: number };
+  /** What the table starts with. A filter of `filters` that the person takes away is written empty (`status=`): left
+   *  out, it would come back on a reload. */
+  defaults: { sort: string; dir: DataTableSortDir; size: number; filters?: Readonly<Record<string, string>> };
   pageSizes: readonly number[];
   /** Each filter travels under its own field name: `status=active`, `date_from=gte:2026-01-01`. */
   filterNames: readonly string[];
@@ -47,7 +49,7 @@ export function parseQuery(query: RouteQuery, config: TableQueryConfig): TableQu
     search: read('search')?.trim() ?? '',
     sort: oneOf(read('sort'), config.columnKeys) ?? defaults.sort,
     dir: oneOf(read('dir'), DIRS) ?? defaults.dir,
-    filters: decodeFilters(config.filterNames, read),
+    filters: decodeFilters(config, read),
     page: positiveInteger(read('page')) ?? 1,
     size: oneOf(positiveInteger(read('size')), config.pageSizes) ?? defaults.size,
     columns: decodeColumns(read('columns'), config.columnKeys),
@@ -101,11 +103,12 @@ function namesOf(config: TableQueryConfig): Names {
 function encode(state: TableQueryState, config: TableQueryConfig, openParam: string): [string, string][] {
   const { defaults } = config;
   const offeredSize = state.size !== defaults.size && config.pageSizes.includes(state.size);
-  const pairs: [string, string][] = [
+  const order: [string, string][] = [
     ['search', state.search.trim()],
     ['sort', state.sort === defaults.sort ? '' : state.sort],
     ['dir', state.dir === defaults.dir ? '' : state.dir],
-    ...config.filterNames.map((name): [string, string] => [name, ownValue(state.filters, name) ?? '']),
+  ];
+  const rest: [string, string][] = [
     ['page', state.page > 1 ? String(state.page) : ''],
     ['size', offeredSize ? String(state.size) : ''],
     ['columns', encodeColumns(state.columns, config.columnKeys)],
@@ -113,7 +116,16 @@ function encode(state: TableQueryState, config: TableQueryConfig, openParam: str
     [openParam, state.open ?? ''],
     ['modal', state.modal ?? ''],
   ];
-  return pairs.filter(([, value]) => value !== '');
+  const written = ([, value]: [string, string]) => value !== '';
+  return [...order.filter(written), ...encodeFilters(state.filters, config), ...rest.filter(written)];
+}
+
+/** The filters that are not the starting ones, and a starting one taken away as an empty value. */
+function encodeFilters(filters: Readonly<Record<string, string>>, { filterNames, defaults }: TableQueryConfig): [string, string][] {
+  const value = (from: Readonly<Record<string, string>>, name: string) => ownValue(from, name) ?? '';
+  return filterNames
+    .filter((name) => value(filters, name) !== value(defaults.filters ?? {}, name))
+    .map((name) => [name, value(filters, name)]);
 }
 
 /** `price,-sku`: in the table, then under the row. */
@@ -133,10 +145,10 @@ function decodeColumns(raw: string | undefined, keys: readonly string[]): Record
   return columns;
 }
 
-function decodeFilters(names: readonly string[], read: (param: string) => string | undefined): Record<string, string> {
+function decodeFilters({ filterNames, defaults }: TableQueryConfig, read: (param: string) => string | undefined): Record<string, string> {
   const filters: Record<string, string> = {};
-  for (const name of names) {
-    const value = read(name);
+  for (const name of filterNames) {
+    const value = read(name) ?? ownValue(defaults.filters ?? {}, name);
     if (value) filters[name] = value;
   }
   return filters;

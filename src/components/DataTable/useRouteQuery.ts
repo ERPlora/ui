@@ -14,8 +14,8 @@ export interface RouteQuerySource {
 }
 
 type Field = keyof TableQueryState;
-/** The fields an address that leaves them out does not reset: sort, direction and size have their own defaults. */
-const KEPT_WHEN_LEFT_OUT: readonly Field[] = ['search', 'filters', 'page', 'columns', 'expanded', 'modal'];
+/** The fields an address that leaves them out does not reset: the rest have their own defaults. */
+const KEPT_WHEN_LEFT_OUT: readonly Field[] = ['search', 'page', 'columns', 'expanded', 'modal'];
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const entries = (query: RouteQuery) => Object.entries(query).filter(([, value]) => value !== undefined).sort(([a], [b]) => a.localeCompare(b));
@@ -27,7 +27,17 @@ export function wantedState(query: RouteQuery, config: TableQueryConfig, start: 
   const said = parseQuery(query, config);
   const silent = parseQuery({}, config);
   const kept = KEPT_WHEN_LEFT_OUT.filter((field) => same(said[field], silent[field]));
-  return { ...said, ...Object.fromEntries(kept.map((field) => [field, start[field]])) };
+  const undeclared = Object.entries(start.filters).filter(([name]) => !config.filterNames.includes(name));
+  const filters = { ...Object.fromEntries(undeclared), ...said.filters };
+  return { ...said, ...Object.fromEntries(kept.map((field) => [field, start[field]])), filters };
+}
+
+/** What the table starts with. A screen may read its search and its filters from the address itself: those are the
+ *  address's, not a start to come back to when it stops naming them. PURE. */
+export function startingState(given: TableQueryState, query: RouteQuery, config: TableQueryConfig): TableQueryState {
+  const said = parseQuery(query, config);
+  const filters = Object.entries(given.filters).filter(([name, value]) => said.filters[name] !== value);
+  return { ...given, search: given.search.trim() === said.search ? '' : given.search, filters: Object.fromEntries(filters) };
 }
 
 /** The table's own parameters of an address: the rest are the screen's, or another table's. PURE. */
@@ -65,7 +75,7 @@ interface Sync {
   /** Back is on its way: the address in between is not the person's. */
   goingBack: boolean;
   /** The table's own part of the address it wrote or followed last: an address that says the same of this table is no
-   *  news (a filter the table started with and the person took away is left out of it, and would come back). */
+   *  news. */
   seen: RouteQuery;
 }
 
@@ -150,14 +160,18 @@ export function useRouteQuery(source: RouteQuerySource): void {
   if (!router || !route || source.key === undefined || source.key === false) return;
   const prefix = typeof source.key === 'string' && source.key ? { key: source.key } : {};
   const ownPath = route.path;
-  const config = (): TableQueryConfig => ({ ...source.config(), ...prefix });
+  const start = startingState(source.state(), route.query, { ...source.config(), ...prefix });
+  const config = (): TableQueryConfig => {
+    const table = source.config();
+    return { ...table, ...prefix, defaults: { ...table.defaults, filters: start.filters } };
+  };
   const sync: Sync = {
     router,
     route,
     source,
     config,
     onView: () => route.path === ownPath,
-    start: source.state(),
+    start,
     restoring: true,
     pushedDialog: false,
     goingBack: false,
