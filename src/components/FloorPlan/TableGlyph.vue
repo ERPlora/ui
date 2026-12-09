@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import { isBillRequested, type FloorGlyphTable } from './model';
-import { filledSeats, seatSpots } from './seats';
+import { filledSeats, type SeatSpot, seatSpots } from './seats';
 
 const props = withDefaults(defineProps<{ table: FloorGlyphTable; variant?: 'plan' | 'mini' }>(), { variant: 'plan' });
 
@@ -12,8 +12,14 @@ const progress = computed(() => Math.max(0, Math.min(100, props.table.progress))
 const dash = computed(() => `${progress.value} ${100 - progress.value}`);
 const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefined));
 
-function seatStyle(spot: { x: number; y: number; rotation: number }): Record<string, string> {
-  return { left: `${spot.x}%`, top: `${spot.y}%`, '--seat-rotation': `${spot.rotation}deg` };
+function seatStyle(spot: SeatSpot): Record<string, string> {
+  return {
+    left: `${spot.x}%`,
+    top: `${spot.y}%`,
+    '--seat-dx': `${spot.dx}`,
+    '--seat-dy': `${spot.dy}`,
+    '--seat-rotation': `${spot.rotation}deg`,
+  };
 }
 </script>
 
@@ -102,6 +108,8 @@ function seatStyle(spot: { x: number; y: number; rotation: number }): Record<str
   --glyph-seat-empty: color-mix(in srgb, var(--ion-color-medium) 35%, var(--ion-card-background));
   --glyph-seat-filled: var(--glyph-accent);
   --glyph-timer: var(--glyph-accent);
+  /* On the plan, the side of its usual table (`FloorTile`); a table drawn anywhere else goes by its own width. */
+  --glyph-unit: var(--tile-unit, 100cqi);
   position: absolute;
   inset: 0;
   container-type: inline-size;
@@ -119,10 +127,11 @@ function seatStyle(spot: { x: number; y: number; rotation: number }): Record<str
 }
 .table-glyph__seat {
   position: absolute;
-  width: 18cqi;
-  height: 10cqi;
+  width: calc(var(--glyph-unit) * 0.18);
+  height: calc(var(--glyph-unit) * 0.1);
+  margin: calc(var(--glyph-unit) * var(--seat-dy)) 0 0 calc(var(--glyph-unit) * var(--seat-dx));
   border: 1px solid color-mix(in srgb, var(--ion-color-medium) 32%, transparent);
-  border-radius: 5cqi;
+  border-radius: calc(var(--glyph-unit) * 0.05);
   background: var(--glyph-seat-empty);
   box-shadow: var(--ep-shadow-xs, none);
   transform: translate(-50%, -50%) rotate(var(--seat-rotation));
@@ -134,10 +143,10 @@ function seatStyle(spot: { x: number; y: number; rotation: number }): Record<str
 }
 .table-glyph__arc {
   position: absolute;
-  top: -8cqi;
-  left: -8cqi;
-  width: calc(100% + 16cqi);
-  height: calc(100% + 16cqi);
+  top: calc(var(--glyph-unit) * -0.08);
+  left: calc(var(--glyph-unit) * -0.08);
+  width: calc(100% + var(--glyph-unit) * 0.16);
+  height: calc(100% + var(--glyph-unit) * 0.16);
   overflow: visible;
   transform: rotate(-90deg);
 }
@@ -159,10 +168,10 @@ function seatStyle(spot: { x: number; y: number; rotation: number }): Record<str
   transition: stroke-dasharray 650ms, stroke 400ms;
 }
 .table-glyph--mini .table-glyph__arc {
-  top: -5cqi;
-  left: -5cqi;
-  width: calc(100% + 10cqi);
-  height: calc(100% + 10cqi);
+  top: calc(var(--glyph-unit) * -0.05);
+  left: calc(var(--glyph-unit) * -0.05);
+  width: calc(100% + var(--glyph-unit) * 0.1);
+  height: calc(100% + var(--glyph-unit) * 0.1);
 }
 .table-glyph__body {
   position: absolute;

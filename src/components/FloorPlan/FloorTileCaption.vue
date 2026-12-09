@@ -53,7 +53,7 @@ const icon = computed(() => statusIcon(props.table));
 <style scoped>
 .table-tile__caption {
   position: absolute;
-  top: calc(100% + 17cqi);
+  top: calc(100% + var(--tile-unit) * 0.17);
   left: 50%;
   display: flex;
   width: max-content;
@@ -61,7 +61,7 @@ const icon = computed(() => statusIcon(props.table));
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 12cqi;
+  font-size: calc(var(--tile-unit) * 0.12);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
