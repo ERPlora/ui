@@ -11,10 +11,10 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
 import { useDismissal } from './dismissal';
-import { FIELD_HOSTS, isSaid, nameOf, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField, shownMessageOf } from './formFields';
+import { isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
+import { useFormRefusal } from './formRefusal';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import { NON_FIELD_ERRORS, useRefusal } from './refusal';
 import type {
   FormModalError,
   FormModalFieldsSlotProps,
@@ -98,9 +98,9 @@ const body = useTemplateRef<HTMLElement>('body');
 const submitText = computed(() => props.submitLabel ?? t('formModal.submit'));
 const cancelText = computed(() => props.cancelLabel ?? t('formModal.cancel'));
 const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending);
-/** What the refusal still says while the person corrects it (`useRefusal`, shared with the pages). A new
- *  refusal reads again what the form says and brings it into view. */
-const refusal = useRefusal(() => props.error, {
+/** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
+ *  new refusal reads again what the form says and brings it into view. */
+const refusal = useFormRefusal(form, () => props.error, {
   onRefusal: (refused) => {
     messageSaid.value = repeatsAFieldReason(props.error);
     void nextTick(readWhatTheFormSays);
@@ -122,7 +122,9 @@ const unsaidReasons = computed<readonly string[]>(() => [
       .map(([, reason]) => reason),
   ),
 ]);
-/** A new opening or a new try: every message is said again. */
+/** A new try: every message is said again. Opening the dialog again is no new try: a page that keeps what was typed
+ *  while it is closed (an order sheet closed to add a dish) keeps what was corrected too, and one that starts afresh
+ *  clears its command's error. */
 function sayItAllAgain(): void {
   refusal.sayItAllAgain();
   void nextTick(readWhatTheFormSays);
@@ -152,7 +154,6 @@ watch(
   open,
   (isOpen) => {
     if (!isOpen) return;
-    sayItAllAgain();
     returnFocusTo = focusedElement();
     presentation.value += 1;
   },
@@ -175,39 +176,6 @@ const { ionCanDismiss, cancel, onEscape } = useDismissal({
   cancelled: () => emit('cancel'),
 });
 
-/** A person changed a field. Typing bubbles up as a native `input` (scoped ion-input and ion-textarea
- *  too, and a Combo's choice says it the same way); a search in a field's own popover or modal is not
- *  a change of the form. */
-function onEdit(event: Event): void {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
-  const overlay = target.closest('ion-popover, ion-modal');
-  if (overlay && form.value?.contains(overlay)) return;
-  refusal.changed(refusedFieldOf(target));
-}
-
-/** The refused field the person changed, or nothing when it cannot tell: by its own `name` when it
- *  is a key of the refusal, else by the message it shows when no other refused field has those
- *  words (two fields saying «Required.» are not told apart by guess). The keystroke lands on
- *  Ionic's native input, inside its field; a Combo says its choice from its wrapper, around one. */
-function refusedFieldOf(target: Element): string | undefined {
-  const pending = Object.keys(fieldErrors.value).filter((name) => name !== NON_FIELD_ERRORS);
-  if (pending.length === 0) return undefined;
-  const inside = target.querySelectorAll(FIELD_HOSTS);
-  const candidates = [target.closest(FIELD_HOSTS), target, inside.length === 1 ? inside[0] : null];
-  for (const el of candidates) {
-    if (!el) continue;
-    const name = nameOf(el);
-    if (name && pending.includes(name)) return name;
-    const shown = shownMessageOf(el);
-    if (shown) {
-      const saying = pending.filter((key) => fieldErrors.value[key] === shown);
-      return saying.length === 1 ? saying[0] : undefined;
-    }
-  }
-  return undefined;
-}
-
 /** The person may have scrolled past what the refusal says (a long form on a phone, Save at its bottom),
  *  and then it looks as if nothing happened: the first marked field, else the banner, comes into view. */
 function bringRefusalIntoView(): void {
@@ -229,14 +197,6 @@ function readWhatTheFormSays(): void {
       : [],
   );
   messageSaid.value = root ? saidUnderAField(root, props.error) : repeatsAFieldReason(props.error);
-}
-
-/** ion-select, ion-toggle, ion-checkbox and the like only speak by `ionChange`. A text field's says on
- *  blur what `input` already told: after Enter sent the form, leaving the field corrects nothing. */
-const TEXT_FIELDS = 'ion-input, ion-textarea, ion-searchbar';
-function onIonChange(event: Event): void {
-  if (event.target instanceof Element && event.target.matches(TEXT_FIELDS)) return;
-  onEdit(event);
 }
 
 /** Enter in a single-line field submits; a textarea, a button or an IME composition keep theirs, and
@@ -350,8 +310,6 @@ function focusFirstField(): void {
         :aria-busy="pending ? 'true' : undefined"
         @submit.prevent
         @keydown.enter="onEnter"
-        @input="onEdit"
-        @ionChange="onIonChange"
       >
         <div
           ref="body"
