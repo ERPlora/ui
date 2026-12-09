@@ -3,6 +3,8 @@ import type { FormModalError } from './types';
 
 /** The fields a page puts in the slot. Ionic's own say who they are on their host. */
 export const FIELD_HOSTS = 'ion-input, ion-textarea, ion-select, ion-checkbox, ion-toggle, ion-radio-group, ion-range';
+/** Every control a person changes, Ionic's and the native ones. */
+export const CONTROLS = `${FIELD_HOSTS}, input, select, textarea`;
 type FieldHost = Element & { name?: unknown; errorText?: unknown };
 
 /** A native field's `name`, or an Ionic one's (it hands it to its native input). */
@@ -23,14 +25,18 @@ export const PAINTS_ITS_MESSAGE = '.ion-invalid.ion-touched';
  *  and the Ionic fields, which render their `error-text` even while they hide it. */
 const NOT_WRITTEN_BY_THE_PAGE = `.ep-form-modal__error, .ep-settings-form-footer__error, ${FIELD_HOSTS}`;
 
-/** The page wrote this reason itself under a field (`<small>{{ fieldErrors.customer }}</small>`). */
-function writes(el: Element, reason: string): boolean {
-  return [...el.childNodes].some((node) =>
-    node instanceof Element
-      ? !node.matches(NOT_WRITTEN_BY_THE_PAGE) && writes(node, reason)
-      : node.nodeType === Node.TEXT_NODE && !!node.textContent?.includes(reason),
-  );
+/** Where the page wrote this reason itself (`<small>{{ fieldErrors.customer }}</small>`): the element holding its text. */
+export function writerOf(el: Element, reason: string): Element | null {
+  for (const node of el.childNodes) {
+    if (node instanceof Element) {
+      const writer = node.matches(NOT_WRITTEN_BY_THE_PAGE) ? null : writerOf(node, reason);
+      if (writer) return writer;
+    } else if (node.nodeType === Node.TEXT_NODE && node.textContent?.includes(reason)) return el;
+  }
+  return null;
 }
+
+const writes = (el: Element, reason: string): boolean => writerOf(el, reason) !== null;
 
 /** Is this reason on screen, in a field painting it or written by the page? */
 export function isSaid(root: Element, reason: string): boolean {
