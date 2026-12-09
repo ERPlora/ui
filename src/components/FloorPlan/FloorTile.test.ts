@@ -8,7 +8,7 @@ import FloorTile from './FloorTile.vue';
 import { FLOOR_BILL_ICON, FLOOR_STATUS_ICONS, type FloorBox, type FloorTable } from './model';
 import TableGlyph from './TableGlyph.vue';
 
-const { rule } = scopedStyle('FloorTile.vue');
+const { rule, style } = scopedStyle('FloorTile.vue');
 
 const BOX: FloorBox = { x: 242, y: 105.2, width: 156, height: 93.6, slot: 240 };
 
@@ -90,6 +90,25 @@ describe('FloorTile', () => {
     expect(idle.part('inactive').text()).toBe('Inactive');
     expect(tile().part('inactive').exists()).toBe(false);
     expect(tile().el.classList.contains('table-tile--inactive')).toBe(false);
+  });
+
+  it('a compact table, on a plan too full for labels, has none under it, and its name and title still say all of it', () => {
+    const t = tile(held(), { compact: true });
+    expect(t.el.classList.contains('table-tile--compact')).toBe(true);
+    expect(t.wrapper.find('.table-tile__caption').exists()).toBe(false);
+    expect([t.part('number').text(), t.part('line').text()]).toEqual(['4', '20:00']);
+    expect(t.button().attributes('aria-label')).toBe(held().accessible);
+    const idle = tile(floorTable(), { compact: true, inactiveLabel: 'Inactive' });
+    expect(idle.part('inactive').exists()).toBe(false);
+    expect(idle.button().attributes('aria-label')).toBe(`${floorTable().accessible} · Inactive`);
+    expect(idle.button().attributes('title')).toBe(`${floorTable().accessible} · Inactive`);
+    expect(tile().el.classList.contains('table-tile--compact')).toBe(false);
+    expect(tile().wrapper.find('.table-tile__caption').exists()).toBe(true);
+  });
+
+  it('leaves out the line inside a table too small to read it, never its number', () => {
+    expect(style).toMatch(/@container \(width < 75px\) \{\s*\.table-tile__line \{\s*display: none;\s*\}\s*\}/);
+    expect(style).not.toMatch(/@container[^{]*\{[^}]*\.table-tile__number/);
   });
 
   it('is grabbed while the plan is edited and lifted while it is dragged', () => {

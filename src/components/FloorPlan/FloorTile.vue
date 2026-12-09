@@ -14,8 +14,10 @@ const props = withDefaults(
     /** The plan is being edited: the table is grabbed to move it. */
     editing?: boolean;
     dragging?: boolean;
+    /** The plan is too full for labels: no label under the table, and its name and title say it all. */
+    compact?: boolean;
   }>(),
-  { inactiveLabel: '', editing: false, dragging: false },
+  { inactiveLabel: '', editing: false, dragging: false, compact: false },
 );
 
 const classes = computed(() => ({
@@ -27,6 +29,7 @@ const classes = computed(() => ({
   'table-tile--dragging': props.dragging,
   'table-tile--dimmed': props.table.pickable === false,
   'table-tile--target': props.table.pickable === true,
+  'table-tile--compact': props.compact,
 }));
 const style = computed(() => ({
   left: `${props.box.x}px`,
@@ -37,6 +40,9 @@ const style = computed(() => ({
 }));
 const unreachable = computed(() => props.table.pickable === false);
 const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefined));
+const label = computed(() =>
+  props.compact && props.inactiveLabel ? `${props.table.accessible} · ${props.inactiveLabel}` : props.table.accessible,
+);
 </script>
 
 <template>
@@ -52,11 +58,11 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
     <button
       class="table-tile__button"
       type="button"
-      :aria-label="table.accessible"
+      :aria-label="label"
       :aria-disabled="unreachable ? 'true' : undefined"
       :tabindex="unreachable ? -1 : 0"
       :disabled="unreachable"
-      :title="table.accessible"
+      :title="label"
     >
       <span
         class="table-tile__number"
@@ -69,6 +75,7 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
       >{{ table.short }}</span>
     </button>
     <FloorTileCaption
+      v-if="!compact"
       :table="table"
       :inactive-label="inactiveLabel"
     />
@@ -144,6 +151,12 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
   font-weight: 750;
   line-height: 1.2;
   white-space: nowrap;
+}
+/* Under 75 px its 12cqi line would be painted under 9 px: the number alone says which table it is. */
+@container (width < 75px) {
+  .table-tile__line {
+    display: none;
+  }
 }
 .table-tile[data-status='occupied'] .table-tile__line[data-tone='warning'] {
   background: var(--ep-warning-tint);
