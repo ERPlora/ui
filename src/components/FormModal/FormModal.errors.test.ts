@@ -67,7 +67,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
       default: (slot) => [field(), h('small', (slot.fieldErrors as Readonly<Record<string, string>>).email)],
     });
 
-  it('goes away as soon as a field is corrected; a field it cannot tell (no name, no message shown) keeps its message', async () => {
+  it('goes away as soon as a field is corrected, and so does the reason the page writes beside the only field around it', async () => {
     const seen: unknown[] = [];
     const slot = (props: Record<string, unknown>) => {
       seen.push(props.fieldErrors);
@@ -80,7 +80,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
     await fire('email', typed());
 
     expect(notice(wrapper).exists()).toBe(false);
-    expect(seen.at(-1)).toEqual({ email: 'Not a valid email.' });
+    expect(seen.at(-1)).toEqual({});
   });
 
   it('goes away when a select or a toggle changes (they only speak by ionChange)', async () => {
@@ -129,7 +129,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
     expect(notice(wrapper).exists()).toBe(true);
   });
 
-  it('comes back on a new opening with the refusal still there', async () => {
+  it('stays gone on a new opening with the same refusal and what was typed: only the next try brings it back', async () => {
     const wrapper = mountMarked({ error: REFUSED });
     await settle();
     await fire('email', typed());
@@ -137,6 +137,8 @@ describe('FormModal: the notice of a refusal by fields', () => {
     await settle();
     await wrapper.setProps({ open: true });
     await settle();
+    expect(notice(wrapper).exists()).toBe(false);
+    await click(submitButton(wrapper));
     expect(notice(wrapper).exists()).toBe(true);
   });
 

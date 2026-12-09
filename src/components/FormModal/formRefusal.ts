@@ -1,0 +1,115 @@
+// `useRefusal` heard from the form itself: which refused field the person corrected, told by what the form says.
+// Typing sends a native `input` up the form (Ionic's scoped fields too, a Combo's choice, a group's `useGroupChange`);
+// a select, a toggle or a checkbox only says `ionChange`. FormModal uses it on its own form, and so does a form that is
+// no FormModal (a page's, a quick add inside a search) on its `<form>`.
+import { toValue, watch, type MaybeRefOrGetter } from 'vue';
+
+import { CONTROLS, FIELD_HOSTS, nameOf, shownMessageOf, writerOf } from './formFields';
+import { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
+import type { FormModalError } from './types';
+
+type Reasons = Readonly<Record<string, string>>;
+
+/** The controls whose `name` says which refused field a change is about; a group says it by `useGroupChange`. */
+const NAMED = `${CONTROLS}, fieldset, output`;
+
+/** A text field says on blur, by `ionChange`, what its `input` already told: after Enter sent the form, leaving the
+ *  field corrects nothing. */
+const TEXT_FIELDS = 'ion-input, ion-textarea, ion-searchbar';
+
+/** The refused field the changed control is: by its own `name` when that is a key of the refusal, else by the reason
+ *  it shows, when no other refused field has those words (two fields saying «Required.» are not told apart by guess).
+ *  The keystroke lands on Ionic's native input, inside its field; a Combo says its choice from its wrapper, around one.
+ *  `null`: it shows a reason it cannot tell apart; nothing: it tells nothing. */
+function fieldOf(target: Element, reasons: Reasons): string | null | undefined {
+  const pending = Object.keys(reasons);
+  if (pending.length === 0) return null;
+  const inside = target.querySelectorAll(FIELD_HOSTS);
+  for (const el of [target.closest(FIELD_HOSTS), target, inside.length === 1 ? inside[0] : null]) {
+    if (!el) continue;
+    const name = nameOf(el);
+    if (name && pending.includes(name)) return name;
+    const shown = shownMessageOf(el);
+    if (shown) {
+      const saying = pending.filter((key) => reasons[key] === shown);
+      return saying.length === 1 ? saying[0] : null;
+    }
+  }
+  return undefined;
+}
+
+/** The box a reason written apart from any field speaks of: the nearest one around it that holds a control (the lines
+ *  of a day's opening hours, with the reason under them). */
+function groupOf(writer: Element, root: Element): Element | null {
+  for (let el = writer.parentElement; el; el = el.parentElement) {
+    if (el.querySelector(CONTROLS)) return el;
+    if (el === root) return null;
+  }
+  return null;
+}
+
+const depthOf = (el: Element): number => {
+  let depth = 0;
+  for (let up = el.parentElement; up; up = up.parentElement) depth++;
+  return depth;
+};
+
+/** The refused fields whose reason the form writes apart, around the changed control, and that no control of the form
+ *  names (that name says when it changes): those of the innermost box around it. A reason two refused fields share
+ *  is not told apart by guess. */
+function groupsAround(target: Element, root: Element, reasons: Reasons): string[] {
+  const pending = Object.keys(reasons);
+  const named = new Set([...root.querySelectorAll(NAMED)].map(nameOf));
+  const around = pending.flatMap((key) => {
+    const reason = reasons[key];
+    if (named.has(key) || pending.some((other) => other !== key && reasons[other] === reason)) return [];
+    const writer = writerOf(root, reason);
+    const group = writer && groupOf(writer, root);
+    return group?.contains(target) ? [{ key, depth: depthOf(group) }] : [];
+  });
+  const deepest = Math.max(...around.map(({ depth }) => depth));
+  return around.filter(({ depth }) => depth === deepest).map(({ key }) => key);
+}
+
+export function useFormRefusal(
+  root: MaybeRefOrGetter<Element | null | undefined>,
+  error: MaybeRefOrGetter<FormModalError | null | undefined>,
+  options: UseRefusalOptions = {},
+): Refusal {
+  const refusal = useRefusal(error, options);
+
+  /** What a change corrected; a search in a field's own popover or modal is no change of the form. */
+  function onEdit(event: Event): void {
+    const form = toValue(root);
+    const target = event.target;
+    if (!form || !(target instanceof Element)) return;
+    const overlay = target.closest('ion-popover, ion-modal');
+    if (overlay && form.contains(overlay)) return;
+    const reasons = refusal.fieldErrors.value;
+    const field = fieldOf(target, reasons);
+    const corrected = field === undefined ? groupsAround(target, form, reasons) : field === null ? [] : [field];
+    if (corrected.length === 0) refusal.changed();
+    for (const name of corrected) refusal.changed(name);
+  }
+
+  function onIonChange(event: Event): void {
+    if (event.target instanceof Element && event.target.matches(TEXT_FIELDS)) return;
+    onEdit(event);
+  }
+
+  watch(
+    () => toValue(root),
+    (form, _, onCleanup) => {
+      if (!form) return;
+      form.addEventListener('input', onEdit);
+      form.addEventListener('ionChange', onIonChange);
+      onCleanup(() => {
+        form.removeEventListener('input', onEdit);
+        form.removeEventListener('ionChange', onIonChange);
+      });
+    },
+    { immediate: true, flush: 'sync' },
+  );
+
+  return refusal;
+}

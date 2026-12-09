@@ -1,4 +1,5 @@
 export { default as FormModal } from './FormModal.vue';
+export { useFormRefusal } from './formRefusal';
 export { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
 export { useSettingsForm, type SettingsFormOptions } from './settingsForm';
 export { default as SettingsFormFooter } from './SettingsFormFooter.vue';

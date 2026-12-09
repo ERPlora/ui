@@ -201,20 +201,43 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(seen.at(-1)).toEqual(REFUSED.fields);
   });
 
-  it('comes back for another refusal, and on a new opening with the refusal still there', async () => {
+  it('comes back for another refusal', async () => {
     const { seen, wrapper } = mountFields(REFUSED, (errors) => [ionField(IonInput, 'email', errors.email)]);
     await settle();
     await fire(nativeInput('email'), typed());
     await wrapper.setProps({ error: { ...REFUSED, message: 'That email is already in use.' } });
     await settle();
     expect(seen.at(-1)).toEqual(REFUSED.fields);
+  });
 
+  it('stays corrected when the window opens again with what was typed and the same refusal (an order sheet closed to add a dish)', async () => {
+    const { seen, wrapper } = mountFields(REFUSED, (errors) => [
+      ionField(IonInput, 'email', errors.email, { name: 'email' }),
+      ionField(IonInput, 'name', errors.name, { name: 'name' }),
+    ]);
+    await settle();
     await fire(nativeInput('email'), typed());
     await wrapper.setProps({ open: false });
     await settle();
     await wrapper.setProps({ open: true });
     await settle();
+    expect(seen.at(-1)).toEqual({ name: 'Too long.' });
+
+    await click(submitButton(wrapper));
     expect(seen.at(-1)).toEqual(REFUSED.fields);
+  });
+
+  it('a reason a part of the form paints apart, under its unnamed fields, goes when one of them changes (the opening hours of a day)', async () => {
+    const reason = 'An interval cannot start and end at the same time.';
+    const { seen } = mountFields({ ...REFUSED, fields: { intervals: reason } }, (errors) => [
+      h('ion-select', { 'data-testid': 'weekday' }),
+      h('div', { class: 'intervals' }, [ionField(IonInput, 'opens', undefined), ionField(IonInput, 'closes', undefined), errors.intervals ? h('p', errors.intervals) : null]),
+    ]);
+    await settle();
+    await fire(byTestId('weekday')!, changed());
+    expect(seen.at(-1)).toEqual({ intervals: reason });
+    await fire(nativeInput('closes'), typed());
+    expect(seen.at(-1)).toEqual({});
   });
 
   it('a parent that re-renders the same refusal does not bring it back', async () => {
