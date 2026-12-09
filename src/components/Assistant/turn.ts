@@ -27,6 +27,8 @@ export interface TurnDeps {
   /** The host's approval of a request (the Hub's manager approval); none: each request runs as it is. */
   approval?: AssistantApproval;
   storage?: Storage;
+  /** Where in `storage` the thread is kept: the tab's chat by default, a page with a conversation of its own its key. */
+  historyKey?: string;
   /** Whether the host's turn takes each attached image with its name (`AssistantConfig.imageNames`). */
   imageNames?: boolean;
   /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
@@ -83,7 +85,7 @@ function finish(s: TurnContext, end: End = {}): null {
   s.controller = null;
   state.busy = false;
   state.confirm = null;
-  saveThread(s.storage, state.thread);
+  saveThread(s.storage, state.thread, s.historyKey);
   return null;
 }
 
@@ -113,7 +115,7 @@ function afterRound(s: TurnContext, current: Turn, said: Round): Next {
   }
   if (waiting) {
     s.state.confirm = { ...waiting, more: current.pending.length > 1 };
-    saveThread(s.storage, s.state.thread);
+    saveThread(s.storage, s.state.thread, s.historyKey);
     return null;
   }
   if (!said.done) return finish(s, { error: 'assistant.cut' });
