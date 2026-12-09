@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { floorTable } from './__tests__/tables';
 import type { FloorBox, FloorTableShape } from './model';
-import { tileText, writtenLines } from './tile-text';
+import { boldWidth, tileText, writtenLines } from './tile-text';
 
 /** The side of the usual table of the plan, in pixels. */
 const UNIT = 86.4;
@@ -75,11 +75,29 @@ describe('tileText', () => {
   });
 });
 
+describe('boldWidth', () => {
+  // Their widths in ems, the widest of Roboto Bold (an Android tablet's) and Noto Sans Bold (a Linux desktop's).
+  it.each([
+    ['ZZA-12', 3.42],
+    ['M12', 2.09],
+    ['WC', 1.61],
+    ['Terraza 20', 5.16],
+    ['Barra', 2.76],
+    ['Disponible', 5.27],
+    ['Bloqueada', 5.3],
+    ['Cuenta pedida', 7.22],
+    ['20:00', 2.58],
+  ])('never takes «%s» for narrower than a tablet or a desktop writes it, nor for much wider', (text, real) => {
+    expect(boldWidth(text)).toBeGreaterThanOrEqual(real);
+    expect(boldWidth(text)).toBeLessThanOrEqual(real * 1.2);
+  });
+});
+
 describe('writtenLines', () => {
   it('breaks after a hyphen or at a space, as the browser does', () => {
     expect(writtenLines('ZZA-12', 10)).toBe(1);
     expect(writtenLines('ZZA-12', 2.5)).toBe(2);
-    expect(writtenLines('Terraza 20', 3.5)).toBe(2);
+    expect(writtenLines('Terraza 20', 4.2)).toBe(2);
     expect(writtenLines('12', 1.2)).toBe(1);
   });
 

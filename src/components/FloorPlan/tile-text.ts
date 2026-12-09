@@ -18,6 +18,14 @@ const LINE_HEIGHT = 1.6;
 /** The space above the letters and under them in a line of the number. */
 const BLANK = 0.28;
 
+/** The widths of the letters unlike the others, and the width of the others, in ems. */
+const LETTERS: readonly (readonly [RegExp, number])[] = [
+  [/[MWmw]/, 0.95],
+  [/[fijlt\s\-.,:·]/, 0.4],
+  [/\p{Lu}/u, 0.67],
+];
+const OTHER_LETTER = 0.61;
+
 export interface TileText {
   /** The size of the number and the width it wraps at, in pixels. */
   number: number;
@@ -26,17 +34,14 @@ export interface TileText {
   line: number;
 }
 
-/** About how wide a bold text is, in ems. */
-function ems(text: string): number {
-  return [...text].reduce((width, letter) => {
-    if (/[\p{Lu}\p{N}]/u.test(letter)) return width + 0.61;
-    return width + (/[\s\-.,:·]/.test(letter) ? 0.35 : 0.52);
-  }, 0);
+/** How wide a bold text is at most, in ems: a little over what the fonts of a tablet or a desktop take. */
+export function boldWidth(text: string): number {
+  return [...text].reduce((width, letter) => width + (LETTERS.find(([kind]) => kind.test(letter))?.[1] ?? OTHER_LETTER), 0);
 }
 
 /** How many lines a number takes in `room` ems, broken after a hyphen or at a space; `Infinity` if a piece is wider. */
 export function writtenLines(number: string, room: number): number {
-  const width = (text: string) => ems(text.trimEnd()) + text.trimEnd().length * NUMBER_SPACING;
+  const width = (text: string) => boldWidth(text.trimEnd()) + text.trimEnd().length * NUMBER_SPACING;
   let lines = 1;
   let line = '';
   for (const piece of number.match(/[^\s-]*[\s-]|[^\s-]+/g) ?? []) {
@@ -84,7 +89,7 @@ function largestNumber(tile: Tile, under: number): Omit<TileText, 'line'> | null
 function lineSize(tile: Tile): number {
   const { unit } = tile.box;
   const across = roomAcross(tile, (NUMBER + GAP + LINE * LINE_HEIGHT) * unit);
-  const size = Math.min(LINE * unit, across / (ems(tile.table.short) + LINE_SIDES));
+  const size = Math.min(LINE * unit, across / (boldWidth(tile.table.short) + LINE_SIDES));
   return size >= SMALLEST ? size : 0;
 }
 
