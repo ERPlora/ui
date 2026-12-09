@@ -52,14 +52,14 @@ describe('useRouteQuery', () => {
     await settle();
     expect(state.search).toBe('ana');
     expect(state.filters).toEqual({ status: 'open' });
-    expect(router.currentRoute.value.query).toEqual({ search: 'ana', status: 'open' });
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana' });
   });
 
   it('a value the table cannot take leaves the address, and the page’s own parameters stay', async () => {
     const router = await routerAt('/list?page=abc&size=7&sort=nope&tab=paid');
     mountState(true, router);
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ status: 'open', tab: 'paid' });
+    expect(router.currentRoute.value.query).toEqual({ tab: 'paid' });
   });
 
   it('a prefix keeps the table’s parameters apart', async () => {
@@ -67,17 +67,53 @@ describe('useRouteQuery', () => {
     const { state } = mountState('slots', router);
     await settle();
     expect(state.page).toBe(3);
-    expect(router.currentRoute.value.query).toEqual({ page: '2', 'slots.page': '3', 'slots.status': 'open' });
+    expect(router.currentRoute.value.query).toEqual({ page: '2', 'slots.page': '3' });
   });
 
-  it('what the person takes away stays away, though the table started with it', async () => {
+  it('a starting filter the person takes away is written empty, so it stays away on a reload', async () => {
     const router = await routerAt('/list');
     const { state } = mountState(true, router);
     await settle();
     state.filters = {};
     await settle();
     expect(state.filters).toEqual({});
+    expect(router.currentRoute.value.query).toEqual({ status: '' });
+    const reloaded = mountState(true, await routerAt(router.currentRoute.value.fullPath));
+    await settle();
+    expect(reloaded.state.filters).toEqual({});
+  });
+
+  it('a starting filter taken away stays away beside another filter, and leaves the address once it is back', async () => {
+    const router = await routerAt('/list?kind=b&status=');
+    const { state } = mountState(true, router);
+    await settle();
+    expect(state.filters).toEqual({ kind: 'b' });
+    state.filters = { kind: 'b', status: 'open' };
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ kind: 'b' });
+  });
+
+  it('a link that names another filter keeps the starting one', async () => {
+    const { state } = mountState(true, await routerAt('/list?kind=b'));
+    await settle();
+    expect(state.filters).toEqual({ status: 'open', kind: 'b' });
+  });
+
+  it('what a screen reads from the address is not what the table starts with: without it, the list is whole', async () => {
+    const router = await routerAt('/list?search=ana&status=paid');
+    const { state } = mountState(true, router, { search: 'ana', filters: { status: 'paid' } });
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana', status: 'paid' });
+    await router.push('/list');
+    await settle();
+    expect(state).toMatchObject({ search: '', filters: {} });
     expect(router.currentRoute.value.query).toEqual({});
+  });
+
+  it('a starting filter no column declares yet stays on the table', async () => {
+    const { state } = mountState(true, await routerAt('/list?kind=b'), { filters: { statement: 's1' } });
+    await settle();
+    expect(state.filters).toEqual({ statement: 's1', kind: 'b' });
   });
 
   it('what the person took away stays away when the screen changes a parameter of its own', async () => {
@@ -86,10 +122,26 @@ describe('useRouteQuery', () => {
     await settle();
     state.filters = {};
     await settle();
-    await router.replace({ query: { tab: 'paid' } });
+    await router.replace({ query: { ...router.currentRoute.value.query, tab: 'paid' } });
     await settle();
     expect(state.filters).toEqual({});
-    expect(router.currentRoute.value.query).toEqual({ tab: 'paid' });
+    expect(router.currentRoute.value.query).toEqual({ status: '', tab: 'paid' });
+  });
+
+  it('a search the table started with and the person cleared stays cleared while the address moves on', async () => {
+    const router = await routerAt('/list');
+    const { state } = mountState(true, router, { search: 'ana' });
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana' });
+    state.search = '';
+    await settle();
+    expect(state.search).toBe('');
+    state.page = 2;
+    await settle();
+    await router.replace({ query: { ...router.currentRoute.value.query, tab: 'paid' } });
+    await settle();
+    expect(state).toMatchObject({ search: '', page: 2 });
+    expect(router.currentRoute.value.query).toEqual({ page: '2', tab: 'paid' });
   });
 
   it('Back to the address the table wrote, after a link to the same list, is put on the table', async () => {
@@ -98,13 +150,13 @@ describe('useRouteQuery', () => {
     await settle();
     state.search = 'ana';
     await settle();
-    await router.push('/list?search=bea&status=open');
+    await router.push('/list?search=bea');
     await settle();
     expect(state.search).toBe('bea');
     router.back();
     await settle();
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ search: 'ana', status: 'open' });
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana' });
     expect(state.search).toBe('ana');
   });
 
@@ -122,7 +174,7 @@ describe('useRouteQuery', () => {
     await settle();
     state.search = 'ana';
     await settle();
-    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana&status=open#paid');
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana#paid');
   });
 
   it('a table that leaves the screen (another view, another tab) takes its state out of the address', async () => {
@@ -131,7 +183,7 @@ describe('useRouteQuery', () => {
     await settle();
     state.page = 2;
     await settle();
-    expect(router.currentRoute.value.query).toEqual({ tab: 'charges', 'charges.status': 'open', 'charges.page': '2' });
+    expect(router.currentRoute.value.query).toEqual({ tab: 'charges', 'charges.page': '2' });
     hide();
     await settle();
     expect(router.currentRoute.value.query).toEqual({ tab: 'charges' });
