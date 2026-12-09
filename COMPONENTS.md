@@ -586,7 +586,7 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 
 ### `AssistantMarkdown`
 `import { AssistantMarkdown } from '@erplora/ui/components'`
-- **Para qué sirve:** un texto en Markdown (negrita, cursiva, código, títulos, listas, tablas en su propia caja con desplazamiento, citas y separadores) pintado con elementos de Vue, nunca con `v-html`: nada de lo que trae el texto llega a ser HTML. Un enlace solo lleva a una pantalla que la app sirve, con el nombre que le da el menú si no trae texto; cualquier otra ruta queda como texto.
+- **Para qué sirve:** un texto en Markdown (negrita, cursiva, código, títulos, listas, tablas, citas y separadores) pintado con elementos de Vue, nunca con `v-html`: nada de lo que trae el texto llega a ser HTML. Una tabla cabe en su caja, también en un teléfono: una celda de texto corrido (cuatro palabras o más) parte en varias líneas hasta una palabra larga, con guion donde el navegador conoce el idioma, y una etiqueta (un nombre, un importe, una fecha) deja sus palabras enteras; solo una tabla de tantas columnas que ni así cabe se desplaza de lado dentro de su caja. Un enlace solo lleva a una pantalla que la app sirve, con el nombre que le da el menú si no trae texto; cualquier otra ruta queda como texto.
 - **Úsalo cuando** un texto con formato que enlaza a pantallas de la app se enseña fuera del chat, como en la ayuda.
 - **No lo uses cuando** es el chat del asistente → `AssistantPanel`, que ya lo usa en cada respuesta; un texto sin formato → un párrafo.
 - **API:** props `text`, `screenExists(path)` y `nameOf(path)`; evento `go(path)`, con el que la página navega.

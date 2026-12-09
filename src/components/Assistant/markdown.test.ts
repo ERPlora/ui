@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Block, type Inline, linkPaths, parseMarkdown, spokenText } from './markdown';
+import { type Block, type Inline, linkPaths, parseMarkdown, runningText, spokenText } from './markdown';
 
 const text = (value: string): Inline => ({ kind: 'text', text: value });
 const paragraph = (...inlines: Inline[]): Block => ({ kind: 'paragraph', inlines });
@@ -191,6 +191,22 @@ describe('parseMarkdown', () => {
       { kind: 'table', head: [[text('A')]], rows: [[[text('1')]]] },
       { kind: 'rule' },
     ]);
+  });
+});
+
+describe('runningText', () => {
+  const cell = (source: string): Inline[] => {
+    const [table] = parseMarkdown(`| A |\n|---|\n| ${source} |`);
+    return table.kind === 'table' ? table.rows[0][0] : [];
+  };
+
+  it('a cell of four words or more reads as running text, its marks and links counted by their words', () => {
+    expect(runningText(cell('Para quien busca un efecto natural'))).toBe(true);
+    expect(runningText(cell('**Para** quien [lo pide](/settings)'))).toBe(true);
+  });
+
+  it('a label keeps its words whole: a name, an amount, a date, three words at most', () => {
+    for (const label of ['Decoloración', 'Mechas balayage', '35,00 €', '9 dic 2026', 'Corte de mujer']) expect(runningText(cell(label)), label).toBe(false);
   });
 });
 
