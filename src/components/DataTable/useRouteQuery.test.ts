@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, reactive } from 'vue';
+import { defineComponent, h, reactive, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import { settle } from './__tests__/harness';
@@ -27,8 +27,12 @@ function mountState(key: boolean | string | undefined, router?: Router, initial:
       return () => h('div');
     },
   });
-  mount(Table, { global: { plugins: router ? [router] : [] } });
-  return { state, apply };
+  // The table on a screen that can take it away (another view, another tab): unmounting the whole app would reset the
+  // router.
+  const shown = ref(true);
+  const Screen = { setup: () => () => (shown.value ? h(Table) : h('p')) };
+  mount(Screen, { global: { plugins: router ? [router] : [] } });
+  return { state, apply, hide: () => (shown.value = false) };
 }
 
 describe('useRouteQuery', () => {
@@ -91,5 +95,17 @@ describe('useRouteQuery', () => {
     state.search = 'ana';
     await settle();
     expect(router.currentRoute.value.fullPath).toBe('/list?search=ana&status=open#paid');
+  });
+
+  it('a table that leaves the screen (another view, another tab) takes its state out of the address', async () => {
+    const router = await routerAt('/list?tab=charges');
+    const { state, hide } = mountState('charges', router);
+    await settle();
+    state.page = 2;
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ tab: 'charges', 'charges.status': 'open', 'charges.page': '2' });
+    hide();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ tab: 'charges' });
   });
 });

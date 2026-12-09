@@ -1,4 +1,4 @@
-import { inject, nextTick, onMounted, watch } from 'vue';
+import { inject, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 import { type RouteLocationNormalizedLoaded, routeLocationKey, type Router, routerKey } from 'vue-router';
 
 import { parseQuery, type RouteQuery, type TableQueryConfig, type TableQueryState, writeQuery } from './routeQuery';
@@ -119,6 +119,15 @@ function follow(sync: Sync, query: RouteQuery): void {
   if (!same(target, sync.source.state())) restore(sync, target, (run) => void nextTick(run));
 }
 
+/** The table left the screen (another view, another tab) while the screen is on view: its state leaves the address, so
+ *  the next table there, or this one back, does not take it for its own. */
+function leave(sync: Sync): void {
+  if (!sync.onView()) return;
+  sync.restoring = true;
+  const next = writeQuery(sync.route.query, parseQuery({}, sync.config()), sync.config());
+  if (!sameQuery(next, sync.route.query)) void sync.router.replace({ query: next, hash: sync.route.hash });
+}
+
 /**
  * The table's search, sort, filters, page, page size, columns, open row and open dialog kept in vue-router's
  * `route.query` with `routeQuery.ts`, so a reload, Back or a shared link shows the list as it was left. Every change
@@ -146,4 +155,5 @@ export function useRouteQuery(source: RouteQuerySource): void {
   restore(sync, wantedState(route.query, sync.config(), sync.start), onMounted);
   watch(() => JSON.stringify(source.state()), () => write(sync));
   watch(() => route.query, (query) => follow(sync, query));
+  onBeforeUnmount(() => leave(sync));
 }
