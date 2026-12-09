@@ -30,6 +30,12 @@ export function wantedState(query: RouteQuery, config: TableQueryConfig, start: 
   return { ...said, ...Object.fromEntries(kept.map((field) => [field, start[field]])) };
 }
 
+/** The table's own parameters of an address: the rest are the screen's, or another table's. PURE. */
+export function ownQuery(query: RouteQuery, config: TableQueryConfig): RouteQuery {
+  const others = writeQuery(query, parseQuery({}, config), config);
+  return Object.fromEntries(Object.entries(query).filter(([name]) => !Object.hasOwn(others, name)));
+}
+
 type Step = { go: 'back' } | { go: 'push' | 'replace'; query: RouteQuery };
 
 /** How the address follows the table: a dialog closed by its own button goes back when it added its entry, one that
@@ -58,9 +64,9 @@ interface Sync {
   pushedDialog: boolean;
   /** Back is on its way: the address in between is not the person's. */
   goingBack: boolean;
-  /** The address this table wrote last: coming back to it is no news (a filter the table started with and the person
-   *  took away is left out of it, and would come back). */
-  written: RouteQuery | null;
+  /** The table's own part of the address it wrote or followed last: an address that says the same of this table is no
+   *  news (a filter the table started with and the person took away is left out of it, and would come back). */
+  seen: RouteQuery;
 }
 
 /** The address put on the table. The page goes last, once the parent settled (`later`): a new search or new filters send
@@ -88,7 +94,7 @@ function write(sync: Sync): void {
   if (step?.go === 'back') void closeDialog(sync);
   if (!step || step.go === 'back') return;
   sync.pushedDialog = step.go === 'push' || (sync.pushedDialog && now.modal !== null);
-  sync.written = step.query;
+  sync.seen = ownQuery(step.query, sync.config());
   // The screen's own `#` (a tab) stays: a location of only a query would drop it.
   void sync.router[step.go]({ query: step.query, hash: sync.route.hash });
 }
@@ -114,7 +120,11 @@ async function closeDialog(sync: Sync): Promise<void> {
 
 /** An address changed by the browser (Back, a link to the same list) put on the table. */
 function follow(sync: Sync, query: RouteQuery): void {
-  if (sync.restoring || sync.goingBack || !sync.onView() || (sync.written && sameQuery(query, sync.written))) return;
+  if (!sync.onView()) return;
+  const own = ownQuery(query, sync.config());
+  const news = !sameQuery(own, sync.seen);
+  sync.seen = own;
+  if (!news || sync.restoring || sync.goingBack) return;
   const target = wantedState(query, sync.config(), sync.start);
   if (!same(target, sync.source.state())) restore(sync, target, (run) => void nextTick(run));
 }
@@ -140,17 +150,18 @@ export function useRouteQuery(source: RouteQuerySource): void {
   if (!router || !route || source.key === undefined || source.key === false) return;
   const prefix = typeof source.key === 'string' && source.key ? { key: source.key } : {};
   const ownPath = route.path;
+  const config = (): TableQueryConfig => ({ ...source.config(), ...prefix });
   const sync: Sync = {
     router,
     route,
     source,
-    config: () => ({ ...source.config(), ...prefix }),
+    config,
     onView: () => route.path === ownPath,
     start: source.state(),
     restoring: true,
     pushedDialog: false,
     goingBack: false,
-    written: null,
+    seen: ownQuery(route.query, config()),
   };
   restore(sync, wantedState(route.query, sync.config(), sync.start), onMounted);
   watch(() => JSON.stringify(source.state()), () => write(sync));

@@ -117,7 +117,7 @@ describe('`route-query`: the table keeps what the person sees in the address', (
 });
 
 describe('`route-query`: the list’s dialogs are a step of the history', () => {
-  it('opening the filters adds an entry that Back closes', async () => {
+  it('opening the filters adds an entry that Back closes and Forward opens again', async () => {
     const router = await routerAt('/list');
     const t = mountTable({ ...table, routeQuery: true }, { router, attachTo: document.body });
     await settle();
@@ -127,6 +127,11 @@ describe('`route-query`: the list’s dialogs are a step of the history', () => 
     await settle();
     expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
     expect(query(router)).toEqual({});
+    router.forward();
+    await settle();
+    await settle();
+    expect(query(router)).toEqual({ modal: 'filters' });
+    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(1);
   });
 
   it('closed with its own button, the filters go back in the history and keep what was applied', async () => {

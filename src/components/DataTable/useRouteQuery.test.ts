@@ -80,6 +80,34 @@ describe('useRouteQuery', () => {
     expect(router.currentRoute.value.query).toEqual({});
   });
 
+  it('what the person took away stays away when the screen changes a parameter of its own', async () => {
+    const router = await routerAt('/list');
+    const { state } = mountState(true, router);
+    await settle();
+    state.filters = {};
+    await settle();
+    await router.replace({ query: { tab: 'paid' } });
+    await settle();
+    expect(state.filters).toEqual({});
+    expect(router.currentRoute.value.query).toEqual({ tab: 'paid' });
+  });
+
+  it('Back to the address the table wrote, after a link to the same list, is put on the table', async () => {
+    const router = await routerAt('/list');
+    const { state } = mountState(true, router);
+    await settle();
+    state.search = 'ana';
+    await settle();
+    await router.push('/list?search=bea&status=open');
+    await settle();
+    expect(state.search).toBe('bea');
+    router.back();
+    await settle();
+    await settle();
+    expect(router.currentRoute.value.query).toEqual({ search: 'ana', status: 'open' });
+    expect(state.search).toBe('ana');
+  });
+
   it('the page the table started on stays when the address says none', async () => {
     const router = await routerAt('/list');
     const { state, apply } = mountState(true, router, { page: 3 });
