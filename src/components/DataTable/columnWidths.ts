@@ -16,6 +16,23 @@ export interface ColumnWidthsInput {
   firstTakesRest: boolean;
 }
 
+export interface TightColumnsInput {
+  /** What the columns in the table share. */
+  availablePx: number;
+  /** The columns in the table, the first one naming the row. */
+  shown: readonly string[];
+  /** The width of each one but the first, which has what they leave. */
+  widths: Readonly<Record<string, number>>;
+  /** What the widest cell of each one needs to show whole. */
+  needs: Readonly<Record<string, number>>;
+}
+
+/** The columns in the table narrower than their widest cell. PURE. */
+export function tightColumns({ availablePx, shown, widths, needs }: TightColumnsInput): string[] {
+  const firstPx = availablePx - Object.values(widths).reduce((sum, px) => sum + px, 0);
+  return shown.filter((key, index) => (index === 0 ? firstPx : (widths[key] ?? 0)) < (needs[key] ?? 0));
+}
+
 const desiredPx = (column: WidthColumn): number => Math.max(column.minPx, Math.min(column.needPx, column.maxPx ?? Number.POSITIVE_INFINITY));
 
 /** Grows the columns towards what their content needs, the smallest need first, so a short value shows whole before a

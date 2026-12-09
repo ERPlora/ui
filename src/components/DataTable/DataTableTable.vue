@@ -44,6 +44,8 @@ const props = withDefaults(
     actionsPx?: number;
     /** The width of each column in the table but the first, by key, once measured. */
     widths?: Readonly<Record<string, number>>;
+    /** The keys of the columns narrower than their widest cell. */
+    tight?: ReadonlySet<string>;
     rowClickable?: boolean;
     /** «+N» opens the column chooser. */
     columnPicker?: boolean;
@@ -59,6 +61,7 @@ const props = withDefaults(
     hasActions: false,
     actionsPx: 0,
     widths: () => ({}),
+    tight: () => new Set<string>(),
     rowClickable: false,
     columnPicker: false,
     caption: '',
@@ -210,6 +213,7 @@ const colWidth = (column: DataTableColumn<T>): string => {
             :selected="selection.has(keyOf(row))"
             :clickable="rowClickable"
             :has-actions="hasActions"
+            :tight="tight"
             :select-label="label('selectRow')"
             :more-label="label('moreActions')"
             :labels="labels"
