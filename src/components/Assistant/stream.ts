@@ -2,7 +2,8 @@
 // stream of `data: <json>` frames, read with `fetch` + `ReadableStream` as they arrive and closed when the turn ends: no
 // EventSource and no second permanent stream beside the tab's `/api/live`. The SDK's client waits for a JSON body and
 // cannot read a stream, hence a `fetch` of its own, same origin and with the SDK's headers (CSRF, device). A refusal of
-// the server rejects with the envelope's `ApiError`, a missing network as `fetch` does; aborting (`signal`) stops reading.
+// the server rejects with the envelope's `ApiError`, a missing network as `fetch` does, an answer that breaks off once
+// started as `assistant.cut`; aborting (`signal`) stops reading.
 import { readSpaConfig } from '../../sdk/config';
 import { ApiError, parseErrorEnvelope } from '../../sdk/errors';
 import { createHeaderProvider } from '../../sdk/headers';
@@ -104,6 +105,17 @@ function emit(chunk: string, onFrame: (frame: TurnFrame) => void): void {
   }
 }
 
+/** The question reached the host once its answer starts: a stream that breaks off after that (the page reloading, a
+ *  network that drops half-way) is a cut answer, while «Stop» stays the abort it is. */
+async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>, status: number) {
+  try {
+    return await reader.read();
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    throw new ApiError(status, 'assistant.cut', 'The answer broke off.');
+  }
+}
+
 export async function postTurn(body: TurnBody, options: PostOptions): Promise<void> {
   const doc = options.doc ?? document;
   // The SDK's client cannot read a streamed answer, so the turn calls `fetch` itself, as described above.
@@ -131,7 +143,7 @@ export async function postTurn(body: TurnBody, options: PostOptions): Promise<vo
   const decoder = new TextDecoder();
   let buffer = '';
   for (;;) {
-    const { done, value } = await reader.read();
+    const { done, value } = await readChunk(reader, response.status);
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     let end = buffer.indexOf('\n\n');
