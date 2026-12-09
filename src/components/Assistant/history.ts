@@ -87,6 +87,24 @@ export function withoutData(conversation: ChatMessage[]): ChatMessage[] {
   );
 }
 
+function said(content: ChatMessage['content']): boolean {
+  return typeof content === 'string' ? content !== '' : content.length > 0;
+}
+
+/** The conversation without the tool calls that never got their result (a turn cut half way, a card lost to a
+ *  reload), which a provider refuses: a message of the model left with nothing goes too. What was said and what ran stay,
+ *  so the model does not do it again. */
+export function withoutUnansweredCalls(conversation: ChatMessage[]): ChatMessage[] {
+  const answered = new Set(conversation.filter((message) => message.role === 'tool').map((message) => message.tool_call_id));
+  return conversation.flatMap((message) => {
+    const asked = message.tool_calls ?? [];
+    const calls = asked.filter((call) => answered.has(call.id));
+    if (calls.length === asked.length) return [message];
+    if (calls.length) return [{ ...message, tool_calls: calls }];
+    return said(message.content) ? [{ role: message.role, content: message.content }] : [];
+  });
+}
+
 function keptBubble(bubble: Bubble): Bubble {
   if (!bubble.handed) return bubble;
   return { ...bubble, handed: bubble.handed.map(({ filename, content_type }) => ({ filename, content_type })) };

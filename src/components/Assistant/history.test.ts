@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { memoryStorage } from './__tests__/mount-assistant';
-import { clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread, type Thread } from './history';
+import { type ChatMessage, clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread, type Thread, withoutUnansweredCalls } from './history';
 
 function thread(fields: Partial<Thread> = {}): Thread {
   return {
@@ -113,5 +113,30 @@ describe('the thread of a page with its own conversation', () => {
     storage.setItem(`${HISTORY_KEY}s`, 'not a thread');
     clearThreads(storage);
     expect(Array.from({ length: storage.length }, (_, index) => storage.key(index))).toEqual(['erplora.device', `${HISTORY_KEY}s`]);
+  });
+});
+
+describe('the calls of a turn that never got their result', () => {
+  const call = (id: string) => ({ id, type: 'function' as const, function: { name: 'demo__item__list', arguments: '{}' } });
+
+  it('go, with a message of the model they leave empty; what was said and what ran stay', () => {
+    const conversation: ChatMessage[] = [
+      { role: 'user', content: 'hola' },
+      { role: 'assistant', content: '', tool_calls: [call('r1'), call('r2')] },
+      { role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' },
+      { role: 'assistant', content: 'Miro las mesas.', tool_calls: [call('r3')] },
+      { role: 'assistant', content: '', tool_calls: [call('r4')] },
+    ];
+    expect(withoutUnansweredCalls(conversation)).toEqual([
+      { role: 'user', content: 'hola' },
+      { role: 'assistant', content: '', tool_calls: [call('r1')] },
+      { role: 'tool', tool_call_id: 'r1', content: '{"rows":[]}' },
+      { role: 'assistant', content: 'Miro las mesas.' },
+    ]);
+  });
+
+  it('a conversation where every call got its result is left as it is', () => {
+    const conversation: ChatMessage[] = thread().conversation;
+    expect(withoutUnansweredCalls(conversation)).toEqual(conversation);
   });
 });
