@@ -2,16 +2,19 @@
 import { ref, watch } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import UserAvatar from '../UserAvatar/UserAvatar.vue';
 
 const props = withDefaults(
   defineProps<{
     title: string | number;
     icon?: string;
     image?: string;
+    /** The record is a person: their avatar, with the photo of `image` or the initials of `title`. */
+    person?: boolean;
     subtitle?: string | number | null;
     testid?: string;
   }>(),
-  { icon: undefined, image: undefined, subtitle: undefined, testid: undefined },
+  { icon: undefined, image: undefined, person: false, subtitle: undefined, testid: undefined },
 );
 
 /** The image did not load: the icon tile takes its place until the row has another one. */
@@ -24,8 +27,15 @@ watch(
 
 <template>
   <span class="data-table__identity">
+    <UserAvatar
+      v-if="person"
+      decorative
+      size="lg"
+      :name="String(title)"
+      :src="image"
+    />
     <img
-      v-if="image && !failed"
+      v-else-if="image && !failed"
       class="data-table__identity-icon data-table__identity-image"
       :src="image"
       alt=""

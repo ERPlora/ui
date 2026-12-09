@@ -108,6 +108,26 @@ describe('writeQuery: what is left out of the address', () => {
   });
 });
 
+describe('a filter the table starts with', () => {
+  const starting = { ...config, defaults: { ...config.defaults, filters: { status: 'active' } } };
+  const start = parseQuery({}, starting);
+
+  it('is there when the address says nothing, and is not written', () => {
+    expect(start.filters).toEqual({ status: 'active' });
+    expect(writeQuery({}, start, starting)).toEqual({});
+  });
+
+  it('is written empty once taken away, and read back as none', () => {
+    const query = writeQuery({}, { ...start, filters: {} }, starting);
+    expect(query).toEqual({ status: '' });
+    expect(parseQuery(query, starting).filters).toEqual({});
+  });
+
+  it('gives way to the value of the address', () => {
+    expect(parseQuery({ status: 'inactive' }, starting).filters).toEqual({ status: 'inactive' });
+  });
+});
+
 describe('writeQuery: the parameters that are not the table’s', () => {
   it('keeps them untouched and does not change the query it was given', () => {
     const query: RouteQuery = { business: 'b-1', year: '2026', tab: 'stock', folder: null, tags: ['a', 'b'], page: '2' };

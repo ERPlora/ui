@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import UserAvatar from '../UserAvatar/UserAvatar.vue';
 import DataTableIdentity from './DataTableIdentity.vue';
 import identitySource from './DataTableIdentity.vue?raw';
 
@@ -41,6 +42,17 @@ describe('DataTableIdentity', () => {
     expect(wrapper.findComponent(HubIcon).props('name')).toBe('ion:cube-outline');
     await wrapper.setProps({ image: '/coffee.webp' });
     expect(wrapper.find('img').attributes('src')).toBe('/coffee.webp');
+  });
+
+  it('a person has their avatar in place of the tile: the initials of their name, or their photo', async () => {
+    const wrapper = mount(DataTableIdentity, { props: { title: 'Ana Gil', subtitle: 'You', person: true } });
+    const avatar = wrapper.findComponent(UserAvatar);
+    expect(avatar.props()).toMatchObject({ name: 'Ana Gil', decorative: true });
+    expect(avatar.text()).toBe('AG');
+    expect(wrapper.find('.data-table__identity-icon').exists()).toBe(false);
+    expect(wrapper.find('.data-table__identity-subtitle').text()).toBe('You');
+    await wrapper.setProps({ image: '/ana.webp' });
+    expect(avatar.props('src')).toBe('/ana.webp');
   });
 
   it('keeps the same tile with a baked image icon when neither image nor own icon exists', () => {

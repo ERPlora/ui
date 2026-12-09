@@ -23,12 +23,14 @@ const props = withDefaults(
       /** Some column waits under the row: it ends with the arrow that opens it. */
       expandable?: boolean;
       expanded?: boolean;
+      /** The keys of the columns narrower than their widest cell. */
+      tight?: ReadonlySet<string>;
       /** The id of the row that opens under it. */
       childId: string;
       labels?: Partial<DataTableLabels>;
     }
   >(),
-  { ...DATA_ROW_DEFAULTS, expandable: false, expanded: false, labels: undefined },
+  { ...DATA_ROW_DEFAULTS, expandable: false, expanded: false, tight: () => new Set<string>(), labels: undefined },
 );
 
 const emit = defineEmits<DataRowEmits<T> & { expand: [key: string] }>();
@@ -87,6 +89,7 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
         :column="column"
         :row="row"
         :unfolded="isUnfolded(column)"
+        :tight="tight.has(column.key)"
         @toggle="emit('toggle', $event)"
         @text-pointerdown="onPointerdown"
         @text-click="onCellTap($event, column)"
