@@ -45,13 +45,15 @@ export interface FloorTable extends FloorGlyphTable {
   testid?: string;
 }
 
-/** Where a table is painted on the plan, in pixels; `slot` is the width of the place it owns, its label's limit. */
+/** Where a table is painted on the plan, in pixels; `slot` is the width of the place it owns, its label's limit, and
+ *  `unit` the side of the plan's usual table, which sizes the texts, the seats and the arc of every one. */
 export interface FloorBox {
   x: number;
   y: number;
   width: number;
   height: number;
   slot: number;
+  unit: number;
 }
 
 export interface FloorZoneTab {

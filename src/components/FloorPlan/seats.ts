@@ -2,9 +2,16 @@ import type { FloorTableShape } from './model';
 
 export const MAX_SEATS = 12;
 
+/** How far a seat is from the edge of its table, in sides of the plan's usual table. */
+const OUT = 0.1;
+const ROUND_OUT = 0.08;
+
+/** A seat's point on the edge of its table, in percent of it, and how far out of it the seat is drawn. */
 export interface SeatSpot {
   x: number;
   y: number;
+  dx: number;
+  dy: number;
   rotation: number;
 }
 
@@ -12,12 +19,19 @@ function countFor(capacity: number): number {
   return Math.min(MAX_SEATS, Math.max(1, Math.floor(capacity)));
 }
 
+/** To three decimals, and never `-0`. */
+function rounded(value: number): number {
+  return Math.round(value * 1000) / 1000 || 0;
+}
+
 function roundSpots(count: number): SeatSpot[] {
   return Array.from({ length: count }, (_, index) => {
     const angle = -Math.PI / 2 + (index * Math.PI * 2) / count;
     return {
-      x: Math.round((50 + Math.cos(angle) * 58) * 10) / 10,
-      y: Math.round((50 + Math.sin(angle) * 58) * 10) / 10,
+      x: rounded(50 + Math.cos(angle) * 50),
+      y: rounded(50 + Math.sin(angle) * 50),
+      dx: rounded(Math.cos(angle) * ROUND_OUT),
+      dy: rounded(Math.sin(angle) * ROUND_OUT),
       rotation: Math.round((angle * 180) / Math.PI) + 90,
     };
   });
@@ -26,10 +40,10 @@ function roundSpots(count: number): SeatSpot[] {
 function sideSpots(side: number, count: number): SeatSpot[] {
   return Array.from({ length: count }, (_, index) => {
     const at = ((index + 1) / (count + 1)) * 100;
-    if (side === 0) return { x: at, y: -10, rotation: 0 };
-    if (side === 1) return { x: 110, y: at, rotation: 90 };
-    if (side === 2) return { x: 100 - at, y: 110, rotation: 0 };
-    return { x: -10, y: 100 - at, rotation: 90 };
+    if (side === 0) return { x: at, y: 0, dx: 0, dy: -OUT, rotation: 0 };
+    if (side === 1) return { x: 100, y: at, dx: OUT, dy: 0, rotation: 90 };
+    if (side === 2) return { x: 100 - at, y: 100, dx: 0, dy: OUT, rotation: 0 };
+    return { x: 0, y: 100 - at, dx: -OUT, dy: 0, rotation: 90 };
   });
 }
 
