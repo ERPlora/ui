@@ -96,7 +96,8 @@ ion-item {
   --background-hover-opacity: 1;
 }
 /* Ionic gives a chosen option of a multiple dropdown the text colour as its hover, meant for its own faint opacity:
-   at full opacity the row went almost black (almost white in dark). Two classes outweigh Ionic's rule. */
+   at full opacity the row turns almost black (almost white in dark). Ionic's rule has the same two classes: the two
+   element names make this one weigh more. */
 ion-item,
 ion-popover.select-popover ion-item.item-checkbox-checked {
   --background-hover: var(--ion-color-step-50);
