@@ -162,4 +162,13 @@ describe('FloorCard', () => {
     expect(base).toContain('margin: 0');
     expect(style).not.toMatch(/backdrop-filter|ep-glass|--ep-shadow-float/);
   });
+
+  it('leaves the seats of its drawing clear of the words beside it, also on a rectangle', () => {
+    const pixels = (css: string, name: string) => Number(css.match(new RegExp(`${name}: (?:[\\d.]+px )?([\\d.]+)px`))?.[1]);
+    const gap = pixels(rule('.floor-card__layout'), 'gap');
+    for (const drawing of ['.floor-card__media', ".floor-card[data-shape='rectangle'] .floor-card__media"]) {
+      // A seat reaches out 15 percent of the width of the drawing.
+      expect(gap, drawing).toBeGreaterThan(pixels(rule(drawing), 'width') * 0.15);
+    }
+  });
 });

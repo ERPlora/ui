@@ -48,6 +48,7 @@ import './theme/global.css';
 
 import type { ActionNoticeSource } from './action-center/types';
 import AppRoot from './App.vue';
+import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
 import { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 import { createShellI18n, type ShellI18nOptions, shellLocale } from './i18n';
 import { ION_ICONS } from './icons';
@@ -130,6 +131,8 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   addIcons(ION_ICONS);
   // Before the router's first navigation (its web-only gate reads it) and before the first paint.
   bootSurface({ surface: options.surface });
+  // A tap on an ion-button turned off reaches its handler until Ionic paints it: `:disabled="pending"` is enough.
+  stopClicksOnDisabledButtons(document);
 
   const i18n = createShellI18n({
     locale: options.session.value?.language ?? document.documentElement.lang,

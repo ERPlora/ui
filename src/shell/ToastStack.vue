@@ -178,6 +178,10 @@ function setSection(edge: ToastPosition, el: unknown): void {
   position: fixed;
   left: 0;
   right: 0;
+  /* The whole height between both edges, let through to the page (`pointer-events`): a long message caps itself by it. */
+  top: calc(var(--ion-safe-area-top, 0px) + 12px);
+  bottom: calc(var(--ion-safe-area-bottom, 0px) + 16px);
+  container-type: size;
   z-index: 60000;
   display: flex;
   justify-content: center;
@@ -187,11 +191,11 @@ function setSection(edge: ToastPosition, el: unknown): void {
 }
 
 .ep-toast-stack[data-position='bottom'] {
-  bottom: calc(var(--ion-safe-area-bottom, 0px) + 16px);
+  align-items: flex-end;
 }
 
 .ep-toast-stack[data-position='top'] {
-  top: calc(var(--ion-safe-area-top, 0px) + 12px);
+  align-items: flex-start;
 }
 
 :global(html.assistant-docked .ep-toast-stack) {

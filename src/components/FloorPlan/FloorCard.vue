@@ -146,7 +146,7 @@ function onContextMenu(event: MouseEvent): void {
   grid-template-areas: 'media content' 'media status';
   grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
-  gap: 2px 8px;
+  gap: 2px 10px;
   padding: 10px;
 }
 .floor-card__media {

@@ -62,6 +62,18 @@ describe('createShell', () => {
     expect(calls.map(([name]) => name)).toEqual(['installTrustedTypesPolicy', 'addIcons', 'IonicVue', 'bootTheme']);
   });
 
+  it('stops a tap on an ion-button the moment it is turned off, before Ionic paints it', async () => {
+    await boot();
+    const host = document.createElement('ion-button') as HTMLElement & { disabled?: boolean };
+    document.body.append(host);
+    let taps = 0;
+    host.addEventListener('click', () => (taps += 1));
+    host.disabled = true;
+    host.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
+    host.remove();
+    expect(taps).toBe(0);
+  });
+
   it('hands the Trusted Types policy the script origins the project trusts; none by default', async () => {
     const scriptOrigins = () => (calls.find(([name]) => name === 'installTrustedTypesPolicy')?.[1] as unknown[])[2];
     await boot();

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import FloorTileCaption from './FloorTileCaption.vue';
 import { isBillRequested, type FloorBox, type FloorTable } from './model';
 import TableGlyph from './TableGlyph.vue';
+import { tileText } from './tile-text';
 
 const props = withDefaults(
   defineProps<{
@@ -37,7 +38,9 @@ const style = computed(() => ({
   width: `${props.box.width}px`,
   height: `${props.box.height}px`,
   '--tile-slot': `${props.box.slot}px`,
+  '--tile-unit': `${props.box.unit}px`,
 }));
+const text = computed(() => tileText(props.table, props.box));
 const unreachable = computed(() => props.table.pickable === false);
 const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefined));
 </script>
@@ -63,10 +66,13 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
     >
       <span
         class="table-tile__number"
+        :style="{ fontSize: `${text.number}px`, maxWidth: `${text.width}px` }"
         data-part="number"
       >{{ table.number }}</span>
       <span
+        v-show="text.line"
         class="table-tile__line"
+        :style="{ fontSize: `${text.line}px` }"
         :data-tone="table.tone"
         data-part="line"
       >{{ table.short }}</span>
@@ -85,7 +91,6 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
 .table-tile {
   --tile-shadow: 0 8px 24px color-mix(in srgb, var(--ion-text-color) 11%, transparent);
   position: absolute;
-  container-type: inline-size;
   user-select: none;
   animation: table-tile-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -104,8 +109,8 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5cqi;
-  padding: 8cqi;
+  gap: calc(var(--tile-unit) * 0.05);
+  padding: 0;
   border: 1px solid var(--table-edge);
   border-radius: var(--ep-radius-lg);
   background: var(--table-bg);
@@ -134,26 +139,20 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
   outline-offset: 3px;
   box-shadow: var(--ep-focus-ring);
 }
+/* `tile-text.ts` sizes both by what they measure here. */
 .table-tile__number {
-  font-size: 32cqi;
   font-weight: 750;
   line-height: 1;
   letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
 }
 .table-tile__line {
   max-width: 100%;
   padding: 0.2em 0.45em;
   border-radius: 0.6em;
-  font-size: 12cqi;
   font-weight: 750;
   line-height: 1.2;
   white-space: nowrap;
-}
-/* Under 75 px its 12cqi line would be painted under 9 px: the number alone says which table it is. */
-@container (width < 75px) {
-  .table-tile__line {
-    display: none;
-  }
 }
 .table-tile[data-status='occupied'] .table-tile__line[data-tone='warning'] {
   background: var(--ep-warning-tint);
