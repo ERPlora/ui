@@ -46,6 +46,9 @@ export interface UseLive<T> {
   error: Readonly<Ref<ApiError | null>>;
   /** Reopens the stream so the server runs every query again. */
   refresh(): void;
+  /** Runs this query again on the server, alone, through the open stream: for a figure that moves with the clock and
+   *  has no event to re-run it. */
+  rerun(): void;
 }
 
 type LiveArgs<Op extends OpName> = undefined extends InputOf<Op>
@@ -170,5 +173,8 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
     return hasResult.value ? "live" : "loading";
   });
 
-  return { data, status, error, refresh: () => client.stream.reconnect() };
+  const rerun = () => {
+    if (current?.sub) client.stream.rerun(current.sub.id);
+  };
+  return { data, status, error, refresh: () => client.stream.reconnect(), rerun };
 }

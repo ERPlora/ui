@@ -75,6 +75,22 @@ describe("useLive: subscription and status", () => {
     expect(live.data.value).toEqual({ items: [], total: 4 });
   });
 
+  it("rerun() runs this query again on the open stream, alone, without reopening it", async () => {
+    const t = createTestClient();
+    const { live } = mountLive(t.client, "test.item.list", { search: "a" });
+    mountLive(t.client, "test.item.detail", { id: "7" });
+    const call = await t.goLive();
+
+    live.rerun();
+    await flush();
+
+    expect(t.net.streams).toHaveLength(1);
+    expect(call.aborted()).toBe(false);
+    expect(t.net.changes.map((change) => change.add.map((sub) => [sub.op, sub.params]))).toEqual([
+      [["test.item.list", { search: "a" }]],
+    ]);
+  });
+
   it("refresh() reopens the stream so the server runs the query again", async () => {
     const t = createTestClient();
     const { live } = mountLive(t.client, "test.item.list", {});

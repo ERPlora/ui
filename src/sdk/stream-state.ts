@@ -47,6 +47,8 @@ export interface StreamState {
   readonly registry: SubscriptionRegistry;
   readonly statusListeners: Set<(status: StreamStatus) => void>;
   readonly timers: Record<TimerName, unknown>;
+  /** Subscriptions to run again on the server: sent to the open stream with the next change. */
+  readonly rerun: Set<string>;
   current: Connection | undefined;
   status: StreamStatus;
   retryMs: number;
@@ -68,6 +70,7 @@ export function createStreamState(opts: StreamManagerOptions): StreamState {
     registry: createSubscriptionRegistry((err) => logger.error("live: a subscription listener failed", err)),
     statusListeners: new Set(),
     timers: { debounce: undefined, backoff: undefined, watchdog: undefined, hidden: undefined },
+    rerun: new Set(),
     current: undefined,
     status: "idle",
     retryMs: DEFAULT_RETRY_MS,

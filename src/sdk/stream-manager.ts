@@ -36,6 +36,9 @@ export interface StreamManager {
   subscriptions(op: string): ActiveSubscription[];
   /** Reopens the stream now, skipping any backoff; no-op without subscriptions, hidden or closed. */
   reconnect(): void;
+  /** Runs the subscription `id` again on the server, alone, through the open stream; while the stream opens, nothing:
+   *  its opening runs every subscription. */
+  rerun(id: string): void;
   status(): StreamStatus;
   onStatus(callback: (status: StreamStatus) => void): () => void;
   close(): void;
@@ -125,6 +128,11 @@ export function createStreamManager(opts: StreamManagerOptions): StreamManager {
       return s.registry.active().flatMap((sub) => (sub.op === op ? [{ id: sub.id, params: sub.params }] : []));
     },
     reconnect: () => reconnect(s),
+    rerun(id) {
+      if (s.closed || !s.current?.live || !s.current.subs.has(id)) return;
+      s.rerun.add(id);
+      sendChanges(s);
+    },
     status: () => s.status,
     onStatus(callback) {
       s.statusListeners.add(callback);

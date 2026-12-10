@@ -178,3 +178,60 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     expect(h.manager.status()).toBe("idle");
   });
 });
+
+describe("createStreamManager: running one subscription again", () => {
+  it("sends that one subscription again to the open stream, alone, and opens nothing", async () => {
+    const h = setup();
+    const list = h.manager.subscribe("demo.item.list", {}, () => {});
+    h.manager.subscribe("demo.item.stats", {}, () => {});
+    await goLive(h);
+
+    h.manager.rerun(list.id);
+    await settle();
+
+    expect(h.net.posts.map((post) => post.body)).toEqual([
+      { token: TOKEN, add: [{ id: list.id, op: "demo.item.list", params: {} }], remove: [] },
+    ]);
+    expect(h.net.calls).toHaveLength(1);
+  });
+
+  it("asks nothing while the stream opens: its opening runs every subscription", async () => {
+    const h = setup();
+    const list = h.manager.subscribe("demo.item.list", {}, () => {});
+    await h.clock.advance(150);
+
+    h.manager.rerun(list.id);
+    h.net.calls[0].push(HELLO);
+    await settle();
+
+    expect(h.net.posts).toEqual([]);
+  });
+
+  it("goes after the change on its way, with what changed meanwhile", async () => {
+    const h = setup();
+    h.net.postQueue.push({ kind: "held" });
+    const list = h.manager.subscribe("demo.item.list", {}, () => {});
+    await goLive(h);
+    h.manager.subscribe("demo.item.stats", {}, () => {});
+    await h.clock.advance(150);
+
+    h.manager.rerun(list.id);
+    await settle();
+    expect(h.net.posts).toHaveLength(1);
+    h.net.posts[0].release();
+    await settle();
+
+    expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op))).toEqual([["demo.item.stats"], ["demo.item.list"]]);
+  });
+
+  it("does nothing for a subscription the stream does not have", async () => {
+    const h = setup();
+    h.manager.subscribe("demo.item.list", {}, () => {});
+    await goLive(h);
+
+    h.manager.rerun("ffffffff");
+    await settle();
+
+    expect(h.net.posts).toEqual([]);
+  });
+});

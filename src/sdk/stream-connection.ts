@@ -174,8 +174,10 @@ export function sendChanges(s: StreamState): void {
   if (!conn?.live || conn.posting) return;
   const list = s.registry.active();
   const active = new Set(list.map((sub) => sub.id));
-  const add = list.filter((sub) => !conn.subs.has(sub.id));
+  // A subscription the stream already has, sent again, is run again by the server and answered even unchanged.
+  const add = list.filter((sub) => !conn.subs.has(sub.id) || s.rerun.has(sub.id));
   const remove = [...conn.subs].filter((id) => !active.has(id));
+  s.rerun.clear();
   if (add.length === 0 && remove.length === 0) return;
   if (!conn.token) {
     connect(s);
@@ -216,6 +218,8 @@ export function connect(s: StreamState): void {
     setStatus(s, "idle");
     return;
   }
+  // Opening the stream runs every subscription.
+  s.rerun.clear();
   const query = encodeSubscriptions(list);
   if (query !== s.warnedQuery) {
     s.warnedQuery = query;
