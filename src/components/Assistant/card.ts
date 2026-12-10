@@ -42,6 +42,9 @@ export interface AssistantCard {
   /** What a dangerous write will do, as the read its app declares answers it for this person; none when
    *  its app declares no preview. */
   preview?: AssistantField[] | null;
+  /** A write of settings (an app's, or the person's own): it touches no record, so none of its data is what it is
+   *  about, and each goes by its name, the first too. */
+  settings?: boolean;
 }
 
 type Translate = (key: string, values?: Record<string, unknown>) => string;
@@ -214,12 +217,14 @@ export interface CardPart {
 
 /** A normal write's line datum by datum: every datum it sends that shows (`showsOnLine`). The first, what the write is
  *  about (its record or its name), by its value when it reads alone; every other by its name too, as the dangerous
- *  lines say them: the minimum price is not the price, nor the new time the old one. */
+ *  lines say them: the minimum price is not the price, nor the new time the old one. A write of settings is about no
+ *  record: its first datum goes by its name as well. */
 export function cardParts(card: AssistantCard, format: CardFormat): CardPart[] {
   return card.fields
     .filter((field) => showsOnLine(field, card.action))
     .map((field, index) => {
-      const text = index === 0 && readsAlone(field) ? fieldText(field, format) : namedText(field, format);
+      const alone = index === 0 && card.settings !== true && readsAlone(field);
+      const text = alone ? fieldText(field, format) : namedText(field, format);
       return field.colour === true && typeof field.value === 'string' ? { text, colour: field.value } : { text };
     });
 }
