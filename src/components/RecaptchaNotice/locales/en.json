@@ -1,0 +1,7 @@
+{
+  "recaptchaNotice": {
+    "notice": "This site is protected by reCAPTCHA and the Google {privacy} and {terms} apply.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  }
+}

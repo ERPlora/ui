@@ -60,6 +60,18 @@ describe("sdk entry point", () => {
     expectTypeOf<sdk.PasswordChange>().toEqualTypeOf<{ current_password?: string; new_password: string }>();
   });
 
+  it("exposes reCAPTCHA Enterprise's loader for the public forms of the Hub and the SaaS", () => {
+    for (const name of ["loadRecaptcha", "recaptchaToken", "resetRecaptcha"]) {
+      expect(typeof (sdk as Record<string, unknown>)[name], name).toBe("function");
+    }
+    expect(sdk.RECAPTCHA_SCRIPT).toBe("https://www.google.com/recaptcha/enterprise.js");
+    expect(sdk.RECAPTCHA_SCRIPT_ORIGINS).toEqual(["https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"]);
+    expect(sdk.RECAPTCHA_TOKEN_FIELD).toBe("recaptcha_token");
+    expect(sdk.RECAPTCHA_TOKEN_TIMEOUT_MS).toBe(10_000);
+    expectTypeOf<sdk.RecaptchaEnv>().toEqualTypeOf<{ doc?: Document; win?: Window; timeoutMs?: number }>();
+    expectTypeOf<sdk.RecaptchaEnterprise["execute"]>().toEqualTypeOf<(siteKey: string, options: { action: string }) => Promise<string>>();
+  });
+
   it("exposes the contract limits", () => {
     expect(sdk.MAX_SUBSCRIPTIONS).toBe(50);
     expect(sdk.MAX_QUERY_BYTES).toBe(12 * 1024);
