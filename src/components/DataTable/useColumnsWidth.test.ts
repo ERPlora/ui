@@ -56,6 +56,11 @@ const cell = (w: number, whole: number, items: (VNode | string)[] = [], column =
   h('td', { class: 'data-table__cell', 'data-column': column, style: 'padding: 6px 8px' }, [
     h('div', { class: 'data-table__cell-content', 'data-w': w, 'data-whole': whole }, items),
   ]);
+/** A body cell of a column aligned to the right, where the table lays out figures: 8px of padding on each side. */
+const figureCell = (items: VNode[]) =>
+  h('td', { class: 'data-table__cell data-table__cell--right', 'data-column': 'total', style: 'padding: 6px 8px' }, [
+    h('div', { class: 'data-table__cell-content' }, items),
+  ]);
 /** A header cell: its label, which carries its own padding and the sort caret. */
 const head = (w: number, whole: number) =>
   h('th', { 'data-column': 'sku', style: 'padding: 2px 0' }, [h('button', { class: 'data-table__sort', 'data-w': w, 'data-whole': whole }, 'SKU')]);
@@ -164,6 +169,29 @@ describe('wordCellNeed: what a cell needs so that no word of its text breaks', (
     layOutText();
     expect(wordCellNeed(onPage(cell(60, 88, [pill('Payment due', 'white-space: nowrap')], 'status')))).toBe(0);
     expect(wordCellNeed(onPage(cell(60, 88, [h('span', { style: 'display: block; white-space: nowrap' }, 'Supercalifragilistic')])))).toBe(0);
+  });
+
+  it('a figure, in a column aligned to the right, counts whole: it never wraps, and a figure cut, by «…» or not, is wrong', () => {
+    layOutText();
+    const amount = '12.345,99 €';
+    const need = amount.length * CHAR_PX + 2 * 8;
+    expect(wordCellNeed(onPage(figureCell([h('span', { class: 'data-table__text', style: 'display: block; white-space: nowrap' }, amount)])))).toBe(need);
+    // A page's slot paints it in a span of its own, on one line.
+    expect(wordCellNeed(onPage(figureCell([h('strong', { style: 'white-space: nowrap' }, amount)])))).toBe(need);
+    // Its header keeps the rule of any header: the widest word of a label that wraps.
+    const header = h('th', { class: 'data-table__cell data-table__cell--right', 'data-column': 'total', style: 'padding: 2px 0' }, [
+      h('span', { class: 'data-table__label', style: 'display: flex; padding: 0 8px' }, 'Importe retenido'),
+    ]);
+    expect(wordCellNeed(onPage(header, 'thead'))).toBe('retenido'.length * CHAR_PX + 2 * 8);
+  });
+
+  it('the second line of an amount does not count: it is what gives way first in a column short of room', () => {
+    layOutText();
+    const amount = h('span', { class: 'data-table__text', style: 'display: block; white-space: nowrap' }, [
+      h('span', { class: 'data-table__figure' }, '25,50 €'),
+      h('span', { class: 'data-table__secondary', style: 'display: block' }, 'Devuelto 5,50 €'),
+    ]);
+    expect(wordCellNeed(onPage(figureCell([amount])))).toBe('25,50 €'.length * CHAR_PX + 2 * 8);
   });
 
   it('in CSS px when the interface is zoomed, rounded up', () => {
