@@ -67,6 +67,11 @@ describe('FloorTileCaption', () => {
     expect(rule('.table-tile__hold-time')).toContain('flex: none');
   });
 
+  it('is written by the usual table of the plan and not by its own, so every label reads the same', () => {
+    expect(rule('.table-tile__caption')).toContain('font-size: calc(var(--tile-unit) * 0.12)');
+    expect(rule('.table-tile__caption')).toContain('top: calc(100% + var(--tile-unit) * 0.17)');
+  });
+
   it('keeps the bill whole and bold, with figures of even width, so it never wraps nor jumps as it changes', () => {
     const bill = rule('.table-tile__amount');
     expect(bill).toContain('white-space: nowrap');

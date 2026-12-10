@@ -3,8 +3,15 @@ import type en from './locales/en.json';
 
 export type DataTableSortDir = 'asc' | 'desc';
 
-/** What a cell holds: text, or controls of its own (`actions`), where a tap never opens the row. */
-export type DataTableCellType = 'text' | 'actions';
+/**
+ * What a cell holds, and how it gives way in a column too narrow for it (it is whole again under the opened row):
+ *   - `text`: the column's text on one line, cut by «…», also a long one;
+ *   - `tags`: one label per item of `tags`, the ones that fit and a «+N»;
+ *   - `amount`: the column's text and, under it, its `secondary` one, which leaves first;
+ *   - `date`: the day of `row[key]` in the person's language, long («30 nov 2026») or in figures («30/11/26»);
+ *   - `actions`: controls of its own, where a tap never opens the row.
+ */
+export type DataTableCellType = 'text' | 'tags' | 'amount' | 'date' | 'actions';
 
 /** Payload of `sortChange` (server mode). */
 export interface DataTableSort {
@@ -118,10 +125,12 @@ export type DataTableFilterField = DataTableColumnFilter & {
  *  A filter without a value is absent, never `''`. */
 export type DataTableFilters = Record<string, string>;
 
-/** How a column names its record: an icon in a tile or the record's picture, the column's text and a second, quieter
- *  line. */
+/** How a column names its record: an icon in a tile, the record's picture or the person's avatar, the column's text and
+ *  a second, quieter line. */
 export interface DataTableIdentity<T = Record<string, unknown>> {
-  icon: (row: T) => string | undefined;
+  icon?: (row: T) => string | undefined;
+  /** The records are people: each one's avatar, with the initials of the column's text or the photo `image` gives. */
+  person?: boolean;
   /** A square thumbnail of the record (a product's photo). A row without one, or whose picture does not load, keeps
    *  the icon tile in its place, so the rows line up. */
   image?: (row: T) => string | null | undefined;
@@ -158,7 +167,8 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** Field of the row, or a logical id when `format`/`cell` paint something else. */
   key: string;
   label: string;
-  /** Text to paint; receives `row[key]` and the row. Without it the raw value is painted. */
+  /** Text to paint; receives `row[key]` and the row. Without it the raw value is painted. A `tags`
+   *  or a `date` cell writes its own text and takes this one for a row without labels or without a day («—»). */
   format?: (value: unknown, row: T) => string;
   /** What a client-side sort compares: e.g. a status sorted by rank. Without it a formatted column
    *  compares `row[key]` when it is data (number, boolean, Date, ISO date/time or numeric string; null
@@ -182,8 +192,12 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   /** The column's only width (`7rem`, `120px`): the narrowest it goes before it leaves the table. The first column
    *  takes whatever the others leave. Default by `cellType`. */
   minWidth?: string;
-  /** What the cell holds; `text` by default. */
+  /** What the cell holds; `text` by default. `identity`, `toggle` and `cell` paint their own. */
   cellType?: DataTableCellType;
+  /** The labels of a `tags` cell, the ones to keep first. */
+  tags?: (row: T) => readonly string[];
+  /** What an `amount` cell adds under its figure: «Refunded 4,00 €». */
+  secondary?: (row: T) => string | null | undefined;
   /** A control in the table's filters panel, behind the toolbar's funnel. Client mode filters `rows`; server mode
    *  emits `filtersChange`. */
   filter?: DataTableColumnFilter;

@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import { scopedStyle } from './__tests__/styles';
 import { floorTable, seated } from './__tests__/tables';
 import type { FloorGlyphTable } from './model';
 import TableGlyph from './TableGlyph.vue';
@@ -67,6 +68,15 @@ describe('TableGlyph', () => {
   it('seats a flattened rectangle along its long sides', () => {
     const g = glyph(floorTable({ shape: 'rectangle', capacity: 6, ratio: 1.47 }));
     const tops = g.seats().map((seat) => (seat.element as HTMLElement).style.top);
-    expect([tops.filter((top) => top === '-10%').length, tops.filter((top) => top === '110%').length]).toEqual([2, 2]);
+    expect([tops.filter((top) => top === '0%').length, tops.filter((top) => top === '100%').length]).toEqual([2, 2]);
+  });
+
+  it('sizes the seats and the arc by the usual table of the plan it is on, and by its own width anywhere else', () => {
+    const { rule, style } = scopedStyle('TableGlyph.vue');
+    expect(rule('.table-glyph')).toContain('--glyph-unit: var(--tile-unit, 100cqi)');
+    expect(rule('.table-glyph__seat')).toContain('width: calc(var(--glyph-unit) * 0.18)');
+    expect(style.replace('--glyph-unit: var(--tile-unit, 100cqi)', '')).not.toContain('cqi');
+    const [top] = glyph().seats().map((seat) => (seat.element as HTMLElement).style);
+    expect([top.left, top.top, top.getPropertyValue('--seat-dx'), top.getPropertyValue('--seat-dy')]).toEqual(['50%', '0%', '0', '-0.1']);
   });
 });

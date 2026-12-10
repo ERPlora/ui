@@ -77,25 +77,29 @@ type Needs = Readonly<Record<string, number>>;
 const sameNeeds = (a: Needs, b: Needs): boolean =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, px]) => b[key] === px);
 
-/** Each column's widest need of its cells, by column key: whole, and so that no word breaks. */
-function measureCells(cells: readonly HTMLElement[]): { whole: Needs; words: Needs } {
+/** Each column's widest need of its cells, by column key: whole, whole without its header, and so that no word breaks. */
+function measureCells(cells: readonly HTMLElement[]): { whole: Needs; body: Needs; words: Needs } {
   const whole: Record<string, number> = {};
+  const body: Record<string, number> = {};
   const words: Record<string, number> = {};
   for (const cell of cells) {
     const key = cell.dataset.column ?? '';
-    whole[key] = Math.max(whole[key] ?? 0, columnCellNeed(cell));
+    const need = columnCellNeed(cell);
+    whole[key] = Math.max(whole[key] ?? 0, need);
+    if (!cell.closest('thead')) body[key] = Math.max(body[key] ?? 0, need);
     words[key] = Math.max(words[key] ?? 0, wordCellNeed(cell));
   }
-  return { whole, words };
+  return { whole, body, words };
 }
 
 /** What each column needs, by column key, measured as the rows are painted: to show its widest cell whole, its header
- *  included (`measured`; a column without cells on screen is not in it), and so that no word of its cells breaks
+ *  included (`measured`; a column without cells on screen is not in it) or not (`cells`), and so that no word of its cells breaks
  *  (`words`; a column whose cells have left the table keeps the last one, so it does not come back only to leave
  *  again). The box is laid out whole and back within the same task, so nothing is painted so and the widths the table
  *  gives never feed back into what it measures. */
 export function useColumnsWidth(box: () => HTMLElement | null) {
   const measured = ref<Needs>({});
+  const body = ref<Needs>({});
   const words = ref<Needs>({});
   const parts = (cell: HTMLElement): Element[] => [...cell.children].flatMap((child) => [child, ...child.children]);
   watchCells(box, { selector: COLUMN_CELL, parts }, (cells) => {
@@ -107,8 +111,9 @@ export function useColumnsWidth(box: () => HTMLElement | null) {
       box()?.removeAttribute(MEASURING);
     }
     if (!sameNeeds(needs.whole, measured.value)) measured.value = needs.whole;
+    if (!sameNeeds(needs.body, body.value)) body.value = needs.body;
     const known = { ...words.value, ...needs.words };
     if (!sameNeeds(known, words.value)) words.value = known;
   });
-  return { measured, words };
+  return { measured, cells: body, words };
 }

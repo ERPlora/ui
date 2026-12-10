@@ -75,11 +75,24 @@ describe('DataTable types', () => {
 
   it('a column says how long it stays by a number, what its cell holds and the narrowest it goes', () => {
     expectTypeOf<DataTableColumn<Item>['priority']>().toEqualTypeOf<number | undefined>();
-    expectTypeOf<DataTableCellType>().toEqualTypeOf<'text' | 'actions'>();
+    expectTypeOf<DataTableCellType>().toEqualTypeOf<'text' | 'actions' | 'tags' | 'amount' | 'date'>();
     const column: DataTableColumn<Item> = { key: 'address', label: 'Web address', priority: 20, minWidth: '9rem', cellType: 'text' };
     // @ts-expect-error -- a priority is a number, no longer a level
     const level: DataTableColumn<Item> = { key: 'name', label: 'Name', priority: 'low' };
     expect([column.priority, level.key]).toEqual([20, 'name']);
+  });
+
+  it('the labels of a `tags` cell and the second figure of an `amount` one are read from the typed row', () => {
+    const apps: DataTableColumn<Item> = { key: 'apps', label: 'Apps', cellType: 'tags', tags: (row) => [row.name] };
+    const total: DataTableColumn<Item> = { key: 'total', label: 'Total', cellType: 'amount', secondary: (row) => (row.total ? `${row.total} back` : null) };
+    expectTypeOf<DataTableColumn<Item>['tags']>().toEqualTypeOf<((row: Item) => readonly string[]) | undefined>();
+    expectTypeOf<DataTableColumn<Item>['secondary']>().toEqualTypeOf<((row: Item) => string | null | undefined) | undefined>();
+    expect([apps.cellType, total.cellType]).toEqual(['tags', 'amount']);
+  });
+
+  it('a person’s identity needs no icon', () => {
+    const person: DataTableColumn<Item> = { key: 'name', label: 'Name', identity: { person: true } };
+    expect(person.identity?.person).toBe(true);
   });
 
   it('a column has no card icon, no grid track and no pinned end any more', () => {

@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type Component } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
+import { scopedRule } from './__tests__/scoped-rule';
 import Part from './DataTableChildRow.vue';
+import source from './DataTableChildRow.vue?raw';
 import type { DataTableColumn } from './types';
 
 type App = { id: string; name: string; sku: string; on: boolean };
@@ -48,6 +50,12 @@ describe('DataTableChildRow: the opened row, with what did not fit', () => {
       { sku: '<template #sku="{ value, detail }"><b class="own">{{ value }} {{ detail }}</b></template>' },
     );
     expect(wrapper.find('.own').text()).toBe('MUG-7 true');
+  });
+
+  it('every value ends where the others do, a text and what a flex box lays out on several lines (labels, pills)', () => {
+    const value = scopedRule(source, '.data-table__field dd');
+    expect(value).toContain('text-align: right;');
+    expect(value).toContain('--data-table-justify: flex-end;');
   });
 
   it('a text shows whole, and a switch still flips its row', () => {

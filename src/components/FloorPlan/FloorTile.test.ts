@@ -10,7 +10,7 @@ import TableGlyph from './TableGlyph.vue';
 
 const { rule, style } = scopedStyle('FloorTile.vue');
 
-const BOX: FloorBox = { x: 242, y: 105.2, width: 156, height: 93.6, slot: 240 };
+const BOX: FloorBox = { x: 242, y: 105.2, width: 156, height: 93.6, slot: 240, unit: 93.6 };
 
 function tile(table: FloorTable = floorTable(), more: Record<string, unknown> = {}) {
   const wrapper = mount(FloorTile, { props: { table, box: BOX, ...more } });
@@ -23,6 +23,7 @@ describe('FloorTile', () => {
     const t = tile(floorTable({ testid: 'table-floor-tile-t1' }));
     expect([t.el.style.left, t.el.style.top, t.el.style.width, t.el.style.height]).toEqual(['242px', '105.2px', '156px', '93.6px']);
     expect(t.el.style.getPropertyValue('--tile-slot')).toBe('240px');
+    expect(t.el.style.getPropertyValue('--tile-unit')).toBe('93.6px');
     expect(t.part('number').text()).toBe('4');
     expect(t.part('line').text()).toBe('Available');
     expect(t.part('status').text()).toBe('4 pax');
@@ -103,9 +104,36 @@ describe('FloorTile', () => {
     expect(tile().wrapper.find('.table-tile__caption').exists()).toBe(true);
   });
 
+  it('writes a table as large as the usual one of its plan, whatever its own sides', () => {
+    const text = (box: Partial<FloorBox>) => {
+      const t = tile(floorTable(), { box: { ...BOX, ...box } });
+      return ['number', 'line'].map((name) => parseFloat((t.part(name).element as HTMLElement).style.fontSize));
+    };
+    const usual = text({ width: 93.6, height: 93.6 });
+    expect(usual).toEqual([expect.closeTo(93.6 * 0.32), expect.closeTo(93.6 * 0.12)]);
+    expect(text({ width: 208, height: 93.6 })).toEqual(usual);
+    expect(text({ width: 93.6, height: 208 })).toEqual(usual);
+    expect(style).not.toContain('cqi');
+  });
+
+  it('wraps a long number at the room its table has across, less on a round one', () => {
+    const widest = (shape: FloorTable['shape']) => {
+      const t = tile(floorTable({ number: 'Terraza 20', shape }), { box: { ...BOX, width: 93.6 } });
+      return parseFloat((t.part('number').element as HTMLElement).style.maxWidth);
+    };
+    expect(widest('square')).toBeCloseTo(93.6 * 0.84);
+    expect(widest('round')).toBeLessThan(widest('square'));
+  });
+
   it('leaves out the line inside a table too small to read it, never its number', () => {
-    expect(style).toMatch(/@container \(width < 75px\) \{\s*\.table-tile__line \{\s*display: none;\s*\}\s*\}/);
-    expect(style).not.toMatch(/@container[^{]*\{[^}]*\.table-tile__number/);
+    const painted = (box: Partial<FloorBox>) => {
+      const t = tile(floorTable(), { box: { ...BOX, ...box } });
+      return ['number', 'line'].filter((name) => (t.part(name).element as HTMLElement).style.display !== 'none');
+    };
+    expect(painted({})).toEqual(['number', 'line']);
+    expect(painted({ width: 48, height: 48, unit: 48 })).toEqual(['number']);
+    expect(painted({ width: 107, height: 48, unit: 48 })).toEqual(['number']);
+    expect(rule('.table-tile__number')).toContain('overflow-wrap: anywhere');
   });
 
   it('is grabbed while the plan is edited and lifted while it is dragged', () => {
