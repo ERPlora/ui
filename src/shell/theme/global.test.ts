@@ -1,9 +1,10 @@
 // The shell's global stylesheet (`global.css`). CSS is not applied under happy-dom, so these read
-// the rules themselves. Tailwind's own sources (`@import … source(none)`, `@source`) are covered by
+// the rules themselves, or apply them in a window of their own. Tailwind's own sources (`@import … source(none)`, `@source`) are covered by
 // `src/vite.test.ts`, with a real build.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'global.css'), 'utf8');
@@ -140,5 +141,61 @@ describe('global.css: the fields of a form one under another', () => {
     const above = baseRule(`p:has(${NEXT_IS_A_FIELD}), p:has(${NEXT_OPENS_WITH_A_FIELD})`);
     const gap = /margin-block-end:\s*([^;]+);/.exec(above)?.[1];
     expect(unlayeredRule('.ep-form-fields')).toBe(`display: grid; gap: ${gap};`);
+  });
+});
+
+describe('global.css: a form window keeps each field clear of what sits above it', () => {
+  // What a page puts straight in a form window's slot lies one under another in the window's body, and an outlined
+  // field draws its raised label over its top edge: in «Edit supplier» the label of «Tax ID» sat under the edge of
+  // «Name», the two fields touching.
+  const GAP = /margin-block-end:\s*([^;]+);/.exec(baseRule(`p:has(${NEXT_IS_A_FIELD}), p:has(${NEXT_OPENS_WITH_A_FIELD})`))?.[1];
+
+  /** The room above each element marked `data-probe` in `body`, with the base layer applied (happy-dom has no
+   *  `@layer`, so its rules go in as they are). */
+  async function roomAbove(body: string): Promise<Record<string, string>> {
+    const win = new Window({ width: 390, height: 844 });
+    win.document.head.innerHTML = `<style>${baseLayer()}</style>`;
+    win.document.body.innerHTML = body;
+    const probes = [...win.document.querySelectorAll('[data-probe]')];
+    const room = Object.fromEntries(
+      probes.map((el) => [el.getAttribute('data-probe'), win.getComputedStyle(el).getPropertyValue('margin-block-start')]),
+    );
+    await win.happyDOM.close();
+    return room;
+  }
+
+  const windowBody = (slot: string): string => `<div class="ep-form-modal__body">${slot}</div>`;
+
+  it('a field right under a field, a text or a notice keeps the gap of two fields above it', async () => {
+    const room = await roomAbove(
+      windowBody(`
+        <ion-input class="input-fill-outline" data-probe="name"></ion-input>
+        <ion-input class="input-fill-outline" data-probe="tax-id"></ion-input>
+        <p>Pick where it goes.</p>
+        <ion-select class="select-fill-outline" data-probe="under-a-text"></ion-select>
+        <div role="status">Saved a minute ago.</div>
+        <ion-textarea class="textarea-fill-outline" data-probe="under-a-notice"></ion-textarea>`),
+    );
+    expect(GAP).toBe('14px');
+    expect(room).toEqual({ name: '', 'tax-id': GAP, 'under-a-text': GAP, 'under-a-notice': GAP });
+  });
+
+  it('so does a block that opens with a field, as a date does', async () => {
+    const room = await roomAbove(
+      windowBody(`
+        <ion-input class="input-fill-outline"></ion-input>
+        <div class="ep-picker-field" data-probe="date"><ion-input class="input-fill-outline"></ion-input></div>`),
+    );
+    expect(room).toEqual({ date: GAP });
+  });
+
+  it('a field without an outline, the fields of a page’s own grid and fields outside a form window keep their own', async () => {
+    const room = await roomAbove(`
+      ${windowBody(`
+        <ion-input class="input-fill-outline"></ion-input>
+        <ion-input data-probe="no-outline"></ion-input>
+        <div class="grid"><ion-input class="input-fill-outline"></ion-input><ion-input class="input-fill-outline" data-probe="in-a-grid"></ion-input></div>`)}
+      <div><ion-input class="input-fill-outline"></ion-input><ion-input class="input-fill-outline" data-probe="on-a-page"></ion-input></div>`);
+    expect(room).toEqual({ 'no-outline': '', 'in-a-grid': '', 'on-a-page': '' });
   });
 });
