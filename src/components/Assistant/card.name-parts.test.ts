@@ -2,24 +2,10 @@
 // that the first name stays.
 import { describe, expect, it } from 'vitest';
 
-import { type AssistantCard, type AssistantField, cardLine } from './card';
+import { type AssistantField, cardLine } from './card';
+import { datum, KEYS, writeCard } from './__tests__/write-card';
 
-const opts = { locale: 'es', t: (key: string) => key };
-const datum = (name: string, label: string, value: unknown, kind: AssistantField['kind'] = 'text'): AssistantField => ({ name, label, kind, value });
-const line = (...fields: AssistantField[]) => {
-  const card: AssistantCard = {
-    operation: 'accounts.profile.update',
-    app: 'accounts',
-    app_name: 'Cuenta',
-    action: 'update',
-    risk: 'normal',
-    fields,
-    count: null,
-    confirm_word: '',
-    blocked: false,
-  };
-  return cardLine(card, opts);
-};
+const line = (...fields: AssistantField[]) => cardLine(writeCard('accounts.profile.update', 'Cuenta', fields), KEYS);
 
 describe('a part of a person’s name', () => {
   it('says which one it is, also first', () => {
