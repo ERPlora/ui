@@ -133,23 +133,17 @@ ion-item > ion-note[slot="end"] {
   max-width: max(7rem, calc(50vw - 6rem));
 }
 
-/* ── Dropdown options: a long one reads whole before it is chosen ─────────────────────────── */
-/* Ionic keeps the `part="label"` of its `ion-radio` and `ion-checkbox` on one line ending in «…», so a long
-   option cannot be read before it is chosen. `ion-select-popover` paints in `ion-app`, out of reach
-   of a form's own styles, so it is said once here and every dropdown of the Hub and the SaaS gets it. Ionic's alert and
-   action sheet wrap their options already (measured at 375), and the list keeps scrolling on `.popover-content`. */
-ion-select-popover ion-radio::part(label),
-ion-select-popover ion-checkbox::part(label) {
-  white-space: normal;
-}
-
-/* ── Switches and checkboxes: a long label reads whole and never widens its form ─────────────── */
-/* Ionic keeps the `part="label"` of its `ion-toggle` and `ion-checkbox` on one line. In a form's one-column grid that
-   line is the column's least width, so the whole form runs past a phone's screen with «Save» at the end of the spilled
-   row; in a narrower box it ends in «…». Said once here, every switch and checkbox of the Hub and the SaaS goes on to
-   the next line between words; a label that fits keeps its one line, so nothing that fitted moves. */
+/* ── Switches, checkboxes and radios: a long label reads whole and never widens its form ─────────── */
+/* Ionic keeps the `part="label"` of its `ion-toggle`, `ion-checkbox` and `ion-radio` on one line. In a form's one-column
+   grid that line is the column's least width, so the whole form runs past a phone's screen with «Save» at the end of the
+   spilled row; in a narrower box it ends in «…», and a dropdown's long option cannot be read before it is chosen. Said
+   once here, every switch, checkbox and radio of the Hub and the SaaS goes on to the next line between words, those of
+   `ion-select-popover` too, which paints in `ion-app` out of reach of a form's own styles; a label that fits keeps its
+   one line, so nothing that fitted moves. Ionic's alert and action sheet wrap their options already (measured at 375),
+   and a dropdown's list keeps scrolling on `.popover-content`. */
 ion-toggle::part(label),
-ion-checkbox::part(label) {
+ion-checkbox::part(label),
+ion-radio::part(label) {
   white-space: normal;
 }
 
