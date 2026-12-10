@@ -138,9 +138,10 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
  *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
- *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks, but a
- *  word of the name never sends away the last column beside it. Each data column is as wide as its content within its
- *  limits (`widths`); one that stays narrower is `tight`. */
+ *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
+ *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
+ *  last column beside it. Each data column is as wide as its content within its limits (`widths`); one that stays
+ *  narrower is `tight`. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
