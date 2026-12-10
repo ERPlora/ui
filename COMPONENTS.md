@@ -87,6 +87,10 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   Vale para todo lo que se pulsa, también un `button` o un enlace con solo un icono, un `ion-segment-button` y lo que
   Ionic pinta como icono (`ion-menu-button`, `ion-back-button` sin texto). Lo comprueba en los componentes de la librería
   `src/a11y.test.ts`, y el Hub y el SaaS lo comprueban en los suyos con `untitledIconButtons` de `@erplora/ui/testing`.
+- **Mientras su orden va en camino**, el botón se apaga (`:disabled` con el `pending` de `useCommand`) y lleva una rueda
+  (`ion-spinner` en `slot="start"`): un segundo toque no la vuelve a mandar. `createShell` hace que un `ion-button`
+  apagado no reciba ningún toque desde ese mismo momento, como un `<button disabled>`, aunque Ionic aún no lo haya
+  pintado apagado. Si al acabar la orden se abre otra pantalla con lo que hizo, el botón sigue apagado hasta entonces.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
