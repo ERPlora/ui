@@ -5,7 +5,7 @@
 // fix-ui-select-long-option-reads-whole.spec.ts) and the panel's, in English and in Spanish.
 import { describe, expect, it } from 'vitest';
 
-import { themeSheet, valueOf } from './__tests__/sheetRules';
+import { rulesFor, themeSheet, valueOf } from './__tests__/sheetRules';
 
 const polish = themeSheet('polish.css');
 
@@ -16,4 +16,8 @@ describe('polish.css: the label of a switch, a checkbox or a radio', () => {
       expect(valueOf(polish, `${control}::part(label)`, 'white-space')).toBe('normal');
     },
   );
+
+  it('the rule says nothing else: no clamp or hidden overflow in it cuts the label again', () => {
+    expect(rulesFor(polish, 'ion-radio::part(label)').map((rule) => rule.body.trim())).toEqual(['white-space: normal;']);
+  });
 });
