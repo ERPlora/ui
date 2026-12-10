@@ -60,6 +60,26 @@ const cell = (w: number, whole: number, items: (VNode | string)[] = [], column =
 const head = (w: number, whole: number) =>
   h('th', { 'data-column': 'sku', style: 'padding: 2px 0' }, [h('button', { class: 'data-table__sort', 'data-w': w, 'data-whole': whole }, 'SKU')]);
 
+const CARET_PX = 13;
+const CARET_GAP_PX = 4;
+/** A sortable header laid out whole: 8px of padding on each side of its button, its label and the sort caret beside it
+ *  with its gap; after the label or, in a column aligned to the right, before it. */
+function sortHead(label: string, { right = false } = {}) {
+  const labelPx = label.length * CHAR_PX;
+  const caretLeft = right ? 8 : 8 + labelPx + CARET_GAP_PX;
+  const labelLeft = right ? 8 + CARET_PX + CARET_GAP_PX : 8;
+  const caret = h('span', { class: 'data-table__caret', style: 'display: inline-flex', 'data-whole': CARET_PX, 'data-left': caretLeft });
+  const text = h('span', { class: 'data-table__label', style: 'display: block', 'data-whole': labelPx, 'data-left': labelLeft }, label);
+  return h('th', { 'data-column': 'valid_from', style: 'padding: 2px 0' }, [
+    h('button', { class: 'data-table__sort', style: 'display: flex; padding: 0 8px', 'data-whole': 2 * 8 + labelPx + CARET_GAP_PX + CARET_PX }, right ? [caret, text] : [text, caret]),
+  ]);
+}
+/** A header that does not sort: its label, with 8px of padding on each side. */
+const plainHead = (label: string) =>
+  h('th', { 'data-column': 'region', style: 'padding: 2px 0' }, [
+    h('span', { class: 'data-table__label', style: 'display: flex; padding: 0 8px', 'data-whole': 2 * 8 + label.length * CHAR_PX }, label),
+  ]);
+
 function onPage(vnode: VNode, section: 'thead' | 'tbody' = 'tbody', measuring = true): HTMLElement {
   const page = document.body.appendChild(document.createElement('div'));
   if (measuring) page.setAttribute('data-measuring', '');
@@ -116,6 +136,14 @@ describe('wordCellNeed: what a cell needs so that no word of its text breaks', (
   it('the name: its widest word, of the name or its second line, the icon and the gap before them and the cell’s padding', () => {
     layOutText();
     expect(wordCellNeed(onPage(nameCell('Automatizaciones', 'Operaciones')))).toBe(16 * CHAR_PX + 40 + 6 + 2 * 4);
+  });
+
+  it('a header: the widest word of its label with the sort caret beside it, before or after, and its padding', () => {
+    layOutText();
+    const need = 'Vigente'.length * CHAR_PX + 2 * 8 + CARET_GAP_PX + CARET_PX;
+    expect(wordCellNeed(onPage(sortHead('Vigente desde'), 'thead'))).toBe(need);
+    expect(wordCellNeed(onPage(sortHead('Vigente desde', { right: true }), 'thead'))).toBe(need);
+    expect(wordCellNeed(onPage(plainHead('Vigente desde'), 'thead'))).toBe('Vigente'.length * CHAR_PX + 2 * 8);
   });
 
   it('a line may break at a space and after a hyphen: the widest piece between them is what must fit', () => {

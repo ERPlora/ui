@@ -378,13 +378,15 @@ describe('the approved record table presentation', () => {
     expect(rule('.data-table__sort:hover .data-table__caret, .data-table__sort:focus-visible .data-table__caret')).toBe('opacity: 1;');
   });
 
-  it('the indicator gives way to its label: without room for both it wraps out of the 44px button, never cutting «Activar»', () => {
+  it('a label without room on one line breaks between words, never inside one, its indicator beside it', () => {
     const button = rule('.data-table__sort');
-    expect(button).toContain('flex-wrap: wrap; align-content: flex-start');
-    expect(button).toContain('max-height: 44px; overflow: hidden');
+    expect(button).toContain('flex-wrap: nowrap');
+    expect(button).not.toMatch(/max-height|line-height/);
     // The label does not grow, so its indicator stays beside it instead of drifting to the next column's label.
-    expect(rule('.data-table__sort > span:first-child')).toBe('min-width: 0; line-height: 44px;');
-    // Wrapping drops the last item in the flow, so a right-aligned header lays its label first, from the right.
+    expect(rule('.data-table__sort > .data-table__label')).toBe('min-width: 0;');
+    expect(rule('.data-table__head .data-table__label')).toBe('white-space: normal;');
+    expect(STYLE, 'a header breaks no word').not.toMatch(/\.data-table__(head|label|sort)[^{]*\{[^}]*(overflow-wrap|word-break)/);
+    // A right-aligned header lays its label last, so it ends where its values end.
     expect(rule('.data-table__head > .data-table__cell--right .data-table__sort')).toBe('flex-direction: row-reverse;');
     expect(STYLE).not.toContain('order: -1');
   });
