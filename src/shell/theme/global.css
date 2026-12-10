@@ -77,6 +77,14 @@
   p:has(+ * > .input-fill-outline:first-child, + * > .textarea-fill-outline:first-child, + * > .select-fill-outline:first-child) {
     margin-block-end: 14px;
   }
+
+  /* What a page puts straight in a form window's slot lies one under another in the window's body, so each outlined
+     field there, or the block it opens (a date, a search), keeps that gap from whatever sits above it. Margins meet in
+     that flow: a wider one above wins and a paragraph's gap is not added twice. A page's own grid keeps its gap. */
+  .ep-form-modal__body > * + :is(.input-fill-outline, .textarea-fill-outline, .select-fill-outline),
+  .ep-form-modal__body > * + :has(> :first-child:is(.input-fill-outline, .textarea-fill-outline, .select-fill-outline)) {
+    margin-block-start: 14px;
+  }
 }
 
 /* The fields of a form one under another (`ep-form-fields` on their block), a field's gap apart: an outlined
