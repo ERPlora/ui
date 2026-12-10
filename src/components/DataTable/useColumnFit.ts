@@ -105,7 +105,9 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
   const availablePx = computed(() => source.width.value - source.fixedPx() - (source.fit.value.hidden.length ? EXPAND_CELL_PX : 0));
   const widths = computed(() => {
     if (source.width.value <= 0) return {};
-    const minimums = new Map(source.fitInput.value.columns.map((column) => [column.key, column.minWidthPx]));
+    const { columns, identityWordPx = 0 } = source.fitInput.value;
+    // The name keeps room for its widest word whenever the columns in the table leave it: they grow only past that.
+    const minimums = new Map(columns.map((column, index) => [column.key, index === 0 ? Math.max(column.minWidthPx, identityWordPx) : column.minWidthPx]));
     return columnWidths({
       availablePx: availablePx.value,
       columns: source.fit.value.shown.map((key, index) => ({
@@ -132,8 +134,9 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
  *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
- *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks. Each
- *  data column is as wide as its content within its limits (`widths`); one that stays narrower is `tight`. */
+ *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks, but a
+ *  word of the name never sends away the last column beside it. Each data column is as wide as its content within its
+ *  limits (`widths`); one that stays narrower is `tight`. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
@@ -147,10 +150,11 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
       (column, index): FitColumn => ({
         key: column.key,
         priority: column.priority,
-        minWidthPx: Math.max(index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
+        minWidthPx: index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : Math.max(minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
       }),
     ),
     choices: source.placements(),
+    identityWordPx: words.value[source.columns()[0]?.key ?? ''] ?? 0,
   }));
   const fitAt = (actionsPx: number): ColumnFit => fitWithArrow(fitInput.value, source.fixedPx() + actionsPx);
   const actionsFolded = computed(() => {
