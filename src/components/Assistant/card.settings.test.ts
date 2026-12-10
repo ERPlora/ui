@@ -2,40 +2,27 @@
 // «¡Gracias por su visita!» reads as if something called so were changed; «Pie del recibo: …» says which setting.
 import { describe, expect, it } from 'vitest';
 
-import { type AssistantCard, type AssistantField, cardLine } from './card';
+import { type AssistantField, cardLine } from './card';
+import { datum, KEYS, writeCard } from './__tests__/write-card';
 
-const opts = { locale: 'es', t: (key: string) => key };
-const datum = (name: string, label: string, value: unknown, kind: AssistantField['kind'] = 'text'): AssistantField => ({ name, label, kind, value });
-const card = (settings: boolean, ...fields: AssistantField[]): AssistantCard => ({
-  operation: settings ? 'sale.settings.update' : 'service.service.update',
-  app: settings ? 'sale' : 'service',
-  app_name: settings ? 'Ventas / TPV' : 'Servicios',
-  action: 'update',
-  risk: 'normal',
-  fields,
-  count: null,
-  confirm_word: '',
-  blocked: false,
-  settings,
-});
+const settings = (...fields: AssistantField[]) => cardLine(writeCard('sale.settings.update', 'Ventas / TPV', fields, { settings: true }), KEYS);
+const service = (...fields: AssistantField[]) => cardLine(writeCard('service.service.update', 'Servicios', fields), KEYS);
 
 describe('a write of settings', () => {
   it('names its first datum too: a text alone does not say which setting changes', () => {
     const footer = datum('receipt_footer', 'Pie del recibo', '¡Gracias por su visita!');
-    expect(cardLine(card(true, footer), opts)).toBe('Pie del recibo: ¡Gracias por su visita!');
-    expect(cardLine(card(true, footer, datum('receipt_header', 'Cabecera del recibo', 'Bar Pepe')), opts)).toBe(
+    expect(settings(footer)).toBe('Pie del recibo: ¡Gracias por su visita!');
+    expect(settings(footer, datum('receipt_header', 'Cabecera del recibo', 'Bar Pepe'))).toBe(
       'Pie del recibo: ¡Gracias por su visita! · Cabecera del recibo: Bar Pepe',
     );
   });
 
   it('names a record it sends as a setting: the default tax category is not what the write is about', () => {
     const category = datum('default_tax_category_key', 'Categoría fiscal por defecto', 'Producto — general · 21 %');
-    expect(cardLine(card(true, category), opts)).toBe('Categoría fiscal por defecto: Producto — general · 21 %');
+    expect(settings(category)).toBe('Categoría fiscal por defecto: Producto — general · 21 %');
   });
 
   it('a write over a record still says the record alone, first', () => {
-    expect(cardLine(card(false, datum('service', 'Servicio', 'Mechas'), datum('extra', 'Comentario', 'Con cita')), opts)).toBe(
-      'Mechas · Comentario: Con cita',
-    );
+    expect(service(datum('service', 'Servicio', 'Mechas'), datum('extra', 'Comentario', 'Con cita'))).toBe('Mechas · Comentario: Con cita');
   });
 });
