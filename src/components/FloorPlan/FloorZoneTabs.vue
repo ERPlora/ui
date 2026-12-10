@@ -43,15 +43,17 @@ const { edges } = useScrollEdges(computed(() => (strip.value?.$el as HTMLElement
             aria-hidden="true"
           />
           <span data-part="zone-name">{{ zone.name }}</span>
-          <span
-            class="zone-tab__count"
-            data-part="zone-count"
-            aria-hidden="true"
-          >{{ zone.occupied }}/{{ zone.total }}</span>
-          <span
-            class="zone-tab__said"
-            data-part="zone-count-said"
-          >{{ zone.said }}</span>
+          <template v-if="zone.total !== undefined">
+            <span
+              class="zone-tab__count"
+              data-part="zone-count"
+              aria-hidden="true"
+            >{{ zone.occupied }}/{{ zone.total }}</span>
+            <span
+              class="zone-tab__said"
+              data-part="zone-count-said"
+            >{{ zone.said }}</span>
+          </template>
         </span>
       </ion-label>
     </ion-segment-button>

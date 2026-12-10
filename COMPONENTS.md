@@ -18,11 +18,14 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - elegir uno entre muchos, o buscarlo en el servidor → `Combo`
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
+- escribir una cifra con decimales que no es dinero (un porcentaje, una cantidad) → `DecimalInput`
 - una dirección para copiar y compartir, con su botón de copiar → `CopyField`
 - abrir un registro con su propia dirección, en su página o en una ventana sobre la lista, con «Copiar enlace» → la
   ruta del registro, o `v-model:record` de `DataTable` con su `FormModal` (`copyLink`); el botón, `CopyLinkButton`
 - compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
 - cuántos de algo (− n +) → `QuantityStepper`
+- el aviso de Google bajo un formulario que manda el token de reCAPTCHA → `RecaptchaNotice` (el token, con
+  `recaptchaToken` de `@erplora/ui/sdk`)
 - poner una lista entera en orden arrastrando o con subir/bajar → `ReorderList`
 - recibir los ficheros que se arrastran desde el ordenador: en una pantalla con lista → `fileDrop` de `DataTable`; en otra
   pantalla → `useFileDrop` con `FileDropOverlay`
@@ -206,9 +209,17 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 `import { MoneyInput } from '@erplora/ui/components'`
 - **Para qué sirve:** el único campo en el que se escribe un importe: teclado decimal, lee coma o punto y al salir lo reescribe en el formato de la página.
 - **Úsalo cuando** un precio, un coste o cualquier importe; `signed` añade el botón ± para los negativos.
-- **No lo uses cuando** es una cantidad o un número que no es dinero → `ion-input`; solo se enseña el importe → `formatMoney`.
+- **No lo uses cuando** es un porcentaje o una cantidad con decimales → `DecimalInput`; un número entero → `ion-input`; solo se enseña el importe → `formatMoney`.
 - **API:** `v-model` (el texto tal cual: al guardar se lee con `parseMoney` y un importe guardado se escribe con `moneyFieldText`), `label`, `testid`, `money` (`{ currency, decimals }`), `signed`, `errorText`, `helperText`, `showError`, `disabled`.
 - **Ionic:** `ion-input`, `ion-button`.
+
+### `DecimalInput`
+`import { DecimalInput, serverDecimal, decimalFieldText } from '@erplora/ui/components'`
+- **Para qué sirve:** el campo en el que se escribe una cifra con decimales que no es dinero: teclado decimal, lee la coma o el punto sea cual sea el idioma del dispositivo y al salir la reescribe con la marca decimal de la página («7.50» → «7,5»). Un campo `type="number"` tira la coma cuando el dispositivo está en inglés («5,2» se queda en 52).
+- **Úsalo cuando** un porcentaje (un tipo de impuesto, una retención, una comisión) o una cantidad con decimales.
+- **No lo uses cuando** es un importe → `MoneyInput`; es un número entero (minutos, plazas, un orden) → `ion-input`; es un número de una página de ajustes → `SettingsNumberField`; se cambia una cantidad con − y + → `QuantityStepper`.
+- **API:** `v-model` (el texto tal cual: al guardar se envía con `serverDecimal`, que da la cifra como la lee el servidor, `null` si está vacío y lo que no es una cifra tal cual, para que el servidor diga por qué bajo el campo; un decimal guardado se escribe con `decimalFieldText`, «21.00» → «21», «5.20» → «5,2»), `label`, `testid`, `errorText` (el mensaje del servidor), `helperText`, `disabled`; lo demás (`name`, `placeholder`) pasa al `ion-input`.
+- **Ionic:** `ion-input`.
 
 ### `QuantityStepper`
 `import { QuantityStepper } from '@erplora/ui/components'`
@@ -282,6 +293,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
 - **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
+
+### `RecaptchaNotice`
+`import { RecaptchaNotice } from '@erplora/ui/components'`
+- **Para qué sirve:** el aviso que Google exige bajo un formulario protegido por reCAPTCHA Enterprise cuando su insignia va oculta: «Este sitio está protegido por reCAPTCHA y se aplican la Política de Privacidad y las Condiciones del Servicio de Google», con los dos enlaces a Google en otra pestaña, en letra pequeña y centrado. Al pintarse carga el script de Google, que así observa la página antes del envío y el token sale al momento. Sin clave de sitio (reCAPTCHA apagado) no pinta ni carga nada.
+- **Úsalo cuando** un formulario público (la entrada y el alta del panel, el chat o la reserva de la página de un negocio) manda el token de reCAPTCHA al enviarse: el aviso va debajo del formulario.
+- **No lo uses cuando** el formulario no manda token: el aviso solo vale junto a uno protegido.
+- **API:** prop `siteKey` (la clave de sitio que la página recibe de su servidor; vacía, reCAPTCHA apagado). El resto está en `@erplora/ui/sdk`: `recaptchaToken(siteKey, action)` pide el token de una acción al enviar y devuelve `undefined` sin clave o si Google no contesta en 10 s (`RECAPTCHA_TOKEN_TIMEOUT_MS`), y el formulario sale igual, sin token, y lo decide el servidor; el token viaja en el campo `recaptcha_token` (`RECAPTCHA_TOKEN_FIELD`). `loadRecaptcha(siteKey)` inserta el script una sola vez, con el nonce de la página, y oculta la insignia al hacerlo. La aplicación que lo usa declara los orígenes de Google al shell: `createShell({ trustedScriptOrigins: [...RECAPTCHA_SCRIPT_ORIGINS] })`, solo mientras haya clave de sitio.
+- **Ionic:** ninguno (un párrafo con dos enlaces).
 
 ## Cifras, importes y fechas
 
@@ -527,10 +546,10 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 
 ### `FloorZoneTabs`
 `import { FloorZoneTabs } from '@erplora/ui/components'`
-- **Para qué sirve:** las pestañas de las zonas del plano, cada una con un punto de su color y sus mesas ocupadas sobre las que están en servicio; la tira se desplaza y difumina el borde que tiene más zonas detrás.
-- **Úsalo cuando** el plano tiene más de una zona y se elige cuál ver.
+- **Para qué sirve:** las pestañas de las zonas del plano, cada una con un punto de su color y, si se le dan, sus mesas ocupadas sobre las que están en servicio; la tira se desplaza y difumina el borde que tiene más zonas detrás.
+- **Úsalo cuando** el plano tiene más de una zona y se elige cuál ver, o en cualquier pantalla que enseña las mesas de una zona (elegir mesa en el TPV), donde la pestaña puede ir sin cifras.
 - **No lo uses cuando** son las secciones de una pantalla → `tabs` de `AppPage`.
-- **API:** props `zones` (`FloorZoneTab[]`), `active` (el id o `null`), `label`; evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
+- **API:** props `zones` (`FloorZoneTab[]`: `id`, `name`, `color`, `testid` y, juntas o ninguna, las cifras `occupied`, `total` y `said`; sin ellas la pestaña solo nombra la zona), `active` (el id o `null`, que no marca ninguna), `label` (el nombre de la tira para el lector de pantalla); evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
 - **Ionic:** `ion-segment` desplazable, `ion-segment-button`, `ion-label`.
 
 ## Papel impreso
