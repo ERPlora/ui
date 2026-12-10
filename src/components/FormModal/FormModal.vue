@@ -8,6 +8,7 @@ import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vu
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { CopyLinkButton } from '../CopyLinkButton';
 import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
 import { useDismissal } from './dismissal';
@@ -54,10 +55,12 @@ const props = withDefaults(
     phoneLayout?: FormModalPhoneLayout;
     /** It only shows data: the footer is a single «Close» (no Save, no Cancel) and nothing submits. */
     readonly?: boolean;
-    /** Prefix of the `data-testid` hooks (`<testid>`, `-submit`, `-cancel`, `-close`, `-done`, `-error`). */
+    /** Prefix of the `data-testid` hooks (`<testid>`, `-submit`, `-cancel`, `-close`, `-copy-link`, `-done`, `-error`). */
     testid?: string;
     /** Asked before the person closes it (Cancel, close, Escape, backdrop, Back): `false` keeps it open. */
     canDismiss?: () => boolean | Promise<boolean>;
+    /** A record open in its window over the list, at its own address: «Copy link» beside the close button. */
+    copyLink?: boolean;
   }>(),
   {
     submitLabel: undefined,
@@ -75,6 +78,7 @@ const props = withDefaults(
     readonly: false,
     testid: undefined,
     canDismiss: undefined,
+    copyLink: false,
   },
 );
 
@@ -287,6 +291,10 @@ function focusFirstField(): void {
             <span>{{ title }}</span>
           </ion-title>
           <ion-buttons slot="end">
+            <CopyLinkButton
+              v-if="copyLink"
+              :data-testid="tid('copy-link')"
+            />
             <ion-button
               class="ep-form-modal__close"
               :aria-label="t('formModal.close')"
