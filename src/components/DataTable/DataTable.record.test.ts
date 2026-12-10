@@ -2,7 +2,7 @@
 // the list's. Opening it is a step of the history that Back undoes; closing it with its own button goes back, or, when
 // it was opened from a link with no list behind it, puts the list's address in its place.
 import { mount } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, createWebHistory, type Router } from 'vue-router';
 
@@ -21,6 +21,16 @@ async function routerAt(address: string): Promise<Router> {
   await router.push(address);
   await router.isReady();
   return router;
+}
+
+/** The browser's own history with these entries, the last one on view (its `back`, the one before), as after a reload
+ *  there; Back is held, so a test reads whether the table asked for it. */
+async function browserAt(...addresses: string[]): Promise<{ router: Router; back: MockInstance }> {
+  window.history.replaceState(null, '', '/');
+  const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
+  for (const address of addresses) await router.push(address);
+  await router.isReady();
+  return { router, back: vi.spyOn(router, 'back').mockImplementation(() => undefined) };
 }
 
 /** A screen with its list and the record it shows in a window, as a page binds them. */
@@ -107,12 +117,7 @@ describe('`v-model:record`: the record open in a window over the list has its ow
   });
 
   it('reloaded with the record open over its list, closing it goes back to the list instead of repeating it', async () => {
-    window.history.replaceState(null, '', '/');
-    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
-    await router.push('/list?search=row');
-    await router.push('/list?search=row&open=17&modal=record');
-    await router.isReady();
-    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const { router, back } = await browserAt('/list?search=row', '/list?search=row&open=17&modal=record');
     const replace = vi.spyOn(router, 'replace');
     const record = screen(router);
     await settle();
@@ -124,12 +129,7 @@ describe('`v-model:record`: the record open in a window over the list has its ow
   });
 
   it('opened from a link on another screen, closing puts the list in its place and leaves that screen behind', async () => {
-    window.history.replaceState(null, '', '/');
-    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
-    await router.push('/home');
-    await router.push('/list?open=17&modal=record');
-    await router.isReady();
-    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const { router, back } = await browserAt('/home', '/list?open=17&modal=record');
     const record = screen(router);
     await settle();
     record.value = null;
@@ -139,12 +139,7 @@ describe('`v-model:record`: the record open in a window over the list has its ow
   });
 
   it('with the list searched otherwise behind it, closing puts this list in its place', async () => {
-    window.history.replaceState(null, '', '/');
-    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
-    await router.push('/list?search=other');
-    await router.push('/list?search=row&open=17&modal=record');
-    await router.isReady();
-    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const { router, back } = await browserAt('/list?search=other', '/list?search=row&open=17&modal=record');
     const record = screen(router);
     await settle();
     record.value = null;
