@@ -381,6 +381,7 @@ describe('the approved record table presentation', () => {
   it('a label without room on one line breaks between words, never inside one, its indicator beside it', () => {
     const button = rule('.data-table__sort');
     expect(button).toContain('flex-wrap: nowrap');
+    expect(button).toContain('min-height: 44px; overflow: hidden');
     expect(button).not.toMatch(/max-height|line-height/);
     // The label does not grow, so its indicator stays beside it instead of drifting to the next column's label.
     expect(rule('.data-table__sort > .data-table__label')).toBe('min-width: 0;');
