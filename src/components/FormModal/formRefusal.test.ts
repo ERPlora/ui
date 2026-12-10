@@ -68,6 +68,25 @@ describe('useFormRefusal', () => {
     expect(seen.at(-1)).toEqual({ name: 'Too long.' });
   });
 
+  it('a list typed in one field goes whole by its name, though two of its items were refused with the same words', async () => {
+    const { seen } = mountForm(
+      refusal({ 'send_to.1': 'Not a valid email.', 'send_to.2': 'Not a valid email.', name: 'Too long.' }),
+      (errors) => [field('emails', errors['send_to.1'] ?? errors['send_to.2'], { name: 'send_to' }), field('name', errors.name, { name: 'name' })],
+    );
+    await fire(byTestId('emails'));
+    expect(seen.at(-1)).toEqual({ name: 'Too long.' });
+  });
+
+  it('the items of a list with a control of their own are not taken by a change of the list (the days of a week)', async () => {
+    const day = (n: number, errors: FieldErrors) => field(`day-${n}`, errors[`days.${n}`], { name: `days.${n}` });
+    const { seen } = mountForm(refusal({ days: 'Add a working day.', 'days.1': 'Start before the end.', 'days.2': 'A break needs both.' }), (errors) => [
+      h('fieldset', { 'data-testid': 'week', name: 'days' }, [day(1, errors), day(2, errors)]),
+    ]);
+    await fire(byTestId('day-2'));
+    await fire(byTestId('week'));
+    expect(seen.at(-1)).toEqual({ 'days.1': 'Start before the end.' });
+  });
+
   it('hears the form once it is on screen, after the page loaded it', async () => {
     const { seen, shown } = mountForm(refusal({ phone: 'Not a valid phone.' }), (errors) => [field('phone', errors.phone, { name: 'phone' })], {
       formShown: false,
