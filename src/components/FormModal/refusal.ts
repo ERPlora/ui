@@ -11,7 +11,8 @@ import type { FormModalError } from './types';
 export const NON_FIELD_ERRORS = '__all__';
 
 /** Whether the refused `key` is about `field`: the field itself, or an item of the list typed in it (`send_to.2`, the third
- *  email of «Send to»). A field of a row (`lines.0.price`) has a control of its own. */
+ *  email of «Send to»). A field of a row (`lines.0.price`) has a control of its own. Whether an item goes with its list
+ *  is for whoever knows the form: one with a control of its own (a week's days) goes alone. */
 export const isAbout = (key: string, field: string): boolean => key === field || key.replace(/\.\d+$/, '') === field;
 
 export interface Refusal {
@@ -53,9 +54,9 @@ export function useRefusal(
 
   function changed(field?: string): void {
     edited.value = true;
-    if (!field || field === NON_FIELD_ERRORS) return;
-    const about = Object.keys(fieldErrors.value).filter((key) => isAbout(key, field));
-    if (about.length > 0) corrected.value = new Set([...corrected.value, ...about]);
+    if (field && field !== NON_FIELD_ERRORS && !corrected.value.has(field)) {
+      corrected.value = new Set([...corrected.value, field]);
+    }
   }
 
   function sayItAllAgain(): void {
