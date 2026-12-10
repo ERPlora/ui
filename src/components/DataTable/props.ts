@@ -88,6 +88,10 @@ export interface DataTableProps<T> {
   columnChoice?: DataTableColumnChoice;
   /** `v-model:expanded`: the key of the row open under itself, `null` for none. `undefined` = the table keeps its own. */
   expanded?: string | null;
+  /** `v-model:record`: the id of the record the page shows in a window over the list, `null` for none. With
+   *  `routeQuery` it has its own address, `open=<id>&modal=record`: opening it adds an entry that Back closes, and
+   *  closing it (`null`) goes back, or, opened from a link, puts the list's address in its place. */
+  record?: string | null;
   /** A list with no record at all (loaded, nothing searched) paints only its empty state: no
    *  toolbar, no footer. A load, a failure or a search that finds nothing keep the toolbar. */
   hideToolbarWhenEmpty?: boolean;
@@ -150,6 +154,7 @@ export const DATA_TABLE_DEFAULTS = {
   columnPicker: true,
   columnChoice: undefined,
   expanded: undefined,
+  record: undefined,
   title: '',
   selected: undefined,
   entityLabel: undefined,
@@ -176,6 +181,7 @@ export type DataTableEmits<T> = {
   'update:selected': [keys: string[]];
   'update:columnChoice': [choice: DataTableColumnChoice];
   'update:expanded': [key: string | null];
+  'update:record': [id: string | null];
   add: [];
   primaryAction: [];
   retry: [];

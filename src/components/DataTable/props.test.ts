@@ -80,6 +80,7 @@ describe('what the DataTable declares', () => {
       'update:selected',
       'update:columnChoice',
       'update:expanded',
+      'update:record',
       'add',
       'primaryAction',
       'retry',

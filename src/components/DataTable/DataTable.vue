@@ -225,14 +225,17 @@ const routeState = (): TableQueryState => ({
   size: pageSizeNow.value,
   columns: { ...choice.value },
   expanded: expanded.value,
-  open: null,
-  modal: filterPanelOpen.value ? 'filters' : columnsOpen.value ? 'columns' : null,
+  open: props.record ?? null,
+  modal: props.record != null ? 'record' : filterPanelOpen.value ? 'filters' : columnsOpen.value ? 'columns' : null,
 });
 const firstState = routeState();
-function showDialog(modal: string | null): void {
+/** What the address has open over the list: one of the table's dialogs, or the page's record in its window. */
+function showDialog({ modal, open }: Pick<TableQueryState, 'modal' | 'open'>): void {
   if (modal !== 'filters') closeFilterPanel();
   else if (showFunnel.value) openFilterPanel();
   columnsOpen.value = modal === 'columns' && props.columnPicker && props.columns.length > 1;
+  const record = modal === 'record' ? open : null;
+  if (record !== (props.record ?? null)) emit('update:record', record);
 }
 /** The address's state put on the table in the order the parent needs it: the page last. */
 function applyAddress(changes: Partial<TableQueryState>): void {
@@ -242,7 +245,7 @@ function applyAddress(changes: Partial<TableQueryState>): void {
   if (changes.search !== undefined) onSearch(changes.search);
   if (changes.columns) choose(changes.columns);
   if (changes.expanded !== undefined) setExpanded(changes.expanded);
-  if (changes.modal !== undefined) showDialog(changes.modal);
+  if ('modal' in changes || 'open' in changes) showDialog({ ...routeState(), ...changes });
   if (changes.page !== undefined) goTo(changes.page - 1);
 }
 useRouteQuery({
