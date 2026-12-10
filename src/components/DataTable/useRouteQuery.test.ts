@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, reactive, ref } from 'vue';
-import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { createMemoryHistory, createRouter, type RouteComponent, type Router, type RouteRecordRaw } from 'vue-router';
 
 import { settle } from './__tests__/harness';
 import type { TableQueryState } from './routeQuery';
@@ -10,8 +10,8 @@ import { useRouteQuery } from './useRouteQuery';
 const START: TableQueryState = { search: '', sort: 'name', dir: 'asc', filters: { status: 'open' }, page: 1, size: 10, columns: {}, expanded: null, open: null, modal: null };
 const CONFIG = { defaults: { sort: 'name', dir: 'asc' as const, size: 10 }, pageSizes: [10, 25], filterNames: ['status', 'kind'], columnKeys: ['name', 'total'] };
 
-async function routerAt(address: string): Promise<Router> {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/list', component: { template: '<div />' } }] });
+async function routerAt(address: string, more: RouteRecordRaw[] = []): Promise<Router> {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/list', component: { template: '<div />' } }, ...more] });
   await router.push(address);
   await router.isReady();
   return router;
@@ -33,6 +33,29 @@ function mountState(key: boolean | string | undefined, router?: Router, initial:
   const Screen = { setup: () => () => (shown.value ? h(Table) : h('p')) };
   mount(Screen, { global: { plugins: router ? [router] : [] } });
   return { state, apply, hide: () => (shown.value = false) };
+}
+
+/** A record's page loaded when it is first opened, as the Hub's are: the way there waits until it loads or fails. */
+function heldPage() {
+  let load = (): void => undefined;
+  let fail = (): void => undefined;
+  const loading = new Promise<RouteComponent>((resolve, reject) => {
+    load = () => resolve({ template: '<div />' });
+    fail = () => reject(new Error('offline'));
+  });
+  return { loading, load: () => load(), fail: () => fail() };
+}
+
+/** The list with a row opening (`record` is its route, still on its way) when the search «ana» lands. */
+async function searchWhileOpening(record: RouteRecordRaw) {
+  const router = await routerAt('/list', [record]);
+  const { state } = mountState(true, router);
+  await settle();
+  const opening = router.push('/list/7').catch(() => undefined);
+  await settle();
+  state.search = 'ana';
+  await settle();
+  return { router, state, opening };
 }
 
 describe('useRouteQuery', () => {
@@ -175,6 +198,49 @@ describe('useRouteQuery', () => {
     state.search = 'ana';
     await settle();
     expect(router.currentRoute.value.fullPath).toBe('/list?search=ana#paid');
+  });
+
+  it('a search that lands while a row is opening does not stop the record from opening', async () => {
+    const page = heldPage();
+    const { router, opening } = await searchWhileOpening({ path: '/list/:id', component: () => page.loading });
+    page.load();
+    await opening;
+    expect(router.currentRoute.value.fullPath).toBe('/list/7');
+  });
+
+  it('a search that lands while a row is opening reaches the address when the record does not open', async () => {
+    let refuse = (): void => undefined;
+    const held = () => new Promise<boolean>((resolve) => (refuse = () => resolve(false)));
+    const { router, opening } = await searchWhileOpening({ path: '/list/:id', component: { template: '<div />' }, beforeEnter: held });
+    refuse();
+    await opening;
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana');
+  });
+
+  it('a search that landed while a row was opening is in the address once the person is back on the list', async () => {
+    const page = heldPage();
+    const { router, state, opening } = await searchWhileOpening({ path: '/list/:id', component: () => page.loading });
+    page.load();
+    await opening;
+    await settle();
+    router.back();
+    await settle();
+    expect(state.search).toBe('ana');
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana');
+  });
+
+  it('a record whose page fails to load does not stop the table from writing in the address', async () => {
+    const page = heldPage();
+    const { router, state, opening } = await searchWhileOpening({ path: '/list/:id', component: () => page.loading });
+    router.onError(() => undefined);
+    page.fail();
+    await opening;
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=ana');
+    state.search = 'anab';
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/list?search=anab');
   });
 
   it('a table that leaves the screen (another view, another tab) takes its state out of the address', async () => {
