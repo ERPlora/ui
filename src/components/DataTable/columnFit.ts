@@ -16,6 +16,9 @@ export interface ColumnFitInput {
   choices: Readonly<Record<string, ColumnPlacement>>;
   /** Cells that are not data columns: checkbox, expand arrow, row menu. */
   fixedPx: number;
+  /** What the widest word of the names on screen needs: it pushes less important columns out so the word stays whole,
+   *  but never the last one, since a table with only the names says nothing. Beside that one, the word breaks. */
+  identityWordPx?: number;
 }
 
 /** Both lists keep the order of `columns`; `hidden` is empty when everything fits. */
@@ -28,14 +31,16 @@ const DEFAULT_PRIORITY = 10;
 
 /** Drops columns one at a time, the least important first, until the minimum widths plus the fixed cells fit
  *  (or only the identity is left), the way DataTables Responsive and SAP Fiori's pop-in do. PURE. */
-export function fitColumns({ availablePx, columns, choices, fixedPx }: ColumnFitInput): ColumnFit {
+export function fitColumns({ availablePx, columns, choices, fixedPx, identityWordPx = 0 }: ColumnFitInput): ColumnFit {
   const [identity, ...others] = columns;
   if (!identity) return { shown: [], hidden: [] };
   const placements = new Map(Object.entries(choices));
   const inTable = new Set([identity, ...others.filter((column) => placements.get(column.key) !== 'row')]);
+  const wordPx = Math.max(0, identityWordPx - identity.minWidthPx);
   let used = fixedPx + sumWidths(inTable);
   for (const column of dropOrder(others, placements)) {
-    if (used <= availablePx) break;
+    const lastBesideName = inTable.size === 2;
+    if (used + (lastBesideName ? 0 : wordPx) <= availablePx) break;
     inTable.delete(column);
     used -= column.minWidthPx;
   }

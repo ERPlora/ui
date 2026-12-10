@@ -234,12 +234,16 @@ describe('useColumnFit: no column breaks inside a word', () => {
     expect(fitOf(await mounted({ names: ['Té', 'Electrodomésticos'] })).hidden).toEqual(['notes']);
   });
 
-  it('on a phone too, where the name keeps less room until a word of it needs more', async () => {
+  it('on a phone too, where the name keeps less room, but a word of it never leaves the name alone in the table', async () => {
     const columns = [{ key: 'name', label: 'Name' }, COLUMNS[1]];
     width = 96 + 80 + 52;
     onPhone(true);
     expect(fitOf(await mounted({ columns, names: ['Croissant'] })).hidden).toEqual([]);
-    expect(fitOf(await mounted({ columns, names: ['Administración general'] })).hidden).toEqual(['sku']);
+    expect(fitOf(await mounted({ columns, names: ['Administración general'] })).hidden).toEqual([]);
+    // A file name is one word wider than the whole row: the most important column stays and the word breaks. The box
+    // holds the fixed cells, the arrow, the name and the status, and nothing more.
+    width = 52 + 44 + 96 + 72;
+    expect(fitOf(await mounted({ columns: LIST, names: ['IMG_20261209_204133_ticket.jpg'] }))).toEqual({ shown: ['name', 'status'], hidden: ['amount', 'date'] });
   });
 
   it('a data column keeps room for the widest word of a text that wraps in it: a less important column leaves first', async () => {
@@ -377,6 +381,17 @@ describe('useColumnFit: how wide each column in the table is', () => {
     vi.unstubAllGlobals();
   });
 
+  /** Every word and every box measure 8px a character; each box starts at its cell's left edge, so nothing stands
+   *  beside the name's lines. */
+  function measureText(): void {
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { width: (this.textContent ?? '').length * 8, left: 0 } as DOMRect;
+    });
+  }
+
   it('says nothing while the box is not laid out, so each column keeps its declared minimum', async () => {
     width = 0;
     expect(widthsOf(await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A' }] }))).toEqual({});
@@ -399,6 +414,26 @@ describe('useColumnFit: how wide each column in the table is', () => {
     const narrow = await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A' }] });
     expect(fitOf(narrow).hidden).toEqual(['notes']);
     expect(widthsOf(narrow)).toEqual({ sku: 90, price: 80 });
+  });
+
+  it('keeps the room the widest word of the name needs before a data column grows into it', async () => {
+    measureText();
+    // A word of 32 characters is 256px, 72 over the name's minimum: the box holds it and the minimums, nothing more,
+    // so the SKU stays at its minimum instead of growing into the word.
+    width = 256 + 3 * 80 + 52;
+    const wrapper = await mounted({ columns: IDENTITY, names: ['Supercalifragilísticoespialidoso'], values: [{ sku: 'SKU-100045-A' }] });
+    expect(fitOf(wrapper).hidden).toEqual([]);
+    expect(widthsOf(wrapper)).toEqual({ sku: 80, price: 80, notes: 80 });
+  });
+
+  it('a name wider than the row breaks anyway, so the column left beside it still grows to show its content', async () => {
+    measureText();
+    // The word is 640px and the box leaves the name and the SKU 40px over their minimums: the SKU takes its 16.
+    width = NAME_MIN + 80 + 52 + EXPAND_CELL_PX + 40;
+    const wrapper = await mounted({ columns: IDENTITY, names: ['A'.repeat(80)], values: [{ sku: 'SKU-100045-A' }] });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku'], hidden: ['price', 'notes'] });
+    expect(widthsOf(wrapper)).toEqual({ sku: 96 });
+    expect(JSON.parse(wrapper.attributes('data-tight') ?? '[]'), 'only the name is short of room').toEqual(['name']);
   });
 
   it('a first column that is not an identity, as a date, takes its share of what is left, not all of it', async () => {

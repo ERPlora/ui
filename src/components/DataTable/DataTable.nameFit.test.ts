@@ -90,9 +90,15 @@ describe('the name beside the data columns', () => {
     expect(await shown({ rows: [row('Confirmación pendiente')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price']);
   });
 
-  it('on a phone, a name with a long word keeps it whole and the status waits under the row', async () => {
+  it('on a phone, a name with a long word never stays alone: the status keeps its place beside it', async () => {
     layOutBox(356, 390);
     const rows = ['Agua mineral', 'Administración general'].map(product);
-    expect(await shown({ rows, columns: THREE }, NAME_SLOT)).toEqual(['Product']);
+    expect(await shown({ rows, columns: THREE }, NAME_SLOT)).toEqual(['Product', 'Status']);
+  });
+
+  it('on a phone, a name of one word longer than the row keeps the most important column beside it', async () => {
+    layOutBox(356, 390);
+    const rows = ['Croissant', 'IMG_20261209_204133_ticket.jpg'].map(product);
+    expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'Stock']);
   });
 });

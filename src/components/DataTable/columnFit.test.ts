@@ -82,6 +82,31 @@ describe('fitColumns: which columns stay in the table and which go under the row
   });
 });
 
+describe('fitColumns: the widest word of the name', () => {
+  // The name keeps 100px and its widest word asks for 180px; two data columns of 100px.
+  const columns: FitColumn[] = [
+    { key: 'name', minWidthPx: 100 },
+    { key: 'total', priority: 1, minWidthPx: 100 },
+    { key: 'status', priority: 2, minWidthPx: 100 },
+  ];
+  const fitWord = (availablePx: number) => fitColumns({ availablePx, columns, choices: {}, fixedPx: 0, identityWordPx: 180 });
+
+  it('pushes a less important column out so the word stays whole', () => {
+    // 100 + 100 + 100 fit in 300, but the word asks for 80px more.
+    expect(fitWord(300)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+    expect(fitWord(380)).toEqual({ shown: ['name', 'total', 'status'], hidden: [] });
+  });
+
+  it('never pushes out the last column: with only that one left beside the name, the word breaks', () => {
+    expect(fitWord(250)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+    expect(fitWord(200)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+  });
+
+  it('lets the last column go only when it does not fit beside the name at all', () => {
+    expect(fitWord(199)).toEqual({ shown: ['name'], hidden: ['total', 'status'] });
+  });
+});
+
 describe('fitColumns: what the person chose in the column chooser', () => {
   it('always puts a column marked "row" under the row, even with room to spare', () => {
     expect(fit(1280, { price: 'row' })).toEqual({
