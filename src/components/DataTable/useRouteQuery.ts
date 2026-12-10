@@ -122,20 +122,24 @@ function write(sync: Sync): void {
 }
 
 /** While the way to another screen is on its way (its page still loading), the table holds what it would write; when
- *  that way ends without leaving (refused, or another took its place), it writes it. Gives what stops listening. */
+ *  that way ends without leaving (refused, another took its place, or its page failed to load), it writes it. Gives
+ *  what stops listening. */
 function holdWhileLeaving(sync: Sync, ownPath: string): () => void {
-  const before = sync.router.beforeEach((to) => {
-    if (to.path !== ownPath) sync.leavingTo = to;
-  });
-  const after = sync.router.afterEach((to) => {
+  const ended = (to: RouteLocationNormalized): void => {
     if (to !== sync.leavingTo) return;
     sync.leavingTo = null;
     write(sync);
-  });
-  return () => {
-    before();
-    after();
   };
+  const stops = [
+    sync.router.beforeEach((to) => {
+      if (to.path !== ownPath) sync.leavingTo = to;
+    }),
+    sync.router.afterEach(ended),
+    // A way that throws never reaches `afterEach`. The error itself is the app's to report: with any listener
+    // registered vue-router no longer logs it, and the shell's own listener does.
+    sync.router.onError((_error, to) => ended(to)),
+  ];
+  return () => stops.forEach((stop) => stop());
 }
 
 /** The dialog's own button closed it: Back takes its entry away, then the address gets what it applied. */
@@ -163,6 +167,8 @@ function follow(sync: Sync, query: RouteQuery): void {
   const own = ownQuery(query, sync.config());
   const news = !sameQuery(own, sync.seen);
   sync.seen = own;
+  // Back on the list with nothing new for it in the address: what was held while the person was away is written now.
+  if (!news) write(sync);
   if (!news || sync.restoring || sync.goingBack) return;
   const target = wantedState(query, sync.config(), sync.start);
   if (!same(target, sync.source.state())) restore(sync, target, (run) => void nextTick(run));
