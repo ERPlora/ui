@@ -142,7 +142,10 @@ const colWidth = (column: DataTableColumn<T>): string => {
               class="data-table__sort"
               @click="emit('sort', column)"
             >
-              <span :title="column.label || undefined">{{ column.label }}</span>
+              <span
+                class="data-table__label"
+                :title="column.label || undefined"
+              >{{ column.label }}</span>
               <span :class="['data-table__caret', { 'data-table__caret--active': isSorted(column) }]"><ion-icon
                 :icon="icon(caretIcon(column))"
                 aria-hidden="true"
@@ -150,6 +153,7 @@ const colWidth = (column: DataTableColumn<T>): string => {
             </button>
             <span
               v-else
+              class="data-table__label"
               :title="column.label || undefined"
             >{{ column.label }}</span>
           </th>
@@ -279,9 +283,11 @@ const colWidth = (column: DataTableColumn<T>): string => {
 /* While the table measures, a header holds its whole label and its sort indicator. */
 [data-measuring] .data-table__head > th > span:not(.data-table__sr-only), [data-measuring] .data-table__sort { width: max-content; }
 .data-table__caret--active { opacity: 1; color: var(--primary); }
-/* A column narrower than its label and indicator keeps the label: the indicator wraps to a second line, out of view. */
-.data-table__sort { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: var(--data-table-justify, flex-start); column-gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; max-height: 44px; overflow: hidden; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.data-table__sort > span:first-child { min-width: 0; line-height: 44px; }
+/* A label without room on one line breaks between words, its indicator beside it: no column is narrower than the
+   label's widest word with the indicator (useColumnsWidth). */
+.data-table__head .data-table__label { white-space: normal; }
+.data-table__sort { display: flex; flex-wrap: nowrap; align-items: center; justify-content: var(--data-table-justify, flex-start); column-gap: 0.25rem; width: 100%; min-width: 0; min-height: 44px; overflow: hidden; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.data-table__sort > .data-table__label { min-width: 0; }
 .data-table__sort:hover .data-table__caret, .data-table__sort:focus-visible .data-table__caret { opacity: 1; }
 .data-table__head > .data-table__cell--right .data-table__sort { flex-direction: row-reverse; }
 .data-table__target { min-width: 44px; min-height: 44px; }

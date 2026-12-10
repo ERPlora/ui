@@ -55,17 +55,25 @@ function besidePx(box: Element, content: Element): number {
   return Math.max(0, start + cssPx(style.borderLeftWidth) + cssPx(style.paddingLeft)) + after;
 }
 
+/** What stands beside a header's label, in CSS px: everything the header's content holds on its one line but the
+ *  label's text, its sort caret before or after it included, as the box lays it out whole. */
+function headerBesidePx(label: Element, content: Element): number {
+  const style = getComputedStyle(label);
+  return Math.max(0, widthPx(content) - widthPx(label) + sidesPx(style, 'padding') + sidesPx(style, 'border'));
+}
+
 /** What a cell needs so that no word of a text that may wrap breaks, in CSS px: the text's widest word, what stands
  *  beside its lines in the content laid out whole and the cell's padding and borders. A text that never wraps is cut,
  *  at most, and does not count. 0 for a cell with no such text. */
 export function wordCellNeed(cell: HTMLElement): number {
   const content = cell.firstElementChild;
   if (!content) return 0;
+  const beside = cell.closest('thead') ? headerBesidePx : besidePx;
   let need = 0;
   for (const text of textNodes(content)) {
     if (!text.parentElement || NO_WRAP.has(getComputedStyle(text.parentElement).whiteSpace)) continue;
     const word = widestWordPx(text);
-    if (word) need = Math.max(need, word + besidePx(linesBox(text, content), content));
+    if (word) need = Math.max(need, word + beside(linesBox(text, content), content));
   }
   if (!need) return 0;
   const style = getComputedStyle(cell);
