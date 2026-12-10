@@ -106,8 +106,12 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
   const widths = computed(() => {
     if (source.width.value <= 0) return {};
     const { columns, identityWordPx = 0 } = source.fitInput.value;
-    // The name keeps room for its widest word whenever the columns in the table leave it: they grow only past that.
-    const minimums = new Map(columns.map((column, index) => [column.key, index === 0 ? Math.max(column.minWidthPx, identityWordPx) : column.minWidthPx]));
+    const minimums = new Map(columns.map((column) => [column.key, column.minWidthPx]));
+    // The name keeps room for its widest word while the columns in the table leave it: they grow only past that. A
+    // word that does not fit beside them breaks anyway, so it keeps nothing from them.
+    const shownPx = source.fit.value.shown.slice(1).reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
+    const [name] = columns;
+    if (name && identityWordPx + shownPx <= availablePx.value) minimums.set(name.key, Math.max(name.minWidthPx, identityWordPx));
     return columnWidths({
       availablePx: availablePx.value,
       columns: source.fit.value.shown.map((key, index) => ({
