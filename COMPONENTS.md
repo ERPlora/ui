@@ -764,9 +764,10 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   pasar a las líneas que necesite. Escrito directamente en el `ion-title`, Ionic lo corta en una línea con «…», y
   muchas veces ese nombre no sale en ningún otro sitio de la hoja. En el Hub lo comprueba
   `base/frontend/sheet-titles.test.ts`.
-- El rótulo de un interruptor (`ion-toggle`) o de una casilla (`ion-checkbox`) pasa a la línea siguiente entre
-  palabras cuando no cabe: Ionic lo deja en una línea con «…», y el tema (`src/shell/theme/polish.css`) lo dice una vez
-  para todos, sin un estilo propio de la página. Uno que cabe sigue en su línea.
+- El rótulo de un interruptor (`ion-toggle`), de una casilla (`ion-checkbox`) o de una opción de radio (`ion-radio`)
+  pasa a la línea siguiente entre palabras cuando no cabe, también el de una opción de un desplegable: Ionic lo deja en
+  una línea con «…», y el tema (`src/shell/theme/polish.css`) lo dice una vez para todos, sin un estilo propio de la
+  página. Uno que cabe sigue en su línea.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,

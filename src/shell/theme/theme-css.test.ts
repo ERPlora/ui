@@ -463,30 +463,6 @@ describe('shell layout rules of the SaaS dashboard (dashboard-shell.css) the SPA
   });
 });
 
-// `ion-select-popover` paints in `ion-app`, out of reach of a form's own styles, and Ionic keeps the
-// `part="label"` of its `ion-radio` and `ion-checkbox` on one line ending in «…». happy-dom lays nothing out: the boxes
-// are measured by the Hub's e2e (tests/e2e/fix-ui-select-long-option-reads-whole.spec.ts) and the panel's.
-describe('polish.css: the options of a dropdown', () => {
-  const polish = plain(read('polish.css'));
-
-  it('a long option goes on to the next line instead of ending in «…», a radio or a checkbox alike', () => {
-    const selector = 'ion-select-popover ion-radio::part(label),\nion-select-popover ion-checkbox::part(label)';
-    expect(blocks(polish, selector).map(declarations)).toEqual([['white-space: normal']]);
-  });
-});
-
-// Ionic keeps the `part="label"` of an `ion-toggle` and an `ion-checkbox` on one line: in a form's one-column grid it
-// widens the form past a phone's screen, and in a narrower box it ends in «…». happy-dom lays nothing out: the boxes
-// are measured by the Hub's e2e (tests/e2e/settings-form-footer.spec.ts and screens-text-fits.spec.ts), in English
-// and in Spanish.
-describe('polish.css: the label of a switch or a checkbox', () => {
-  const polish = plain(read('polish.css'));
-
-  it('a long label goes on to the next line between words, so it is never cut and never widens the form it sits in', () => {
-    expect(blocks(polish, 'ion-toggle::part(label),\nion-checkbox::part(label)').map(declarations)).toEqual([['white-space: normal']]);
-  });
-});
-
 // Ionic keeps what a select has chosen on one line ending in «…», so with the field closed a person cannot read
 // what is set: «Madrid (Central European …» in a business's settings at 320. happy-dom lays nothing out: the boxes are
 // measured by the panel's e2e (tests/e2e/panel/fix-select-chosen-text-reads-whole.spec.ts).
