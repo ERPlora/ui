@@ -2,6 +2,10 @@
  * The open request of the live stream: `GET <liveUrl>?s=<subscriptions>` read with `fetch` + `ReadableStream`,
  * each frame routed to its subscriptions, and what ends it (`bye`, a network or HTTP error, the end of the body or
  * 45 s without frames), after which the next attempt waits a backoff from the last `retry:`.
+ *
+ * While it stays open, a change of the subscriptions goes to it as `POST <liveUrl>` `{token, add, remove}` (the token
+ * its `hello` gave), one at a time: the server runs only what was added and the rest keep going. A change that does
+ * not get through opens the stream again with every subscription.
  */
 import { backoffDelay } from "./backoff";
 import { type ApiError, LIVE_ERROR_STATUS, parseErrorEnvelope } from "./errors";
@@ -111,7 +115,10 @@ function onEvent(s: StreamState, conn: Connection, { event, data }: EventFrame):
   }
   if (event === "hello") {
     s.attempt = 0;
+    conn.live = true;
+    conn.token = typeof payload.token === "string" ? payload.token : undefined;
     setStatus(s, "live");
+    sendChanges(s);
     return;
   }
   const id = typeof payload.id === "string" ? payload.id : undefined;
@@ -161,6 +168,45 @@ async function run(s: StreamState, conn: Connection, url: string): Promise<void>
   }
 }
 
+/** Sends to the open stream how its subscriptions changed, once it said `hello` and no other change is on its way. */
+export function sendChanges(s: StreamState): void {
+  const conn = s.current;
+  if (!conn?.live || conn.posting) return;
+  const list = s.registry.active();
+  const active = new Set(list.map((sub) => sub.id));
+  const add = list.filter((sub) => !conn.subs.has(sub.id));
+  const remove = [...conn.subs].filter((id) => !active.has(id));
+  if (add.length === 0 && remove.length === 0) return;
+  if (!conn.token) {
+    connect(s);
+    return;
+  }
+  conn.subs = active;
+  conn.posting = true;
+  void postChange(s, conn, JSON.stringify({ token: conn.token, add, remove }));
+}
+
+async function postChange(s: StreamState, conn: Connection, body: string): Promise<void> {
+  let delivered = false;
+  try {
+    const res = await s.opts.fetchImpl(s.opts.liveUrl, {
+      method: "POST",
+      headers: { ...s.opts.headers.apiHeaders("POST"), "Content-Type": "application/json" },
+      body,
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    delivered = res.ok;
+    if (!delivered) s.logger.warn(`live: the server refused a change of the subscriptions (${res.status})`);
+  } catch (err) {
+    s.logger.warn("live: a change of the subscriptions did not reach the server", err);
+  }
+  if (conn !== s.current) return;
+  conn.posting = false;
+  if (delivered) sendChanges(s);
+  else connect(s);
+}
+
 /** Opens the stream with the active subscriptions, replacing the open one; none → `idle`. */
 export function connect(s: StreamState): void {
   disconnect(s);
@@ -175,7 +221,12 @@ export function connect(s: StreamState): void {
     s.warnedQuery = query;
     for (const warning of limitWarnings(list.length, query)) s.logger.warn(warning);
   }
-  const conn: Connection = { controller: new AbortController(), query };
+  const conn: Connection = {
+    controller: new AbortController(),
+    subs: new Set(list.map((sub) => sub.id)),
+    live: false,
+    posting: false,
+  };
   s.current = conn;
   setStatus(s, s.status === "reconnecting" ? "reconnecting" : "connecting");
   s.lastActivity = s.opts.now();

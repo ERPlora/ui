@@ -10,7 +10,7 @@ import { createSubscriptionRegistry, type StreamStatus, type SubscriptionRegistr
 
 export interface StreamManagerOptions {
   fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
-  headers: Pick<HeaderProvider, "liveHeaders">;
+  headers: Pick<HeaderProvider, "liveHeaders" | "apiHeaders">;
   liveUrl: string;
   now: () => number;
   setTimeout(callback: () => void, ms: number): unknown;
@@ -28,7 +28,14 @@ export interface StreamManagerOptions {
 
 export interface Connection {
   controller: AbortController;
-  query: string;
+  /** Ids of the subscriptions the server has for it: the ones it opened with and the changes sent since. */
+  subs: Set<string>;
+  /** Given by its `hello`: what a change of its subscriptions is sent with. */
+  token?: string;
+  /** It said `hello`. */
+  live: boolean;
+  /** A change of its subscriptions is on its way: the next one waits for its answer. */
+  posting: boolean;
 }
 
 export type TimerName = "debounce" | "backoff" | "watchdog" | "hidden";

@@ -101,13 +101,40 @@ describe("useLive: reactive params", () => {
     expect(live.data.value).toEqual({ items: [], total: 1 });
 
     await t.clock.advance(150);
-    expect(t.net.streams).toHaveLength(2);
-    const second = t.net.lastStream();
-    expect(second.subs.map((s) => s.params)).toEqual([{ search: "a", status: ["open", "done"] }]);
-    second.push(resultFrame(second.subs[0].id, { items: [], total: 2 }, 1));
+    expect(t.net.streams).toHaveLength(1);
+    const [change] = t.net.changes;
+    expect(change.remove).toEqual([first]);
+    expect(change.add.map((s) => s.params)).toEqual([{ search: "a", status: ["open", "done"] }]);
+    call.push(resultFrame(change.add[0].id, { items: [], total: 2 }, 1));
     await flush();
     expect(live.data.value).toEqual({ items: [], total: 2 });
     expect(live.status.value).toBe("live");
+  });
+
+  it("changing the params of one useLive keeps the stream open and leaves the others alone", async () => {
+    const t = createTestClient();
+    const category = ref("drinks");
+    const tiles = mountLive(t.client, "test.item.list", () => ({ search: category.value }));
+    const detail = mountLive(t.client, "test.item.detail", { id: "7" });
+    const call = await t.goLive();
+    const [listId, detailId] = ["test.item.list", "test.item.detail"].map(
+      (op) => call.subs.find((sub) => sub.op === op)?.id as string,
+    );
+    call.push(resultFrame(listId, { items: [], total: 1 }, 1) + resultFrame(detailId, { id: "7" }, 1));
+    await flush();
+
+    category.value = "food";
+    await nextTick();
+    await t.clock.advance(150);
+
+    expect(t.net.streams).toHaveLength(1);
+    expect(call.aborted()).toBe(false);
+    expect(t.net.changes).toHaveLength(1);
+    expect(t.net.changes[0].remove).toEqual([listId]);
+    expect(t.net.changes[0].add.map((sub) => [sub.op, sub.params])).toEqual([["test.item.list", { search: "food" }]]);
+    expect(detail.live.status.value).toBe("live");
+    expect(detail.live.data.value).toEqual({ id: "7" });
+    expect(tiles.live.status.value).toBe("loading");
   });
 
   it("accepts a getter and ignores changes that keep the same content", async () => {
@@ -121,11 +148,12 @@ describe("useLive: reactive params", () => {
     await nextTick();
     await t.clock.advance(1000);
     expect(t.net.streams).toHaveLength(1);
+    expect(t.net.changes).toEqual([]);
     search.value = "b";
     await nextTick();
     await t.clock.advance(150);
-    expect(t.net.streams).toHaveLength(2);
-    expect(t.net.lastStream().subs[0].params).toEqual({ limit: 20, search: "b" });
+    expect(t.net.streams).toHaveLength(1);
+    expect(t.net.changes.map((change) => change.add.map((sub) => sub.params))).toEqual([[{ limit: 20, search: "b" }]]);
   });
 });
 

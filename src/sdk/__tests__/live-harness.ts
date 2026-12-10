@@ -53,6 +53,13 @@ export interface StreamCall {
   aborted(): boolean;
 }
 
+/** A change of the subscriptions of the open stream (`POST <liveUrl>`), answered 202. */
+export interface LiveChange {
+  token: string;
+  add: WireSub[];
+  remove: string[];
+}
+
 export interface ApiCall {
   url: string;
   init: RequestInit;
@@ -70,10 +77,15 @@ export function createFakeNetwork(liveUrl = "/api/live") {
   const enc = new TextEncoder();
   const streams: StreamCall[] = [];
   const api: ApiCall[] = [];
+  const changes: LiveChange[] = [];
   /** Every open of the live stream, the refused ones too (`refuseLive`). */
   const opened: string[] = [];
   const state: { handler: ApiHandler; refuseLive?: () => Response } = { handler: () => Response.json({}) };
   const fetchImpl = (url: string, init: RequestInit): Promise<Response> => {
+    if (url === liveUrl && init.method === "POST") {
+      changes.push(JSON.parse(init.body as string) as LiveChange);
+      return Promise.resolve(new Response(null, { status: 202 }));
+    }
     if (!url.startsWith(`${liveUrl}?`)) {
       const call = { url, init };
       api.push(call);
@@ -101,6 +113,7 @@ export function createFakeNetwork(liveUrl = "/api/live") {
     fetchImpl,
     streams,
     api,
+    changes,
     lastStream: (): StreamCall => streams.at(-1) as StreamCall,
     onApi(handler: ApiHandler): void {
       state.handler = handler;
@@ -113,7 +126,7 @@ export function createFakeNetwork(liveUrl = "/api/live") {
   };
 }
 
-export const HELLO = 'event: hello\ndata: {"stream":"s-1"}\n\n';
+export const HELLO = 'event: hello\ndata: {"stream":"s-1","token":"0123456789abcdef0123456789abcdef"}\n\n';
 export const BYE = "event: bye\ndata: {}\n\n";
 export const resultFrame = (id: string, data: unknown, rev: number): string =>
   `event: result\ndata: ${JSON.stringify({ id, data, rev })}\n\n`;
