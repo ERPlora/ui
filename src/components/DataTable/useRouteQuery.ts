@@ -1,5 +1,5 @@
 import { inject, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
-import { type RouteLocationNormalizedLoaded, routeLocationKey, type Router, routerKey } from 'vue-router';
+import { type RouteLocationNormalized, type RouteLocationNormalizedLoaded, routeLocationKey, type Router, routerKey } from 'vue-router';
 
 import { parseQuery, type RouteQuery, type TableQueryConfig, type TableQueryState, writeQuery } from './routeQuery';
 
@@ -74,6 +74,8 @@ interface Sync {
   pushedDialog: boolean;
   /** Back is on its way: the address in between is not the person's. */
   goingBack: boolean;
+  /** The way to another screen (a row that opens) is on its way: an address written now would cancel it. */
+  leavingTo: RouteLocationNormalized | null;
   /** The table's own part of the address it wrote or followed last: an address that says the same of this table is no
    *  news. */
   seen: RouteQuery;
@@ -108,7 +110,7 @@ function restore(sync: Sync, target: TableQueryState, later: (run: () => void) =
 
 /** What the table shows now, written to the address. */
 function write(sync: Sync): void {
-  if (sync.restoring || sync.goingBack || !sync.onView()) return;
+  if (sync.restoring || sync.goingBack || sync.leavingTo || !sync.onView()) return;
   const now = sync.source.state();
   const step = stepTo(sync.route.query, now, { config: sync.config(), pushedDialog: sync.pushedDialog });
   if (step?.go === 'back') void closeDialog(sync);
@@ -117,6 +119,23 @@ function write(sync: Sync): void {
   sync.seen = ownQuery(step.query, sync.config());
   // The screen's own `#` (a tab) stays: a location of only a query would drop it.
   void sync.router[step.go]({ query: step.query, hash: sync.route.hash });
+}
+
+/** While the way to another screen is on its way (its page still loading), the table holds what it would write; when
+ *  that way ends without leaving (refused, or another took its place), it writes it. Gives what stops listening. */
+function holdWhileLeaving(sync: Sync, ownPath: string): () => void {
+  const before = sync.router.beforeEach((to) => {
+    if (to.path !== ownPath) sync.leavingTo = to;
+  });
+  const after = sync.router.afterEach((to) => {
+    if (to !== sync.leavingTo) return;
+    sync.leavingTo = null;
+    write(sync);
+  });
+  return () => {
+    before();
+    after();
+  };
 }
 
 /** The dialog's own button closed it: Back takes its entry away, then the address gets what it applied. */
@@ -185,10 +204,15 @@ export function useRouteQuery(source: RouteQuerySource): void {
     restoring: true,
     pushedDialog: false,
     goingBack: false,
+    leavingTo: null,
     seen: ownQuery(route.query, config()),
   };
+  const stopHolding = holdWhileLeaving(sync, ownPath);
   restore(sync, wantedState(route.query, sync.config(), sync.start), onMounted);
   watch(() => JSON.stringify(source.state()), () => write(sync));
   watch(() => route.query, (query) => follow(sync, query));
-  onBeforeUnmount(() => leave(sync));
+  onBeforeUnmount(() => {
+    stopHolding();
+    leave(sync);
+  });
 }
