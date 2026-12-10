@@ -17,6 +17,7 @@ export * from './AllergenSelect';
 export * from './AllergenRow';
 export * from './ColorInput';
 export * from './MoneyInput';
+export * from './DecimalInput';
 export * from './QuantityStepper';
 export * from './ReorderList';
 export * from './Choice';
