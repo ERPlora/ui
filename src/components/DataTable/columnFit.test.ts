@@ -107,6 +107,30 @@ describe('fitColumns: the widest word of the name', () => {
   });
 });
 
+describe('fitColumns: a figure that asks for more than its column’s own minimum', () => {
+  // The name keeps 100px; the total declares 88px and its widest figure asks for 96px; the status, 100px.
+  const columns: FitColumn[] = [
+    { key: 'name', minWidthPx: 100 },
+    { key: 'total', priority: 1, minWidthPx: 96, ownMinPx: 88 },
+    { key: 'status', priority: 2, minWidthPx: 100 },
+  ];
+  const fitFigure = (availablePx: number) => fitColumns({ availablePx, columns, choices: {}, fixedPx: 0 });
+
+  it('pushes a less important column out so the figure shows whole', () => {
+    expect(fitFigure(296)).toEqual({ shown: ['name', 'total', 'status'], hidden: [] });
+    expect(fitFigure(295)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+  });
+
+  it('never pushes out the last column: beside it, the name gives up what the figure asks over the column’s minimum', () => {
+    expect(fitFigure(190)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+    expect(fitFigure(188)).toEqual({ shown: ['name', 'total'], hidden: ['status'] });
+  });
+
+  it('lets the last column go only when not even its own minimum fits beside the name', () => {
+    expect(fitFigure(187)).toEqual({ shown: ['name'], hidden: ['total', 'status'] });
+  });
+});
+
 describe('fitColumns: what the person chose in the column chooser', () => {
   it('always puts a column marked "row" under the row, even with room to spare', () => {
     expect(fit(1280, { price: 'row' })).toEqual({

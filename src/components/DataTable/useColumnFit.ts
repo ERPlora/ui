@@ -33,6 +33,13 @@ function remPx(): number {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_REM_PX;
 }
 
+/** A data column as the fit weighs it: its minimum, never less than the widest word of its cells on screen (`wordPx`),
+ *  which in a column aligned to the right is its widest figure; beside the name, that column keeps its own minimum. */
+function fitColumn<T>(column: DataTableColumn<T>, wordPx: number, remPx: number): FitColumn {
+  const ownMinPx = minWidthPx(column, false, remPx);
+  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, wordPx), ...(column.align === 'right' ? { ownMinPx } : {}) };
+}
+
 /** The columns that fit beside `fixedPx`, and beside the arrow too once some column goes under the row. */
 function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): ColumnFit {
   const bare = fitColumns({ ...input, fixedPx });
@@ -152,11 +159,10 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const fitInput = computed(() => ({
     availablePx: width.value > 0 ? width.value : Number.POSITIVE_INFINITY,
     columns: source.columns().map(
-      (column, index): FitColumn => ({
-        key: column.key,
-        priority: column.priority,
-        minWidthPx: index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : Math.max(minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
-      }),
+      (column, index): FitColumn =>
+        index === 0
+          ? { key: column.key, priority: column.priority, minWidthPx: identityMinWidthPx(column, phone.value, rem.value) }
+          : fitColumn(column, words.value[column.key] ?? 0, rem.value),
     ),
     choices: source.placements(),
     identityWordPx: words.value[source.columns()[0]?.key ?? ''] ?? 0,

@@ -449,6 +449,17 @@ describe('useColumnFit: how wide each column in the table is', () => {
     narrow.unmount();
   });
 
+  it('beside the name, the last column keeps its figure whole: the name gives up the room it asks over its minimum', async () => {
+    measureText();
+    const columns = [IDENTITY[0], { ...COLUMNS[2], align: 'right' as const }];
+    // The figure needs 8px over the price's 5rem and the box has 4 over the minimums: the price stays, whole.
+    width = NAME_MIN + 80 + 52 + 4;
+    const wrapper = await mounted({ columns, values: [{ price: '12.345,99 €' }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'price'], hidden: [] });
+    expect(widthsOf(wrapper)).toEqual({ price: 88 });
+    wrapper.unmount();
+  });
+
   it('a name wider than the row breaks anyway, so the column left beside it still grows to show its content', async () => {
     measureText();
     // The word is 640px and the box leaves the name and the SKU 40px over their minimums: the SKU takes its 16.
