@@ -527,10 +527,10 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 
 ### `FloorZoneTabs`
 `import { FloorZoneTabs } from '@erplora/ui/components'`
-- **Para qué sirve:** las pestañas de las zonas del plano, cada una con un punto de su color y sus mesas ocupadas sobre las que están en servicio; la tira se desplaza y difumina el borde que tiene más zonas detrás.
-- **Úsalo cuando** el plano tiene más de una zona y se elige cuál ver.
+- **Para qué sirve:** las pestañas de las zonas del plano, cada una con un punto de su color y, si se le dan, sus mesas ocupadas sobre las que están en servicio; la tira se desplaza y difumina el borde que tiene más zonas detrás.
+- **Úsalo cuando** el plano tiene más de una zona y se elige cuál ver, o en cualquier pantalla que enseña las mesas de una zona (elegir mesa en el TPV), donde la pestaña puede ir sin cifras.
 - **No lo uses cuando** son las secciones de una pantalla → `tabs` de `AppPage`.
-- **API:** props `zones` (`FloorZoneTab[]`), `active` (el id o `null`), `label`; evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
+- **API:** props `zones` (`FloorZoneTab[]`: `id`, `name`, `color`, `testid` y, juntas o ninguna, las cifras `occupied`, `total` y `said`; sin ellas la pestaña solo nombra la zona), `active` (el id o `null`, que no marca ninguna); evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
 - **Ionic:** `ion-segment` desplazable, `ion-segment-button`, `ion-label`.
 
 ## Papel impreso

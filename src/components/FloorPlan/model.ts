@@ -61,10 +61,11 @@ export interface FloorZoneTab {
   name: string;
   /** An Ionic colour name (`primary`, `tertiary`…). */
   color: string;
-  occupied: number;
-  total: number;
+  /** The occupied tables over those in service, given together with `said`; without them the tab names the zone only. */
+  occupied?: number;
+  total?: number;
   /** `occupied` of `total` in words, for a screen reader. */
-  said: string;
+  said?: string;
   testid?: string;
 }
 
