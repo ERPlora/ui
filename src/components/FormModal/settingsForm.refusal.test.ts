@@ -37,6 +37,14 @@ describe('useSettingsForm', () => {
       expect(form.fieldErrors.value).toEqual({ default_duration: 'Ensure this value is at most 480.', default_tax_category_key: 'No such tax.' });
     });
 
+    it('changing a field the refusal does not name takes the notice away too, and leaves every message', async () => {
+      const { form, error } = await refused();
+      error.value = { ...BY_FIELDS, fields: { states: 'A role cannot allow more than you can do.' } };
+      await nextTick();
+      form.set('default_duration', '30');
+      expect([form.showsError.value, form.fieldErrors.value]).toEqual([false, { states: 'A role cannot allow more than you can do.' }]);
+    });
+
     it('a list typed in one field loses the message of the item refused (the third email)', async () => {
       const { form, error } = await refused();
       error.value = { ...BY_FIELDS, fields: { 'page_title.2': 'Enter a valid email address.' } };

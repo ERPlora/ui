@@ -150,6 +150,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     const group = groupOf(field);
     // A settings field holds its whole list («ana@…, luis@…»): changing it changes every item the server refused.
     const names = group.map(nameOf);
+    refusal.changed();
     for (const key of Object.keys(refusal.fieldErrors.value)) if (names.some((name) => isAbout(key, name))) refusal.changed(key);
     if (group.some((key) => key in judged.value)) {
       judged.value = Object.fromEntries(Object.entries(judged.value).filter(([key]) => !group.includes(key as Field))) as Partial<Record<Field, string>>;
