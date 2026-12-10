@@ -93,8 +93,13 @@ ion-item {
   --inner-padding-end: 12px;
   --padding-top: 6px;
   --padding-bottom: 6px;
-  --background-hover: var(--ion-color-step-50);
   --background-hover-opacity: 1;
+}
+/* Ionic gives a chosen option of a multiple dropdown the text colour as its hover, meant for its own faint opacity:
+   at full opacity the row went almost black (almost white in dark). Two classes outweigh Ionic's rule. */
+ion-item,
+ion-popover.select-popover ion-item.item-checkbox-checked {
+  --background-hover: var(--ion-color-step-50);
 }
 /* Row icon (lists/settings: icon + title/description): space between icon and text +
    normalized size. PARITY with Cloud (same rule in cloud dashboard-shell.css).
