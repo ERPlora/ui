@@ -143,12 +143,13 @@ ion-select-popover ion-checkbox::part(label) {
   white-space: normal;
 }
 
-/* ── Switches: a long label reads whole and never widens its form ─────────────────────────── */
-/* Ionic keeps the `part="label"` of its `ion-toggle` on one line. In a form's one-column grid that line is the
-   column's least width, so the whole form runs past a phone's screen with «Save» at the end of the spilled row.
-   Said once here, every switch of the Hub and the SaaS goes on to the
-   next line between words; a label that fits keeps its one line, so nothing that fitted moves. */
-ion-toggle::part(label) {
+/* ── Switches and checkboxes: a long label reads whole and never widens its form ─────────────── */
+/* Ionic keeps the `part="label"` of its `ion-toggle` and `ion-checkbox` on one line. In a form's one-column grid that
+   line is the column's least width, so the whole form runs past a phone's screen with «Save» at the end of the spilled
+   row; in a narrower box it ends in «…». Said once here, every switch and checkbox of the Hub and the SaaS goes on to
+   the next line between words; a label that fits keeps its one line, so nothing that fitted moves. */
+ion-toggle::part(label),
+ion-checkbox::part(label) {
   white-space: normal;
 }
 
