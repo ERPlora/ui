@@ -63,4 +63,21 @@ describe('FloorZoneTabs', () => {
     expect(z.strip().classes()).toContain('floor-zone-tabs--more-right');
     z.wrapper.unmount();
   });
+
+  it('a tab given no counts names the zone only, with nothing for a screen reader to count', () => {
+    const zones: FloorZoneTab[] = [{ id: 'z1', name: 'Dining room', color: 'primary', testid: 'tab-z1' }];
+    const wrapper = mount(FloorZoneTabs, { props: { zones, active: 'z1', label: 'Zones' }, attachTo: document.body });
+    const tab = wrapper.find('[data-testid="tab-z1"]');
+    expect(tab.find('[data-part="zone-name"]').text()).toBe('Dining room');
+    expect(tab.find('[data-part="zone-count"]').exists()).toBe(false);
+    expect(tab.find('[data-part="zone-count-said"]').exists()).toBe(false);
+    expect(tab.find('.zone-tab').element.textContent?.trim()).toBe('Dining room');
+    wrapper.unmount();
+  });
+
+  it('with no zone active, no tab is chosen', () => {
+    const wrapper = mount(FloorZoneTabs, { props: { zones: ZONES, active: null, label: 'Zones' }, attachTo: document.body });
+    expect((wrapper.find('ion-segment').element as HTMLElement & { value?: string }).value).toBeUndefined();
+    wrapper.unmount();
+  });
 });

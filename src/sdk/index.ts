@@ -1,5 +1,6 @@
 // Public entry of the SDK (`@erplora/ui/sdk`): transport, typed API client, file downloads, optimistic
-// overlays and the Vue composables. Projects augment `Operations` here from their generated OpenAPI types.
+// overlays, the Vue composables and reCAPTCHA Enterprise's loader for the public forms. Projects augment
+// `Operations` here from their generated OpenAPI types.
 export {
   ALLAUTH_BROWSER_BASE,
   createAllauthClient,
@@ -83,6 +84,17 @@ export {
   type PrintSocket,
 } from "./print-channel";
 export { errorText, MAX_ERROR_LENGTH, type PrintJob } from "./print-job";
+export {
+  loadRecaptcha,
+  RECAPTCHA_SCRIPT,
+  RECAPTCHA_SCRIPT_ORIGINS,
+  RECAPTCHA_TOKEN_FIELD,
+  RECAPTCHA_TOKEN_TIMEOUT_MS,
+  recaptchaToken,
+  resetRecaptcha,
+  type RecaptchaEnterprise,
+  type RecaptchaEnv,
+} from "./recaptcha";
 export { createSseParser, type SseFrame, type SseParser } from "./sse-parser";
 export { WATCHDOG_MS } from "./stream-connection";
 export {
