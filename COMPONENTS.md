@@ -787,6 +787,11 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   pasa a la línea siguiente entre palabras cuando no cabe, también el de una opción de un desplegable: Ionic lo deja en
   una línea con «…», y el tema (`src/shell/theme/polish.css`) lo dice una vez para todos, sin un estilo propio de la
   página. Uno que cabe sigue en su línea.
+- Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
+  ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
+  «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
+  más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado. Las que
+  caben no se mueven, y una tira solo de iconos (el tema del menú de usuario) conserva sus partes iguales.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,
