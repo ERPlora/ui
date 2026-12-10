@@ -1,0 +1,29 @@
+// The reader of `DecimalInput`, the field a figure that is not money is typed in (a percent, a quantity): a comma or a
+// point is its decimal mark, whatever the device's language, and it is sent as the server writes a decimal
+// («5,2» → «5.2»). It is written ungrouped, so a single mark is always the decimal one. What is no figure is sent as
+// typed: the server knows the field's limits and decimals, and says why under the field. A stored decimal goes back
+// into the field with `decimalFieldText`.
+import { decimalMark } from '../format';
+
+const FIGURE = /^\d+(?:[.,]\d+)?$/;
+
+/** The figure a field holds, as the server writes it («5,2» → «5.2»); `null` when it holds none. */
+export function readDecimal(text: string): string | null {
+  const typed = text.trim();
+  return FIGURE.test(typed) ? typed.replace(',', '.') : null;
+}
+
+/** What a decimal field sends: its figure as the server reads it; `null` for an empty field; what is no figure, as
+ *  typed. */
+export function serverDecimal(text: string): string | null {
+  return readDecimal(text) ?? (text.trim() || null);
+}
+
+/** A stored decimal («5.20», or a number) as its field shows it: the page's decimal mark, ungrouped, without the zeros
+ *  it does not need («5,2»); `''` for none; what is no figure, as it came. */
+export function decimalFieldText(value: string | number | null | undefined, locale: string): string {
+  if (value === null || value === undefined || value === '') return '';
+  const number = Number(value);
+  if (!Number.isFinite(number)) return String(value);
+  return String(number).replace('.', decimalMark(locale));
+}
