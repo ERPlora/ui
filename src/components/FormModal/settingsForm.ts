@@ -5,7 +5,7 @@
 // last refusal says nothing more until the next one.
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
-import { useRefusal } from './refusal';
+import { isAbout, useRefusal } from './refusal';
 import type { FormModalError } from './types';
 
 /** How the server knows a form field, when not by the same name and value. */
@@ -148,7 +148,9 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     touched.value = new Set([...touched.value, field]);
     saved.value = false;
     const group = groupOf(field);
-    for (const key of group) refusal.changed(nameOf(key));
+    // A settings field holds its whole list («ana@…, luis@…»): changing it changes every item the server refused.
+    const names = group.map(nameOf);
+    for (const key of Object.keys(refusal.fieldErrors.value)) if (names.some((name) => isAbout(key, name))) refusal.changed(key);
     if (group.some((key) => key in judged.value)) {
       judged.value = Object.fromEntries(Object.entries(judged.value).filter(([key]) => !group.includes(key as Field))) as Partial<Record<Field, string>>;
     }
