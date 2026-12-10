@@ -4,7 +4,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
-import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { createMemoryHistory, createRouter, createWebHistory, type Router } from 'vue-router';
 
 import { createShellI18n } from '../../shell/i18n';
 import { PopoverStub } from '../../testing/ionic';
@@ -103,6 +103,53 @@ describe('`v-model:record`: the record open in a window over the list has its ow
     await settle();
     expect(back).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledTimes(1);
+    expect(query(router)).toEqual({ search: 'row' });
+  });
+
+  it('reloaded with the record open over its list, closing it goes back to the list instead of repeating it', async () => {
+    window.history.replaceState(null, '', '/');
+    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
+    await router.push('/list?search=row');
+    await router.push('/list?search=row&open=17&modal=record');
+    await router.isReady();
+    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const replace = vi.spyOn(router, 'replace');
+    const record = screen(router);
+    await settle();
+    expect(record.value).toBe('17');
+    record.value = null;
+    await settle();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('opened from a link on another screen, closing puts the list in its place and leaves that screen behind', async () => {
+    window.history.replaceState(null, '', '/');
+    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
+    await router.push('/home');
+    await router.push('/list?open=17&modal=record');
+    await router.isReady();
+    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const record = screen(router);
+    await settle();
+    record.value = null;
+    await settle();
+    expect(back).not.toHaveBeenCalled();
+    expect(query(router)).toEqual({});
+  });
+
+  it('with the list searched otherwise behind it, closing puts this list in its place', async () => {
+    window.history.replaceState(null, '', '/');
+    const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:any(.*)*', component: blank }] });
+    await router.push('/list?search=other');
+    await router.push('/list?search=row&open=17&modal=record');
+    await router.isReady();
+    const back = vi.spyOn(router, 'back').mockImplementation(() => undefined);
+    const record = screen(router);
+    await settle();
+    record.value = null;
+    await settle();
+    expect(back).not.toHaveBeenCalled();
     expect(query(router)).toEqual({ search: 'row' });
   });
 

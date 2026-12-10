@@ -70,7 +70,7 @@ interface Sync {
   start: TableQueryState;
   /** Until the parent has taken the address in, what the table shows is not yet what it says. */
   restoring: boolean;
-  /** The open dialog added its own entry, which closing it takes back. */
+  /** The open dialog has the list in the entry behind it (it added its own), which closing it takes back. */
   pushedDialog: boolean;
   /** Back is on its way: the address in between is not the person's. */
   goingBack: boolean;
@@ -79,11 +79,21 @@ interface Sync {
   seen: RouteQuery;
 }
 
+/** The entry behind this one in the history is the list without the dialog the address opens (a reload over it, Forward
+ *  onto it): closing the dialog then goes back to it, as when the table added its entry. */
+function listBehind(sync: Sync): boolean {
+  const back = (sync.router.options.history.state as { back?: unknown }).back;
+  if (typeof back !== 'string') return false;
+  const behind = sync.router.resolve(back);
+  const list = writeQuery(sync.route.query, { ...parseQuery(sync.route.query, sync.config()), open: null, modal: null }, sync.config());
+  return behind.path === sync.route.path && sameQuery(behind.query, list);
+}
+
 /** The address put on the table. The page goes last, once the parent settled (`later`): a new search or new filters send
  *  its list back to the first page. On mounting, before the parent's own `onMounted`, which opens its first query. */
 function restore(sync: Sync, target: TableQueryState, later: (run: () => void) => void): void {
   sync.restoring = true;
-  sync.pushedDialog = false;
+  sync.pushedDialog = listBehind(sync);
   const now = sync.source.state();
   const changed = (Object.keys(target) as Field[]).filter((field) => field !== 'page' && !same(target[field], now[field]));
   sync.source.apply(Object.fromEntries(changed.map((field) => [field, target[field]])));
