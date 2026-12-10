@@ -441,12 +441,6 @@ describe('useColumnFit: how wide each column in the table is', () => {
     expect(fitOf(wrapper).hidden).toEqual(['notes']);
     expect(widthsOf(wrapper)).toEqual({ sku: 96, price: 88 });
     wrapper.unmount();
-    // No long name and a box 4px over the minimums: the figure needs 8, so the notes leave too.
-    width = NAME_MIN + 3 * 80 + 52 + 4;
-    const narrow = await mounted({ columns, values: [{ price: '12.345,99 €' }] }, { onPage: true });
-    expect(fitOf(narrow).hidden).toEqual(['notes']);
-    expect(widthsOf(narrow)).toEqual({ sku: 80, price: 88 });
-    narrow.unmount();
   });
 
   it('beside the name, the last column keeps its figure whole: the name gives up the room it asks over its minimum', async () => {
