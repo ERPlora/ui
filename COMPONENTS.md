@@ -18,6 +18,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - elegir uno entre muchos, o buscarlo en el servidor → `Combo`
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
+- escribir una cifra con decimales que no es dinero (un porcentaje, una cantidad) → `DecimalInput`
 - una dirección para copiar y compartir, con su botón de copiar → `CopyField`
 - abrir un registro con su propia dirección, en su página o en una ventana sobre la lista, con «Copiar enlace» → la
   ruta del registro, o `v-model:record` de `DataTable` con su `FormModal` (`copyLink`); el botón, `CopyLinkButton`
@@ -206,9 +207,17 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 `import { MoneyInput } from '@erplora/ui/components'`
 - **Para qué sirve:** el único campo en el que se escribe un importe: teclado decimal, lee coma o punto y al salir lo reescribe en el formato de la página.
 - **Úsalo cuando** un precio, un coste o cualquier importe; `signed` añade el botón ± para los negativos.
-- **No lo uses cuando** es una cantidad o un número que no es dinero → `ion-input`; solo se enseña el importe → `formatMoney`.
+- **No lo uses cuando** es un porcentaje o una cantidad con decimales → `DecimalInput`; un número entero → `ion-input`; solo se enseña el importe → `formatMoney`.
 - **API:** `v-model` (el texto tal cual: al guardar se lee con `parseMoney` y un importe guardado se escribe con `moneyFieldText`), `label`, `testid`, `money` (`{ currency, decimals }`), `signed`, `errorText`, `helperText`, `showError`, `disabled`.
 - **Ionic:** `ion-input`, `ion-button`.
+
+### `DecimalInput`
+`import { DecimalInput, serverDecimal, decimalFieldText } from '@erplora/ui/components'`
+- **Para qué sirve:** el campo en el que se escribe una cifra con decimales que no es dinero: teclado decimal, lee la coma o el punto sea cual sea el idioma del dispositivo y al salir la reescribe con la marca decimal de la página («7.50» → «7,5»). Un campo `type="number"` tira la coma cuando el dispositivo está en inglés («5,2» se queda en 52).
+- **Úsalo cuando** un porcentaje (un tipo de impuesto, una retención, una comisión) o una cantidad con decimales.
+- **No lo uses cuando** es un importe → `MoneyInput`; es un número entero (minutos, plazas, un orden) → `ion-input`; es un número de una página de ajustes → `SettingsNumberField`; se cambia una cantidad con − y + → `QuantityStepper`.
+- **API:** `v-model` (el texto tal cual: al guardar se envía con `serverDecimal`, que da la cifra como la lee el servidor, `null` si está vacío y lo que no es una cifra tal cual, para que el servidor diga por qué bajo el campo; un decimal guardado se escribe con `decimalFieldText`, «21.00» → «21», «5.20» → «5,2»), `label`, `testid`, `errorText` (el mensaje del servidor), `helperText`, `disabled`; lo demás (`name`, `placeholder`) pasa al `ion-input`.
+- **Ionic:** `ion-input`.
 
 ### `QuantityStepper`
 `import { QuantityStepper } from '@erplora/ui/components'`
