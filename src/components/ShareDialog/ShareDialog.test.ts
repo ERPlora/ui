@@ -122,8 +122,8 @@ describe('ShareDialog', () => {
     const plain = dialog();
     const titled = dialog({ title: 'Share your website' });
     await settle();
-    expect(plain.get('ion-title').text()).toBe('Share and QR');
-    expect(titled.get('ion-title').text()).toBe('Share your website');
+    expect(plain.get('ion-title > span').text()).toBe('Share and QR');
+    expect(titled.get('ion-title > span').text()).toBe('Share your website');
   });
 
   it('says each note under its address, the warning in its tone', async () => {

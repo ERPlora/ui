@@ -353,7 +353,7 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Úsalo cuando** «Guardado», «No se pudo enviar» o un aviso con una acción («Deshacer») después de una orden.
 - **No lo uses cuando** el aviso solo tiene sentido junto a lo que afecta → `InlineFeedback`; exige una acción hasta resolverse → el centro de avisos (`useActionCenter`).
 - **API:** síncronas. `toast({ message, tone?, duration?, id?, action?: { label, run }, position?: 'bottom' | 'top' })` devuelve el id; `toastSuccess`, `toastError`, `toastInfo` y `toastWarning(message, options?)`; `dismissToast(id)` devuelve `false` si ya no estaba. Tonos `success`, `error`, `info` (por defecto) y `warning`; dura 3 s (éxito e info), 4 s (aviso) o 5 s (error), `duration: 0` lo deja fijo hasta cerrarlo y el mismo `id` sustituye al anterior.
-- **Ionic:** `ion-button` (acción y cerrar), no `ion-toast`: los pinta la pila que el shell monta una sola vez, abajo y arriba en el centro: una píldora de cristal con el más nuevo delante y hasta dos asomando detrás, que con el ratón, el foco o un toque se despliega en lista y para sus tiempos, y que se descarta deslizándola. Caben tres a la vista en cada borde. Con los tres ocupados, uno nuevo cierra el más antiguo de los que se van solos (con tiempo y sin acción), primero uno que no sea error, y uno que no es error nunca cierra un error. Si no hay ninguno que cerrar, un error entra igualmente y devuelve a la espera, con el tiempo que le quedaba, al más antiguo, primero uno que no sea error; cualquier otro aviso espera su turno, así que con los tres fijos o con acción uno que no es error espera. Cuando se libera un sitio entra primero el error que espera.
+- **Ionic:** `ion-button` (acción y cerrar), no `ion-toast`: los pinta la pila que el shell monta una sola vez, abajo y arriba en el centro: una píldora de cristal con el más nuevo delante y hasta dos asomando detrás, que con el ratón, el foco o un toque se despliega en lista y para sus tiempos, y que se descarta deslizándola. El mensaje se lee entero, en las líneas que necesite, nunca cortado con «…»; uno más alto que la mitad de la pantalla se desplaza dentro de su aviso, que así no la tapa. Caben tres a la vista en cada borde. Con los tres ocupados, uno nuevo cierra el más antiguo de los que se van solos (con tiempo y sin acción), primero uno que no sea error, y uno que no es error nunca cierra un error. Si no hay ninguno que cerrar, un error entra igualmente y devuelve a la espera, con el tiempo que le quedaba, al más antiguo, primero uno que no sea error; cualquier otro aviso espera su turno, así que con los tres fijos o con acción uno que no es error espera. Cuando se libera un sitio entra primero el error que espera.
 
 ### `useActionCenter`, `useQuietActionNotices`, `connectActionCenter`
 `import { useActionCenter, useQuietActionNotices } from '@erplora/ui/shell'`
@@ -744,6 +744,11 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   `ion-modal` (`--max-height: calc(100% - 32px)` o un porcentaje), con `::part(content)` y su página en columna y
   `min-height: 0`, para que el contenido encoja y se desplace dentro; lo demás, por lo que lo contiene o, dentro de una
   pantalla, por su contenido (`cqh` del `ion-content` de `AppPage`). Lo comprueba `src/screen-heights.test.ts`.
+- El título de una hoja propia (un `ion-modal` que no es `FormModal`) que lleva un nombre, como el de una tarea, va en
+  un elemento dentro del `ion-title`, `<ion-title><span>{{ name }}</span></ion-title>`: así el tema lo deja
+  pasar a las líneas que necesite. Escrito directamente en el `ion-title`, Ionic lo corta en una línea con «…», y
+  muchas veces ese nombre no sale en ningún otro sitio de la hoja. En el Hub lo comprueba
+  `base/frontend/sheet-titles.test.ts`.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,

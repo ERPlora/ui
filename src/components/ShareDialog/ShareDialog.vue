@@ -82,7 +82,7 @@ async function download(format: Format, target: ShareTarget): Promise<void> {
   >
     <ion-header>
       <ion-toolbar>
-        <ion-title>{{ title ?? text.title }}</ion-title>
+        <ion-title><span>{{ title ?? text.title }}</span></ion-title>
         <ion-buttons slot="end">
           <ion-button
             data-testid="share-dialog-close"
