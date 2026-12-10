@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, shallowRef } from 'vue';
 
 import * as components from '../index';
-import { useRefusal } from './refusal';
+import { isAbout, useRefusal } from './refusal';
 import type { FormModalError } from './types';
 
 const BY_FIELDS: FormModalError = {
@@ -48,6 +48,22 @@ describe('useRefusal', () => {
     expect(refusal.showsError.value).toBe(false);
     expect(refusal.fieldErrors.value).toEqual({ name: 'This field is required.' });
     expect(refusal.refusedFields.value).toEqual(BY_FIELDS.fields);
+  });
+
+  it('a refused key is about a field when it is the field or an item of the list typed in it, not a field of a row', () => {
+    expect(['send_to', 'send_to.2', 'send_to.2.name', 'send_tomorrow', 'send'].map((key) => isAbout(key, 'send_to'))).toEqual([true, true, false, false, false]);
+  });
+
+  it('changing a field takes only its own reason: whether its items go is for whoever sees the form', () => {
+    const { refusal } = setup({ ...BY_FIELDS, fields: { days: 'Add a working day.', 'days.1': 'Start before the end.' } });
+    refusal.changed('days');
+    expect(refusal.fieldErrors.value).toEqual({ 'days.1': 'Start before the end.' });
+  });
+
+  it('an item with a control of its own goes alone', () => {
+    const { refusal } = setup({ ...BY_FIELDS, fields: { 'phones.0': 'Not a phone.', 'phones.1': 'Not a phone.' } });
+    refusal.changed('phones.1');
+    expect(refusal.fieldErrors.value).toEqual({ 'phones.0': 'Not a phone.' });
   });
 
   it('a field the refusal does not name changes nothing of the others', () => {

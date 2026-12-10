@@ -5,7 +5,7 @@
 import { toValue, watch, type MaybeRefOrGetter } from 'vue';
 
 import { CONTROLS, FIELD_HOSTS, nameOf, shownMessageOf, writerOf } from './formFields';
-import { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
+import { isAbout, useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
 import type { FormModalError } from './types';
 
 type Reasons = Readonly<Record<string, string>>;
@@ -17,22 +17,26 @@ const NAMED = `${CONTROLS}, fieldset, output`;
  *  field corrects nothing. */
 const TEXT_FIELDS = 'ion-input, ion-textarea, ion-searchbar';
 
-/** The refused field the changed control is: by its own `name` when that is a key of the refusal, else by the reason
- *  it shows, when no other refused field has those words (two fields saying «Required.» are not told apart by guess).
- *  The keystroke lands on Ionic's native input, inside its field; a Combo says its choice from its wrapper, around one.
- *  `null`: it shows a reason it cannot tell apart; nothing: it tells nothing. */
-function fieldOf(target: Element, reasons: Reasons): string | null | undefined {
+/** The names the controls of the form carry. */
+const namesIn = (root: Element): Set<string | null> => new Set([...root.querySelectorAll(NAMED)].map(nameOf));
+
+/** The refused fields the changed control is: by its own `name`, with the items of the list typed in it that have no
+ *  control of their own; else by the reason it shows, when no other refused field has those words (two fields saying
+ *  «Required.» are not told apart by guess). The keystroke lands on Ionic's native input, inside its field; a Combo says
+ *  its choice from its wrapper, around one. `null`: it shows a reason it cannot tell apart; nothing: it tells nothing. */
+function fieldsOf(target: Element, root: Element, reasons: Reasons): string[] | null | undefined {
   const pending = Object.keys(reasons);
   if (pending.length === 0) return null;
   const inside = target.querySelectorAll(FIELD_HOSTS);
   for (const el of [target.closest(FIELD_HOSTS), target, inside.length === 1 ? inside[0] : null]) {
     if (!el) continue;
     const name = nameOf(el);
-    if (name && pending.includes(name)) return name;
+    const named = name ? pending.filter((key) => key === name || (isAbout(key, name) && !namesIn(root).has(key))) : [];
+    if (named.length > 0) return named;
     const shown = shownMessageOf(el);
     if (shown) {
       const saying = pending.filter((key) => reasons[key] === shown);
-      return saying.length === 1 ? saying[0] : null;
+      return saying.length === 1 ? saying : null;
     }
   }
   return undefined;
@@ -59,7 +63,7 @@ const depthOf = (el: Element): number => {
  *  is not told apart by guess. */
 function groupsAround(target: Element, root: Element, reasons: Reasons): string[] {
   const pending = Object.keys(reasons);
-  const named = new Set([...root.querySelectorAll(NAMED)].map(nameOf));
+  const named = namesIn(root);
   const around = pending.flatMap((key) => {
     const reason = reasons[key];
     if (named.has(key) || pending.some((other) => other !== key && reasons[other] === reason)) return [];
@@ -86,8 +90,8 @@ export function useFormRefusal(
     const overlay = target.closest('ion-popover, ion-modal');
     if (overlay && form.contains(overlay)) return;
     const reasons = refusal.fieldErrors.value;
-    const field = fieldOf(target, reasons);
-    const corrected = field === undefined ? groupsAround(target, form, reasons) : field === null ? [] : [field];
+    const fields = fieldsOf(target, form, reasons);
+    const corrected = fields === undefined ? groupsAround(target, form, reasons) : (fields ?? []);
     if (corrected.length === 0) refusal.changed();
     for (const name of corrected) refusal.changed(name);
   }
