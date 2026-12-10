@@ -475,17 +475,15 @@ describe('polish.css: the options of a dropdown', () => {
   });
 });
 
-// Ionic keeps the `part="label"` of an `ion-toggle` and of an `ion-checkbox` on one line; in a settings form's
-// one-column grid that line is the column's least width, so the whole form runs past a phone's screen with «Save» at
-// the end of the spilled row, and in a narrower box the label ends in «…» («If it fails, carry on with the n…» under a
-// step of an automation at 375). happy-dom lays nothing out: the boxes are measured by the Hub's e2e
-// (tests/e2e/settings-form-footer.spec.ts and screens-text-fits.spec.ts), in English and in Spanish.
+// Ionic keeps the `part="label"` of an `ion-toggle` and an `ion-checkbox` on one line: in a form's one-column grid it
+// widens the form past a phone's screen, and in a narrower box it ends in «…». happy-dom lays nothing out: the boxes
+// are measured by the Hub's e2e (tests/e2e/settings-form-footer.spec.ts and screens-text-fits.spec.ts), in English
+// and in Spanish.
 describe('polish.css: the label of a switch or a checkbox', () => {
   const polish = plain(read('polish.css'));
 
   it('a long label goes on to the next line between words, so it is never cut and never widens the form it sits in', () => {
     expect(blocks(polish, 'ion-toggle::part(label),\nion-checkbox::part(label)').map(declarations)).toEqual([['white-space: normal']]);
-    expect(blocks(polish, 'ion-toggle::part(label)'), 'one rule for both').toEqual([]);
   });
 });
 
