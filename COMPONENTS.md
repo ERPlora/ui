@@ -24,8 +24,11 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   ruta del registro, o `v-model:record` de `DataTable` con su `FormModal` (`copyLink`); el botón, `CopyLinkButton`
 - compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
 - cuántos de algo (− n +) → `QuantityStepper`
-- el aviso de Google bajo un formulario que manda el token de reCAPTCHA → `RecaptchaNotice` (el token, con
-  `recaptchaToken` de `@erplora/ui/sdk`)
+- un formulario público protegido por reCAPTCHA → sin componente: `useRecaptcha(siteKey)` de `@erplora/ui/sdk` carga
+  el script de Google al mostrarse el formulario y `recaptchaToken(siteKey, action)` da el token al enviar; el único
+  aviso es la insignia que Google pinta en la esquina, sin texto nuestro, y se ve mientras hay un formulario protegido
+  en pantalla (al salir a otra pantalla sin recargar se oculta); si el último botón del formulario o una barra fija
+  acabarían debajo de la insignia, se deja debajo de ellos el hueco `--ep-recaptcha-badge-room`
 - poner una lista entera en orden arrastrando o con subir/bajar → `ReorderList`
 - recibir los ficheros que se arrastran desde el ordenador: en una pantalla con lista → `fileDrop` de `DataTable`; en otra
   pantalla → `useFileDrop` con `FileDropOverlay`
@@ -294,14 +297,6 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
 - **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
-
-### `RecaptchaNotice`
-`import { RecaptchaNotice } from '@erplora/ui/components'`
-- **Para qué sirve:** el aviso que Google exige bajo un formulario protegido por reCAPTCHA Enterprise cuando su insignia va oculta: «Este sitio está protegido por reCAPTCHA y se aplican la Política de Privacidad y las Condiciones del Servicio de Google», con los dos enlaces a Google en otra pestaña, en letra pequeña y centrado. Al pintarse carga el script de Google, que así observa la página antes del envío y el token sale al momento. Sin clave de sitio (reCAPTCHA apagado) no pinta ni carga nada.
-- **Úsalo cuando** un formulario público (la entrada y el alta del panel, el chat o la reserva de la página de un negocio) manda el token de reCAPTCHA al enviarse: el aviso va debajo del formulario.
-- **No lo uses cuando** el formulario no manda token: el aviso solo vale junto a uno protegido.
-- **API:** prop `siteKey` (la clave de sitio que la página recibe de su servidor; vacía, reCAPTCHA apagado). El resto está en `@erplora/ui/sdk`: `recaptchaToken(siteKey, action)` pide el token de una acción al enviar y devuelve `undefined` sin clave o si Google no contesta en 10 s (`RECAPTCHA_TOKEN_TIMEOUT_MS`), y el formulario sale igual, sin token, y lo decide el servidor; el token viaja en el campo `recaptcha_token` (`RECAPTCHA_TOKEN_FIELD`). `loadRecaptcha(siteKey)` inserta el script una sola vez, con el nonce de la página, y oculta la insignia al hacerlo. La aplicación que lo usa declara los orígenes de Google al shell: `createShell({ trustedScriptOrigins: [...RECAPTCHA_SCRIPT_ORIGINS] })`, solo mientras haya clave de sitio.
-- **Ionic:** ninguno (un párrafo con dos enlaces).
 
 ## Cifras, importes y fechas
 

@@ -61,7 +61,7 @@ describe("sdk entry point", () => {
   });
 
   it("exposes reCAPTCHA Enterprise's loader for the public forms of the Hub and the SaaS", () => {
-    for (const name of ["loadRecaptcha", "recaptchaToken", "resetRecaptcha"]) {
+    for (const name of ["loadRecaptcha", "recaptchaToken", "resetRecaptcha", "useRecaptcha"]) {
       expect(typeof (sdk as Record<string, unknown>)[name], name).toBe("function");
     }
     expect(sdk.RECAPTCHA_SCRIPT).toBe("https://www.google.com/recaptcha/enterprise.js");

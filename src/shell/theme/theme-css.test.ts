@@ -70,6 +70,7 @@ describe('theme tokens: ours (--ep-*), none of OutfitKit', () => {
       '--ep-surface-muted': ['var(--ion-color-step-50)', '#101216'],
       '--ep-touch-min': ['48px'],
       '--ep-touch-lg': ['56px'],
+      '--ep-recaptcha-badge-room': ['76px'],
       '--ep-work-surface-min': ['480px'],
       '--ep-ring-accent': ['inset 0 0 0 1px var(--ion-color-primary)'],
       '--ep-scrim': ['rgba(0, 0, 0, 0.5)', 'rgba(0, 0, 0, 0.6)'],

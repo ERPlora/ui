@@ -119,3 +119,4 @@ export {
 } from "./subscriptions";
 export { useCommand, type OptimisticUpdates, type UseCommand, type UseCommandOptions } from "./use-command";
 export { RELEASE_GRACE_MS, useLive, type LiveStatus, type UseLive, type UseLiveOptions } from "./use-live";
+export { useRecaptcha } from "./use-recaptcha";
