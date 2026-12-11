@@ -12,9 +12,9 @@ const MEASURING = 'data-measuring';
 const WORD = /[^\s-]+-?/g;
 /** A text laid out so never wraps: it is cut, at most, and breaks no word. */
 const NO_WRAP = new Set(['nowrap', 'pre']);
-/** A cell of a column aligned to the right, where the table lays out figures (an amount, a count). A figure is never
- *  cut, by «…» or not: one that never wraps counts whole. */
-const FIGURES = 'data-table__cell--right';
+/** A cell the row marks as one whose text is never cut, by «…» or not (`keepsTextWhole`: a figure, a day with its
+ *  time): a text in it that never wraps counts whole. */
+const WHOLE = 'data-table__cell--whole';
 /** The second line of an amount, which gives way first in a column short of room. */
 const GIVES_WAY = '.data-table__secondary';
 
@@ -39,12 +39,12 @@ function widestWordPx(text: Text): number {
 }
 
 /** The widest piece of a text that must not break, in CSS px: its widest word or, for a text that never wraps, the
- *  whole of a figure and nothing of anything else. */
-function unbrokenPx(text: Text, figures: boolean): number {
+ *  whole of it in a cell that keeps its text whole and nothing anywhere else. */
+function unbrokenPx(text: Text, whole: boolean): number {
   const parent = text.parentElement;
   if (!parent) return 0;
   if (!NO_WRAP.has(getComputedStyle(parent).whiteSpace)) return widestWordPx(text);
-  return figures && !parent.closest(GIVES_WAY) ? runPx(text, 0, text.data.length) / cssZoomOf(parent) : 0;
+  return whole && !parent.closest(GIVES_WAY) ? runPx(text, 0, text.data.length) / cssZoomOf(parent) : 0;
 }
 
 /** The box a text's lines are laid in: its nearest element, up to the cell's content, that is not laid out inline. */
@@ -78,16 +78,16 @@ function headerBesidePx(label: Element, content: Element): number {
 
 /** What a cell needs so that no word of a text that may wrap breaks, in CSS px: the text's widest word, what stands
  *  beside its lines in the content laid out whole and the cell's padding and borders. A text that never wraps is cut,
- *  at most, and does not count; in a column aligned to the right it is a figure, which counts whole (an amount's
- *  second line aside). 0 for a cell with no such text. */
+ *  at most, and does not count; in a cell that keeps its text whole (a figure, a day with its time) it counts whole (an
+ *  amount's second line aside). 0 for a cell with no such text. */
 export function wordCellNeed(cell: HTMLElement): number {
   const content = cell.firstElementChild;
   if (!content) return 0;
   const beside = cell.closest('thead') ? headerBesidePx : besidePx;
-  const figures = cell.classList.contains(FIGURES);
+  const whole = cell.classList.contains(WHOLE);
   let need = 0;
   for (const text of textNodes(content)) {
-    const word = unbrokenPx(text, figures);
+    const word = unbrokenPx(text, whole);
     if (word) need = Math.max(need, word + beside(linesBox(text, content), content));
   }
   if (!need) return 0;
