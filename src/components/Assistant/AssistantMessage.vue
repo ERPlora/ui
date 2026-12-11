@@ -10,7 +10,7 @@ import { useI18n } from 'vue-i18n';
 import HubIcon from '../../shell/HubIcon.vue';
 import AssistantMarkdown from './AssistantMarkdown.vue';
 import AssistantWriting from './AssistantWriting.vue';
-import { assistantConfig, spentNoteKeyOf, verbKeyOf } from './config';
+import { assistantConfig, type PlanOffer, spentNoteKeyOf, verbKeyOf } from './config';
 import { errorView } from './guide';
 import type { Bubble, HandedFile } from './history';
 import { ASSISTANT_ICONS } from './icons';
@@ -24,8 +24,8 @@ const props = defineProps<{
   nameOf: (path: string) => string | undefined;
   /** The menu's name of an app, in the screen's language; none for an app it does not list. */
   appNameOf: (app: string) => string | undefined;
-  /** Who runs the business, on the web: «Upgrade plan» opens the plan's page on erplora.com. */
-  canUpgrade: boolean;
+  /** «Upgrade plan», which opens the plan's page on erplora.com, the host's line, or nothing (`planOfferOf`). */
+  planOffer: PlanOffer;
   planUrl: string;
   canSpeak: boolean;
   /** The host takes reports of an answer (`AssistantConfig.report`). */
@@ -295,7 +295,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
       <template v-else-if="failure.recovery === 'upgrade'">
         <!-- A plain link, as the menu's «Upgrade plan» (UpgradePlanLink): erplora.com's plan page, in a new tab. -->
         <a
-          v-if="canUpgrade && planUrl"
+          v-if="planOffer === 'link'"
           class="assistant-upgrade"
           :href="planUrl"
           target="_blank"
@@ -307,7 +307,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
           {{ t('assistant.upgrade') }}
         </a>
         <p
-          v-else
+          v-else-if="planOffer === 'note'"
           class="assistant-muted"
           data-testid="assistant-spent-note"
         >

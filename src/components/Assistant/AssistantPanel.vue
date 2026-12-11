@@ -19,7 +19,7 @@ import AssistantConfirm from './AssistantConfirm.vue';
 import AssistantEmpty from './AssistantEmpty.vue';
 import AssistantMessage from './AssistantMessage.vue';
 import AssistantReport from './AssistantReport.vue';
-import { assistantConfig, spentNoteKeyOf } from './config';
+import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
 import { useAssistant } from './state';
@@ -69,7 +69,7 @@ const appNameOf = (app: string) => session.menu.value.find((section) => section.
 const planUrl = config.planUrl?.() ?? '';
 const openPlan = (event: Event) => config.openPlan?.(client, event);
 // The plan is upgraded only on the web, where it is sold, and only by whoever the host says.
-const canUpgrade = computed(() => isWeb.value && (config.canUpgrade?.(session) ?? false));
+const planOffer = computed(() => planOfferOf(config.canUpgrade?.(session) ?? false, isWeb.value, planUrl));
 const canReport = config.report !== undefined;
 
 function media(query: string): MediaQueryList | undefined {
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
           :screen-exists="screenExists"
           :name-of="nameOf"
           :app-name-of="appNameOf"
-          :can-upgrade="canUpgrade"
+          :plan-offer="planOffer"
           :plan-url="planUrl"
           :can-speak="canSpeak"
           :can-report="canReport"
@@ -349,7 +349,7 @@ onBeforeUnmount(() => {
         >
           <span>{{ t('assistant.errors.noPlan') }}</span>
           <a
-            v-if="canUpgrade && planUrl"
+            v-if="planOffer === 'link'"
             class="assistant-foot-upgrade"
             :href="planUrl"
             target="_blank"
@@ -361,7 +361,7 @@ onBeforeUnmount(() => {
             {{ t('assistant.upgrade') }}
           </a>
           <span
-            v-else
+            v-else-if="planOffer === 'note'"
             data-testid="assistant-spent-note"
           >{{ t(spentNoteKeyOf(config)) }}</span>
         </div>

@@ -111,3 +111,13 @@ export function verbKeyOf(config: AssistantConfig, operation: string): string {
 export function spentNoteKeyOf(config: AssistantConfig): string {
   return config.spentNoteKey ?? 'assistant.askOwner';
 }
+
+/** What a spent allowance or a plan without the assistant offers this person: «Upgrade plan» (`link`) to whoever may
+ *  upgrade, on the web, with the plan's page; the host's line (`note`) to whoever may not; and nothing (`none`) to whoever
+ *  may upgrade but not from here (the installed app, or no plan's page came), who is never told to ask the owner. */
+export type PlanOffer = 'link' | 'note' | 'none';
+
+export function planOfferOf(mayUpgrade: boolean, onWeb: boolean, planUrl: string): PlanOffer {
+  if (!mayUpgrade) return 'note';
+  return onWeb && planUrl !== '' ? 'link' : 'none';
+}
