@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, watch } from 'vue';
 
-import { identityMinWidthPx, minWidthPx } from './cellTypes';
+import { identityMinWidthPx, keepsTextWhole, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
@@ -34,10 +34,10 @@ function remPx(): number {
 }
 
 /** A data column as the fit weighs it: its minimum, never less than the widest word of its cells on screen (`wordPx`),
- *  which in a column aligned to the right is its widest figure; beside the name, that column keeps its own minimum. */
+ *  which in a column that keeps its text whole is its widest text; beside the name, that column keeps its own minimum. */
 function fitColumn<T>(column: DataTableColumn<T>, wordPx: number, remPx: number): FitColumn {
   const ownMinPx = minWidthPx(column, false, remPx);
-  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, wordPx), ...(column.align === 'right' ? { ownMinPx } : {}) };
+  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, wordPx), ...(keepsTextWhole(column) ? { ownMinPx } : {}) };
 }
 
 /** The columns that fit beside `fixedPx`, and beside the arrow too once some column goes under the row. */
