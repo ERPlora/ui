@@ -26,7 +26,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - cuántos de algo (− n +) → `QuantityStepper`
 - un formulario público protegido por reCAPTCHA → sin componente: `useRecaptcha(siteKey)` de `@erplora/ui/sdk` carga
   el script de Google al mostrarse el formulario y `recaptchaToken(siteKey, action)` da el token al enviar; el único
-  aviso es la insignia que Google pinta en la esquina, sin texto nuestro
+  aviso es la insignia que Google pinta en la esquina, sin texto nuestro, y se ve mientras hay un formulario protegido
+  en pantalla (al salir a otra pantalla sin recargar se oculta)
 - poner una lista entera en orden arrastrando o con subir/bajar → `ReorderList`
 - recibir los ficheros que se arrastran desde el ordenador: en una pantalla con lista → `fileDrop` de `DataTable`; en otra
   pantalla → `useFileDrop` con `FileDropOverlay`

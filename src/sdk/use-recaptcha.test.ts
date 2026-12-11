@@ -16,7 +16,18 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  document.querySelectorAll("style[data-recaptcha-badge]").forEach((style) => style.remove());
 });
+
+const BADGE_HIDDEN = ".grecaptcha-badge { visibility: hidden; }";
+const hidingStyles = () => [...document.querySelectorAll("style[data-recaptcha-badge]")].map((style) => style.textContent);
+
+/** A form protected by reCAPTCHA on screen until its scope stops (the component unmounts). */
+function showForm(siteKey: Parameters<typeof useRecaptcha>[0] = "site-key") {
+  const scope = effectScope();
+  scope.run(() => useRecaptcha(siteKey));
+  return scope;
+}
 
 describe("useRecaptcha", () => {
   it("loads Google's script as the form shows, so the token comes at once on submit", () => {
@@ -59,5 +70,35 @@ describe("useRecaptcha", () => {
 
     expect(console.error).toHaveBeenCalledWith("reCAPTCHA: the script did not load", failure);
     scope.stop();
+  });
+
+  it("shows Google's badge while a protected form is on screen and hides it when the last one goes", () => {
+    // Google's script stays loaded when the app moves to a screen without a form, and so would its badge.
+    const first = showForm();
+    const second = showForm();
+    first.stop();
+    expect(hidingStyles()).toEqual([]);
+
+    second.stop();
+    expect(hidingStyles()).toEqual([BADGE_HIDDEN]);
+
+    const third = showForm();
+    expect(hidingStyles()).toEqual([]);
+    third.stop();
+    expect(hidingStyles()).toEqual([BADGE_HIDDEN]);
+  });
+
+  it("does not count a form while reCAPTCHA is off, nor once its site key goes", async () => {
+    const off = showForm("");
+    off.stop();
+    expect(hidingStyles()).toEqual([]);
+
+    const siteKey = ref("site-key");
+    const form = showForm(siteKey);
+    siteKey.value = "";
+    await nextTick();
+    expect(hidingStyles()).toEqual([BADGE_HIDDEN]);
+    form.stop();
+    expect(hidingStyles()).toEqual([BADGE_HIDDEN]);
   });
 });

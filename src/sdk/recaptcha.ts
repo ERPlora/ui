@@ -5,7 +5,8 @@
 //   - Our code inserts the script with the page's nonce (CSP `'strict-dynamic'` trusts what a nonced script inserts).
 //     In the SPA a script's address is a Trusted Types sink: the shell's `default` policy admits Google's two paths
 //     when the project passes `createShell({ trustedScriptOrigins: [...RECAPTCHA_SCRIPT_ORIGINS] })`.
-//   - Google paints its badge in the corner of the page; it stays as Google paints it, because it is Google's own notice.
+//   - Google paints its badge in the corner of the page, its own notice; `useRecaptcha` shows it while a protected form
+//     is on screen and hides it once the app moves on without one.
 //   - A token that cannot be had (Google blocked by an extension, down, slower than the timeout) is no token: the form
 //     still goes, and the server refuses it and says why.
 
