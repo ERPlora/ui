@@ -5,8 +5,7 @@
 //   - Our code inserts the script with the page's nonce (CSP `'strict-dynamic'` trusts what a nonced script inserts).
 //     In the SPA a script's address is a Trusted Types sink: the shell's `default` policy admits Google's two paths
 //     when the project passes `createShell({ trustedScriptOrigins: [...RECAPTCHA_SCRIPT_ORIGINS] })`.
-//   - The badge Google paints is hidden, which Google allows only with its notice near the form (`RecaptchaNotice`).
-//     The rule that hides it goes in with Google's script: reCAPTCHA off emits no CSS of it.
+//   - Google paints its badge in the corner of the page; it stays as Google paints it, because it is Google's own notice.
 //   - A token that cannot be had (Google blocked by an extension, down, slower than the timeout) is no token: the form
 //     still goes, and the server refuses it and says why.
 
@@ -23,8 +22,6 @@ export const RECAPTCHA_TOKEN_TIMEOUT_MS = 10_000;
 /** The form field the token travels in, as the server reads it. */
 export const RECAPTCHA_TOKEN_FIELD = "recaptcha_token";
 
-const BADGE_STYLE = ".grecaptcha-badge { visibility: hidden; }";
-
 /** What the forms use of `grecaptcha.enterprise`. */
 export interface RecaptchaEnterprise {
   ready(callback: () => void): void;
@@ -40,20 +37,10 @@ export interface RecaptchaEnv {
 
 let loading: { siteKey: string; promise: Promise<RecaptchaEnterprise> } | null = null;
 
-/** Hides Google's badge on `doc`, once. */
-function hideBadge(doc: Document): void {
-  if (doc.querySelector("style[data-recaptcha-badge]")) return;
-  const style = doc.createElement("style");
-  style.dataset.recaptchaBadge = "";
-  style.textContent = BADGE_STYLE;
-  doc.head.append(style);
-}
-
 /** `grecaptcha.enterprise` once ready, loading Google's script the first time. A failure rejects (and the next call
  *  tries again). */
 export function loadRecaptcha(siteKey: string, { doc = document, win = window }: RecaptchaEnv = {}): Promise<RecaptchaEnterprise> {
   if (loading?.siteKey === siteKey) return loading.promise;
-  hideBadge(doc);
   const present = (win as RecaptchaWindow).grecaptcha?.enterprise;
   const attempt = new Promise<RecaptchaEnterprise>((resolve, reject) => {
     if (present) {

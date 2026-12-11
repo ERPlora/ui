@@ -29,7 +29,6 @@ function page(options: { nonce?: string; loads?: boolean; execute?: Enterprise["
     createElement: (tag: string) => document.createElement(tag),
     querySelector: (selector: string) => {
       if (selector === "script[nonce]") return options.nonce ? nonced : null;
-      if (selector === "style[data-recaptcha-badge]") return styles[0] ?? null;
       return null;
     },
     head: {
@@ -96,19 +95,14 @@ describe("loadRecaptcha", () => {
     expect(ready).toHaveBeenCalledOnce();
   });
 
-  it("hides Google’s badge as its script goes in, with one style and never a second one", async () => {
-    // Google's terms allow the badge hidden only with its notice near the form (RecaptchaNotice). No style without
-    // the script: reCAPTCHA off emits no CSS of it.
+  it("leaves Google’s badge as Google paints it, with no style of its own", async () => {
+    // The badge in the corner is Google's notice: hiding it would oblige a sentence of ours near every form.
     const p = page({ loads: false });
 
     void loadRecaptcha("site-key", { doc: p.doc, win: p.win }).catch(() => undefined);
-    resetRecaptcha();
-    void loadRecaptcha("site-key", { doc: p.doc, win: p.win }).catch(() => undefined);
 
-    expect(p.appended).toHaveLength(2);
-    expect(p.styles.map((style) => [style.dataset.recaptchaBadge, style.textContent])).toEqual([
-      ["", ".grecaptcha-badge { visibility: hidden; }"],
-    ]);
+    expect(p.appended).toHaveLength(1);
+    expect(p.styles).toEqual([]);
   });
 
   it("rejects when the script fails, and tries again next time", async () => {
