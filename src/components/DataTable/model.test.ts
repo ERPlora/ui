@@ -64,6 +64,14 @@ describe('cellText', () => {
     const date = col({ key: 'day', cellType: 'date', format: () => '—' });
     expect([cellText(date, { day: null }, 'es'), cellText(date, { day: '2026-11-30' }, 'es')]).toEqual(['—', '30 nov 2026']);
   });
+
+  it('a `dateTime` column reads as its day and time in the person’s language, or as what its own `format` says', () => {
+    const at = col({ key: 'at', cellType: 'dateTime' });
+    expect(cellText(at, { at: '2026-11-27T06:39:00' }, 'es')).toBe('27 nov 2026, 6:39');
+    expect(cellText(at, { at: null }, 'es')).toBe('');
+    const own = col({ key: 'at', cellType: 'dateTime', format: () => '27 nov 2026 · 6:39' });
+    expect(cellText(own, { at: '2026-11-27T06:39:00' }, 'es')).toBe('27 nov 2026 · 6:39');
+  });
 });
 
 describe('client sort follows the value, not the painted text', () => {

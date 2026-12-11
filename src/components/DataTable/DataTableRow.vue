@@ -5,7 +5,7 @@
 import { IonCheckbox, IonIcon } from '@ionic/vue';
 import { computed } from 'vue';
 
-import { stopsRowOpen } from './cellTypes';
+import { keepsTextWhole, stopsRowOpen } from './cellTypes';
 import DataTableCell from './DataTableCell.vue';
 import DataTableRowActions from './DataTableRowActions.vue';
 import type { DataTableCellSlot } from './props';
@@ -82,7 +82,7 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
       :key="column.key"
       :scope="index === 0 ? 'row' : undefined"
       :data-column="column.key"
-      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0 }]"
+      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0, 'data-table__cell--whole': keepsTextWhole(column) }]"
       @click="onCellClick($event, column)"
     >
       <DataTableCell

@@ -9,9 +9,12 @@ export type DataTableSortDir = 'asc' | 'desc';
  *   - `tags`: one label per item of `tags`, the ones that fit and a «+N»;
  *   - `amount`: the column's text and, under it, its `secondary` one, which leaves first;
  *   - `date`: the day of `row[key]` in the person's language, long («30 nov 2026») or in figures («30/11/26»);
+ *   - `dateTime`: an instant, `row[key]` with its day and time in the person's language («30 nov 2026, 9:05»), or what
+ *     `format` says, on one line and never cut: the column keeps the width of its text and a less important column
+ *     leaves first, as for a figure;
  *   - `actions`: controls of its own, where a tap never opens the row.
  */
-export type DataTableCellType = 'text' | 'tags' | 'amount' | 'date' | 'actions';
+export type DataTableCellType = 'text' | 'tags' | 'amount' | 'date' | 'dateTime' | 'actions';
 
 /** Payload of `sortChange` (server mode). */
 export interface DataTableSort {

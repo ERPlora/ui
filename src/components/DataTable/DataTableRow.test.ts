@@ -37,6 +37,13 @@ describe('DataTableRow: one record as a row of the table', () => {
     expect(tr.findAll('td')[0].classes()).toContain('data-table__cell--right');
   });
 
+  it('marks the cells whose text is never cut, which the table measures whole: a figure and a day with its time', () => {
+    const marked = (shown: DataTableColumn<App>[]) => mountRow({ shown }).findAll('td').map((cell) => cell.classes().includes('data-table__cell--whole'));
+    expect(marked(COLUMNS)).toEqual([true]);
+    const booked: DataTableColumn<App> = { key: 'total', label: 'Booked', cellType: 'dateTime', format: () => '27 nov 2026 · 6:39' };
+    expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([false, true]);
+  });
+
   it('forwards the cell slots and hands over a click, Enter, Space and its checkbox', async () => {
     const wrapper = mountRow(
       { clickable: true, selectable: true, shown: [{ key: 'name', label: 'App', cell: 'name' }, COLUMNS[1]] },

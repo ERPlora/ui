@@ -75,7 +75,7 @@ describe('DataTable types', () => {
 
   it('a column says how long it stays by a number, what its cell holds and the narrowest it goes', () => {
     expectTypeOf<DataTableColumn<Item>['priority']>().toEqualTypeOf<number | undefined>();
-    expectTypeOf<DataTableCellType>().toEqualTypeOf<'text' | 'actions' | 'tags' | 'amount' | 'date'>();
+    expectTypeOf<DataTableCellType>().toEqualTypeOf<'text' | 'actions' | 'tags' | 'amount' | 'date' | 'dateTime'>();
     const column: DataTableColumn<Item> = { key: 'address', label: 'Web address', priority: 20, minWidth: '9rem', cellType: 'text' };
     // @ts-expect-error -- a priority is a number, no longer a level
     const level: DataTableColumn<Item> = { key: 'name', label: 'Name', priority: 'low' };
