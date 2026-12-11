@@ -34,6 +34,7 @@ defineProps<{
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  hyphens: auto;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
