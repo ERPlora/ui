@@ -68,13 +68,17 @@ export const markedField = (component: unknown, id: string, message: string | un
     ...extra,
   });
 export const submitButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__submit').element as HTMLElement;
-/** Save pressed and the page's command answered: `pending` while it goes, back once its answer is in. */
-export async function tryAnswered(w: VueWrapper): Promise<void> {
-  await click(submitButton(w));
+/** The page's command sent and answered: `pending` while it goes, back once its answer is in. */
+export async function answered(w: VueWrapper): Promise<void> {
   await w.setProps({ pending: true });
   await settle();
   await w.setProps({ pending: false });
   await settle();
+}
+/** Save pressed and the page's command answered. */
+export async function tryAnswered(w: VueWrapper): Promise<void> {
+  await click(submitButton(w));
+  await answered(w);
 }
 export const cancelButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__cancel').element as HTMLElement;
 export const closeButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__close').element as HTMLElement;
