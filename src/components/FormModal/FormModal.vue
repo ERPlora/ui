@@ -126,13 +126,21 @@ const unsaidReasons = computed<readonly string[]>(() => [
       .map(([, reason]) => reason),
   ),
 ]);
-/** A new try: every message is said again. Opening the dialog again is no new try: a page that keeps what was typed
- *  while it is closed (an order sheet closed to add a dish) keeps what was corrected too, and one that starts afresh
- *  clears its command's error. */
-function sayItAllAgain(): void {
-  refusal.sayItAllAgain();
-  void nextTick(readWhatTheFormSays);
-}
+/** The answer of a new try: every message is said again. A new or another refusal says so by itself; the same one
+ *  answered again, by `pending` going back once Save was pressed. A press the page stops before sending (what it judges
+ *  by itself) is no answer: nobody judged again what was corrected. Opening the dialog again is none either: a page that
+ *  keeps what was typed while it is closed (an order sheet closed to add a dish) keeps what was corrected too, and one
+ *  that starts afresh clears its command's error. */
+let tried = false;
+watch(
+  () => props.pending,
+  (sending) => {
+    if (sending || !tried) return;
+    tried = false;
+    refusal.sayItAllAgain();
+    void nextTick(readWhatTheFormSays);
+  },
+);
 /** The server's words for a refusal by fields: they say nothing but «look at the marks». */
 const POINTS_AT_THE_MARKS = 'invalid_payload';
 const marksNothing = computed(() => {
@@ -158,6 +166,7 @@ watch(
   open,
   (isOpen) => {
     if (!isOpen) return;
+    tried = false;
     returnFocusTo = focusedElement();
     presentation.value += 1;
   },
@@ -168,7 +177,7 @@ watch(
  *  native button in a custom footer (type submit by default) never submits twice, nor by mistake. */
 function submit(): void {
   if (props.pending || props.submitDisabled || props.readonly) return;
-  sayItAllAgain();
+  tried = true;
   emit('submit');
 }
 
