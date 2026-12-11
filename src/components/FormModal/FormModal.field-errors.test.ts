@@ -4,7 +4,7 @@ import { IonInput, IonSelect, IonTextarea } from '@ionic/vue';
 import { h } from 'vue';
 
 import { Combo } from '../Combo';
-import { byTestId, click, markedField, mountModal, settle, submitButton, unmountModals, type Props } from './__tests__/form-modal';
+import { byTestId, click, markedField, mountModal, settle, submitButton, tryAnswered, unmountModals, type Props } from './__tests__/form-modal';
 
 vi.mock('@ionic/vue', async (importOriginal) => (await import('./__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal));
 
@@ -193,11 +193,11 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(seen.at(-1)).toEqual(REFUSED.fields);
   });
 
-  it('comes back when Save is pressed again while the page still shows the same refusal', async () => {
+  it('comes back when the next try is answered with the same refusal', async () => {
     const { seen, wrapper } = mountFields(REFUSED, (errors) => [ionField(IonInput, 'email', errors.email)]);
     await settle();
     await fire(nativeInput('email'), typed());
-    await click(submitButton(wrapper));
+    await tryAnswered(wrapper);
     expect(seen.at(-1)).toEqual(REFUSED.fields);
   });
 
@@ -223,7 +223,7 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     await settle();
     expect(seen.at(-1)).toEqual({ name: 'Too long.' });
 
-    await click(submitButton(wrapper));
+    await tryAnswered(wrapper);
     expect(seen.at(-1)).toEqual(REFUSED.fields);
   });
 

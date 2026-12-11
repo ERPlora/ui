@@ -68,6 +68,14 @@ export const markedField = (component: unknown, id: string, message: string | un
     ...extra,
   });
 export const submitButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__submit').element as HTMLElement;
+/** Save pressed and the page's command answered: `pending` while it goes, back once its answer is in. */
+export async function tryAnswered(w: VueWrapper): Promise<void> {
+  await click(submitButton(w));
+  await w.setProps({ pending: true });
+  await settle();
+  await w.setProps({ pending: false });
+  await settle();
+}
 export const cancelButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__cancel').element as HTMLElement;
 export const closeButton = (w: VueWrapper): HTMLElement => w.get('.ep-form-modal__close').element as HTMLElement;
 /** The name a screen reader reads. Hydrated, `ion-button` moves `aria-label` from its host to the
