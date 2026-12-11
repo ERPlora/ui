@@ -27,7 +27,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - un formulario público protegido por reCAPTCHA → sin componente: `useRecaptcha(siteKey)` de `@erplora/ui/sdk` carga
   el script de Google al mostrarse el formulario y `recaptchaToken(siteKey, action)` da el token al enviar; el único
   aviso es la insignia que Google pinta en la esquina, sin texto nuestro, y se ve mientras hay un formulario protegido
-  en pantalla (al salir a otra pantalla sin recargar se oculta)
+  en pantalla (al salir a otra pantalla sin recargar se oculta); si el último botón del formulario o una barra fija
+  acabarían debajo de la insignia, se deja debajo de ellos el hueco `--ep-recaptcha-badge-room`
 - poner una lista entera en orden arrastrando o con subir/bajar → `ReorderList`
 - recibir los ficheros que se arrastran desde el ordenador: en una pantalla con lista → `fileDrop` de `DataTable`; en otra
   pantalla → `useFileDrop` con `FileDropOverlay`

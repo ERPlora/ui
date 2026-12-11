@@ -116,6 +116,10 @@
   --ep-touch-min: 48px;
   --ep-touch-lg: 56px;
 
+  /* Room Google's reCAPTCHA badge takes in the bottom right corner (60px tall, 14px above the bottom edge): a
+     protected form whose last or docked control would end under it leaves this much below that control. */
+  --ep-recaptcha-badge-room: 76px;
+
   /* Floor of a shell work surface. A surface pinned to `height: 100%` cannot overflow the
      shell's scroller, so in a short window (a landscape tablet at the counter) the page does not
      scroll and the screen is worked through a slit; the floor lets it grow and gives the scroll
