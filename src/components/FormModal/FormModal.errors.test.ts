@@ -4,7 +4,7 @@ import { IonInput } from '@ionic/vue';
 import { h } from 'vue';
 
 import { ApiError } from '../../sdk/errors';
-import { byTestId, cancelButton, click, markedField, mountModal, settle, submitButton, unmountModals, type Props } from './__tests__/form-modal';
+import { byTestId, cancelButton, click, markedField, mountModal, settle, submitButton, tryAnswered, unmountModals, type Props } from './__tests__/form-modal';
 
 vi.mock('@ionic/vue', async (importOriginal) => (await import('./__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal));
 
@@ -119,7 +119,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
     await fire('email', typed());
     await click(submitButton(wrapper));
     expect(wrapper.emitted('submit')).toHaveLength(1);
-    expect(notice(wrapper).exists()).toBe(true);
+    expect(notice(wrapper).exists()).toBe(false);
 
     await fire('email', typed());
     await wrapper.setProps({ error: null });
@@ -138,7 +138,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
     await wrapper.setProps({ open: true });
     await settle();
     expect(notice(wrapper).exists()).toBe(false);
-    await click(submitButton(wrapper));
+    await tryAnswered(wrapper);
     expect(notice(wrapper).exists()).toBe(true);
   });
 
@@ -316,12 +316,12 @@ describe('FormModal: a refused field that nothing in the form says', () => {
     expect(banner(wrapper).text()).not.toContain('Not a valid email.');
   });
 
-  it('comes back when Save is pressed again while the page still shows the same refusal', async () => {
+  it('comes back when the next try is answered with the same refusal', async () => {
     const wrapper = mountFields(refusal({ quantity: 'Must be above 0.' }), () => [blank('quantity', { name: 'quantity' })]);
     await settle();
     await type('quantity');
     expect(banner(wrapper).exists()).toBe(false);
-    await click(submitButton(wrapper));
+    await tryAnswered(wrapper);
     expect(banner(wrapper).text()).toContain('Must be above 0.');
   });
 
