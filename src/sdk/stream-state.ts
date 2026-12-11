@@ -36,6 +36,8 @@ export interface Connection {
   live: boolean;
   /** A change of its subscriptions is on its way: the next one waits for its answer. */
   posting: boolean;
+  /** The number of the last change sent: the server applies them in this order. */
+  seq: number;
 }
 
 export type TimerName = "debounce" | "backoff" | "watchdog" | "hidden";

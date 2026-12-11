@@ -28,7 +28,7 @@ type PostBehaviour = { kind: "status"; status: number } | { kind: "reject"; erro
 interface Post {
   url: string;
   init: RequestInit;
-  body: { token: string; add: WireSub[]; remove: string[] };
+  body: { token: string; seq: number; add: WireSub[]; remove: string[] };
   /** Answers a held change with `status`. */
   release(status?: number): void;
 }

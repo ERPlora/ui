@@ -23,7 +23,12 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     expect(h.net.calls).toHaveLength(1);
     expect(call.aborted()).toBe(false);
     expect(h.net.posts.map((post) => post.body)).toEqual([
-      { token: TOKEN, add: [{ id: expect.stringMatching(/^[0-9a-f]{8}$/), op: "demo.item.stats", params: { day: 1 } }], remove: [] },
+      {
+        token: TOKEN,
+        seq: 1,
+        add: [{ id: expect.stringMatching(/^[0-9a-f]{8}$/), op: "demo.item.stats", params: { day: 1 } }],
+        remove: [],
+      },
     ]);
     expect(h.manager.status()).toBe("live");
   });
@@ -61,6 +66,7 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     expect(h.net.posts.map((post) => post.body)).toEqual([
       {
         token: TOKEN,
+        seq: 1,
         add: [{ id: expect.any(String), op: "demo.item.list", params: { category: "b" } }],
         remove: [unsubscribeOld.id],
       },
@@ -102,6 +108,7 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     await settle();
 
     expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op))).toEqual([["demo.item.stats"], ["demo.item.detail"]]);
+    expect(h.net.posts.map((post) => post.body.seq)).toEqual([1, 2]);
     expect(h.net.calls).toHaveLength(1);
   });
 
@@ -135,7 +142,7 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     expect(h.logger.warn).toHaveBeenCalled();
   });
 
-  it("opens the stream again on a change when its hello gave no token", async () => {
+  it("opens the stream again with everything on each change while its hello gave no token", async () => {
     const h = setup();
     h.manager.subscribe("demo.item.list", {}, () => {});
     await h.clock.advance(150);
@@ -147,6 +154,33 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
 
     expect(h.net.posts).toEqual([]);
     expect(h.net.calls).toHaveLength(2);
+    expect(h.net.calls[1].subs.map((sub) => sub.op)).toEqual(["demo.item.list", "demo.item.stats"]);
+  });
+
+  it("asks again with its next change for a subscription the stream let go", async () => {
+    const h = setup();
+    const app = h.manager.subscribe("demo.item.list", {}, () => {});
+    const call = await goLive(h);
+    call.push(`event: error\ndata: ${JSON.stringify({ id: app.id, error: { code: "app_inactive", message: "off" }, dropped: true })}\n\n`);
+    await settle();
+
+    h.manager.subscribe("demo.item.stats", {}, () => {});
+    await h.clock.advance(150);
+
+    expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op).sort())).toEqual([["demo.item.list", "demo.item.stats"]]);
+  });
+
+  it("does not ask again for a subscription whose error the stream kept", async () => {
+    const h = setup();
+    const list = h.manager.subscribe("demo.item.list", {}, () => {});
+    const call = await goLive(h);
+    call.push(`event: error\ndata: ${JSON.stringify({ id: list.id, error: { code: "internal_error", message: "x" } })}\n\n`);
+    await settle();
+
+    h.manager.subscribe("demo.item.stats", {}, () => {});
+    await h.clock.advance(150);
+
+    expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op))).toEqual([["demo.item.stats"]]);
   });
 
   it("after a reconnection, changes are told against what the new stream opened with", async () => {
@@ -190,7 +224,7 @@ describe("createStreamManager: running one subscription again", () => {
     await settle();
 
     expect(h.net.posts.map((post) => post.body)).toEqual([
-      { token: TOKEN, add: [{ id: list.id, op: "demo.item.list", params: {} }], remove: [] },
+      { token: TOKEN, seq: 1, add: [{ id: list.id, op: "demo.item.list", params: {} }], remove: [] },
     ]);
     expect(h.net.calls).toHaveLength(1);
   });

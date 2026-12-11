@@ -96,6 +96,8 @@ function deliverResult(s: StreamState, payload: Payload, id: string | undefined)
 
 function deliverError(s: StreamState, payload: Payload, id: string | undefined): void {
   const error = parseErrorEnvelope(LIVE_ERROR_STATUS, payload);
+  // The stream let it go (permission withdrawn, app off): the next change asks for it again, if it is still followed.
+  if (payload.dropped === true && id) s.current?.subs.delete(id);
   if (payload.id === undefined) s.registry.broadcast({ type: "error", error });
   else if (id) s.registry.emitTo(id, { type: "error", error });
   leaving(s, error);
@@ -185,7 +187,8 @@ export function sendChanges(s: StreamState): void {
   }
   conn.subs = active;
   conn.posting = true;
-  void postChange(s, conn, JSON.stringify({ token: conn.token, add, remove }));
+  conn.seq += 1;
+  void postChange(s, conn, JSON.stringify({ token: conn.token, seq: conn.seq, add, remove }));
 }
 
 async function postChange(s: StreamState, conn: Connection, body: string): Promise<void> {
@@ -230,6 +233,7 @@ export function connect(s: StreamState): void {
     subs: new Set(list.map((sub) => sub.id)),
     live: false,
     posting: false,
+    seq: 0,
   };
   s.current = conn;
   setStatus(s, s.status === "reconnecting" ? "reconnecting" : "connecting");

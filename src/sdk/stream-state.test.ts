@@ -90,7 +90,7 @@ describe("disconnect", () => {
     const s = createStreamState(h.options);
     const controller = new AbortController();
     const watchdog = vi.fn();
-    s.current = { controller, subs: new Set(), live: false, posting: false };
+    s.current = { controller, subs: new Set(), live: false, posting: false, seq: 0 };
     s.timers.watchdog = h.clock.setTimeout(watchdog, 10);
     disconnect(s);
     expect(controller.signal.aborted).toBe(true);

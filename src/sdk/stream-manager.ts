@@ -129,7 +129,7 @@ export function createStreamManager(opts: StreamManagerOptions): StreamManager {
     },
     reconnect: () => reconnect(s),
     rerun(id) {
-      if (s.closed || !s.current?.live || !s.current.subs.has(id)) return;
+      if (s.closed || !s.current?.live) return;
       s.rerun.add(id);
       sendChanges(s);
     },
