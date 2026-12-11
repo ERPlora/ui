@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
 
+import { keepsTextWhole } from './cellTypes';
 import type { ColumnPlacement } from './columnFit';
 import type { ActionsWidths } from './rowActions';
 import type { DataTableColumn } from './types';
@@ -37,10 +38,14 @@ function names(texts: readonly string[]) {
   return rows.length ? [h('table', [h('tbody', rows)])] : [];
 }
 
-/** Rows of cells by column key, painted with no padding (happy-dom lays nothing out). */
-function valueRows(rows: readonly Record<string, string>[]) {
-  const cells = (row: Record<string, string>) =>
-    Object.entries(row).map(([key, text]) => h('td', { 'data-column': key }, [h('div', [h('span', { class: 'data-table__text' }, text)])]));
+/** Rows of cells by column key, painted with no padding (happy-dom lays nothing out). A column whose text is never cut
+ *  (`whole`: a figure, a day with its time) paints it as the table does: on one line, in a cell the row marks. */
+function valueRows(rows: readonly Record<string, string>[], whole: ReadonlySet<string>) {
+  const cell = (key: string, text: string) =>
+    whole.has(key)
+      ? h('td', { class: 'data-table__cell data-table__cell--whole', 'data-column': key }, [h('div', [h('span', { class: 'data-table__text', style: 'white-space: nowrap' }, text)])])
+      : h('td', { 'data-column': key }, [h('div', [h('span', { class: 'data-table__text' }, text)])]);
+  const cells = (row: Record<string, string>) => Object.entries(row).map(([key, text]) => cell(key, text));
   return rows.length ? [h('table', [h('tbody', rows.map((row) => h('tr', cells(row))))])] : [];
 }
 
@@ -70,15 +75,16 @@ const Host = defineComponent({
         [
           ...(props.cells ? [actionsRow(actionsFolded.value ? props.cells.folded : props.cells.buttons, actionsFolded.value)] : []),
           ...names(props.names),
-          ...valueRows(props.values),
+          ...valueRows(props.values, new Set(props.columns.filter(keepsTextWhole).map((column) => column.key))),
         ],
       );
   },
 });
 
 /** Mounts the host and lets it measure its box, as it does once the box is on the page. */
-async function mounted(props: Record<string, unknown> = {}): Promise<ReturnType<typeof mount>> {
-  const wrapper = mount(Host, { props });
+async function mounted(props: Record<string, unknown> = {}, { onPage = false } = {}): Promise<ReturnType<typeof mount>> {
+  // happy-dom computes styles (a figure's `white-space`) only for what is on the page.
+  const wrapper = mount(Host, { props, ...(onPage ? { attachTo: document.body } : {}) });
   await nextTick();
   await nextTick();
   return wrapper;
@@ -424,6 +430,30 @@ describe('useColumnFit: how wide each column in the table is', () => {
     const wrapper = await mounted({ columns: IDENTITY, names: ['Supercalifragilísticoespialidoso'], values: [{ sku: 'SKU-100045-A' }] });
     expect(fitOf(wrapper).hidden).toEqual([]);
     expect(widthsOf(wrapper)).toEqual({ sku: 80, price: 80, notes: 80 });
+  });
+
+  it('a figure, in a column aligned to the right, is never cut: a less important column leaves first', async () => {
+    measureText();
+    const columns = IDENTITY.map((column) => (column.key === 'price' ? { ...column, align: 'right' as const } : column));
+    // The same box as above, where the SKU stays at its minimum: the price, 11 characters (88px), needs 8px over its
+    // 5rem, so the least important column leaves before the figure is cut, and the name keeps its word.
+    width = 256 + 3 * 80 + 52;
+    const wrapper = await mounted({ columns, names: ['Supercalifragilísticoespialidoso'], values: [{ sku: 'SKU-100045-A', price: '12.345,99 €' }] }, { onPage: true });
+    expect(fitOf(wrapper).hidden).toEqual(['notes']);
+    expect(widthsOf(wrapper)).toEqual({ sku: 96, price: 88 });
+    wrapper.unmount();
+  });
+
+  it.each([['figure', { align: 'right' as const }, '12.345,99 €'], ['day with its time', { cellType: 'dateTime' as const }, '27/11, 6:39']])(
+    'beside the name, the last column keeps its %s whole: the name gives up the room it asks over its minimum', async (_, own, text) => {
+    measureText();
+    const columns = [IDENTITY[0], { ...COLUMNS[2], ...own }];
+    // Its 11 characters need 8px over the price's 5rem and the box has 4 over the minimums: the price stays, whole.
+    width = NAME_MIN + 80 + 52 + 4;
+    const wrapper = await mounted({ columns, values: [{ price: text }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'price'], hidden: [] });
+    expect(widthsOf(wrapper)).toEqual({ price: 88 });
+    wrapper.unmount();
   });
 
   it('a name wider than the row breaks anyway, so the column left beside it still grows to show its content', async () => {

@@ -6,6 +6,9 @@ export interface FitColumn {
   /** Lower stays longer. */
   priority?: number;
   minWidthPx: number;
+  /** The minimum the column declares, when a figure of its cells asks for more (`minWidthPx`): the last column beside
+   *  the name stays while this one fits, and the name gives up the rest. */
+  ownMinPx?: number;
 }
 
 export interface ColumnFitInput {
@@ -40,7 +43,8 @@ export function fitColumns({ availablePx, columns, choices, fixedPx, identityWor
   let used = fixedPx + sumWidths(inTable);
   for (const column of dropOrder(others, placements)) {
     const lastBesideName = inTable.size === 2;
-    if (used + (lastBesideName ? 0 : wordPx) <= availablePx) break;
+    const figureOverPx = column.minWidthPx - (column.ownMinPx ?? column.minWidthPx);
+    if (used + (lastBesideName ? -figureOverPx : wordPx) <= availablePx) break;
     inTable.delete(column);
     used -= column.minWidthPx;
   }

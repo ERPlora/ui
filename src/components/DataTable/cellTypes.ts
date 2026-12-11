@@ -1,8 +1,8 @@
 import type { DataTableCellType, DataTableColumn } from './types';
 
 /** The narrowest a column goes when it does not say: room for what never leaves it (a short text, a figure, a day in
- *  figures, a label beside its «+N», one 44px button). */
-const CELL_MIN_WIDTH: Record<DataTableCellType, string> = { text: '5.5rem', amount: '5.5rem', date: '5rem', tags: '8rem', actions: '2.75rem' };
+ *  figures, a label beside its «+N», one 44px button); a day with its time then keeps the width it measures. */
+const CELL_MIN_WIDTH: Record<DataTableCellType, string> = { text: '5.5rem', amount: '5.5rem', date: '5rem', dateTime: '5.5rem', tags: '8rem', actions: '2.75rem' };
 /** The first column names the row: it keeps room for a name before any other column. On a phone the name gives up
  *  more of its room before a data column leaves. */
 const IDENTITY_MIN_WIDTH = '8rem';
@@ -37,6 +37,12 @@ export function identityMinWidthPx<T>(column: DataTableColumn<T>, phone: boolean
   if (column.minWidth) return minWidthPx(column, true, remPx);
   const name = lengthPx(phone ? PHONE_IDENTITY_MIN_WIDTH : IDENTITY_MIN_WIDTH, remPx) ?? 0;
   return name + (column.identity ? IDENTITY_ICON_PX + IDENTITY_ICON_GAP_REM * remPx : 0);
+}
+
+/** A column whose text is never cut, by «…» or not: a figure, in a column aligned to the right, or a day with its time.
+ *  It keeps the width of its widest text, and a less important column leaves first. */
+export function keepsTextWhole<T>(column: DataTableColumn<T>): boolean {
+  return column.align === 'right' || column.cellType === 'dateTime';
 }
 
 export function stopsRowOpen<T>(column: DataTableColumn<T>): boolean {

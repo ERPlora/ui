@@ -37,10 +37,12 @@ export function rowKeyOf<T extends object>(row: T, rowKey: DataTableRowKey<T>): 
   return value === null || value === undefined ? '' : String(value);
 }
 
-/** What the kind of a cell says by itself: its labels, its day. `''` for a row without any. */
+/** What the kind of a cell says by itself: its labels, its day, its day and time unless its `format` says it. `''` for a
+ *  row without any. */
 function ownText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
   if (column.cellType === 'tags') return (column.tags?.(row) ?? []).join(', ');
   if (column.cellType === 'date') return formatDateTime(fields(row)[column.key] as string | null | undefined, locale, { only: 'day' });
+  if (column.cellType === 'dateTime' && !column.format) return formatDateTime(fields(row)[column.key] as string | null | undefined, locale);
   return '';
 }
 

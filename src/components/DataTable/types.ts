@@ -5,13 +5,16 @@ export type DataTableSortDir = 'asc' | 'desc';
 
 /**
  * What a cell holds, and how it gives way in a column too narrow for it (it is whole again under the opened row):
- *   - `text`: the column's text on one line, cut by «…», also a long one;
+ *   - `text`: the column's text on one line, cut by «…», also a long one, but in a column aligned to the right;
  *   - `tags`: one label per item of `tags`, the ones that fit and a «+N»;
  *   - `amount`: the column's text and, under it, its `secondary` one, which leaves first;
  *   - `date`: the day of `row[key]` in the person's language, long («30 nov 2026») or in figures («30/11/26»);
+ *   - `dateTime`: an instant, `row[key]` with its day and time in the person's language («30 nov 2026, 9:05»), or what
+ *     `format` says, on one line and never cut: the column keeps the width of its text and a less important column
+ *     leaves first, as for a figure;
  *   - `actions`: controls of its own, where a tap never opens the row.
  */
-export type DataTableCellType = 'text' | 'tags' | 'amount' | 'date' | 'actions';
+export type DataTableCellType = 'text' | 'tags' | 'amount' | 'date' | 'dateTime' | 'actions';
 
 /** Payload of `sortChange` (server mode). */
 export interface DataTableSort {
@@ -174,6 +177,7 @@ export interface DataTableColumn<T = Record<string, unknown>> {
    *  compares `row[key]` when it is data (number, boolean, Date, ISO date/time or numeric string; null
    *  last) and the painted text for anything else. */
   sortValue?: (row: T) => unknown;
+  /** `right` lays out figures (an amount, a count): a figure is never cut, so a less important column leaves first. */
   align?: 'left' | 'right' | 'center';
   /** Client mode: sortable unless `false`. Server mode: only when `true` (emits `sortChange`). */
   sortable?: boolean;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellMinWidth, identityMinWidthPx, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
+import { cellMinWidth, identityMinWidthPx, keepsTextWhole, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
 import type { DataTableCellType } from './types';
 
 describe('cellMinWidth: the narrowest a column goes', () => {
@@ -86,6 +86,18 @@ describe('identityMinWidthPx: the room the first column keeps for the record’s
   it('a column that says its own minWidth keeps it, icon or not, on any screen', () => {
     expect(identityMinWidthPx({ ...withIcon, minWidth: '10rem' }, true, 16)).toBe(160);
     expect(identityMinWidthPx({ ...name, minWidth: '10rem' }, false, 16)).toBe(160);
+  });
+});
+
+describe('keepsTextWhole: a column whose text is never cut', () => {
+  it('a figure, in a column aligned to the right, and a day with its time', () => {
+    expect(keepsTextWhole({ key: 'total', label: 'Total', align: 'right' })).toBe(true);
+    expect(keepsTextWhole({ key: 'booked_at', label: 'Booked', cellType: 'dateTime' })).toBe(true);
+  });
+
+  it('not a text, which «…» cuts, nor a day alone, which goes in figures where the long one does not fit', () => {
+    expect(keepsTextWhole({ key: 'name', label: 'Name' })).toBe(false);
+    expect(keepsTextWhole({ key: 'day', label: 'Day', cellType: 'date' })).toBe(false);
   });
 });
 

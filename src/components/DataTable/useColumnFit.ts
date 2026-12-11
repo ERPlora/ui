@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, watch } from 'vue';
 
-import { identityMinWidthPx, minWidthPx } from './cellTypes';
+import { identityMinWidthPx, keepsTextWhole, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
@@ -31,6 +31,13 @@ export interface ColumnFitSource<T> {
 /** The root font size in px: `rem` follows the interface size the person picked. */
 function remPx(): number {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_REM_PX;
+}
+
+/** A data column as the fit weighs it: its minimum, never less than the widest word of its cells on screen (`wordPx`),
+ *  which in a column that keeps its text whole is its widest text; beside the name, that column keeps its own minimum. */
+function fitColumn<T>(column: DataTableColumn<T>, wordPx: number, remPx: number): FitColumn {
+  const ownMinPx = minWidthPx(column, false, remPx);
+  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, wordPx), ...(keepsTextWhole(column) ? { ownMinPx } : {}) };
 }
 
 /** The columns that fit beside `fixedPx`, and beside the arrow too once some column goes under the row. */
@@ -138,9 +145,10 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
  *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
- *  less than the widest word of its cells on screen needs: a less important column leaves before a word breaks, but a
- *  word of the name never sends away the last column beside it. Each data column is as wide as its content within its
- *  limits (`widths`); one that stays narrower is `tight`. */
+ *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
+ *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
+ *  last column beside it. Each data column is as wide as its content within its limits (`widths`); one that stays
+ *  narrower is `tight`. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
@@ -151,11 +159,10 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const fitInput = computed(() => ({
     availablePx: width.value > 0 ? width.value : Number.POSITIVE_INFINITY,
     columns: source.columns().map(
-      (column, index): FitColumn => ({
-        key: column.key,
-        priority: column.priority,
-        minWidthPx: index === 0 ? identityMinWidthPx(column, phone.value, rem.value) : Math.max(minWidthPx(column, false, rem.value), words.value[column.key] ?? 0),
-      }),
+      (column, index): FitColumn =>
+        index === 0
+          ? { key: column.key, priority: column.priority, minWidthPx: identityMinWidthPx(column, phone.value, rem.value) }
+          : fitColumn(column, words.value[column.key] ?? 0, rem.value),
     ),
     choices: source.placements(),
     identityWordPx: words.value[source.columns()[0]?.key ?? ''] ?? 0,
