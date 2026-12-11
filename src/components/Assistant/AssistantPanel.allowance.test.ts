@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { applySurface } from '../../shell/surface';
 import { assistant, panel, script, setUpPanel, tearDownPanel, USAGE } from './__tests__/assistant-panel';
 import { EMPLOYEE, flush, PLAN_URL } from './__tests__/mount-assistant';
 import type { AssistantConfig } from './config';
+import type { TurnFrame } from './stream';
 
 vi.mock('@ionic/vue', async (importOriginal) => {
   const { IonModalStub } = await import('../FormModal/__tests__/ionModalStub');
@@ -216,5 +218,46 @@ describe('AssistantPanel', () => {
     expect(foot.get('[data-testid="assistant-spent-note"]').text()).toBe('Cada negocio tiene su propio asistente.');
     expect(foot.text()).not.toContain('Pídele a quien administra el negocio que mejore el plan.');
     expect(foot.find('[data-testid="assistant-no-plan-upgrade"]').exists()).toBe(false);
+  });
+
+  describe('whoever may upgrade the plan, where it cannot be upgraded from here, is never told to ask the owner', () => {
+    const SPENT: TurnFrame = { type: 'error', code: 'assistant.quota_exceeded', used: 30, limit: 30, resets_at: '2026-11-01T00:00:00Z', demo: false };
+    const ASK_OWNER = 'Pídele a quien administra el negocio que mejore el plan.';
+
+    afterEach(() => applySurface('web'));
+
+    it.each([
+      ['in the installed app', 'mobile' as const, {}],
+      ["on the web without the plan's page", 'web' as const, { planUrl: () => '' }],
+    ])('a spent month, %s: the numbers and the day they renew, nothing else', async (_where, surface, config) => {
+      applySurface(surface);
+      script.push([SPENT]);
+      const m = await panel({ usage: { ...USAGE, used: 25 }, config });
+      await assistant.ask('Hola');
+      await flush();
+      const failure = m.wrapper.get('[data-testid="assistant-failure"]');
+      expect(failure.get('p').text()).toBe('Has usado todos los mensajes del asistente de este mes (30 de 30). Se renuevan el 1 de noviembre.');
+      expect(failure.text()).not.toContain(ASK_OWNER);
+      expect(m.wrapper.find('[data-testid="assistant-spent-note"]').exists()).toBe(false);
+      expect(m.wrapper.find('[data-testid="assistant-upgrade"]').exists()).toBe(false);
+    });
+
+    it('a plan without the assistant, in the installed app: says so, with neither «Upgrade plan» nor a line to ask', async () => {
+      applySurface('mobile');
+      const m = await panel({ usage: { ...USAGE, used: 0, limit: 0 } });
+      const foot = m.wrapper.get('[data-testid="assistant-no-plan"]');
+      expect(foot.text()).toBe('Tu plan no incluye el asistente.');
+      expect(foot.find('[data-testid="assistant-spent-note"]').exists()).toBe(false);
+      expect(foot.find('[data-testid="assistant-no-plan-upgrade"]').exists()).toBe(false);
+    });
+
+    it('whoever may not upgrade is still told to ask, in the installed app too', async () => {
+      applySurface('mobile');
+      script.push([SPENT]);
+      const m = await panel({ usage: { ...USAGE, used: 25 }, session: EMPLOYEE });
+      await assistant.ask('Hola');
+      await flush();
+      expect(m.wrapper.get('[data-testid="assistant-failure"] [data-testid="assistant-spent-note"]').text()).toBe(ASK_OWNER);
+    });
   });
 });

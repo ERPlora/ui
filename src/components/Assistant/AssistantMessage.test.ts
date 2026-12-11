@@ -26,7 +26,7 @@ function mountBubble(bubble: Bubble, extra: Record<string, unknown> = {}, locale
       nameOf: (path: string) => ({ '/settings': 'Ajustes', '/customer/customers': 'Clientes' })[path.split('#')[0]],
       // The menu's name of an app, in the screen's language; none for an app it does not list.
       appNameOf: (app: string) => ({ demo: 'Demo', invoice: 'Facturación' })[app],
-      canUpgrade: false,
+      planOffer: 'note',
       planUrl: '',
       canSpeak: false,
       canReport: true,
@@ -251,7 +251,7 @@ describe('AssistantMessage', () => {
 
   it('a spent allowance: the numbers, when they come back, and the plan for who may upgrade it', async () => {
     const spent = answer({ error: 'assistant.quota_exceeded', details: { used: 30, limit: 30, resets_at: '2026-11-01T00:00:00Z' } });
-    const owner = await mountBubble(spent, { canUpgrade: true, planUrl: 'https://erplora.com/hubs/a/plan' });
+    const owner = await mountBubble(spent, { planOffer: 'link', planUrl: 'https://erplora.com/hubs/a/plan' });
     expect(owner.wrapper.text()).toContain('Has usado todos los mensajes del asistente de este mes (30 de 30).');
     expect(owner.wrapper.text()).toContain('Se renuevan el 1 de noviembre.');
     expect(owner.wrapper.find('[data-testid="assistant-upgrade"]').attributes('href')).toBe('https://erplora.com/hubs/a/plan');
@@ -264,7 +264,7 @@ describe('AssistantMessage', () => {
 
   it('«Upgrade plan» tells the panel of its click, with the event: the host may take it from the link', async () => {
     const spent = answer({ error: 'assistant.quota_exceeded', details: { used: 30, limit: 30, resets_at: '2026-11-01T00:00:00Z' } });
-    const owner = await mountBubble(spent, { canUpgrade: true, planUrl: 'https://erplora.com/hubs/a/plan' });
+    const owner = await mountBubble(spent, { planOffer: 'link', planUrl: 'https://erplora.com/hubs/a/plan' });
     const link = owner.wrapper.get('[data-testid="assistant-upgrade"]');
     link.element.addEventListener('click', (seen) => seen.preventDefault(), { once: true });
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -285,7 +285,7 @@ describe('AssistantMessage', () => {
     expect(en.wrapper.get('[data-testid="assistant-spent-note"]').text()).toBe('Each business has its own assistant.');
     en.wrapper.unmount();
     // Who may upgrade still gets «Upgrade plan», never the host's line as well.
-    const owner = await mountBubble(spent, { canUpgrade: true, planUrl: 'https://erplora.com/hubs/a/plan' });
+    const owner = await mountBubble(spent, { planOffer: 'link', planUrl: 'https://erplora.com/hubs/a/plan' });
     expect(owner.wrapper.find('[data-testid="assistant-upgrade"]').exists()).toBe(true);
     expect(owner.wrapper.find('[data-testid="assistant-spent-note"]').exists()).toBe(false);
     owner.wrapper.unmount();
