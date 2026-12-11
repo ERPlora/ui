@@ -85,7 +85,7 @@ describe("createStreamManager: subscriptions", () => {
     expect(h.net.calls).toHaveLength(1);
   });
 
-  it("reopens exactly once, 150 ms after the last change of the subscription set", async () => {
+  it("sends the open stream one change, 150 ms after the last change of the subscription set", async () => {
     const h = setup();
     h.manager.subscribe("demo.item.list", {}, () => {});
     const first = await goLive(h);
@@ -95,13 +95,15 @@ describe("createStreamManager: subscriptions", () => {
     await h.clock.advance(100);
     offStats();
     await h.clock.advance(149);
-    expect(h.net.calls).toHaveLength(1);
+    expect(h.net.posts).toHaveLength(0);
     await h.clock.advance(1);
-    expect(h.net.calls).toHaveLength(2);
-    expect(first.aborted()).toBe(true);
-    expect(h.net.calls[1].subs.map((s) => s.op)).toEqual(["demo.item.list", "demo.item.detail"]);
+    expect(h.net.posts.map((post) => [post.body.add.map((s) => s.op), post.body.remove])).toEqual([
+      [["demo.item.detail"], []],
+    ]);
+    expect(first.aborted()).toBe(false);
     await h.clock.advance(5000);
-    expect(h.net.calls).toHaveLength(2);
+    expect(h.net.calls).toHaveLength(1);
+    expect(h.net.posts).toHaveLength(1);
   });
 
   it("ignores frames that still arrive on a superseded connection", async () => {
@@ -110,8 +112,7 @@ describe("createStreamManager: subscriptions", () => {
     const rec = recorder();
     h.manager.subscribe("demo.item.list", {}, rec.fn);
     const old = await goLive(h);
-    h.manager.subscribe("demo.item.stats", {}, () => {});
-    await h.clock.advance(150);
+    h.manager.reconnect();
     expect(old.aborted()).toBe(true);
     old.push(result(old.subs[0].id, ["stale"], 99) + "retry: 60000\n\n" + HELLO);
     await settle();

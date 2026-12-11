@@ -2,10 +2,11 @@
  * `useLive(op, params)`: the live result of a query operation, kept up to date by the tab's stream.
  *
  * - Subscribes when the component mounts (at once outside a component, e.g. in an effect scope).
- * - `params` may be a value, a ref or a getter; a change of content (deep) re-subscribes. The old
- *   data stays visible, with `status` `loading`, until the new result arrives.
+ * - `params` may be a value, a ref or a getter; a change of content (deep) re-subscribes: the open stream
+ *   runs only the new query, the others are left alone. The old data stays visible, with `status`
+ *   `loading`, until the new result arrives.
  * - In an Ionic page, `ionViewDidLeave` and unmounting release the subscription after a 2 s grace,
- *   so a quick back-navigation reuses it without reopening the stream; `ionViewWillEnter`
+ *   so a quick back-navigation reuses it without the server running it again; `ionViewWillEnter`
  *   resumes. The data is never cleared while away.
  * - `data` is the server result with the optimistic overlays of `useCommand` applied.
  * - `status`: `reconnecting` while the stream recovers, `error` after an error frame (data kept),
@@ -45,6 +46,9 @@ export interface UseLive<T> {
   error: Readonly<Ref<ApiError | null>>;
   /** Reopens the stream so the server runs every query again. */
   refresh(): void;
+  /** Runs this query again on the server, alone, through the open stream: for a figure that moves with the clock and
+   *  has no event to re-run it. */
+  rerun(): void;
 }
 
 type LiveArgs<Op extends OpName> = undefined extends InputOf<Op>
@@ -169,5 +173,8 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
     return hasResult.value ? "live" : "loading";
   });
 
-  return { data, status, error, refresh: () => client.stream.reconnect() };
+  const rerun = () => {
+    if (current?.sub) client.stream.rerun(current.sub.id);
+  };
+  return { data, status, error, refresh: () => client.stream.reconnect(), rerun };
 }

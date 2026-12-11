@@ -2,8 +2,9 @@
  * One live stream per tab: `GET /api/live?s=<subscriptions>` read with `fetch` + `ReadableStream`
  * (so the SDK can send its own headers) and parsed by `createSseParser`.
  *
- * - Subscriptions are shared by `(op, params)` with a refcount; any change of the active set
- *   closes and reopens the stream once, 150 ms after the last change.
+ * - Subscriptions are shared by `(op, params)` with a refcount; a change of the active set goes to the
+ *   open stream 150 ms after the last change, as one `POST` of what was added and removed: the stream
+ *   stays open and the other subscriptions are not run again.
  * - `bye`, a network error, an HTTP error or 45 s without frames → `reconnecting` with backoff
  *   from the last `retry:` (×2 up to 30 s, with jitter). On reconnect the server resends every result.
  * - Hidden for more than 60 s → the stream is closed; visible again → reopened at once.
@@ -14,10 +15,9 @@
  *   active ones of an operation, `onResult` sees every result frame once (before its listeners)
  *   and `reconnect()` reopens the stream now (the server re-runs every subscription).
  */
-import { connect } from "./stream-connection";
+import { connect, sendChanges } from "./stream-connection";
 import { cancel, createStreamState, disconnect, setStatus, type StreamManagerOptions, type StreamState } from "./stream-state";
 import type { StreamStatus, SubListener } from "./subscription-registry";
-import { encodeSubscriptions } from "./subscriptions";
 
 export type { StreamStatus, SubEvent, SubListener } from "./subscription-registry";
 export type Unsubscribe = () => void;
@@ -36,6 +36,9 @@ export interface StreamManager {
   subscriptions(op: string): ActiveSubscription[];
   /** Reopens the stream now, skipping any backoff; no-op without subscriptions, hidden or closed. */
   reconnect(): void;
+  /** Runs the subscription `id` again on the server, alone, through the open stream; while the stream opens, nothing:
+   *  its opening runs every subscription. */
+  rerun(id: string): void;
   status(): StreamStatus;
   onStatus(callback: (status: StreamStatus) => void): () => void;
   close(): void;
@@ -56,8 +59,8 @@ function sync(s: StreamState): void {
     return;
   }
   if (s.timers.backoff !== undefined) return;
-  if (s.current && s.current.query === encodeSubscriptions(list)) return;
-  connect(s);
+  if (s.current) sendChanges(s);
+  else connect(s);
 }
 
 function scheduleSync(s: StreamState): void {
@@ -125,6 +128,11 @@ export function createStreamManager(opts: StreamManagerOptions): StreamManager {
       return s.registry.active().flatMap((sub) => (sub.op === op ? [{ id: sub.id, params: sub.params }] : []));
     },
     reconnect: () => reconnect(s),
+    rerun(id) {
+      if (s.closed || !s.current?.live) return;
+      s.rerun.add(id);
+      sendChanges(s);
+    },
     status: () => s.status,
     onStatus(callback) {
       s.statusListeners.add(callback);
