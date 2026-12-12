@@ -39,7 +39,8 @@ const CONTROLS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-/** How far apart the points a band is read at are: under the smallest control a person can tap. */
+/** How far apart the points the screen is read at are, on a grid fixed to the window: under the smallest control a
+ *  person can tap. */
 const ROW_STEP_PX = 8;
 const COLUMN_STEP_PX = 16;
 
@@ -54,21 +55,33 @@ export interface StackRoom {
   limit: number;
 }
 
-/** The control a tap at (`x`, `y`) would reach once the toasts are left out, if any. */
-function controlAt(x: number, y: number, toasts: readonly Element[]): Element | undefined {
-  const under = document.elementsFromPoint(x, y).find((el) => !toasts.some((toast) => toast.contains(el)));
-  return under?.closest(CONTROLS) ?? undefined;
-}
+/** The control a tap on a row of the grid would reach somewhere across the stack. */
+type RowReader = (y: number) => Element | undefined;
 
-/** The control under the stack standing `at`, the nearest to its edge first, read every step across it and at its
- *  right edge. */
-function controlUnder(room: StackRoom, at: number, toasts: readonly Element[]): Element | undefined {
+/** What a tap on a row would reach once the toasts are left out, every step across the stack and at its right edge. */
+function rowReader(room: StackRoom, toasts: readonly Element[]): RowReader {
   const xs: number[] = [];
   for (let x = room.left + 1; x < room.right - 1; x += COLUMN_STEP_PX) xs.push(x);
   xs.push(room.right - 1);
-  const inward = room.edge === 'bottom' ? -1 : 1;
-  for (let step = 1; step < room.height; step += ROW_STEP_PX) {
-    const control = xs.map((x) => controlAt(x, at + inward * step, toasts)).find(Boolean);
+  const controlAt = (x: number, y: number) =>
+    document.elementsFromPoint(x, y).find((el) => !toasts.some((toast) => toast.contains(el)))?.closest(CONTROLS) ?? undefined;
+  return (y) => {
+    for (const x of xs) {
+      const control = controlAt(x, y);
+      if (control) return control;
+    }
+    return undefined;
+  };
+}
+
+/** The control under the stack standing `at`, the nearest to its edge first. */
+function controlUnder(room: StackRoom, at: number, row: RowReader): Element | undefined {
+  const [from, to] = room.edge === 'bottom' ? [at - room.height, at] : [at, at + room.height];
+  const ys: number[] = [];
+  for (let y = (Math.floor(from / ROW_STEP_PX) + 1) * ROW_STEP_PX; y < to; y += ROW_STEP_PX) ys.push(y);
+  if (room.edge === 'bottom') ys.reverse();
+  for (const y of ys) {
+    const control = row(y);
     if (control) return control;
   }
   return undefined;
@@ -85,13 +98,14 @@ function past(room: StackRoom, at: number, control: Element): number {
 
 /**
  * Where the stack stands nearest its edge, at its start or further in, covering no control of the screen: over a control
- * it moves past it and reads again. `undefined` when it would pass its limit first: a screen covered in controls (a
- * form that fills a phone) has no room for it.
+ * it moves past it and reads on from there, so each row is read once at most. `undefined` when it would pass its limit
+ * first: a screen covered in controls (a form that fills a phone) has no room for it.
  */
 export function clearOfControls(room: StackRoom, toasts: readonly Element[]): number | undefined {
   const fits = (at: number) => (room.edge === 'bottom' ? at - room.height >= room.limit : at + room.height <= room.limit);
+  const row = rowReader(room, toasts);
   for (let at = room.start; fits(at); ) {
-    const control = controlUnder(room, at, toasts);
+    const control = controlUnder(room, at, row);
     if (!control) return at;
     at = past(room, at, control);
   }
