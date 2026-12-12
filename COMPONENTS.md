@@ -178,12 +178,12 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **API:** props `settings` (lo que devuelve `useSettingsForm`), `testid`, `saveLabel`, `savedLabel`, `errorHeading`, `saveIcon`, `spinner`, `allowUnchanged`, `readonly`. Mientras `useSettingsForm` tiene algo que guardar, salir de la pantalla pregunta antes (`useUnsavedScreen`), sin nada más en la página.
 - **Ionic:** `ion-button`, `ion-spinner`, con `InlineFeedback` y `HubIcon`.
 
-### `useUnsavedScreen`
-`import { useUnsavedScreen } from '@erplora/ui/shell'`
+### `useUnsavedScreen`, `unsavedOn`
+`import { unsavedOn, useUnsavedScreen } from '@erplora/ui/shell'`
 - **Para qué sirve:** que salir de una pantalla con cambios sin guardar pregunte antes «¿Descartar los cambios?» («Lo que has cambiado en esta pantalla no se ha guardado.», «Seguir editando» o «Descartar cambios»): con el Atrás de su barra, con el Atrás del sistema en Android (que pulsa ese mismo Atrás) y con cualquier otra salida de su ruta (el menú lateral, un enlace). «Seguir editando» deja la pantalla como estaba; «Descartar cambios» sale, y la salida que empieza el Atrás no vuelve a preguntar. Sin cambios, sale al momento. Una pantalla con varias partes que guardan pregunta una sola vez.
 - **Úsalo cuando** una parte de una pantalla guarda con su propio «Guardar» lo que la persona cambia (un formulario de ajustes hecho a mano, un editor, una caja que guarda un secreto): se llama desde su `setup` con lo que dice si tiene cambios sin guardar. `useSettingsForm` ya lo llama.
 - **No lo uses cuando** lo escrito vive en una ventana → `FormModal` con `canDismiss`, que pregunta lo mismo al tocar fuera, con Escape, la ✕, Cancelar y el Atrás del sistema; o cuando lo cambiado se guarda solo al momento.
-- **API:** `useUnsavedScreen(dirty)`, con `dirty` una ref o una función que dice si hay cambios sin guardar. La pregunta la hace `AppTopbar`, que pintan todas las pantallas; fuera del `setup` de un componente no retiene nada.
+- **API:** `useUnsavedScreen(dirty)`, con `dirty` una ref o una función que dice si hay cambios sin guardar. La pregunta la hace `AppTopbar`, que pintan todas las pantallas; fuera del `setup` de un componente no retiene nada. `unsavedOn(elemento)` dice si alguna parte de la pantalla de ese elemento (su `ion-page`) tiene cambios sin guardar ahora; lo usan las pruebas de una pantalla.
 
 
 ### `SettingsNumberField`

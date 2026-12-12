@@ -117,7 +117,7 @@ export { bindTabbarPeek } from './tabbar-peek';
 export { useNarrowPage } from './narrow-page';
 export { useTopbarMenu } from './topbar-menu';
 export type { TopbarMenu } from './topbar-menu';
-export { useUnsavedScreen } from './unsaved-screen';
+export { unsavedOn, useUnsavedScreen } from './unsaved-screen';
 export { provideUserMenu, USER_MENU_KEY, useUserMenu } from './user-menu';
 export type { ShellUserMenu, ShellUserMenuItem } from './user-menu';
 export { createShellI18n, SHELL_LOCALES, shellLocale } from './i18n';
