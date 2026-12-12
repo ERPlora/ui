@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { IonInput } from '@ionic/vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
@@ -76,6 +76,19 @@ describe('DecimalInput: what it paints', () => {
   it('says the server’s message for the field and marks it', async () => {
     const s = await setup({ errorText: 'Ensure this value is less than or equal to 100.' });
     expect([s.errorText(), s.marked()]).toEqual(['Ensure this value is less than or equal to 100.', true]);
+  });
+});
+
+describe('DecimalInput: without a label', () => {
+  it('paints no label of its own, and takes its name from the page (a row that says its name beside the box)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = await setup({ label: undefined }, 'en', { 'aria-label': 'Largest discount (%)' });
+    expect(warn.mock.calls.flat().join(' '), 'a field without a label is a field the page may write').not.toContain('Invalid prop');
+    warn.mockRestore();
+    const host = s.input().element;
+    // Ionic hands a host's aria-label over to its native input once it loads.
+    const named = host.getAttribute('aria-label') ?? host.querySelector('input')?.getAttribute('aria-label');
+    expect([typeof s.input().props('label'), host.querySelector('label')?.textContent?.trim() || '', named]).toEqual(['symbol', '', 'Largest discount (%)']);
   });
 });
 
