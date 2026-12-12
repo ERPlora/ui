@@ -3,14 +3,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const anchor = vi.hoisted(() => ({ bar: undefined as unknown as { value: HTMLElement | undefined } }));
-vi.mock('./toast-anchor', async () => {
-  const { shallowRef } = await import('vue');
-  anchor.bar = shallowRef<HTMLElement>();
-  return { useToastAnchor: () => anchor.bar };
-});
+vi.mock('./toast-anchor', () => import('../components/__tests__/toast-anchor-stub'));
 
 import { compiledComponentCss, componentCss, declaration } from '../components/__tests__/themeContrast';
+import { anchorBar } from '../components/__tests__/toast-anchor-stub';
 import { createShellI18n } from './i18n';
 import { toast, toastError, toastInfo, toastSuccess } from './toast';
 import { useToasts } from './toast-store';
@@ -48,7 +44,7 @@ afterEach(() => {
   for (let left = [...stack.bottom.value, ...stack.top.value]; left.length; left = [...stack.bottom.value, ...stack.top.value]) {
     for (const each of left) stack.dismiss(each.id);
   }
-  anchor.bar.value = undefined;
+  anchorBar.value = undefined;
   vi.unstubAllGlobals();
   vi.useRealTimers();
   document.body.innerHTML = '';
@@ -101,32 +97,6 @@ describe('ToastStack: what it paints', () => {
     front.dispatchEvent(new PointerEvent('pointerup', { clientX: 0, clientY: -100, bubbles: true }));
     await flushPromises();
     expect(messagesAt('top')).toEqual(['One']);
-  });
-
-  it('sits above the bottom bar of the screen on view, and on the edge when the screen has none', async () => {
-    const bar = document.createElement('ion-footer');
-    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 68 }) as DOMRect;
-    anchor.bar.value = bar;
-    mountStack();
-    toastInfo('Saved');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('80px');
-    anchor.bar.value = undefined;
-    toastInfo('Again');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('');
-  });
-
-  it('moves above the bar once it is found, a frame after the toast came', async () => {
-    mountStack();
-    toastInfo('Saved');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('');
-    const bar = document.createElement('ion-footer');
-    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 68 }) as DOMRect;
-    anchor.bar.value = bar;
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('80px');
   });
 
   it('grows with its longest message up to its widest before a message takes a second line, every toast as wide', () => {

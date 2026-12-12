@@ -1,8 +1,8 @@
-import { effectScope, shallowRef } from 'vue';
+import { effectScope, shallowRef, watch } from 'vue';
 import type { EffectScope, Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toastAnchor, toastAnchorOnShow, useToastAnchor } from './toast-anchor';
+import { screenSettled, toastAnchor, toastAnchorOnShow, useToastAnchor } from './toast-anchor';
 import type { Toast } from './toast-store';
 
 /** What Ionic renders: the menu, the stack of pages (hidden ones marked) and a page's footer. */
@@ -166,6 +166,18 @@ describe('the bar once the screen the toast shows on has settled', () => {
     expect(await anchor).toBe(byId('tabbar'));
   });
 
+  it('the top stack waits the same: the screen settles once a dialog set to close has given the page back', async () => {
+    shell(pageWithBar('tabbar'));
+    const { dialog, letGo } = openDialog();
+    const settled = watchSettled(screenSettled());
+    await Promise.resolve();
+    dialog.isOpen = false;
+    await new Promise((later) => setTimeout(later, 60));
+    expect(settled()).toBe(false);
+    letGo();
+    await vi.waitFor(() => expect(settled()).toBe(true));
+  });
+
   it('over a dialog that stays open, at once, with nothing of the page hidden behind it to sit above', async () => {
     shell(pageWithBar('tabbar'));
     openDialog();
@@ -259,6 +271,18 @@ describe('useToastAnchor', () => {
     document.body.dispatchEvent(new CustomEvent('didPresent', { bubbles: true }));
     await new Promise((later) => setTimeout(later, 50));
     expect(anchor.value).toBe(first);
+  });
+
+  it('says every read, also of the same bar, so the stack places itself again over what the screen shows now', async () => {
+    shell(pageWithBar('tabbar'));
+    const bottom = shallowRef<readonly Toast[]>([toastOf('a')]);
+    const anchor = anchorFor(bottom);
+    const reads = vi.fn();
+    scope.run(() => watch(anchor, reads));
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
+    bottom.value = [toastOf('b'), toastOf('a')];
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(2));
+    expect(anchor.value).toBe(byId('tabbar'));
   });
 
   it('the toasts already on the stack when the component mounts are placed too', async () => {

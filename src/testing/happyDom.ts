@@ -1,14 +1,15 @@
 // The two places where happy-dom diverges from a browser on a path Ionic's runtime takes when one of
 // its elements connects to the document (cases and reasons in `happyDom.test.ts`). Left open, every
-// Ionic element a test attaches makes Stencil log a TypeError that buries the real failures. For a
-// happy-dom test environment only: this package runs it from `vitest.setup.ts`; an app can too.
+// Ionic element a test attaches makes Stencil log a TypeError that buries the real failures. And one
+// the shell's toasts take: `document.elementsFromPoint`, which happy-dom lacks. For a happy-dom test
+// environment only: this package runs it from `vitest.setup.ts`; an app can too.
 
 const FILLED = Symbol.for('erplora.ui.happy-dom-gaps');
 
 type FillableSheet = CSSStyleSheet & { [FILLED]?: true };
 
-/** Makes `CSSStyleSheet.replaceSync` and `document.dir` behave as in a browser. Idempotent; a no-op
- *  without a DOM. */
+/** Makes `CSSStyleSheet.replaceSync`, `document.dir` and `document.elementsFromPoint` behave as in a
+ *  browser. Idempotent; a no-op without a DOM. */
 export function fillHappyDomGaps(): void {
   if (typeof document === 'undefined' || typeof CSSStyleSheet === 'undefined') return;
   const sheet = CSSStyleSheet.prototype as FillableSheet;
@@ -37,6 +38,17 @@ export function fillHappyDomGaps(): void {
       },
       set(this: Document, value: unknown) {
         this.documentElement?.setAttribute('dir', String(value));
+      },
+    });
+  }
+  if (!('elementsFromPoint' in documentClass)) {
+    // Without a layout only what `elementFromPoint` finds holds the point.
+    Object.defineProperty(documentClass, 'elementsFromPoint', {
+      configurable: true,
+      writable: true,
+      value(this: Document, x: number, y: number): Element[] {
+        const hit = this.elementFromPoint(x, y);
+        return hit ? [hit] : [];
       },
     });
   }
