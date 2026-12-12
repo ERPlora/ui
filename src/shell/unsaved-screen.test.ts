@@ -2,18 +2,18 @@
 // the screen's bar asks, before the screen is left, whether any part of ITS screen (its `ion-page`) holds changes.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { defineComponent, effectScope, h, nextTick, ref } from 'vue';
+import { type Component, defineComponent, effectScope, h, nextTick, ref } from 'vue';
 
 import { unsavedOn, useUnsavedScreen } from './unsaved-screen';
 
 const dirty = ref(false);
 
-const Part = defineComponent({
+const Part: Component = {
   setup() {
     useUnsavedScreen(dirty);
     return () => h('form', { class: 'part' });
   },
-});
+};
 
 /** Two screens side by side, as Ionic keeps one under the next: the part sits on the first. */
 const Screens = defineComponent({

@@ -4,7 +4,7 @@
 // leaves, and the navigation Back starts is not asked again. With nothing unsaved, the screen is left at once.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { type Component, defineComponent, h, nextTick, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 
 import AppTopbar from './AppTopbar.vue';
@@ -27,7 +27,7 @@ const SettingsScreen = defineComponent({
     return () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title: 'Reservations' }), h('form')]);
   },
 });
-const Plain = defineComponent({ render: () => h('div', { class: 'ion-page' }) });
+const Plain: Component = { render: () => h('div', { class: 'ion-page' }) };
 
 let router: Router;
 const mounted: VueWrapper[] = [];
@@ -56,7 +56,8 @@ afterEach(() => {
 
 async function mountApp(locale = 'en') {
   const nav = ionicRouter();
-  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), {
+  const root: Component = { render: () => h(RouterView) };
+  const wrapper = mount(root, {
     attachTo: document.body,
     global: {
       plugins: [router, createShellI18n({ locale })],

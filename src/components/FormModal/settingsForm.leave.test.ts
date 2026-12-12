@@ -2,7 +2,7 @@
 // line of its own (every page built on `useSettingsForm` gets it); once saved, or changed back, it leaves at once.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref, shallowRef } from 'vue';
+import { type Component, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
 import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 
 import AppTopbar from '../../shell/AppTopbar.vue';
@@ -29,7 +29,7 @@ const SettingsPage = defineComponent({
     return () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title: 'Services' }), h('form')]);
   },
 });
-const Plain = defineComponent({ render: () => h('div', { class: 'ion-page' }) });
+const Plain: Component = { render: () => h('div', { class: 'ion-page' }) };
 
 let router: Router;
 const mounted: VueWrapper[] = [];
@@ -43,7 +43,8 @@ beforeEach(async () => {
     ],
   });
   await router.push('/service/settings');
-  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), {
+  const root: Component = { render: () => h(RouterView) };
+  const wrapper = mount(root, {
     attachTo: document.body,
     global: {
       plugins: [router, createShellI18n({ locale: 'en' })],
