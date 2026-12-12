@@ -92,6 +92,16 @@ describe('DecimalInput: without a label', () => {
   });
 });
 
+describe('DecimalInput: inside a field of the page', () => {
+  it('without its own test id, takes the one the page sets on it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = await setup({ testid: undefined }, 'en', { 'data-testid': 'reservation-form-party_size' });
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Invalid prop');
+    warn.mockRestore();
+    expect(s.input().attributes('data-testid')).toBe('reservation-form-party_size');
+  });
+});
+
 describe('DecimalInput: what is typed', () => {
   it('hands the page the comma a person types in Spanish, never a figure ten times larger', async () => {
     const s = await setup({}, 'es');

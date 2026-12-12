@@ -14,8 +14,8 @@ const props = withDefaults(
   defineProps<{
     /** The field's label; without one, the page names the field (`aria-label`) where it says its name. */
     label?: string;
-    /** The `data-testid` of the ion-input. */
-    testid: string;
+    /** The `data-testid` of the ion-input; without one, the page's `data-testid` falls through to it. */
+    testid?: string;
     /** The server's message for the field. */
     errorText?: string;
     helperText?: string;
@@ -23,7 +23,7 @@ const props = withDefaults(
     /** A whole number: the number keyboard, and what is typed stays as it is. */
     whole?: boolean;
   }>(),
-  { label: undefined, errorText: undefined, helperText: undefined, disabled: false, whole: false },
+  { label: undefined, testid: undefined, errorText: undefined, helperText: undefined, disabled: false, whole: false },
 );
 const text = defineModel<string>({ required: true });
 
