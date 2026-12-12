@@ -117,5 +117,12 @@
     "listeningTitle": "ERPlora está a la escucha",
     "listeningBody": "Te avisará cuando algo necesite tu atención, aunque la pantalla esté apagada.",
     "listeningChannel": "Avisos con la pantalla apagada"
+  },
+  "unsavedChanges": {
+    "title": "¿Descartar los cambios?",
+    "screen": "Lo que has cambiado en esta pantalla no se ha guardado.",
+    "window": "Lo que has escrito en esta ventana no se ha guardado.",
+    "keep": "Seguir editando",
+    "discard": "Descartar cambios"
   }
 }

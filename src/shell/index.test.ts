@@ -140,6 +140,11 @@ describe('shell barrel', () => {
     expect(shell.useTopbarMenu).toBeTypeOf('function');
   });
 
+  it("exports the hold of a screen's unsaved changes, so a form of a project's own asks before its screen is left, and whether a screen holds any", () => {
+    expect(shell.useUnsavedScreen).toBeTypeOf('function');
+    expect(shell.unsavedOn).toBeTypeOf('function');
+  });
+
   it('exports the Home route and the Hub logout for the user menu', () => {
     for (const name of ['HOME_ROUTE', 'logout']) {
       expect(shell, name).toHaveProperty(name);

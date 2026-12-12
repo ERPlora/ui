@@ -16,6 +16,7 @@ import { useRoute, useRouter } from 'vue-router';
 import ActionBell from './action-center/ActionBell.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
+import { useLeaveQuestion } from './leave-question';
 import { vNativeAria } from './native-aria';
 import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
@@ -89,11 +90,13 @@ function folded(): boolean {
 const inShell = home && route.meta.chrome !== false && route.path !== homePath;
 const ownParent = inShell ? parentPath(router, route, homePath) : undefined;
 const backTarget = computed(() => props.backHref || ownParent);
+const mayLeave = useLeaveQuestion();
 
 async function back(): Promise<void> {
   const to = backTarget.value;
   if (!to || !ionic) return;
   if (props.beforeBack && !(await props.beforeBack())) return;
+  if (!(await mayLeave())) return;
   goBack(ionic, to, { homePath, ...landing(window), go: (delta) => router.go(delta) });
 }
 </script>
