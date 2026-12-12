@@ -101,7 +101,7 @@ async function send(opts: ApiClientOptions, url: string, init: RequestInit): Pro
 export function createApiClient(opts: ApiClientOptions): ApiClient {
   const repeated = createRepeatedCommands();
 
-  async function call(op: string, input: unknown): Promise<unknown> {
+  function call(op: string, input: unknown): Promise<unknown> {
     const route = opts.routes[op];
     if (!route) throw new Error(`api: unknown operation "${op}" (not in the generated route map)`);
     const method = route.method.toUpperCase();

@@ -46,7 +46,7 @@ export function createRepeatedCommands(options: { now?: () => number } = {}): Re
     return outcomes.find((outcome) => outcome.ok);
   }
 
-  async function send<T>(key: string, request: () => Promise<T>): Promise<T> {
+  function send<T>(key: string, request: () => Promise<T>): Promise<T> {
     forget();
     const sent = request();
     const attempt: Attempt = {
@@ -58,14 +58,13 @@ export function createRepeatedCommands(options: { now?: () => number } = {}): Re
     };
     void attempt.outcome.then(() => (attempt.settledAt = now()));
     attempts.set(key, [...(attempts.get(key) ?? []), attempt]);
-    try {
-      return await sent;
-    } catch (error) {
+    // Only a refusal waits for the others: the answer that succeeds reaches the caller as soon as it comes.
+    return sent.catch(async (error: unknown) => {
       if (!isConflict(error)) throw error;
       const done = await doneByAnother(key, attempt);
       if (done?.ok) return done.value as T;
       throw error;
-    }
+    });
   }
 
   return { send };
