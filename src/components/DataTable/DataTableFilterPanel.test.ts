@@ -123,6 +123,17 @@ describe('DataTableFilterPanel', () => {
     expect([control(m, 'status').value, control(m, 'name').value, control(m, 'day').value]).toEqual(['', '', '10/14/2026']);
   });
 
+  it('hands a range’s figure over as the server reads it, whatever decimal mark it was typed with; an amount as typed', async () => {
+    const total: DataTableColumn<Row> = { key: 'total', label: 'Total', filter: { type: 'range', amount: true } };
+    const m = mountPanel({ columns: [...COLUMNS, total] }, 'es');
+    await settle();
+    edit(control(m, 'rate_from'), 'ionInput', '5,2');
+    edit(control(m, 'rate_to'), 'ionInput', 'abc');
+    edit(control(m, 'total_from'), 'ionInput', '95,40');
+    await click(button(m, 'apply'));
+    expect(m.panel().emitted('apply')).toEqual([[{ rate_from: '5.2', rate_to: 'abc', total_from: '95,40' }]]);
+  });
+
   it('picks days in the app’s calendar: a day under its column, a range’s ends under «From» / «To» in their column’s group', async () => {
     const issued: DataTableColumn<Row> = { key: 'issued', label: 'Issued', filter: { type: 'daterange' } };
     const m = mountPanel({ columns: [...COLUMNS, issued], applied: { issued_from: '2026-10-01' } });

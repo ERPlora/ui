@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { IonInput } from '@ionic/vue';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
@@ -79,6 +79,29 @@ describe('DecimalInput: what it paints', () => {
   });
 });
 
+describe('DecimalInput: without a label', () => {
+  it('paints no label of its own, and takes its name from the page (a row that says its name beside the box)', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = await setup({ label: undefined }, 'en', { 'aria-label': 'Largest discount (%)' });
+    expect(warn.mock.calls.flat().join(' '), 'a field without a label is a field the page may write').not.toContain('Invalid prop');
+    warn.mockRestore();
+    const host = s.input().element;
+    // Ionic hands a host's aria-label over to its native input once it loads.
+    const named = host.getAttribute('aria-label') ?? host.querySelector('input')?.getAttribute('aria-label');
+    expect([typeof s.input().props('label'), host.querySelector('label')?.textContent?.trim() || '', named]).toEqual(['symbol', '', 'Largest discount (%)']);
+  });
+});
+
+describe('DecimalInput: inside a field of the page', () => {
+  it('without its own test id, takes the one the page sets on it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const s = await setup({ testid: undefined }, 'en', { 'data-testid': 'reservation-form-party_size' });
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('Invalid prop');
+    warn.mockRestore();
+    expect(s.input().attributes('data-testid')).toBe('reservation-form-party_size');
+  });
+});
+
 describe('DecimalInput: what is typed', () => {
   it('hands the page the comma a person types in Spanish, never a figure ten times larger', async () => {
     const s = await setup({}, 'es');
@@ -108,5 +131,22 @@ describe('DecimalInput: what is typed', () => {
     await s.type('');
     await s.leave();
     expect(s.model.value).toBe('');
+  });
+});
+
+describe('DecimalInput: `whole`, a whole number (minutes, places, an order)', () => {
+  it('is a text field with the number keyboard, never a number field', async () => {
+    const s = await setup({ whole: true });
+    expect([s.input().props('type'), s.input().props('inputmode')]).toEqual(['text', 'numeric']);
+  });
+
+  it('keeps a figure with decimals as typed, for the server to refuse under the field, never another number', async () => {
+    const s = await setup({ whole: true }, 'es');
+    await s.type('1,5');
+    await s.leave();
+    expect(s.model.value).toBe('1,5');
+    await s.type('2.5');
+    await s.leave();
+    expect(s.model.value).toBe('2.5');
   });
 });
