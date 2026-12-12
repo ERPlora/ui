@@ -74,12 +74,11 @@ function rowReader(room: StackRoom, toasts: readonly Element[]): RowReader {
   };
 }
 
-/** The control under the stack standing `at`, the nearest to its edge first. */
+/** A control under the stack standing `at`, if any. */
 function controlUnder(room: StackRoom, at: number, row: RowReader): Element | undefined {
   const [from, to] = room.edge === 'bottom' ? [at - room.height, at] : [at, at + room.height];
   const ys: number[] = [];
   for (let y = (Math.floor(from / ROW_STEP_PX) + 1) * ROW_STEP_PX; y < to; y += ROW_STEP_PX) ys.push(y);
-  if (room.edge === 'bottom') ys.reverse();
   for (const y of ys) {
     const control = row(y);
     if (control) return control;
