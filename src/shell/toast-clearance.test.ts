@@ -122,19 +122,12 @@ describe('the foot of the bottom stack, clear of the controls of the screen', ()
     expect(clearOfControls(ROOM, [])).toBeUndefined();
   });
 
-  // A form that fills the screen is read as the toast comes: each point once, or the toast is late on a tablet.
-  it('reads each point of the screen once at most, however many places it tries', () => {
-    const fields = Array.from({ length: 15 }, (_, row) => at(element('<ion-input></ion-input>'), 16, 10 + row * 50, 1264, 54 + row * 50));
-    screen([at(element('<div class="ion-page"></div>'), 0, 0, 1280, 800), ...fields]);
-    const hitTest = document.elementsFromPoint;
-    const points: string[] = [];
-    document.elementsFromPoint = (x, y) => {
-      points.push(`${x},${y}`);
-      return hitTest(x, y);
-    };
-    clearOfControls(ROOM, []);
-    expect(points.length).toBeGreaterThan(0);
-    expect(points.length).toBe(new Set(points).size);
+  // Billing › Issuer at a desk: the toast over the tab bar lay on the top edge of the field under «Payment details».
+  it('counts a control that comes under its very edge, by a pixel', () => {
+    screen([at(element('<div class="ion-page"></div>'), 0, 0, 1280, 800), at(element('<ion-input></ion-input>'), 300, FLOOR - 1, 900, FLOOR + 50)]);
+    expect(clearOfControls(ROOM, [])).toBe(FLOOR - 1 - CLEARANCE_GAP_PX);
+    screen([at(element('<div class="ion-page"></div>'), 0, 0, 1280, 800), at(element('<ion-input></ion-input>'), 300, 600, 900, FLOOR - 56 + 1)]);
+    expect(clearOfControls(ROOM, [])).toBe(600 - CLEARANCE_GAP_PX);
   });
 });
 

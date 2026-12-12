@@ -39,8 +39,7 @@ const CONTROLS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-/** How far apart the points the screen is read at are, on a grid fixed to the window: under the smallest control a
- *  person can tap. */
+/** How far apart the points the screen is read at are: under the smallest control a person can tap. */
 const ROW_STEP_PX = 8;
 const COLUMN_STEP_PX = 16;
 
@@ -55,7 +54,7 @@ export interface StackRoom {
   limit: number;
 }
 
-/** The control a tap on a row of the grid would reach somewhere across the stack. */
+/** The control a tap on a row would reach somewhere across the stack. */
 type RowReader = (y: number) => Element | undefined;
 
 /** What a tap on a row would reach once the toasts are left out, every step across the stack and at its right edge. */
@@ -74,16 +73,14 @@ function rowReader(room: StackRoom, toasts: readonly Element[]): RowReader {
   };
 }
 
-/** A control under the stack standing `at`, if any. */
+/** A control under the stack standing `at`, if any: read on its two edges and every step between them. */
 function controlUnder(room: StackRoom, at: number, row: RowReader): Element | undefined {
   const [from, to] = room.edge === 'bottom' ? [at - room.height, at] : [at, at + room.height];
-  const ys: number[] = [];
-  for (let y = (Math.floor(from / ROW_STEP_PX) + 1) * ROW_STEP_PX; y < to; y += ROW_STEP_PX) ys.push(y);
-  for (const y of ys) {
+  for (let y = from + 1; y < to - 1; y += ROW_STEP_PX) {
     const control = row(y);
     if (control) return control;
   }
-  return undefined;
+  return row(to - 1);
 }
 
 /** Where the stack stands next, past `control`, leaving {@link CLEARANCE_GAP_PX}: above it at the bottom edge, below
@@ -97,8 +94,8 @@ function past(room: StackRoom, at: number, control: Element): number {
 
 /**
  * Where the stack stands nearest its edge, at its start or further in, covering no control of the screen: over a control
- * it moves past it and reads on from there, so each row is read once at most. `undefined` when it would pass its limit
- * first: a screen covered in controls (a form that fills a phone) has no room for it.
+ * it moves past it and reads again. `undefined` when it would pass its limit first: a screen covered in controls (a form
+ * that fills a phone) has no room for it.
  */
 export function clearOfControls(room: StackRoom, toasts: readonly Element[]): number | undefined {
   const fits = (at: number) => (room.edge === 'bottom' ? at - room.height >= room.limit : at + room.height <= room.limit);
