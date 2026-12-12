@@ -232,8 +232,6 @@ function setSection(edge: ToastPosition, el: unknown): void {
   right: var(--assistant-width, 0px);
 }
 
-/* As wide as its longest message, from 390 px up to 672 px (Material's snackbar), before a message wraps. The toasts
-   share one grid cell, so each sizes the list and all take its width. */
 /* With no room clear of the screen's controls, a tap on a toast reaches what is under it, but on the toast's buttons. */
 .ep-toast-stack.is-see-through .ep-toast-stack__list {
   pointer-events: none;
@@ -243,6 +241,8 @@ function setSection(edge: ToastPosition, el: unknown): void {
   pointer-events: auto;
 }
 
+/* As wide as its longest message, from 390 px up to 672 px (Material's snackbar), before a message wraps. The toasts
+   share one grid cell, so each sizes the list and all take its width. */
 .ep-toast-stack__list {
   position: relative;
   display: grid;
