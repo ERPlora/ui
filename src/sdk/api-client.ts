@@ -1,11 +1,13 @@
 // `call(op, input)` finds the operation's route in the generated map and sends the input the way ninja expects it:
 // the query string for a GET, the JSON body otherwise, `{param}` placeholders filled from the input. A failure
 // rejects with an `ApiError`, and a programming error (unknown operation, missing path parameter) with a plain `Error`.
+// A command a tablet repeats goes through `repeated-command.ts`, so the server's refusal of the repeat says no failure.
 // Plain `fetch` rather than `openapi-fetch`, whose typing is keyed by path and method while the SDK's is by operation.
 import { ApiError, parseErrorEnvelope } from "./errors";
 import type { HeaderProvider } from "./headers";
 import { sdkMessage } from "./messages";
 import type { InputArgs, OperationRoutes, OpName, OutputOf } from "./operations";
+import { createRepeatedCommands } from "./repeated-command";
 
 export interface ApiClientOptions {
   fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
@@ -81,7 +83,24 @@ async function readBody(res: Response): Promise<unknown> {
   }
 }
 
+async function send(opts: ApiClientOptions, url: string, init: RequestInit): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await opts.fetchImpl(url, init);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new ApiError(0, "network_error", sdkMessage("network"), undefined, { reason });
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => undefined);
+    throw parseErrorEnvelope(res.status, text);
+  }
+  return readBody(res);
+}
+
 export function createApiClient(opts: ApiClientOptions): ApiClient {
+  const repeated = createRepeatedCommands();
+
   async function call(op: string, input: unknown): Promise<unknown> {
     const route = opts.routes[op];
     if (!route) throw new Error(`api: unknown operation "${op}" (not in the generated route map)`);
@@ -100,18 +119,8 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
         headers["Content-Type"] = "application/json";
       }
     }
-    let res: Response;
-    try {
-      res = await opts.fetchImpl(url, { method, headers, body, credentials: "same-origin" });
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
-      throw new ApiError(0, "network_error", sdkMessage("network"), undefined, { reason });
-    }
-    if (!res.ok) {
-      const text = await res.text().catch(() => undefined);
-      throw parseErrorEnvelope(res.status, text);
-    }
-    return readBody(res);
+    const request = () => send(opts, url, { method, headers, body, credentials: "same-origin" });
+    return route.method === "get" ? request() : repeated.send(`${method} ${url} ${body ?? ""}`, request);
   }
 
   async function reported(op: string, input: unknown): Promise<unknown> {

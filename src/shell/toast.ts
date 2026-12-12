@@ -9,7 +9,8 @@ type ToastExtras = Omit<ToastOptions, 'message' | 'tone'>;
 /**
  * Shows a toast and returns its id. `tone` sets its look and its time on screen (info by default); `duration` in ms
  * overrides that time, and 0 keeps it until it is closed. `id` names it, so a second notice with the same id replaces
- * the first and {@link dismissToast} can withdraw it once what it says stops being true. `action` adds a button that
+ * the first and {@link dismissToast} can withdraw it once what it says stops being true. Without an id, the same notice
+ * again (its words, tone and edge, without an action) takes the place of the one still on screen. `action` adds a button that
  * runs and closes the toast. `position: 'top'` is for a notice that shares the screen with a sheet's keys at the
  * bottom edge.
  */
