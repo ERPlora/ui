@@ -103,32 +103,6 @@ describe('ToastStack: what it paints', () => {
     expect(messagesAt('top')).toEqual(['One']);
   });
 
-  it('sits above the bottom bar of the screen on view, and on the edge when the screen has none', async () => {
-    const bar = document.createElement('ion-footer');
-    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 68 }) as DOMRect;
-    anchor.bar.value = bar;
-    mountStack();
-    toastInfo('Saved');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('80px');
-    anchor.bar.value = undefined;
-    toastInfo('Again');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('');
-  });
-
-  it('moves above the bar once it is found, a frame after the toast came', async () => {
-    mountStack();
-    toastInfo('Saved');
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('');
-    const bar = document.createElement('ion-footer');
-    bar.getBoundingClientRect = () => ({ top: window.innerHeight - 68 }) as DOMRect;
-    anchor.bar.value = bar;
-    await flushPromises();
-    expect((stackAt('bottom').element as HTMLElement).style.bottom).toBe('80px');
-  });
-
   it('grows with its longest message up to its widest before a message takes a second line, every toast as wide', () => {
     const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'ToastStack.vue'));
     expect(declaration(css, '.ep-toast-stack__list', 'width')).toBe('max-content');

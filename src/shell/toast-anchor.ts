@@ -1,8 +1,8 @@
 // Where the bottom stack of toasts sits: above the bottom bar of the screen on view (the section tabbar of AppPage or
 // a view's own `ion-footer`), or above the buttons at the foot of an open dialog, so it never covers them. The top stack
 // takes no anchor.
-import { computed, onScopeDispose, shallowRef, watch } from 'vue';
-import type { ComputedRef, Ref } from 'vue';
+import { onScopeDispose, shallowRef, triggerRef, watch } from 'vue';
+import type { Ref, ShallowRef } from 'vue';
 
 import type { Toast } from './toast-store';
 
@@ -86,12 +86,13 @@ const DIALOG_EVENTS = ['didPresent', 'didDismiss'];
 /**
  * The bar the bottom stack sits above, read again ({@link toastAnchorOnShow}) whenever a toast comes on screen at the
  * bottom edge or a dialog opens or closes over the toasts on screen, and kept while toasts only leave, so the ones on
- * screen do not jump.
+ * screen do not jump. Every read is said, also of the same bar: what the screen shows under the stack may have changed.
  */
-export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): ComputedRef<HTMLElement | undefined> {
+export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonly<ShallowRef<HTMLElement | undefined>> {
   const anchor = shallowRef<HTMLElement | undefined>();
   const read = async (): Promise<void> => {
     anchor.value = await toastAnchorOnShow();
+    triggerRef(anchor);
   };
   watch(
     bottom,
@@ -107,5 +108,5 @@ export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Compute
   onScopeDispose(() => {
     for (const name of DIALOG_EVENTS) document.removeEventListener(name, onDialog);
   });
-  return computed(() => anchor.value);
+  return anchor;
 }
