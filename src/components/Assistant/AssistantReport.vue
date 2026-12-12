@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // «Report a problem» under a finished answer, which the app stores require for generated content. The answer goes with
 // the question it answered to the host's review (`AssistantConfig.report`); refused, the dialog stays open with its
-// sentence, the choice and the comment kept.
+// sentence, the choice and the comment kept. With a reason chosen or a comment written, closing it without sending asks
+// «Discard changes?» first.
 import { IonRadio, IonRadioGroup, IonTextarea } from '@ionic/vue';
 import { onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useLiveClient } from '../../sdk/live-client';
 import { toastSuccess } from '../../shell/toast';
+import { useConfirm } from '../ConfirmDialog/useConfirm';
 import { FormModal, type FormModalError } from '../FormModal';
 import { assistantConfig, type AssistantReportInput } from './config';
 import type { Bubble } from './history';
@@ -79,6 +81,19 @@ async function send(): Promise<void> {
 function cancel(): void {
   emit('close');
 }
+
+const { confirm } = useConfirm();
+
+async function mayClose(): Promise<boolean> {
+  if (reason.value === 'incorrect' && !comment.value.trim()) return true;
+  return confirm({
+    title: t('unsavedChanges.title'),
+    message: t('unsavedChanges.window'),
+    tone: 'danger',
+    confirmLabel: t('unsavedChanges.discard'),
+    cancelLabel: t('unsavedChanges.keep'),
+  });
+}
 </script>
 
 <template>
@@ -90,6 +105,7 @@ function cancel(): void {
     :submit-label="t('assistant.report.send')"
     :pending="pending"
     :error="error"
+    :can-dismiss="mayClose"
     @submit="send"
     @cancel="cancel"
   >
