@@ -25,7 +25,7 @@ function setup() {
   const commands = {
     send<T>(key: string, request: () => Promise<T>): Promise<T> {
       const sent = repeated.send(key, request);
-      return sent.answer.catch(sent.refused);
+      return sent.answer.catch((error: unknown) => sent.echo(error) ?? Promise.reject(error));
     },
   };
   return { commands, later: (ms: number) => (clock += ms) };

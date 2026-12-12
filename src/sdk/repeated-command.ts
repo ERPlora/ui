@@ -11,8 +11,8 @@ export const REPEAT_WINDOW_MS = 1000;
 /** A request on its way: the server's answer, and what to answer instead when the server refuses it. */
 export interface Sent<T> {
   answer: Promise<T>;
-  /** The answer of the same command the refusal `error` echoes; otherwise it rejects with `error`. */
-  refused(error: unknown): Promise<T>;
+  /** For a conflict, the answer of the same command it echoes, or `error` again; `null` for any other failure. */
+  echo(error: unknown): Promise<T> | null;
 }
 
 export interface RepeatedCommands {
@@ -65,13 +65,14 @@ export function createRepeatedCommands(options: { now?: () => number } = {}): Re
     };
     void attempt.outcome.then(() => (attempt.settledAt = now()));
     attempts.set(key, [...(attempts.get(key) ?? []), attempt]);
-    const refused = async (error: unknown): Promise<T> => {
-      if (!isConflict(error)) throw error;
-      const done = await doneByAnother(key, attempt);
-      if (done?.ok) return done.value as T;
-      throw error;
+    const echo = (error: unknown): Promise<T> | null => {
+      if (!isConflict(error)) return null;
+      return doneByAnother(key, attempt).then((done) => {
+        if (done?.ok) return done.value as T;
+        throw error;
+      });
     };
-    return { answer, refused };
+    return { answer, echo };
   }
 
   return { send };

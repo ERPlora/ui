@@ -121,7 +121,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
     }
     const request = () => send(opts, url, { method, headers, body, credentials: "same-origin" });
     if (route.method !== "get") return repeated.send(`${method} ${url} ${body ?? ""}`, request);
-    return { answer: request(), refused: (error) => Promise.reject(error) };
+    return { answer: request(), echo: () => null };
   }
 
   async function reported(op: string, input: unknown): Promise<unknown> {
@@ -130,7 +130,9 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       try {
         return await sent.answer;
       } catch (err) {
-        return await sent.refused(err);
+        const echo = sent.echo(err);
+        if (!echo) throw err;
+        return await echo;
       }
     } catch (err) {
       if (err instanceof ApiError) opts.onError?.(err);
