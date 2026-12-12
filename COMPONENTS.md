@@ -99,6 +99,12 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   (`ion-spinner` en `slot="start"`): un segundo toque no la vuelve a mandar. `createShell` hace que un `ion-button`
   apagado no reciba ningún toque desde ese mismo momento, como un `<button disabled>`, aunque Ionic aún no lo haya
   pintado apagado. Si al acabar la orden se abre otra pantalla con lo que hizo, el botón sigue apagado hasta entonces.
+- **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista
+  en vivo que ya enseña el cambio) no dice que la acción falló: si el servidor rechaza como conflicto (409) la misma
+  orden, con la misma dirección y el mismo cuerpo, mientras la primera va de camino o hasta 1 s después de que saliera
+  bien, el SDK contesta lo que contestó la primera (`src/sdk/repeated-command.ts`, en `createApiClient`). Una orden
+  repetida que el servidor acepta (añadir la misma línea dos veces) conserva su respuesta, y cualquier otra negativa
+  es de quien la pidió.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
@@ -382,7 +388,7 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Para qué sirve:** aviso efímero de una acción (guardado, error, información pasajera). La pantalla solo pasa datos (`message`, `tone`, `duration`, `id`, `action`); nunca se monta un `ion-toast` ni se usa `toastController` directo.
 - **Úsalo cuando** «Guardado», «No se pudo enviar» o un aviso con una acción («Deshacer») después de una orden.
 - **No lo uses cuando** el aviso solo tiene sentido junto a lo que afecta → `InlineFeedback`; exige una acción hasta resolverse → el centro de avisos (`useActionCenter`).
-- **API:** síncronas. `toast({ message, tone?, duration?, id?, action?: { label, run }, position?: 'bottom' | 'top' })` devuelve el id; `toastSuccess`, `toastError`, `toastInfo` y `toastWarning(message, options?)`; `dismissToast(id)` devuelve `false` si ya no estaba. Tonos `success`, `error`, `info` (por defecto) y `warning`; dura 3 s (éxito e info), 4 s (aviso) o 5 s (error), `duration: 0` lo deja fijo hasta cerrarlo y el mismo `id` sustituye al anterior.
+- **API:** síncronas. `toast({ message, tone?, duration?, id?, action?: { label, run }, position?: 'bottom' | 'top' })` devuelve el id; `toastSuccess`, `toastError`, `toastInfo` y `toastWarning(message, options?)`; `dismissToast(id)` devuelve `false` si ya no estaba. Tonos `success`, `error`, `info` (por defecto) y `warning`; dura 3 s (éxito e info), 4 s (aviso) o 5 s (error), `duration: 0` lo deja fijo hasta cerrarlo y el mismo `id` sustituye al anterior. Sin `id`, el mismo aviso otra vez (las mismas palabras, el mismo tono y el mismo borde, sin acción) mientras el primero sigue en la pila ocupa su sitio y empieza su tiempo de nuevo: una acción repetida dice su resultado una sola vez.
 - **Ionic:** `ion-button` (acción y cerrar), no `ion-toast`: los pinta la pila que el shell monta una sola vez, abajo y arriba en el centro: una píldora de cristal con el más nuevo delante y hasta dos asomando detrás, que con el ratón, el foco o un toque se despliega en lista y para sus tiempos, y que se descarta deslizándola. El mensaje se lee entero, en las líneas que necesite, nunca cortado con «…»; uno más alto que la mitad de la pantalla se desplaza dentro de su aviso, que así no la tapa. Caben tres a la vista en cada borde. Con los tres ocupados, uno nuevo cierra el más antiguo de los que se van solos (con tiempo y sin acción), primero uno que no sea error, y uno que no es error nunca cierra un error. Si no hay ninguno que cerrar, un error entra igualmente y devuelve a la espera, con el tiempo que le quedaba, al más antiguo, primero uno que no sea error; cualquier otro aviso espera su turno, así que con los tres fijos o con acción uno que no es error espera. Cuando se libera un sitio entra primero el error que espera.
 
 ### `useActionCenter`, `useQuietActionNotices`, `connectActionCenter`

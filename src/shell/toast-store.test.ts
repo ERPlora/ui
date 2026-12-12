@@ -165,6 +165,28 @@ describe('the stack', () => {
     ]);
   });
 
+  it('the same notice again while it is still on the stack (its words, tone and edge) takes its place and starts its time over', () => {
+    const store = createToastStore();
+    const first = store.show({ message: 'Task completed', tone: 'success' });
+    vi.advanceTimersByTime(2000);
+    expect(store.show({ message: 'Task completed', tone: 'success' })).toBe(first);
+    expect(messages(store.bottom.value)).toEqual(['Task completed']);
+    vi.advanceTimersByTime(2999);
+    expect(messages(store.bottom.value)).toEqual(['Task completed']);
+    vi.advanceTimersByTime(1);
+    expect(store.bottom.value).toEqual([]);
+  });
+
+  it('the same words in another tone, at the other edge or with an action are another notice', () => {
+    const store = createToastStore();
+    store.show({ message: 'Saved', tone: 'success' });
+    store.show({ message: 'Saved', tone: 'info' });
+    store.show({ message: 'Saved', tone: 'success', position: 'top' });
+    store.show({ message: 'Saved', tone: 'success', position: 'top', action: { label: 'Undo', run: vi.fn() } });
+    expect(store.bottom.value).toHaveLength(2);
+    expect(store.top.value).toHaveLength(2);
+  });
+
   it('a waiting toast replaced by id keeps waiting in its turn', () => {
     const { store, first } = bottomFull();
     store.show({ message: '4', id: 'four', duration: 0 });

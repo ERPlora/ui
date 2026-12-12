@@ -40,7 +40,7 @@ export interface ToastStack {
 }
 
 export interface ToastStore extends ToastStack {
-  /** Adds a toast, or replaces in its place the one with the same id. Returns its id. */
+  /** Adds a toast, or replaces in its place the one with the same id, or without an id the same notice. Returns its id. */
   show(options: ToastOptions): string;
 }
 
@@ -79,6 +79,10 @@ function placed(entries: readonly Entry[], toast: Toast): readonly Entry[] {
     ? entries.map((each) => (each.toast.id === toast.id ? { ...each, toast } : each))
     : [...entries.filter((each) => each.toast.id !== toast.id), { toast, onScreen: false }];
 }
+
+/** The same notice: its words, tone and edge, neither with an action. A repeated action says its outcome once. */
+const sameNotice = (a: Toast, b: Toast): boolean =>
+  !a.action && !b.action && a.message === b.message && a.tone === b.tone && a.position === b.position;
 
 const isError = (toast: Toast): boolean => toast.tone === 'error';
 const leavesByItself = (toast: Toast): boolean => toast.duration !== 0 && toast.action === undefined;
@@ -172,6 +176,7 @@ function createEntries() {
   const entries = shallowRef<readonly Entry[]>([]);
 
   const find = (id: string): Entry | undefined => entries.value.find((each) => each.toast.id === id);
+  const sameAs = (toast: Toast): string | undefined => entries.value.find((each) => sameNotice(each.toast, toast))?.toast.id;
   const atEdge = (position: ToastPosition, onScreen: boolean): Toast[] =>
     entries.value
       .filter((each) => each.toast.position === position && each.onScreen === onScreen)
@@ -208,7 +213,7 @@ function createEntries() {
     }
   }
 
-  return { find, atEdge, place, remove, admit, fill };
+  return { find, sameAs, atEdge, place, remove, admit, fill };
 }
 
 export function createToastStore(): ToastStore {
@@ -228,7 +233,8 @@ export function createToastStore(): ToastStore {
   }
 
   function show(options: ToastOptions): string {
-    const toast = toastOf(options);
+    const made = toastOf(options);
+    const toast = options.id === undefined ? { ...made, id: entries.sameAs(made) ?? made.id } : made;
     const previous = entries.find(toast.id);
     clocks.reset(toast.id, toast.duration);
     entries.place(toast);
