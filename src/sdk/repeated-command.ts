@@ -8,9 +8,16 @@ import { ApiError } from "./errors";
 /** How long after a command succeeded the same command, refused as a conflict, still counts as its repeat. */
 export const REPEAT_WINDOW_MS = 1000;
 
+/** A request on its way: the server's answer, and what to answer instead when the server refuses it. */
+export interface Sent<T> {
+  answer: Promise<T>;
+  /** The answer of the same command the refusal `error` echoes; otherwise it rejects with `error`. */
+  refused(error: unknown): Promise<T>;
+}
+
 export interface RepeatedCommands {
-  /** Runs `send`, the request `key` names (its method, address and body). */
-  send<T>(key: string, send: () => Promise<T>): Promise<T>;
+  /** Sends `request`, the command `key` names (its method, address and body). */
+  send<T>(key: string, request: () => Promise<T>): Sent<T>;
 }
 
 type Outcome = { ok: true; value: unknown } | { ok: false };
@@ -46,25 +53,25 @@ export function createRepeatedCommands(options: { now?: () => number } = {}): Re
     return outcomes.find((outcome) => outcome.ok);
   }
 
-  function send<T>(key: string, request: () => Promise<T>): Promise<T> {
+  function send<T>(key: string, request: () => Promise<T>): Sent<T> {
     forget();
-    const sent = request();
+    const answer = request();
     const attempt: Attempt = {
       sentAt: now(),
-      outcome: sent.then(
+      outcome: answer.then(
         (value): Outcome => ({ ok: true, value }),
         (): Outcome => ({ ok: false }),
       ),
     };
     void attempt.outcome.then(() => (attempt.settledAt = now()));
     attempts.set(key, [...(attempts.get(key) ?? []), attempt]);
-    // Only a refusal waits for the others: the answer that succeeds reaches the caller as soon as it comes.
-    return sent.catch(async (error: unknown) => {
+    const refused = async (error: unknown): Promise<T> => {
       if (!isConflict(error)) throw error;
       const done = await doneByAnother(key, attempt);
       if (done?.ok) return done.value as T;
       throw error;
-    });
+    };
+    return { answer, refused };
   }
 
   return { send };

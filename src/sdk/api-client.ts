@@ -7,7 +7,7 @@ import { ApiError, parseErrorEnvelope } from "./errors";
 import type { HeaderProvider } from "./headers";
 import { sdkMessage } from "./messages";
 import type { InputArgs, OperationRoutes, OpName, OutputOf } from "./operations";
-import { createRepeatedCommands } from "./repeated-command";
+import { createRepeatedCommands, type Sent } from "./repeated-command";
 
 export interface ApiClientOptions {
   fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
@@ -101,7 +101,7 @@ async function send(opts: ApiClientOptions, url: string, init: RequestInit): Pro
 export function createApiClient(opts: ApiClientOptions): ApiClient {
   const repeated = createRepeatedCommands();
 
-  function call(op: string, input: unknown): Promise<unknown> {
+  function call(op: string, input: unknown): Sent<unknown> {
     const route = opts.routes[op];
     if (!route) throw new Error(`api: unknown operation "${op}" (not in the generated route map)`);
     const method = route.method.toUpperCase();
@@ -120,12 +120,18 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       }
     }
     const request = () => send(opts, url, { method, headers, body, credentials: "same-origin" });
-    return route.method === "get" ? request() : repeated.send(`${method} ${url} ${body ?? ""}`, request);
+    if (route.method !== "get") return repeated.send(`${method} ${url} ${body ?? ""}`, request);
+    return { answer: request(), refused: (error) => Promise.reject(error) };
   }
 
   async function reported(op: string, input: unknown): Promise<unknown> {
     try {
-      return await call(op, input);
+      const sent = call(op, input);
+      try {
+        return await sent.answer;
+      } catch (err) {
+        return await sent.refused(err);
+      }
     } catch (err) {
       if (err instanceof ApiError) opts.onError?.(err);
       throw err;

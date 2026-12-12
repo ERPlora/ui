@@ -18,9 +18,16 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
+/** The commands as their caller sees them: the answer or, refused, what the refusal answers. */
 function setup() {
   let clock = 1_000_000;
-  const commands = createRepeatedCommands({ now: () => clock });
+  const repeated = createRepeatedCommands({ now: () => clock });
+  const commands = {
+    send<T>(key: string, request: () => Promise<T>): Promise<T> {
+      const sent = repeated.send(key, request);
+      return sent.answer.catch(sent.refused);
+    },
+  };
   return { commands, later: (ms: number) => (clock += ms) };
 }
 
