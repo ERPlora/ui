@@ -34,7 +34,7 @@ const props = withDefaults(
 const emit = defineEmits<{ apply: [filters: DataTableFilters]; clear: []; close: [] }>();
 
 const { ICONS, icon, label, tid } = usePartChrome(props);
-const { filterName, errorOf, invalidMark, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds } = props.controls;
+const { filterName, errorOf, invalidMark, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures } = props.controls;
 
 /** What the panel shows and edits; applied only by «Apply». */
 const filterDraft = ref<DataTableFilters>(declaredFilters(props.filterColumns, props.applied));
@@ -232,7 +232,7 @@ watch(
         class="data-table__primary-button"
         size="small"
         :data-testid="tid('filters-apply')"
-        @click="emit('apply', filterDraft)"
+        @click="emit('apply', rangeFigures(filterColumns, filterDraft))"
       >
         {{ label('apply') }}
       </ion-button>

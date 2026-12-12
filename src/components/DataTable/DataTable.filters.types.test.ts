@@ -55,7 +55,7 @@ describe('the other filter types', () => {
     expect([(field(t, 'issued_from') as Field & { label?: string }).label, (field(t, 'issued_to') as Field & { label?: string }).label]).toEqual(['From', 'To']);
     expect(field(t, 'issued_from').closest('[role="group"]')?.getAttribute('aria-label')).toBe('Issued');
     expect([field(t, 'total_min').type, field(t, 'total_min').inputmode]).toEqual(['text', 'decimal']);
-    expect([field(t, 'rate_from').type, field(t, 'rate_from').min, field(t, 'rate_from').max, String(field(t, 'rate_from').step)]).toEqual(['number', 0, 100, '0.5']);
+    expect([field(t, 'rate_from').type, field(t, 'rate_from').inputmode], 'never a number box, which drops a comma').toEqual(['text', 'decimal']);
     const yesNo = [...field(t, 'is_active').querySelectorAll('ion-select-option')];
     expect(yesNo.map((o) => [o.getAttribute('value') ?? (o as HTMLElement & { value?: string }).value, text(o)])).toEqual([
       ['', 'All'],

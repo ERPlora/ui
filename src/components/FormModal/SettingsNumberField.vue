@@ -16,11 +16,13 @@ export interface SettingsNumberFieldState<Form extends object> {
 </script>
 
 <script setup lang="ts" generic="Form extends object, Field extends SettingsTextField<Form>">
-// A number field of a settings page, painted from what `useSettingsForm` gives. Its value is the form's, so a change
-// saved elsewhere repaints it; what is typed goes to the form as text, and `useSettingsForm` sends it as a number when
-// it is a whole one. The server's refusal for the field is said under it, by the field's name on the server.
-import { IonInput } from '@ionic/vue';
+// A number field of a settings page, painted from what `useSettingsForm` gives: a `DecimalInput`, never a number
+// field, which drops a comma. Its value is the form's, so a change saved elsewhere repaints it; what is typed goes to
+// the form as text, and `useSettingsForm` sends it as a number when it is a whole one. The server's refusal for the
+// field is said under it, by the field's name on the server.
 import { computed } from 'vue';
+
+import DecimalInput from '../DecimalInput/DecimalInput.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -34,43 +36,32 @@ const props = withDefaults(
     testid: string;
     /** What the field is for, under it. */
     helperText?: string;
-    min?: number | string;
-    max?: number | string;
-    step?: string;
     /** The keyboard: whole numbers, or a figure with decimals. */
     inputmode?: 'numeric' | 'decimal';
     /** Whoever may not change the settings reads them. */
     disabled?: boolean;
   }>(),
-  { helperText: undefined, min: undefined, max: undefined, step: undefined, inputmode: 'numeric', disabled: false },
+  { helperText: undefined, inputmode: 'numeric', disabled: false },
 );
 
 const value = computed(() => String(props.settings.form.value?.[props.field] ?? ''));
 const message = computed(() => props.settings.fieldErrors.value[String(props.field)]);
 
-function onInput(typed: string | number | null | undefined): void {
+function onInput(typed: string): void {
   // `Field` holds text (`SettingsTextField`): what is typed is what the form keeps in it.
-  props.settings.set(props.field, (typed === null || typed === undefined ? '' : String(typed)) as Form[Field]);
+  props.settings.set(props.field, typed as Form[Field]);
 }
 </script>
 
 <template>
-  <ion-input
-    :data-testid="testid"
+  <DecimalInput
+    :testid="testid"
     :model-value="value"
-    type="number"
-    :inputmode="inputmode"
-    :min="min"
-    :max="max"
-    :step="step"
+    :whole="inputmode !== 'decimal'"
     :label="label"
     :helper-text="helperText"
-    label-placement="floating"
-    fill="outline"
-    mode="md"
     :disabled="disabled"
     :error-text="message"
-    :class="{ 'ion-invalid': !!message, 'ion-touched': !!message }"
     @update:model-value="onInput"
   />
 </template>

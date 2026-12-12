@@ -110,3 +110,20 @@ describe('DecimalInput: what is typed', () => {
     expect(s.model.value).toBe('');
   });
 });
+
+describe('DecimalInput: `whole`, a whole number (minutes, places, an order)', () => {
+  it('is a text field with the number keyboard, never a number field', async () => {
+    const s = await setup({ whole: true });
+    expect([s.input().props('type'), s.input().props('inputmode')]).toEqual(['text', 'numeric']);
+  });
+
+  it('keeps a figure with decimals as typed, for the server to refuse under the field, never another number', async () => {
+    const s = await setup({ whole: true }, 'es');
+    await s.type('1,5');
+    await s.leave();
+    expect(s.model.value).toBe('1,5');
+    await s.type('2.5');
+    await s.leave();
+    expect(s.model.value).toBe('2.5');
+  });
+});
