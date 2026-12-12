@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // The one place toasts are painted: the stack of `useToasts()`, at the bottom centre (above the bottom bar of the screen
-// on view and clear of its controls) and at the top centre. Collapsed, the newest is in front and two more peek behind
-// it; with the mouse over it, the focus inside or a tap, it opens into a list and every clock stops until the attention
-// has gone.
+// on view) and at the top centre, each clear of the controls of the screen. Collapsed, the newest is in front and two
+// more peek behind it; with the mouse over it, the focus inside or a tap, it opens into a list and every clock stops
+// until the attention has gone.
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { useToastAnchor } from './toast-anchor';
-import { clearFloor } from './toast-clearance';
+import { screenSettled, useToastAnchor } from './toast-anchor';
+import { clearOfControls } from './toast-clearance';
 import { stackExtent, toastPlacement } from './toast-motion';
 import { type Toast, type ToastPosition, useToasts } from './toast-store';
 import ToastItem from './ToastItem.vue';
@@ -35,9 +35,10 @@ watch(
 );
 
 const heights = ref<Record<string, number>>({});
-const anchorOffset = ref<string>();
-/** No room on the screen clear of its controls: the bottom stack lets a tap through to them, but on its own buttons. */
-const seeThrough = ref(false);
+/** How far in from its edge each stack stands. */
+const insets = reactive<Record<ToastPosition, string | undefined>>({ bottom: undefined, top: undefined });
+/** No room on the screen clear of its controls: the stack lets a tap through to them, but on its own buttons. */
+const seeThrough = reactive<Record<ToastPosition, boolean>>({ bottom: false, top: false });
 
 /** The height of the content of each toast on screen. */
 function measure(): void {
@@ -53,24 +54,27 @@ function measure(): void {
 const heightsOf = (edge: ToastPosition): number[] => lists[edge].value.map((each) => heights.value[each.id] ?? 0);
 
 /**
- * Where the bottom stack stands: above the bottom bar, then above every control of the screen it would cover. The top
- * stack spans the same room and never moves, so its box gives the edges of the window the bottom stack keeps to.
+ * Where the stack at `edge` stands in its room, the box both stacks span, which never moves: the bottom one above the
+ * bottom bar, then each one clear of every control of the screen it would cover.
  */
-function place(): void {
+function place(edge: ToastPosition): void {
+  const section = sections[edge];
+  const list = section?.querySelector<HTMLElement>('.ep-toast-stack__list');
+  if (!section || !list) return;
   measure();
-  const list = sections.bottom?.querySelector<HTMLElement>('.ep-toast-stack__list');
-  if (!list || !sections.top) return;
-  const edges = getComputedStyle(sections.top);
-  const edge = window.innerHeight - (parseFloat(edges.bottom) || 0);
-  const bar = anchor.value;
-  const floor = bar ? Math.min(edge, bar.getBoundingClientRect().top - ANCHOR_GAP_PX) : edge;
+  const room = section.getBoundingClientRect();
+  const bar = edge === 'bottom' ? anchor.value?.getBoundingClientRect().top : undefined;
+  const start = edge === 'top' ? room.top : Math.min(room.bottom, (bar ?? Infinity) - ANCHOR_GAP_PX);
   const { left, right } = list.getBoundingClientRect();
-  const height = stackExtent(heightsOf('bottom'), false);
-  const clear = clearFloor({ left, right, height, floor, ceiling: parseFloat(edges.top) || 0 }, Object.values(sections));
-  const foot = clear ?? floor;
-  seeThrough.value = clear === undefined;
-  anchorOffset.value = foot < edge ? `${window.innerHeight - foot}px` : undefined;
+  const height = stackExtent(heightsOf(edge), false);
+  const limit = edge === 'top' ? room.bottom : room.top;
+  const clear = clearOfControls({ edge, left, right, height, start, limit }, Object.values(sections));
+  seeThrough[edge] = clear === undefined;
+  const inset = Math.abs((clear ?? start) - (edge === 'top' ? room.top : room.bottom));
+  insets[edge] = inset > 0 ? `${inset}px` : undefined;
 }
+
+const placeBoth = (): void => EDGES.forEach(place);
 
 function placementStyle(edge: ToastPosition, index: number): Record<string, string | undefined> {
   const { offset, scale, height } = toastPlacement(index, heightsOf(edge), expanded(edge));
@@ -138,17 +142,20 @@ const transitionName = computed(() => (reducedMotion.value ? 'ep-toast-fade' : '
 
 onMounted(() => {
   measure();
-  window.addEventListener('resize', place);
+  window.addEventListener('resize', placeBoth);
   document.addEventListener('pointerdown', onDocumentPointerDown, true);
   motionQuery?.addEventListener?.('change', onMotionChange);
 });
 onUpdated(measure);
-// The bar is read a frame after a toast comes, once whatever the toast came with has changed the screen, and the stack
-// is placed then: while toasts only leave it stays where it is.
-watch(anchor, place);
+// A stack is placed once whatever its new toast came with has changed the screen (the bar is read then): while toasts
+// only leave it stays where it is.
+watch(anchor, () => place('bottom'));
+watch(top, (now, before = []) => {
+  if (now.some((toast) => !before.includes(toast))) void screenSettled().then(() => place('top'));
+});
 onBeforeUnmount(() => {
   if (EDGES.some(expanded)) resume();
-  window.removeEventListener('resize', place);
+  window.removeEventListener('resize', placeBoth);
   document.removeEventListener('pointerdown', onDocumentPointerDown, true);
   motionQuery?.removeEventListener?.('change', onMotionChange);
 });
@@ -165,11 +172,11 @@ function setSection(edge: ToastPosition, el: unknown): void {
     :key="edge"
     :ref="(el) => setSection(edge, el)"
     class="ep-toast-stack"
-    :class="{ 'is-expanded': expanded(edge), 'is-reduced-motion': reducedMotion, 'is-see-through': edge === 'bottom' && seeThrough }"
+    :class="{ 'is-expanded': expanded(edge), 'is-reduced-motion': reducedMotion, 'is-see-through': seeThrough[edge] }"
     data-testid="toast-stack"
     :data-position="edge"
     :aria-label="t('toast.region')"
-    :style="edge === 'bottom' && anchorOffset ? { bottom: anchorOffset } : undefined"
+    :style="insets[edge] ? { [`padding-${edge}`]: insets[edge] } : undefined"
     @focusin="attention[edge].focused = true"
     @focusout="onFocusOut(edge, $event)"
   >
@@ -210,7 +217,7 @@ function setSection(edge: ToastPosition, el: unknown): void {
   justify-content: center;
   padding: 0 16px;
   pointer-events: none;
-  transition: right 200ms ease, bottom 200ms ease;
+  transition: right 200ms ease, padding 200ms ease;
 }
 
 .ep-toast-stack[data-position='bottom'] {

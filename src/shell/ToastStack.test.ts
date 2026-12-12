@@ -3,14 +3,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const anchor = vi.hoisted(() => ({ bar: undefined as unknown as { value: HTMLElement | undefined } }));
-vi.mock('./toast-anchor', async () => {
-  const { shallowRef } = await import('vue');
-  anchor.bar = shallowRef<HTMLElement>();
-  return { useToastAnchor: () => anchor.bar };
-});
+vi.mock('./toast-anchor', () => import('../components/__tests__/toast-anchor-stub'));
 
 import { compiledComponentCss, componentCss, declaration } from '../components/__tests__/themeContrast';
+import { anchorBar } from '../components/__tests__/toast-anchor-stub';
 import { createShellI18n } from './i18n';
 import { toast, toastError, toastInfo, toastSuccess } from './toast';
 import { useToasts } from './toast-store';
@@ -48,7 +44,7 @@ afterEach(() => {
   for (let left = [...stack.bottom.value, ...stack.top.value]; left.length; left = [...stack.bottom.value, ...stack.top.value]) {
     for (const each of left) stack.dismiss(each.id);
   }
-  anchor.bar.value = undefined;
+  anchorBar.value = undefined;
   vi.unstubAllGlobals();
   vi.useRealTimers();
   document.body.innerHTML = '';

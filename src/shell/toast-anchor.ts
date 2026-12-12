@@ -68,15 +68,19 @@ function pageBackFrom(dialog: Dialog): Promise<void> {
 }
 
 /**
- * The bar of the screen the toast shows on, not of the one there when it is asked. A notice is often asked
- * in the same breath as what changes the screen — a dialog set to close, a page just pushed —, so it is read once that
- * has run (the next frame) and, when a dialog is closing, once the dialog has given the page back: Ionic lets a dialog
- * go only when its own lock is free (~300 ms after `open = false` back from a payment), and until then the page and its
- * bar stay hidden behind it.
+ * Once the screen a toast shows on is the one on view. A notice is often asked in the same breath as what changes the
+ * screen — a dialog set to close, a page just pushed —, so that has run (the next frame) and, when a dialog is closing,
+ * the dialog has given the page back: Ionic lets a dialog go only when its own lock is free (~300 ms after
+ * `open = false` back from a payment), and until then the page and its bar stay hidden behind it.
  */
-export async function toastAnchorOnShow(): Promise<HTMLElement | undefined> {
+export async function screenSettled(): Promise<void> {
   await new Promise((frame) => requestAnimationFrame(frame));
   await Promise.all(closingDialogs().map(pageBackFrom));
+}
+
+/** The bar of the screen the toast shows on, not of the one there when it is asked. */
+export async function toastAnchorOnShow(): Promise<HTMLElement | undefined> {
+  await screenSettled();
   return toastAnchor();
 }
 

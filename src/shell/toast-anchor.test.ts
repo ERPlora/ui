@@ -2,7 +2,7 @@ import { effectScope, shallowRef, watch } from 'vue';
 import type { EffectScope, Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toastAnchor, toastAnchorOnShow, useToastAnchor } from './toast-anchor';
+import { screenSettled, toastAnchor, toastAnchorOnShow, useToastAnchor } from './toast-anchor';
 import type { Toast } from './toast-store';
 
 /** What Ionic renders: the menu, the stack of pages (hidden ones marked) and a page's footer. */
@@ -164,6 +164,18 @@ describe('the bar once the screen the toast shows on has settled', () => {
     expect(settled()).toBe(false);
     letGo();
     expect(await anchor).toBe(byId('tabbar'));
+  });
+
+  it('the top stack waits the same: the screen settles once a dialog set to close has given the page back', async () => {
+    shell(pageWithBar('tabbar'));
+    const { dialog, letGo } = openDialog();
+    const settled = watchSettled(screenSettled());
+    await Promise.resolve();
+    dialog.isOpen = false;
+    await new Promise((later) => setTimeout(later, 60));
+    expect(settled()).toBe(false);
+    letGo();
+    await vi.waitFor(() => expect(settled()).toBe(true));
   });
 
   it('over a dialog that stays open, at once, with nothing of the page hidden behind it to sit above', async () => {

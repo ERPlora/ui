@@ -1,35 +1,44 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { triggerRef, type ShallowRef } from 'vue';
+import { triggerRef } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const anchor = vi.hoisted(() => ({ bar: undefined as unknown as ShallowRef<HTMLElement | undefined> }));
-vi.mock('./toast-anchor', async () => {
-  const { shallowRef } = await import('vue');
-  anchor.bar = shallowRef<HTMLElement>();
-  return { useToastAnchor: () => anchor.bar };
-});
-const clearance = vi.hoisted(() => ({ clearFloor: vi.fn<(room: { floor: number }, toasts: Element[]) => number | undefined>() }));
-vi.mock('./toast-clearance', () => ({ clearFloor: clearance.clearFloor }));
+vi.mock('./toast-anchor', () => import('../components/__tests__/toast-anchor-stub'));
+const clearance = vi.hoisted(() => ({ clearOfControls: vi.fn<(room: StackRoom, toasts: Element[]) => number | undefined>() }));
+vi.mock('./toast-clearance', () => ({ clearOfControls: clearance.clearOfControls }));
 
 import { componentCss, declaration } from '../components/__tests__/themeContrast';
+import { anchorBar } from '../components/__tests__/toast-anchor-stub';
 import { createShellI18n } from './i18n';
 import { toast, toastSuccess } from './toast';
+import type { StackRoom } from './toast-clearance';
 import { useToasts } from './toast-store';
 import ToastStack from './ToastStack.vue';
 
 let wrapper: VueWrapper | undefined;
 
-const bottomStack = () => wrapper!.get('[data-testid="toast-stack"][data-position="bottom"]');
-const bottomOf = () => (bottomStack().element as HTMLElement).style.bottom;
+/** The room both stacks span, as their CSS lays it out: 12 px under the top of the window, 16 px over its foot. */
+const ROOM_TOP = 12;
+const roomBottom = () => window.innerHeight - 16;
+
+const stackAt = (edge: 'bottom' | 'top') => wrapper!.get(`[data-testid="toast-stack"][data-position="${edge}"]`);
+const paddingOf = (edge: 'bottom' | 'top') => (stackAt(edge).element as HTMLElement).style.getPropertyValue(`padding-${edge}`);
 
 /** A toast shown as a screen shows one, and the bar read a frame later, as `useToastAnchor` reads it. */
 async function shown(bar?: HTMLElement): Promise<void> {
   toastSuccess('Link copied');
   await flushPromises();
-  anchor.bar.value = bar;
-  triggerRef(anchor.bar);
+  anchorBar.value = bar;
+  triggerRef(anchorBar);
+  await flushPromises();
+}
+
+/** A toast shown at the top edge, and the frame after it, once what it came with has changed the screen. */
+async function shownOnTop(): Promise<void> {
+  toastSuccess('Round 2 sent to the kitchen', { position: 'top' });
+  await flushPromises();
+  await new Promise((frame) => requestAnimationFrame(frame));
   await flushPromises();
 }
 
@@ -39,8 +48,15 @@ function footer(top: number): HTMLElement {
   return bar;
 }
 
+const lastRoom = (edge: 'bottom' | 'top') => clearance.clearOfControls.mock.calls.filter(([room]) => room.edge === edge).at(-1);
+
 beforeEach(() => {
-  clearance.clearFloor.mockImplementation((room) => room.floor);
+  const unstubbed = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.matches('[data-testid="toast-stack"]')) return DOMRect.fromRect({ x: 0, y: ROOM_TOP, width: window.innerWidth, height: roomBottom() - ROOM_TOP });
+    return unstubbed.call(this);
+  });
+  clearance.clearOfControls.mockImplementation((room) => room.start);
   wrapper = mount(ToastStack, { global: { plugins: [createShellI18n({ locale: 'en' })] }, attachTo: document.body });
 });
 
@@ -49,26 +65,27 @@ afterEach(() => {
   wrapper = undefined;
   const stack = useToasts();
   for (const each of [...stack.bottom.value, ...stack.top.value]) stack.dismiss(each.id);
-  anchor.bar.value = undefined;
-  clearance.clearFloor.mockReset();
+  anchorBar.value = undefined;
+  clearance.clearOfControls.mockReset();
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
 
 describe('ToastStack: above the bottom bar of the screen on view', () => {
   it('sits above the bar, and on the edge when the screen has none', async () => {
     await shown(footer(window.innerHeight - 68));
-    expect(bottomOf()).toBe('80px');
+    expect(paddingOf('bottom')).toBe('64px');
     await shown();
-    expect(bottomOf()).toBe('');
+    expect(paddingOf('bottom')).toBe('');
   });
 
   it('moves above the bar once it is read, a frame after the toast came', async () => {
     toastSuccess('Saved');
     await flushPromises();
-    expect(bottomOf()).toBe('');
-    anchor.bar.value = footer(window.innerHeight - 68);
+    expect(paddingOf('bottom')).toBe('');
+    anchorBar.value = footer(window.innerHeight - 68);
     await flushPromises();
-    expect(bottomOf()).toBe('80px');
+    expect(paddingOf('bottom')).toBe('64px');
   });
 });
 
@@ -76,49 +93,56 @@ describe('ToastStack: above the bottom bar of the screen on view', () => {
 // «Download QR», and the tap meant for «Download QR» touched the toast. In the sheet of a quote, «Row removed · Undo»
 // sat on «Save».
 describe('ToastStack: clear of the controls of the screen', () => {
-  it('rises from the foot of the window to where the screen has room for it', async () => {
-    clearance.clearFloor.mockImplementation(() => window.innerHeight - 150);
+  it('rises from the foot of its room to where the screen has room for it, up to the top of its room', async () => {
+    clearance.clearOfControls.mockImplementation((room) => (room.edge === 'bottom' ? room.start - 150 : room.start));
     await shown();
-    expect(clearance.clearFloor).toHaveBeenLastCalledWith(expect.objectContaining({ floor: window.innerHeight }), expect.anything());
-    expect(bottomOf()).toBe('150px');
+    expect(lastRoom('bottom')?.[0]).toMatchObject({ edge: 'bottom', start: roomBottom(), limit: ROOM_TOP });
+    expect(paddingOf('bottom')).toBe('150px');
   });
 
   it('rises from above the bottom bar, never back onto it', async () => {
-    clearance.clearFloor.mockImplementation((room) => room.floor - 50);
+    clearance.clearOfControls.mockImplementation((room) => room.start - 50);
     await shown(footer(window.innerHeight - 68));
-    expect(clearance.clearFloor).toHaveBeenLastCalledWith(expect.objectContaining({ floor: window.innerHeight - 80 }), expect.anything());
-    expect(bottomOf()).toBe('130px');
+    expect(lastRoom('bottom')?.[0]).toMatchObject({ start: window.innerHeight - 80 });
+    expect(paddingOf('bottom')).toBe('114px');
+  });
+
+  it('at the top edge goes down from the top of its room to where the screen has room for it', async () => {
+    clearance.clearOfControls.mockImplementation((room) => (room.edge === 'top' ? room.start + 60 : room.start));
+    await shownOnTop();
+    expect(lastRoom('top')?.[0]).toMatchObject({ edge: 'top', start: ROOM_TOP, limit: roomBottom() });
+    expect(paddingOf('top')).toBe('60px');
   });
 
   it('looks through both stacks of toasts to see what lies under it', async () => {
     await shown();
-    const toasts = clearance.clearFloor.mock.lastCall![1];
+    const toasts = lastRoom('bottom')![1];
     expect(toasts).toHaveLength(2);
-    for (const edge of ['bottom', 'top']) {
-      expect(toasts).toContain(wrapper!.get(`[data-testid="toast-stack"][data-position="${edge}"]`).element);
-    }
+    for (const edge of ['bottom', 'top'] as const) expect(toasts).toContain(stackAt(edge).element);
   });
 
   it('places itself again when the window changes size', async () => {
     await shown();
-    const calls = clearance.clearFloor.mock.calls.length;
+    const calls = clearance.clearOfControls.mock.calls.length;
     window.dispatchEvent(new Event('resize'));
     await flushPromises();
-    expect(clearance.clearFloor.mock.calls.length).toBe(calls + 1);
+    expect(clearance.clearOfControls.mock.calls.length).toBeGreaterThan(calls);
   });
 
-  it('with no room on the screen it keeps its floor and lets a tap through to the screen; its own buttons keep theirs', async () => {
-    clearance.clearFloor.mockImplementation(() => undefined);
+  it('with no room on the screen it keeps its place and lets a tap through to the screen; its own buttons keep theirs', async () => {
+    clearance.clearOfControls.mockImplementation(() => undefined);
     await shown(footer(window.innerHeight - 68));
-    expect(bottomOf()).toBe('80px');
-    expect(bottomStack().classes()).toContain('is-see-through');
+    expect(paddingOf('bottom')).toBe('64px');
+    expect(stackAt('bottom').classes()).toContain('is-see-through');
+    await shownOnTop();
+    expect(stackAt('top').classes()).toContain('is-see-through');
 
-    clearance.clearFloor.mockImplementation((room) => room.floor);
+    clearance.clearOfControls.mockImplementation((room) => room.start);
     toast({ message: 'Row removed', action: { label: 'Undo', run: () => {} } });
     await flushPromises();
-    triggerRef(anchor.bar);
+    triggerRef(anchorBar);
     await flushPromises();
-    expect(bottomStack().classes()).not.toContain('is-see-through');
+    expect(stackAt('bottom').classes()).not.toContain('is-see-through');
 
     const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'ToastStack.vue'));
     expect(declaration(css, '.ep-toast-stack.is-see-through .ep-toast-stack__list', 'pointer-events')).toBe('none');

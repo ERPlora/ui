@@ -43,14 +43,15 @@ const CONTROLS = [
 const ROW_STEP_PX = 8;
 const COLUMN_STEP_PX = 16;
 
-/** The stack as wide as it shows (`left`–`right`) and as high as it stands collapsed, and the room it may stand in: its
- *  foot no lower than `floor` and its top no higher than `ceiling`. */
+/** The stack as wide as it shows (`left`–`right`) and as high as it stands collapsed, the edge it stands on, where it
+ *  would stand there (`start`: its foot at the bottom edge, its top at the top edge) and how far in it may go (`limit`). */
 export interface StackRoom {
+  edge: 'bottom' | 'top';
   left: number;
   right: number;
   height: number;
-  floor: number;
-  ceiling: number;
+  start: number;
+  limit: number;
 }
 
 /** The control a tap at (`x`, `y`) would reach once the toasts are left out, if any. */
@@ -59,29 +60,40 @@ function controlAt(x: number, y: number, toasts: readonly Element[]): Element | 
   return under?.closest(CONTROLS) ?? undefined;
 }
 
-/** The lowest control under the stack with its foot at `bottom`, read from its foot up, every step across it and at its
+/** The control under the stack standing `at`, the nearest to its edge first, read every step across it and at its
  *  right edge. */
-function controlUnder(room: StackRoom, bottom: number, toasts: readonly Element[]): Element | undefined {
+function controlUnder(room: StackRoom, at: number, toasts: readonly Element[]): Element | undefined {
   const xs: number[] = [];
   for (let x = room.left + 1; x < room.right - 1; x += COLUMN_STEP_PX) xs.push(x);
   xs.push(room.right - 1);
-  for (let y = bottom - 1; y > bottom - room.height; y -= ROW_STEP_PX) {
-    const control = xs.map((x) => controlAt(x, y, toasts)).find(Boolean);
+  const inward = room.edge === 'bottom' ? -1 : 1;
+  for (let step = 1; step < room.height; step += ROW_STEP_PX) {
+    const control = xs.map((x) => controlAt(x, at + inward * step, toasts)).find(Boolean);
     if (control) return control;
   }
   return undefined;
 }
 
+/** Where the stack stands next, past `control`, leaving {@link CLEARANCE_GAP_PX}: above it at the bottom edge, below
+ *  it at the top. */
+function past(room: StackRoom, at: number, control: Element): number {
+  const box = control.getBoundingClientRect();
+  return room.edge === 'bottom'
+    ? Math.min(at - ROW_STEP_PX, box.top - CLEARANCE_GAP_PX)
+    : Math.max(at + ROW_STEP_PX, box.bottom + CLEARANCE_GAP_PX);
+}
+
 /**
- * The lowest foot for the stack, at its floor or above it, where it covers no control of the screen: under a control it
- * rises above it, leaving {@link CLEARANCE_GAP_PX}, and reads again. `undefined` when it would pass its ceiling first: a
- * screen covered in controls (a form that fills a phone) has no room for it.
+ * Where the stack stands nearest its edge, at its start or further in, covering no control of the screen: over a control
+ * it moves past it and reads again. `undefined` when it would pass its limit first: a screen covered in controls (a
+ * form that fills a phone) has no room for it.
  */
-export function clearFloor(room: StackRoom, toasts: readonly Element[]): number | undefined {
-  for (let bottom = room.floor; bottom - room.height >= room.ceiling; ) {
-    const control = controlUnder(room, bottom, toasts);
-    if (!control) return bottom;
-    bottom = Math.min(bottom - ROW_STEP_PX, control.getBoundingClientRect().top - CLEARANCE_GAP_PX);
+export function clearOfControls(room: StackRoom, toasts: readonly Element[]): number | undefined {
+  const fits = (at: number) => (room.edge === 'bottom' ? at - room.height >= room.limit : at + room.height <= room.limit);
+  for (let at = room.start; fits(at); ) {
+    const control = controlUnder(room, at, toasts);
+    if (!control) return at;
+    at = past(room, at, control);
   }
   return undefined;
 }
