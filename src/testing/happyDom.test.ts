@@ -7,6 +7,7 @@
 //     set up (the app's `IonicVue` sets it; a component test mounts without it).
 //   - `document.dir`: a browser reflects `<html dir>` ('' by default); happy-dom has no such
 //     property, and Ionic's `isRTL` lowercases it.
+// And one the shell reaches when a toast comes: `document.elementsFromPoint`, which happy-dom lacks.
 // This package's tests run with both gaps filled (`vitest.setup.ts`); the apps can do the same.
 import { IonContent } from '@ionic/vue';
 import { mount } from '@vue/test-utils';
@@ -52,6 +53,14 @@ describe('fillHappyDomGaps', () => {
     expect(sheet.cssRules).toHaveLength(1);
     sheet.replaceSync(undefined as unknown as string);
     expect(sheet.cssRules).toHaveLength(0);
+  });
+
+  it('`document.elementsFromPoint` answers, as `elementFromPoint` does: what holds the point, without a layout nothing', () => {
+    fillHappyDomGaps();
+    expect(document.elementsFromPoint(10, 10)).toEqual([]);
+    const hit = document.createElement('button');
+    vi.spyOn(document, 'elementFromPoint').mockReturnValue(hit);
+    expect(document.elementsFromPoint(10, 10)).toEqual([hit]);
   });
 
   it('can run twice (each test file runs the setup): the second time changes nothing', () => {
