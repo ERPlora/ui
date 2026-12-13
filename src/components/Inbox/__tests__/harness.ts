@@ -10,7 +10,8 @@ import type { InboxComposerMode } from '../types';
 
 export interface MountOptions {
   props?: Record<string, unknown>;
-  slots?: Record<string, () => unknown>;
+  /** A slot's content; a scoped slot gets what the piece hands it. */
+  slots?: Record<string, (props: never) => unknown>;
   locale?: string;
   stubs?: Record<string, unknown>;
 }

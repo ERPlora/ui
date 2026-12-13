@@ -19,16 +19,19 @@ const props = withDefaults(
     /** Why the last note was not added. */
     error?: string;
     maxlength?: number;
-    /** Prefix of the parts' test ids: `-note` (the box), `-note-error` and `-add-note`. */
+    /** «Cancel» before «Add note», for a composer that folds. */
+    cancelable?: boolean;
+    /** Prefix of the parts' test ids: `-note` (the box), `-note-error`, `-cancel-note` and `-add-note`. */
     testid?: string;
   }>(),
-  { pending: false, error: undefined, maxlength: 5000, testid: undefined },
+  { pending: false, error: undefined, maxlength: 5000, cancelable: false, testid: undefined },
 );
 
 const emit = defineEmits<{
   'update:modelValue': [text: string];
   /** The note to add, without its surrounding blanks. */
   submit: [text: string];
+  cancel: [];
 }>();
 
 const locale = useComponentLocale();
@@ -73,6 +76,14 @@ function onKey(event: KeyboardEvent): void {
     </InlineFeedback>
     <div class="inbox-note-form__actions">
       <ion-button
+        v-if="cancelable"
+        fill="clear"
+        :data-testid="part('cancel-note')"
+        @click="emit('cancel')"
+      >
+        {{ words.cancelNote }}
+      </ion-button>
+      <ion-button
         :data-testid="part('add-note')"
         :disabled="!ready"
         @click="submit"
@@ -91,5 +102,6 @@ function onKey(event: KeyboardEvent): void {
 .inbox-note-form__actions {
   display: flex;
   justify-content: flex-end;
+  gap: 0.25rem;
 }
 </style>

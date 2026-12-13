@@ -24,6 +24,7 @@
       "discard": "Discard the draft",
       "send": "Send",
       "sending": "Sending…",
+      "sendingLabel": "Sending",
       "saving": "Saving…",
       "saved": "Draft saved · {time}",
       "saveFailed": "The draft could not be saved",
@@ -48,6 +49,7 @@
       "of": "{name}’s draft · saved {time}",
       "typing": "{name} is writing a reply",
       "take": "Take the draft"
-    }
+    },
+    "cancelNote": "Cancel"
   }
 }

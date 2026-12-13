@@ -19,12 +19,15 @@ const props = withDefaults(
     /** A line under the day in «Pick date and time»: why there is a latest instant. */
     notice?: string;
     disabled?: boolean;
+    /** The clock opens «Pick date and time» at once, without the menu: for a channel whose window leaves tomorrow's
+     *  hours out, as WhatsApp's 24 hours. */
+    pickOnly?: boolean;
     /** «Now»; the device's clock when the menu opens, unless a test pins it. */
     now?: Date;
     /** The button's test id; the options carry `-morning`, `-noon` and `-pick`, and the dialog `-dialog`. */
     testid?: string;
   }>(),
-  { max: undefined, notice: undefined, disabled: false, now: undefined, testid: undefined },
+  { max: undefined, notice: undefined, disabled: false, pickOnly: false, now: undefined, testid: undefined },
 );
 
 const emit = defineEmits<{ schedule: [at: string] }>();
@@ -53,6 +56,10 @@ const quick = computed(() =>
 
 function openMenu(event: Event): void {
   openedAt.value = props.now ?? new Date();
+  if (props.pickOnly) {
+    picking.value = true;
+    return;
+  }
   anchor.value = event;
   menuOpen.value = true;
 }
@@ -79,7 +86,7 @@ function onMenuGone(): void {
   <ion-button
     fill="clear"
     class="send-later"
-    aria-haspopup="menu"
+    :aria-haspopup="pickOnly ? 'dialog' : 'menu'"
     :disabled="disabled"
     :aria-label="t('inbox.sendLater.label')"
     :title="t('inbox.sendLater.label')"

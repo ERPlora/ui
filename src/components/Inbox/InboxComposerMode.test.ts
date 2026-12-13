@@ -51,4 +51,26 @@ describe('InboxComposerMode', () => {
   it('cannot be changed while the composer is locked', () => {
     expect((trigger(mountMode({ disabled: true })).element as Control).disabled).toBe(true);
   });
+
+  describe('with two ways, as WhatsApp and the Chat have', () => {
+    const TWO = [MODES[0], MODES[3]];
+    const segment = (wrapper: VueWrapper) => wrapper.get('[data-testid="composer-mode"]');
+
+    it('is a segment of one tap, the current one chosen, instead of the menu', () => {
+      const wrapper = mountMode({ modes: TWO, mode: 'reply' });
+      expect(segment(wrapper).element.tagName).toBe('ION-SEGMENT');
+      expect((segment(wrapper).element as HTMLElement & { value?: string }).value).toBe('reply');
+      expect(wrapper.findAll('ion-segment-button').map(said)).toEqual(['Reply', 'Internal note']);
+      expect(wrapper.findComponent(PopoverStub).exists()).toBe(false);
+    });
+
+    it('switches to the one tapped, and to none while the composer is locked', async () => {
+      const wrapper = mountMode({ modes: TWO, mode: 'reply' });
+      segment(wrapper).element.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'note' } }));
+      segment(wrapper).element.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'reply' } }));
+      await nextTick();
+      expect(wrapper.emitted('update:mode')).toEqual([['note']]);
+      expect((segment(mountMode({ modes: TWO, disabled: true })).element as Control).disabled).toBe(true);
+    });
+  });
 });

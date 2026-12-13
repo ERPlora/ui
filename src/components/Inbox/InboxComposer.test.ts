@@ -7,11 +7,12 @@ import { MODES, mountPiece, prop, unmountAll } from './__tests__/harness';
 import InboxComposer from './InboxComposer.vue';
 import InboxComposerFoot from './InboxComposerFoot.vue';
 import InboxComposerMode from './InboxComposerMode.vue';
+import InboxNoteForm from './InboxNoteForm.vue';
 
 type Box = HTMLElement & { value?: string; placeholder?: string; readonly?: boolean };
 
 /** Mounted as a page uses it: `v-model`, `v-model:open` and `v-model:mode`. */
-function mountComposer(props: Record<string, unknown> = {}, slots: Record<string, () => unknown> = {}, locale = 'en'): VueWrapper {
+function mountComposer(props: Record<string, unknown> = {}, slots: Record<string, (props: never) => unknown> = {}, locale = 'en'): VueWrapper {
   const model = (name: string) => (value: unknown) => wrapper.setProps({ [name]: value });
   const wrapper: VueWrapper = mountPiece(InboxComposer, {
     props: {
@@ -23,6 +24,7 @@ function mountComposer(props: Record<string, unknown> = {}, slots: Record<string
       'onUpdate:open': model('open'),
       'onUpdate:mode': model('mode'),
       'onUpdate:modelValue': model('modelValue'),
+      'onUpdate:note': model('note'),
       ...props,
     },
     slots,
@@ -75,6 +77,14 @@ describe('InboxComposer', () => {
       await nextTick();
       expect(document.activeElement?.closest('[data-testid="composer-text"]')).not.toBeNull();
     });
+
+    it('puts the cursor in the note once it opens in a way of internal notes', async () => {
+      const wrapper = mountComposer({ open: false });
+      await part(wrapper, 'shortcut-note').trigger('click');
+      await nextTick();
+      await nextTick();
+      expect(document.activeElement?.closest('[data-testid="composer-note"]')).not.toBeNull();
+    });
   });
 
   describe('open', () => {
@@ -111,9 +121,22 @@ describe('InboxComposer', () => {
       expect(wrapper.emitted('update:modelValue')).toEqual([['Hola, Lucía'], ['']]);
     });
 
-    it('in a way of internal notes, shows the note slot in place of the reply', () => {
-      const wrapper = mountComposer({ mode: 'note' }, { note: () => h('p', { 'data-testid': 'note-form' }), fields: () => h('p', { 'data-testid': 'fields' }) });
-      expect(order(wrapper)).toEqual(['composer-mode', 'note-form']);
+    it('in a way of internal notes, is the note box in place of the reply, its text held by the page', () => {
+      const wrapper = mountComposer({ mode: 'note', note: 'Prefers the terrace', notePending: true, noteError: 'Too long.' }, { fields: () => h('p', { 'data-testid': 'fields' }) });
+      const form = wrapper.getComponent(InboxNoteForm);
+      expect(form.props()).toMatchObject({ modelValue: 'Prefers the terrace', pending: true, error: 'Too long.', cancelable: true, testid: 'composer' });
+      expect(order(wrapper)).toEqual(['composer-mode', 'composer-note', 'composer-note-error', 'composer-cancel-note', 'composer-add-note']);
+      form.vm.$emit('update:modelValue', 'Prefers the window');
+      form.vm.$emit('submit', 'Prefers the window');
+      expect(wrapper.emitted('update:note')).toEqual([['Prefers the window']]);
+      expect(wrapper.emitted('add-note')).toEqual([['Prefers the window']]);
+    });
+
+    it('«Cancel» on the note folds the composer', async () => {
+      const wrapper = mountComposer({ mode: 'note' });
+      wrapper.getComponent(InboxNoteForm).vm.$emit('cancel');
+      await nextTick();
+      expect(prop(wrapper, 'open')).toBe(false);
     });
   });
 
@@ -152,6 +175,24 @@ describe('InboxComposer', () => {
       await part(wrapper, 'retry').trigger('click');
       expect(wrapper.emitted('send')).toHaveLength(1);
       expect(part(mountComposer({ error: 'x' }, {}, 'es'), 'retry').text()).toBe('Reintentar');
+    });
+
+    it('does not try again while the message is on its way or the composer is locked', async () => {
+      for (const state of [{ sending: true }, { disabled: true }]) {
+        const wrapper = mountComposer({ modelValue: 'Hola', error: 'No answer.', ...state });
+        expect((part(wrapper, 'retry').element as HTMLElement & { disabled?: boolean }).disabled).toBe(true);
+        await part(wrapper, 'retry').trigger('click');
+        expect(wrapper.emitted('send')).toBeUndefined();
+      }
+    });
+
+    it('tells «Send later» whether the message can be sent', () => {
+      const later = (props: Record<string, unknown>) =>
+        mountComposer(props, { later: ({ sendable }: { sendable: boolean }) => h('button', { 'data-testid': 'later', 'data-sendable': String(sendable) }) })
+          .get('[data-testid="later"]')
+          .attributes('data-sendable');
+      const states = [{ modelValue: 'Hola' }, { modelValue: '' }, { modelValue: 'Hola', sending: true }, { modelValue: 'Hola', disabled: true }];
+      expect(states.map(later)).toEqual(['true', 'false', 'false', 'false']);
     });
   });
 

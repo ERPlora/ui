@@ -24,6 +24,7 @@
       "discard": "Descartar el borrador",
       "send": "Enviar",
       "sending": "Enviando…",
+      "sendingLabel": "Enviando",
       "saving": "Guardando…",
       "saved": "Borrador guardado · {time}",
       "saveFailed": "No se pudo guardar el borrador",
@@ -48,6 +49,7 @@
       "of": "Borrador de {name} · guardado {time}",
       "typing": "{name} está escribiendo una respuesta",
       "take": "Tomar el borrador"
-    }
+    },
+    "cancelNote": "Cancelar"
   }
 }

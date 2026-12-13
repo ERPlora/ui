@@ -7,7 +7,7 @@ import InboxComposerFoot from './InboxComposerFoot.vue';
 
 type Control = HTMLElement & { disabled?: boolean };
 
-const mountFoot = (props: Record<string, unknown> = {}, locale = 'en', slots: Record<string, () => unknown> = {}): VueWrapper =>
+const mountFoot = (props: Record<string, unknown> = {}, locale = 'en', slots: Record<string, (props: never) => unknown> = {}): VueWrapper =>
   mountPiece(InboxComposerFoot, { props: { sendable: true, testid: 'composer', ...props }, locale, slots });
 
 const part = (wrapper: VueWrapper, name: string) => wrapper.find(`[data-testid="composer-${name}"]`);
@@ -75,6 +75,24 @@ describe('InboxComposerFoot', () => {
     const sending = mountFoot({ sending: true, attachable: true, assistant: true });
     expect(part(sending, 'send').find('ion-spinner').exists()).toBe(true);
     expect(['attach', 'assistant', 'discard'].map((name) => off(sending, name))).toEqual([true, true, true]);
+  });
+
+  it('names «Send» «Sending» while the message is on its way', () => {
+    const named = (props: Record<string, unknown>, locale = 'en') => {
+      const send = part(mountFoot(props, locale), 'send');
+      return [send.attributes('aria-label'), send.attributes('title')];
+    };
+    expect(named({ sending: true })).toEqual(['Sending', 'Sending']);
+    expect(named({ sending: true }, 'es')).toEqual(['Enviando', 'Enviando']);
+    expect(named({})).toEqual(['Send', 'Send']);
+  });
+
+  it('tells «Send later» whether the message can be sent', () => {
+    const later = (sendable: boolean) =>
+      mountFoot({ sendable }, 'en', { later: ({ sendable: can }: { sendable: boolean }) => h('button', { 'data-testid': 'later', 'data-sendable': String(can) }) })
+        .get('[data-testid="later"]')
+        .attributes('data-sendable');
+    expect([later(true), later(false)]).toEqual(['true', 'false']);
   });
 
   it('locks every button while the composer is locked', () => {

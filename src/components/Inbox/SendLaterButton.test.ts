@@ -102,6 +102,14 @@ describe('SendLaterButton', () => {
     expect(wrapper.emitted('schedule')).toBeUndefined();
   });
 
+  it('with `pickOnly`, opens the day and time at once, without the menu', async () => {
+    const wrapper = mountButton({ pickOnly: true, max: '2026-12-14T08:32:00Z' });
+    expect(button(wrapper).attributes('aria-haspopup')).toBe('dialog');
+    await button(wrapper).trigger('click');
+    expect(popover(wrapper).props('isOpen')).toBe(false);
+    expect(wrapper.getComponent(SendLaterDialog).props()).toMatchObject({ open: true, now: NOW, max: '2026-12-14T08:32:00Z' });
+  });
+
   it('cannot be opened while the page says it cannot schedule', () => {
     expect((button(mountButton({ disabled: true })).element as Control).disabled).toBe(true);
   });

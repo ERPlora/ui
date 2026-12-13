@@ -31,14 +31,15 @@ const emit = defineEmits<{ files: [files: File[]]; assist: []; discard: []; send
 defineSlots<{
   /** The channel's own buttons, before «Discard». */
   tools?: () => unknown;
-  /** «Send later», right before «Send». */
-  later?: () => unknown;
+  /** «Send later», right before «Send»; `sendable` says whether the message can go now. */
+  later?: (props: { sendable: boolean }) => unknown;
 }>();
 
 const picker = useTemplateRef<HTMLInputElement>('picker');
 const locked = computed(() => props.disabled || props.sending);
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const part = (name: string) => (props.testid ? `${props.testid}-${name}` : undefined);
+const sendLabel = computed(() => t(props.sending ? 'inbox.composer.sendingLabel' : 'inbox.composer.send'));
 
 const STATUS: Record<InboxDraftState, string> = { saving: 'saving', saved: 'saved', failed: 'saveFailed' };
 const status = computed(() => {
@@ -122,12 +123,15 @@ function onPicked(event: Event): void {
       :data-testid="part('status')"
     >{{ status }}</span>
     <span class="inbox-composer-foot__send">
-      <slot name="later" />
+      <slot
+        name="later"
+        :sendable="sendable"
+      />
       <ion-button
         class="inbox-composer-foot__send-button"
         :disabled="!sendable"
-        :aria-label="t('inbox.composer.send')"
-        :title="t('inbox.composer.send')"
+        :aria-label="sendLabel"
+        :title="sendLabel"
         :data-testid="part('send')"
         @click="emit('send')"
       >

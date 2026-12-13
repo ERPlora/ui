@@ -9,6 +9,7 @@ import InlineFeedback from '../InlineFeedback/InlineFeedback.vue';
 import InboxComposerBar from './InboxComposerBar.vue';
 import InboxComposerFoot from './InboxComposerFoot.vue';
 import InboxComposerMode from './InboxComposerMode.vue';
+import InboxNoteForm from './InboxNoteForm.vue';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { InboxComposerMode as Mode, InboxDraftState } from './types';
@@ -41,6 +42,10 @@ const props = withDefaults(
     error?: string;
     /** The text is the assistant's: marked, with «Undo». */
     assistantDraft?: boolean;
+    /** The internal note is being saved. */
+    notePending?: boolean;
+    /** Why the internal note was not added, under its box. */
+    noteError?: string;
     /** Prefix of the parts' test ids: `-invite`, `-shortcut-<mode>`, `-mode`, `-text`, `-error`, `-retry`… */
     testid?: string;
   }>(),
@@ -59,6 +64,8 @@ const props = withDefaults(
     disabled: false,
     error: '',
     assistantDraft: false,
+    notePending: false,
+    noteError: undefined,
     testid: undefined,
   },
 );
@@ -66,8 +73,18 @@ const props = withDefaults(
 const text = defineModel<string>({ required: true });
 const open = defineModel<boolean>('open', { default: false });
 const mode = defineModel<string>('mode', { required: true });
+/** The internal note being written; the page empties it once the note is saved. */
+const note = defineModel<string>('note', { default: '' });
 
-const emit = defineEmits<{ send: []; discard: []; assist: []; files: [files: File[]]; 'undo-assistant': [] }>();
+const emit = defineEmits<{
+  send: [];
+  discard: [];
+  assist: [];
+  files: [files: File[]];
+  'undo-assistant': [];
+  /** The internal note to add, without its surrounding blanks. */
+  'add-note': [text: string];
+}>();
 
 defineSlots<{
   /** Over everything, folded or open: whose draft it is, who is writing, a notice of the channel. */
@@ -80,10 +97,8 @@ defineSlots<{
   quote?: () => unknown;
   /** The channel's own buttons in the bar, before «Discard». */
   tools?: () => unknown;
-  /** «Send later», right before «Send». */
-  later?: () => unknown;
-  /** What a way of internal notes shows in place of the reply. */
-  note?: () => unknown;
+  /** «Send later», right before «Send»; `sendable` says whether the message can go now. */
+  later?: (props: { sendable: boolean }) => unknown;
 }>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
@@ -93,13 +108,17 @@ const locked = computed(() => props.disabled || props.sending);
 const sendable = computed(() => !locked.value && (props.canSend ?? text.value.trim() !== ''));
 const quoteOpen = ref(false);
 const quoteLabel = computed(() => t(quoteOpen.value ? 'inbox.composer.hideQuote' : 'inbox.composer.showQuote'));
-const box = useTemplateRef<{ $el: HTMLElement & { setFocus?: () => Promise<void> } }>('box');
+type Field = HTMLElement & { setFocus?: () => Promise<void> };
+const box = useTemplateRef<{ $el: Field }>('box');
+const noteArea = useTemplateRef<HTMLElement>('noteArea');
 
+// The button tapped goes away as the composer opens: the cursor moves to where one writes, the text or the note.
 async function openIn(value: string): Promise<void> {
   mode.value = value;
   open.value = true;
   await nextTick();
-  await box.value?.$el.setFocus?.();
+  const field = active.value.note ? noteArea.value?.querySelector<Field>('ion-textarea, textarea') : box.value?.$el;
+  await (field?.setFocus ? field.setFocus() : field?.focus());
 }
 
 function send(): void {
@@ -153,9 +172,18 @@ function onKeydown(event: KeyboardEvent): void {
     </div>
     <div
       v-if="active.note"
+      ref="noteArea"
       class="inbox-composer__note"
     >
-      <slot name="note" />
+      <InboxNoteForm
+        v-model="note"
+        cancelable
+        :pending="notePending"
+        :error="noteError"
+        :testid="testid"
+        @submit="emit('add-note', $event)"
+        @cancel="open = false"
+      />
     </div>
     <template v-else>
       <div
@@ -241,6 +269,7 @@ function onKeydown(event: KeyboardEvent): void {
             <ion-button
               fill="outline"
               size="small"
+              :disabled="!sendable"
               :data-testid="part('retry')"
               @click="send"
             >
@@ -274,7 +303,10 @@ function onKeydown(event: KeyboardEvent): void {
           v-if="$slots.later"
           #later
         >
-          <slot name="later" />
+          <slot
+            name="later"
+            :sendable="sendable"
+          />
         </template>
       </InboxComposerFoot>
     </template>
