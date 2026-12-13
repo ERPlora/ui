@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LiveClient } from '../../sdk/live-client';
+import { ionModalStubOf } from '../FormModal/__tests__/ionModalStub';
 import { toastSuccess } from '../../shell/toast';
 import { configure, flush, mountAssistant } from './__tests__/mount-assistant';
 import AssistantReport from './AssistantReport.vue';
@@ -51,6 +52,15 @@ function choose(reason: string): void {
 function write(comment: string): void {
   field('assistant-report-comment')!.dispatchEvent(new CustomEvent('ionInput', { detail: { value: comment } }));
 }
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 4; i += 1) {
+    await flush();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+const confirmText = (part: string) => document.querySelector(`.ep-confirm-dialog ${part}`)?.textContent?.trim();
 
 async function send(): Promise<void> {
   field('assistant-report-dialog-submit')!.click();
@@ -125,6 +135,46 @@ describe('AssistantReport', () => {
     expect(field('assistant-report-dialog-error')?.textContent).toContain('No se pudo enviar la denuncia. Inténtalo de nuevo.');
     expect(toastSuccess).not.toHaveBeenCalled();
     expect(m.wrapper.emitted('close')).toBeUndefined();
+  });
+
+  it('with a reason chosen or a comment written, a tap outside asks «¿Descartar los cambios?»; «Seguir editando» keeps them', async () => {
+    const m = await report(SENT);
+    choose('other');
+    write('No cuadra con la caja');
+    await flush();
+    void ionModalStubOf(field('assistant-report-dialog')).tapBackdrop();
+    await settle();
+    expect(confirmText('.ep-form-modal__title')).toBe('¿Descartar los cambios?');
+    expect(document.querySelector('.ep-confirm-dialog')?.textContent).toContain('Lo que has escrito en esta ventana no se ha guardado.');
+    document.querySelector<HTMLElement>('.ep-confirm-dialog .ep-form-modal__cancel')!.click();
+    await settle();
+    expect(m.wrapper.emitted('close')).toBeUndefined();
+    expect(field('assistant-report-comment')?.value).toBe('No cuadra con la caja');
+    expect(field('assistant-report-reason')?.value).toBe('other');
+
+    void ionModalStubOf(field('assistant-report-dialog')).tapBackdrop();
+    await settle();
+    document.querySelector<HTMLElement>('.ep-confirm-dialog .ep-form-modal__submit')!.click();
+    await settle();
+    expect(m.wrapper.emitted('close')).toHaveLength(1);
+    expect(m.sent).toEqual([]);
+  });
+
+  it('a comment alone, with the reason as it opened, asks too', async () => {
+    await report(SENT);
+    write('Raro');
+    await flush();
+    void ionModalStubOf(field('assistant-report-dialog')).tapBackdrop();
+    await settle();
+    expect(confirmText('.ep-form-modal__title')).toBe('¿Descartar los cambios?');
+  });
+
+  it('as it opened, a tap outside closes it at once', async () => {
+    const m = await report(SENT);
+    void ionModalStubOf(field('assistant-report-dialog')).tapBackdrop();
+    await settle();
+    expect(confirmText('.ep-form-modal__title')).toBeUndefined();
+    expect(m.wrapper.emitted('close')).toHaveLength(1);
   });
 
   it('closed when there is nothing to report', async () => {

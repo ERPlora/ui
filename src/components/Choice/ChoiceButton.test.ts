@@ -3,7 +3,9 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import { scopedRule } from '../DataTable/__tests__/scoped-rule';
 import ChoiceButton from './ChoiceButton.vue';
+import source from './ChoiceButton.vue?raw';
 
 function setup(props: Record<string, unknown>) {
   return { wrapper: mount(ChoiceButton, { props: props as { pressed: boolean }, slots: { default: '30' } }) };
@@ -26,5 +28,10 @@ describe('ChoiceButton', () => {
     expect(button.attributes('data-testid')).toBe('x');
     await button.trigger('click');
     expect(clicks).toBe(1);
+  });
+
+  it('breaks a word too long for its column at a syllable, with a hyphen, never at any letter', () => {
+    // «Transferencia» in three columns on a phone read «Transferenci / a».
+    expect(scopedRule(source, '.choice-button')).toContain('hyphens: auto;');
   });
 });
