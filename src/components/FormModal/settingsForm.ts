@@ -2,9 +2,10 @@
 // the touched fields that differ are sent, so a save never undoes someone else's; a `numbers` field goes as a number
 // when it holds a whole one, else as typed, for the server to refuse under the field. A field changed while the save
 // is on its way stays as typed and still to send. A save with nothing to send sends nothing and says «saved», and the
-// last refusal says nothing more until the next one.
+// last refusal says nothing more until the next one. While there is something to send, leaving the screen asks first.
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
+import { useUnsavedScreen } from '../../shell/unsaved-screen';
 import { isAbout, useRefusal } from './refusal';
 import type { FormModalError } from './types';
 
@@ -117,6 +118,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     return out as In;
   });
   const dirty = computed(() => Object.keys(changes.value).length > 0);
+  useUnsavedScreen(dirty);
 
   const fieldErrors = computed<Readonly<Record<string, string>>>(() => ({
     ...(outdated.value ? {} : refusal.fieldErrors.value),
