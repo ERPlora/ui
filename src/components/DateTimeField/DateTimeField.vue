@@ -2,7 +2,7 @@
 // A day and a time of a form as one value: `v-model` is `YYYY-MM-DDTHH:MM` ('' or null for none), picked in a
 // DateField (under the field's label) and a TimeField side by side. Until both hold something the value is '', as a
 // half-typed native field; the half already picked stays on screen.
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import DateField from './DateField.vue';
@@ -27,6 +27,10 @@ const props = defineProps<{
   helperText?: string;
   /** The value's name in the form, and in a refusal of the server: both fields carry it. */
   name?: string;
+  /** The first and the last instant offered, `YYYY-MM-DDTHH:MM`: the days between them, and on that very day the
+   *  times from or up to theirs. */
+  min?: string;
+  max?: string;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
@@ -35,6 +39,12 @@ const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const day = ref('');
 const time = ref('');
 const joined = (): string => (day.value && time.value ? `${day.value}T${time.value}` : '');
+const dayOf = (instant?: string): string | undefined => instant?.split('T')[0] || undefined;
+/** The time of `instant` when the day picked is its day: on any other day every time can be picked. */
+const timeOn = (instant?: string): string | undefined =>
+  day.value && dayOf(instant) === day.value ? instant?.split('T')[1]?.slice(0, 5) : undefined;
+const minTime = computed(() => timeOn(props.min));
+const maxTime = computed(() => timeOn(props.max));
 
 watch(
   () => props.modelValue ?? '',
@@ -74,6 +84,8 @@ function pickTime(value: string): void {
       :error-text="errorText"
       :helper-text="helperText"
       :name="name"
+      :min="dayOf(min)"
+      :max="dayOf(max)"
       @update:model-value="pickDay"
     />
     <TimeField
@@ -84,6 +96,8 @@ function pickTime(value: string): void {
       :required="required"
       :disabled="disabled"
       :name="name"
+      :min="minTime"
+      :max="maxTime"
       @update:model-value="pickTime"
     />
   </div>

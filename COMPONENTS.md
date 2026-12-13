@@ -77,8 +77,10 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - la conversación de un cliente con el soporte de ERPlora o con un negocio (su chat), vista por el cliente o por el
   equipo que le contesta → `SupportChat`
 - en una bandeja de conversaciones (la de WhatsApp, la de correo): a quién está asignada / su estado / una nota interna
-  en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; sus
-  filtros son los de `DataTable` (`filters`, `filterFields`), que en el teléfono salen en una hoja
+  en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; el
+  redactor al pie del hilo / su «Enviar más tarde» / de quién es el borrador o quién está escribiendo →
+  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; sus filtros son los de `DataTable` (`filters`,
+  `filterFields`), que en el teléfono salen en una hoja
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
   `ep-prose` en el contenedor del texto
 
@@ -275,7 +277,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   `DateTimeField` es la pareja de los dos, lado a lado (uno debajo del otro si no caben), para un instante: el día bajo la etiqueta del campo y la hora bajo «Hora».
 - **Úsalo cuando** un formulario o una barra pide un día, una hora o un instante (día y hora).
 - **No lo uses cuando** se filtra una lista por fechas → los filtros `date` y `daterange` de `DataTable`; solo se enseña la fecha → `formatDateTime`.
-- **API:** `v-model` (`DateField`: `AAAA-MM-DD`; `TimeField`: `HH:MM`; `''` o `null` es sin valor, y Borrar deja `''`), `label`, `testid` (el del `ion-input`), `min` y `max` (en el mismo formato; sin `max`, el calendario de `DateField` llega hasta el 31/12/2100, como el de Android, y su lista de años ofrece también los que vienen), `minuteStep` (solo `TimeField`: los minutos cada tantos desde la hora en punto), `required` (sin Borrar), `disabled`, `errorText`, `helperText`, `name` (su nombre en el formulario y en un rechazo del servidor). Una hora del servidor (`09:00:00`) entra en un `TimeField` con `isoTime(value)` de `@erplora/ui/components` (`09:00`; `''` si no es una hora), nunca recortada a mano. Al elegir, el formulario que lo rodea oye un `input` nativo, como de un campo escrito: así `FormModal` quita la marca de un rechazo. Solo `DateField`: `compact` (control de una fila de filtros, que le da su estilo: sin contorno ni etiqueta pintada, que queda como su nombre accesible) y `placeholder` (lo que se lee mientras está vacío). `DateTimeField`: `v-model` `AAAA-MM-DDTHH:MM` (los segundos se ignoran; `''` mientras falte el día o la hora, y lo ya elegido sigue a la vista), `label` (la del día y el nombre del grupo), `testid` (el del grupo; sus campos llevan `<testid>-date` y `<testid>-time`), `minuteStep`, `required`, `disabled`, `errorText` y `helperText` (bajo el día) y `name` (en los dos campos).
+- **API:** `v-model` (`DateField`: `AAAA-MM-DD`; `TimeField`: `HH:MM`; `''` o `null` es sin valor, y Borrar deja `''`), `label`, `testid` (el del `ion-input`), `min` y `max` (en el mismo formato; sin `max`, el calendario de `DateField` llega hasta el 31/12/2100, como el de Android, y su lista de años ofrece también los que vienen), `minuteStep` (solo `TimeField`: los minutos cada tantos desde la hora en punto), `required` (sin Borrar), `disabled`, `errorText`, `helperText`, `name` (su nombre en el formulario y en un rechazo del servidor). Una hora del servidor (`09:00:00`) entra en un `TimeField` con `isoTime(value)` de `@erplora/ui/components` (`09:00`; `''` si no es una hora), nunca recortada a mano. Al elegir, el formulario que lo rodea oye un `input` nativo, como de un campo escrito: así `FormModal` quita la marca de un rechazo. Solo `DateField`: `compact` (control de una fila de filtros, que le da su estilo: sin contorno ni etiqueta pintada, que queda como su nombre accesible) y `placeholder` (lo que se lee mientras está vacío). `DateTimeField`: `v-model` `AAAA-MM-DDTHH:MM` (los segundos se ignoran; `''` mientras falte el día o la hora, y lo ya elegido sigue a la vista), `label` (la del día y el nombre del grupo), `testid` (el del grupo; sus campos llevan `<testid>-date` y `<testid>-time`), `minuteStep`, `required`, `disabled`, `errorText` y `helperText` (bajo el día), `name` (en los dos campos) y `min` y `max` (`AAAA-MM-DDTHH:MM`: el calendario ofrece los días entre los dos, y la hora solo se limita el primero y el último de ellos).
 - **Ionic:** `ion-input`, `ion-popover`, `ion-datetime`, con `HubIcon`.
 
 ### `ColorInput`
@@ -692,8 +694,9 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 
 Las piezas que comparten las bandejas del Hub en las que un equipo atiende a sus clientes (la de WhatsApp y la de
 correo): lo que es igual en todas, con sus textos en `en` y `es`. Solo pintan y piden: los datos, los permisos y las
-órdenes son de la página, que también confirma lo que se borra. Lo propio de cada canal (el hilo, el cuadro para
-responder, la ficha del cliente) es de su app. La lista de conversaciones es un `DataTable`, y sus filtros (estado,
+órdenes son de la página, que también confirma lo que se borra. El redactor es uno para todos los canales
+(`InboxComposer`); lo propio de cada canal (el hilo, los campos de su redactor, la ficha del cliente) es de su app. La
+lista de conversaciones es un `DataTable`, y sus filtros (estado,
 asignada a, sin leer…) son los suyos: un `select` para lo cerrado, un `lookup` para una persona o un cliente (su `load`
 puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el teléfono salen en su hoja, con «Aplicar».
 
@@ -724,10 +727,34 @@ puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el tel�
 ### `InboxNoteForm`
 `import { InboxNoteForm } from '@erplora/ui/components'`
 - **Para qué sirve:** la pestaña **Nota interna** del cuadro para escribir de una conversación: el campo para una nota que solo ve el equipo y **Añadir nota**, apagado sin texto o mientras se guarda la anterior; Ctrl+Intro (⌘+Intro) también la añade, e Intro solo salta de línea. El motivo de un rechazo sale debajo del campo.
-- **Úsalo cuando** el cuadro para escribir de una bandeja tiene su pestaña de nota interna, junto a la de responder, que es de cada canal.
-- **No lo uses cuando** se escribe al cliente → el cuadro de responder de la app; es un formulario → `FormModal`.
+- **Úsalo cuando** el redactor de una bandeja está en su modo de nota interna: va en el slot `note` de `InboxComposer`.
+- **No lo uses cuando** se escribe al cliente → `InboxComposer`; es un formulario → `FormModal`.
 - **API:** `v-model` (el texto; la página lo vacía cuando la nota queda guardada y al cambiar de conversación), `pending`, `error` (el motivo del rechazo), `maxlength` (5000), `testid` (prefijo de `-note`, el campo; `-note-error` y `-add-note`); evento `submit(text)`, con el texto sin los blancos de los lados.
 - **Ionic:** `ion-textarea` (con contorno, en `md`), `ion-button`, con `InlineFeedback`.
+
+### `InboxComposer`
+`import { InboxComposer } from '@erplora/ui/components'`
+- **Para qué sirve:** el redactor al pie del hilo de una conversación, el mismo en el correo, en WhatsApp y en el Chat, como en Front, Zendesk o Missive. Plegado es una línea que invita a escribir («Escribe una respuesta…») y abre el primer modo, con los demás modos a su lado como botones de solo icono (Responder a todos, Reenviar, Nota interna). Abierto es una tarjeta: arriba el aviso del canal (de quién es el borrador, quién está escribiendo); con más de un modo, un desplegable con el icono y el nombre del modo, cuyo menú lista cada modo con su icono y su texto; los campos del canal (De, Para, Cc y Asunto en el correo; nada en el Chat); el texto, que crece con lo que se escribe; la marca «Borrador del asistente» con «Deshacer»; el texto citado plegado tras «…», que lo enseña y lo esconde; los ficheros elegidos; el motivo de un envío fallido («No se pudo enviar. Lo escrito sigue aquí.») con «Reintentar»; y la barra: Adjuntar y el asistente si el canal los tiene, los botones propios del canal, Descartar, el estado del borrador («Guardando…», «Borrador guardado · 12:41» o «No se pudo guardar el borrador»), «Enviar más tarde» y Enviar. Los botones de icono no llevan texto, con su etiqueta como nombre accesible y como título. En una tarjeta de menos de 440 px el estado del borrador baja a su propia línea, encima de los botones, para que todos quepan. Ctrl+Intro (⌘+Intro) envía e Intro salta de línea. Mientras el mensaje va en camino, el texto queda a la vista y bloqueado y Enviar lleva su rueda; bloqueado (`disabled`: otra persona tiene el borrador, o el canal no puede enviar ahora) se lee pero no se escribe, no cambia de modo ni envía, y el aviso de arriba sigue funcionando («Tomar el borrador»). En un modo de nota interna enseña el slot `note` en lugar de la respuesta. No es uno de los tipos de tarjeta: es el pie del hilo.
+- **Úsalo cuando** una conversación de una bandeja se contesta desde su página, también la página de un correo nuevo (con un solo modo).
+- **No lo uses cuando** es el chat del asistente o el de soporte → `AssistantPanel` / `SupportChat`, con su propia fila de escribir; es un formulario → `FormModal`.
+- **API:** solo pinta y pide; el texto, el borrador y las órdenes son de la página. `v-model` (el texto), `v-model:open` (abierto o plegado), `v-model:mode` y `modes` (`InboxComposerMode[]`: `value`, `label`, `icon` y `note`, el modo de nota interna; el primero es el que abre la línea plegada), `invite` y `placeholder` (las palabras de la línea plegada y del texto, «Escribe una respuesta…» y «Escribe tu respuesta» si no se dan), `rows` (3), `maxlength`, `attachable` y `accept`, `assistant`, `draftState` (`InboxDraftState`: `saving`, `saved`, `failed`) y `savedTime` (la hora del guardado como la escribe la página), `canSend` (sin él, se envía con palabras escritas; el correo lo da con sus destinatarios o sus ficheros), `sending`, `disabled`, `error` (el motivo de un envío fallido), `assistantDraft` y `testid` (prefijo de `-invite`, `-shortcut-<modo>`, `-mode`, `-mode-<modo>`, `-text`, `-assistant-draft`, `-undo-assistant`, `-quote-toggle`, `-error`, `-retry`, `-attach`, `-attach-input`, `-assistant`, `-discard`, `-status` y `-send`); eventos `send` (solo cuando se puede enviar), `discard` (la página pregunta antes de descartar), `assist`, `files(files)` y `undo-assistant`; slots `banner` (encima de todo, plegado o abierto: un `InboxDraftLine` o un aviso del canal), `fields`, `files`, `quote`, `tools` (los botones del canal, antes de Descartar), `later` (un `SendLaterButton`, junto a Enviar) y `note` (un `InboxNoteForm`).
+- **Ionic:** `ion-textarea`, `ion-button`, `ion-spinner`, `ion-popover`, `ion-list`, `ion-item`, con `InlineFeedback` y `HubIcon`.
+
+### `SendLaterButton`
+`import { SendLaterButton } from '@erplora/ui/components'`
+- **Para qué sirve:** «Enviar más tarde» junto a Enviar, como en Gmail, Outlook, Front o Help Scout: el reloj solo, con «Enviar más tarde» como nombre accesible y como título, que abre un menú con «Mañana a las 8:00», «Mañana a las 13:00» y «Elegir fecha y hora», cada opción con su icono y su texto (la hora, como la escribe el idioma de la persona). Mañana y sus horas son las del reloj del negocio, esté donde esté el aparato. «Elegir fecha y hora» abre, cuando el menú ya se ha ido, un diálogo pequeño con un `DateTimeField` que empieza en mañana a las 9:00 y no deja elegir antes de ahora ni después del instante más tardío que dé la página, con «Programar» apagado y la razón al lado mientras falte algo («Elige una hora a partir de ahora.»). Una hora rápida que pasa de ese instante sale apagada.
+- **Úsalo cuando** un redactor de una bandeja deja programar el envío: en el slot `later` de `InboxComposer`.
+- **No lo uses cuando** se elige una fecha en un formulario → `DateTimeField`; el canal no programa (el Chat).
+- **API:** props `timeZone` (la zona IANA del negocio), `max` (el instante más tardío, ISO 8601, como el final de las 24 horas de WhatsApp), `notice` (una línea bajo el día del diálogo que dice por qué hay un máximo), `disabled`, `now` (ahora; el reloj del aparato al abrir el menú, salvo que un test lo fije) y `testid` (el del botón; las opciones llevan `-morning`, `-noon` y `-pick`, y el diálogo `-dialog`, con `-dialog-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC).
+- **Ionic:** `ion-button`, `ion-popover`, `ion-list`, `ion-item`, con `HubIcon`, `FormModal` y `DateTimeField`.
+
+### `InboxDraftLine`
+`import { InboxDraftLine } from '@erplora/ui/components'`
+- **Para qué sirve:** la línea que dice, con el avatar de la persona, de quién es el borrador de una conversación y cuándo se guardó («Borrador de Marta · guardado ayer 19:32», sobre fondo de aviso) o que alguien está escribiendo una respuesta ahora («Marta está escribiendo una respuesta», con tres puntos que parpadean salvo con la preferencia de menos movimiento), como en Front o Help Scout; el lector de pantalla la oye al aparecer. Cuando la página lo permite lleva **Tomar el borrador**, que se apaga con su rueda mientras se pide.
+- **Úsalo cuando** una conversación tiene el borrador de otra persona: en el slot `banner` de `InboxComposer`.
+- **No lo uses cuando** el aviso no es de un borrador → `InlineFeedback`.
+- **API:** props `author` (su nombre), `time` (cuándo se guardó, como lo escribe la página en el reloj del negocio), `typing`, `canTake`, `pending` y `testid` (el de la línea; su botón, `<testid>-take`); evento `take`.
+- **Ionic:** `ion-button`, `ion-spinner`, con `UserAvatar`.
 
 ## Clases de la comanda
 
