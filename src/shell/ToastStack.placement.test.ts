@@ -20,7 +20,9 @@ let wrapper: VueWrapper | undefined;
 
 /** The room both stacks span, as their CSS lays it out: 12 px under the top of the window, 16 px over its foot. */
 const ROOM_TOP = 12;
-const roomBottom = () => window.innerHeight - 16;
+let roomBottom = () => window.innerHeight - 16;
+/** How far a stack may move from its edge to clear the controls under it. */
+const SHORT_STRETCH = 120;
 
 const stackAt = (edge: 'bottom' | 'top') => wrapper!.get(`[data-testid="toast-stack"][data-position="${edge}"]`);
 const paddingOf = (edge: 'bottom' | 'top') => (stackAt(edge).element as HTMLElement).style.getPropertyValue(`padding-${edge}`);
@@ -67,6 +69,7 @@ afterEach(() => {
   for (const each of [...stack.bottom.value, ...stack.top.value]) stack.dismiss(each.id);
   anchorBar.value = undefined;
   clearance.clearOfControls.mockReset();
+  roomBottom = () => window.innerHeight - 16;
   vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
@@ -93,11 +96,29 @@ describe('ToastStack: above the bottom bar of the screen on view', () => {
 // «Download QR», and the tap meant for «Download QR» touched the toast. In the sheet of a quote, «Row removed · Undo»
 // sat on «Save».
 describe('ToastStack: clear of the controls of the screen', () => {
-  it('rises from the foot of its room to where the screen has room for it, up to the top of its room', async () => {
-    clearance.clearOfControls.mockImplementation((room) => (room.edge === 'bottom' ? room.start - 150 : room.start));
+  it('rises from the foot of its room to where the screen has room for it', async () => {
+    clearance.clearOfControls.mockImplementation((room) => (room.edge === 'bottom' ? room.start - 100 : room.start));
     await shown();
-    expect(lastRoom('bottom')?.[0]).toMatchObject({ edge: 'bottom', start: roomBottom(), limit: ROOM_TOP });
-    expect(paddingOf('bottom')).toBe('150px');
+    expect(lastRoom('bottom')?.[0]).toMatchObject({ edge: 'bottom', start: roomBottom() });
+    expect(paddingOf('bottom')).toBe('100px');
+  });
+
+  // With a list of thirty products or the point of sale full, the only room clear of controls was under the bar at the
+  // top: the toast at the bottom went up there, onto the toast at the top edge, and a tap on its «Undo» fell on the
+  // other toast. A stack moves past the controls at its edge (a bar of buttons, the cart's floating button), no further.
+  it('moves from its edge a short stretch at most: past it nothing counts as room for it', async () => {
+    await shown();
+    await shownOnTop();
+    expect(lastRoom('bottom')?.[0]).toMatchObject({ start: roomBottom(), limit: roomBottom() - SHORT_STRETCH });
+    expect(lastRoom('top')?.[0]).toMatchObject({ start: ROOM_TOP, limit: ROOM_TOP + SHORT_STRETCH });
+  });
+
+  it('never into the half of its room where the other stack stands, however short the window', async () => {
+    roomBottom = () => ROOM_TOP + 200;
+    await shown();
+    await shownOnTop();
+    expect(lastRoom('bottom')?.[0]).toMatchObject({ start: ROOM_TOP + 200, limit: ROOM_TOP + 100 });
+    expect(lastRoom('top')?.[0]).toMatchObject({ start: ROOM_TOP, limit: ROOM_TOP + 100 });
   });
 
   it('rises from above the bottom bar, never back onto it', async () => {
@@ -110,7 +131,7 @@ describe('ToastStack: clear of the controls of the screen', () => {
   it('at the top edge goes down from the top of its room to where the screen has room for it', async () => {
     clearance.clearOfControls.mockImplementation((room) => (room.edge === 'top' ? room.start + 60 : room.start));
     await shownOnTop();
-    expect(lastRoom('top')?.[0]).toMatchObject({ edge: 'top', start: ROOM_TOP, limit: roomBottom() });
+    expect(lastRoom('top')?.[0]).toMatchObject({ edge: 'top', start: ROOM_TOP });
     expect(paddingOf('top')).toBe('60px');
   });
 
