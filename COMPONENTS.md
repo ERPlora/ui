@@ -43,6 +43,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
+- que una pantalla suene cuando llega algo (una comanda nueva en Cocina, un mensaje nuevo en el Chat) → `Chime`
 - pedir confirmación antes de algo irreversible → `useConfirm` (o `ConfirmDialog`)
 - que una pantalla con cambios sin guardar pregunte antes de salir de ella → `useUnsavedScreen` (`useSettingsForm` ya lo hace)
 - el estado de un registro en una etiqueta de color → `StatusPill`
@@ -409,6 +410,14 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Piezas internas:** la campana (`ActionBell`), la tarjeta de llegada y el panel son piezas internas del centro de avisos y no se exportan; las monta el shell. Una app no las usa directamente.
 - **API:** `actionNotices: () => ({ notices, failed, retry? })`, con avisos `{ id, severity, icon, label, title, body?, figure?, chip?, count?, due?, action?, secondary? }`, `severity` `danger`, `warning` o `info` y acciones `{ label, to | href | run }`; `useQuietActionNotices(active)`: mientras `active`, un aviso nuevo no tapa la pantalla y solo late la campana; `useActionCenter()` lee su estado y lo abre (`total`, `openPanel(id?)`…); `connectActionCenter(source)` lo llama el shell, no una pantalla.
 - **Ionic:** `ion-button`, `ion-badge` e `ion-chip` en la campana; `ion-modal`, `ion-list` e `ion-item` en el panel.
+
+### `Chime`, `CHIME_TONES`
+`import { Chime, CHIME_TONES } from '@erplora/ui/shell'`
+- **Para qué sirve:** el timbre de una pantalla: dos notas cortas hechas con Web Audio, sin fichero de sonido que descargar, con el tono y el volumen que se le piden. Si el navegador no deja sonar hasta que la persona toca la página (la política de reproducción automática de una pestaña de Chrome), espera al primer toque o tecla y desde ahí suena, y lo que llegó mientras esperaba suena una sola vez; sin Web Audio se queda callado y lo dice una vez en la consola, sin romper la pantalla. Abre un solo contexto de audio por `Chime`, para toda la sesión.
+- **Úsalo cuando** una pantalla que se mira de lejos avisa con un sonido de que ha llegado algo: una comanda nueva en Cocina, un mensaje nuevo en el Chat.
+- **No lo uses cuando** el aviso tiene que leerse → `toast` o el centro de avisos (`useActionCenter`); nunca un `<audio>` con un fichero.
+- **API:** `new Chime()` una vez por pantalla y `chime.play({ tone, volume })`: `tone` es `chime` (por defecto), `bell` o `buzzer`, y uno desconocido suena como `chime`; `volume` va de 0 a 100, se recorta fuera de ese rango y 0 es silencio elegido. `CHIME_TONES` es la lista de tonos, para el selector de unos ajustes. Tipos `ChimeOptions` y `ChimeTone`.
+- **Ionic:** ninguno.
 
 ### `useOnline`
 `import { useOnline } from '@erplora/ui/components'`
