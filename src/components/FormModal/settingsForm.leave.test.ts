@@ -1,15 +1,11 @@
 // A settings page holds its screen while it has something to save: leaving it asks «Discard changes?» first, with no
 // line of its own (every page built on `useSettingsForm` gets it); once saved, or changed back, it leaves at once.
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Component, defineComponent, h, nextTick, ref, shallowRef } from 'vue';
-import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
+import { defineComponent, h, ref, shallowRef } from 'vue';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
 import AppTopbar from '../../shell/AppTopbar.vue';
-import { createShellI18n } from '../../shell/i18n';
-import { HUB_CONFIG, HUB_ME } from '../../shell/__tests__/hub-topbar';
-import { createShellSession, SESSION_KEY } from '../../shell/session';
-import { SHELL_CONFIG_KEY } from '../../shell/shell-config';
+import { answerQuestion, mountLeavingApp, PLAIN_SCREEN, questionText, settle, unmountLeavingApps } from '../../shell/__tests__/leave-screen';
 import { SAVED, SERVICE, type ServiceForm, type ServiceIn, type ServiceOut } from './__tests__/use-settings-form';
 import { type SettingsForm, useSettingsForm } from './settingsForm';
 import type { FormModalError } from './types';
@@ -29,50 +25,23 @@ const SettingsPage = defineComponent({
     return () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title: 'Services' }), h('form')]);
   },
 });
-const Plain: Component = { render: () => h('div', { class: 'ion-page' }) };
-
 let router: Router;
-const mounted: VueWrapper[] = [];
 
 beforeEach(async () => {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', component: Plain },
+      { path: '/', component: PLAIN_SCREEN },
       { path: '/service/settings', component: SettingsPage },
     ],
   });
   await router.push('/service/settings');
-  const root: Component = { render: () => h(RouterView) };
-  const wrapper = mount(root, {
-    attachTo: document.body,
-    global: {
-      plugins: [router, createShellI18n({ locale: 'en' })],
-      provide: {
-        navManager: { canGoBack: () => false, goBack: vi.fn(), handleNavigate: vi.fn(), handleNavigateBack: vi.fn() },
-        [SHELL_CONFIG_KEY as symbol]: HUB_CONFIG,
-        [SESSION_KEY as symbol]: createShellSession(ref(HUB_ME), ref('live')),
-      },
-    },
-  });
-  mounted.push(wrapper);
-  await settle();
+  await mountLeavingApp(router);
 });
 
-afterEach(() => {
-  for (const wrapper of mounted.splice(0)) wrapper.unmount();
-  document.body.innerHTML = '';
-});
+afterEach(unmountLeavingApps);
 
-async function settle(): Promise<void> {
-  for (let i = 0; i < 3; i++) {
-    await flushPromises();
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-}
-
-const title = () => document.querySelector('.ep-confirm-dialog .ep-form-modal__title')?.textContent?.trim();
+const title = () => questionText('.ep-form-modal__title');
 
 describe('a settings page with something to save', () => {
   it('asks «Discard changes?» before it is left, and stays on «Keep editing»', async () => {
@@ -80,8 +49,7 @@ describe('a settings page with something to save', () => {
     const going = router.push('/');
     await settle();
     expect(title()).toBe('Discard changes?');
-    document.querySelector<HTMLElement>('.ep-confirm-dialog .ep-form-modal__cancel')!.click();
-    await settle();
+    await answerQuestion('keep');
     await going;
     expect(router.currentRoute.value.path).toBe('/service/settings');
     expect(settings.form.value?.default_duration).toBe('45');
