@@ -1,7 +1,16 @@
 import { afterEach, vi } from 'vitest';
 
 import { type AssistantPageTool, offerPageTools, type PageOffer, withdrawPageTools } from '../pageTools';
-import type { PendingCall } from '../stream';
+import type { PendingCall, TurnFrame } from '../stream';
+import { asked, assistantWith, done, hub } from './assistant-state';
+
+/** A round in which the model answers `text`. */
+export const says = (text: string): TurnFrame[] => [{ type: 'text', text }, done({ append: [{ role: 'assistant', content: text }] })];
+/** A round in which the model asks for `calls`. */
+export const asks = (...calls: PendingCall[]): TurnFrame[] => [done({ append: [asked(...calls)], pending: calls, continuation: 'tok' })];
+/** What the model heard of a call. */
+export const heard = (conversation: { role: string; tool_call_id?: string; content: unknown }[], callId = 'p1') =>
+  conversation.filter((message) => message.role === 'tool' && message.tool_call_id === callId).map((message) => message.content);
 
 /** The call of a page's tool, as the model asks for it. */
 export const PROPOSE: PendingCall = { call_id: 'p1', name: 'sheet_propose', arguments: '{"hours":4}' };
@@ -31,6 +40,15 @@ export function openPage(...tools: AssistantPageTool[]) {
     /** Offers `others` from now on, still open. */
     change: (...others: AssistantPageTool[]) => void tools.splice(0, tools.length, ...others),
   };
+}
+
+/** A turn asked with `tool` on an open page, answered by `script`; `answer` is its bubble. */
+export async function turnWith(tool: AssistantPageTool, ...script: TurnFrame[][]) {
+  openPage(tool);
+  const { post, bodies } = hub(...script);
+  const assistant = assistantWith(post);
+  await assistant.ask('añade 4 h');
+  return { assistant, bodies, answer: assistant.state.thread.bubbles.at(-1)! };
 }
 
 /** A promise settled by hand, for a page that is still working. */

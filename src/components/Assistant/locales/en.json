@@ -4,6 +4,7 @@
     "open": "Assistant",
     "close": "Close",
     "newConversation": "New conversation",
+    "pageContext": "What you have open",
     "empty": "Ask me anything about your business.",
     "placeholder": "Write a message…",
     "send": "Send",
