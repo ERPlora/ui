@@ -1,10 +1,12 @@
 // The app the tests of leaving a screen mount: the router's outlet with the shell's i18n, Ionic's router, the hub's
-// config and its person, as the shell provides them; a plain screen to leave to; and the question on screen.
+// config and its person, as the shell provides them; the screen being left, with its bar, and the plain screens to
+// leave to; and the question on screen.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { vi } from 'vitest';
 import { type Component, h, nextTick, ref } from 'vue';
-import { type Router, RouterView } from 'vue-router';
+import { createMemoryHistory, createRouter, type Router, RouterView } from 'vue-router';
 
+import AppTopbar from '../AppTopbar.vue';
 import { createShellI18n } from '../i18n';
 import { createShellSession, SESSION_KEY } from '../session';
 import { SHELL_CONFIG_KEY } from '../shell-config';
@@ -12,6 +14,19 @@ import { HUB_CONFIG, HUB_ME } from './hub-topbar';
 
 /** A screen with nothing on it, to leave to. */
 export const PLAIN_SCREEN: Component = { render: () => h('div', { class: 'ion-page' }) };
+
+/** What the screen being left paints: its bar, titled `title`, and its form. */
+export const screenWithBar = (title: string) => () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title }), h('form')]);
+
+/** A router on `path` (the screen being left, `screen`), with a plain screen at each of `others`. */
+export async function routerOn(path: string, screen: Component, others: readonly string[]): Promise<Router> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path, component: screen }, ...others.map((other) => ({ path: other, component: PLAIN_SCREEN }))],
+  });
+  await router.push(path);
+  return router;
+}
 
 /** Ionic's router as the shell provides it app-wide, recording what Back asked of it. */
 export const ionicRouter = () => ({ canGoBack: vi.fn(() => false), goBack: vi.fn(), handleNavigate: vi.fn(), handleNavigateBack: vi.fn() });

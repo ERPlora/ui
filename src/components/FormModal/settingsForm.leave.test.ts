@@ -1,11 +1,10 @@
 // A settings page holds its screen while it has something to save: leaving it asks «Discard changes?» first, with no
 // line of its own (every page built on `useSettingsForm` gets it); once saved, or changed back, it leaves at once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref, shallowRef } from 'vue';
-import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { defineComponent, ref, shallowRef } from 'vue';
+import type { Router } from 'vue-router';
 
-import AppTopbar from '../../shell/AppTopbar.vue';
-import { answerQuestion, mountLeavingApp, PLAIN_SCREEN, questionText, settle, unmountLeavingApps } from '../../shell/__tests__/leave-screen';
+import { answerQuestion, mountLeavingApp, questionText, routerOn, screenWithBar, settle, unmountLeavingApps } from '../../shell/__tests__/leave-screen';
 import { SAVED, SERVICE, type ServiceForm, type ServiceIn, type ServiceOut } from './__tests__/use-settings-form';
 import { type SettingsForm, useSettingsForm } from './settingsForm';
 import type { FormModalError } from './types';
@@ -22,20 +21,13 @@ const SettingsPage = defineComponent({
   setup() {
     const command = { run, pending: ref(false), error: shallowRef<FormModalError | null>(null) };
     settings = useSettingsForm(shallowRef(SAVED), command, SERVICE);
-    return () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title: 'Services' }), h('form')]);
+    return screenWithBar('Services');
   },
 });
 let router: Router;
 
 beforeEach(async () => {
-  router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: '/', component: PLAIN_SCREEN },
-      { path: '/service/settings', component: SettingsPage },
-    ],
-  });
-  await router.push('/service/settings');
+  router = await routerOn('/service/settings', SettingsPage, ['/']);
   await mountLeavingApp(router);
 });
 

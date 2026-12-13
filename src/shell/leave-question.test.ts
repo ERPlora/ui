@@ -3,11 +3,10 @@
 // (the side menu, a link) asks before the route changes. «Keep editing» stays with what was changed; «Discard changes»
 // leaves, and the navigation Back starts is not asked again. With nothing unsaved, the screen is left at once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, ref } from 'vue';
-import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import { defineComponent, ref } from 'vue';
+import type { Router } from 'vue-router';
 
-import AppTopbar from './AppTopbar.vue';
-import { answerQuestion, mountLeavingApp, PLAIN_SCREEN, questionText, settle, unmountLeavingApps } from './__tests__/leave-screen';
+import { answerQuestion, mountLeavingApp, questionText, routerOn, screenWithBar, settle, unmountLeavingApps } from './__tests__/leave-screen';
 import { useUnsavedScreen } from './unsaved-screen';
 
 vi.mock('@ionic/vue', async (importOriginal) => {
@@ -20,22 +19,13 @@ const dirty = ref(false);
 const SettingsScreen = defineComponent({
   setup() {
     useUnsavedScreen(dirty);
-    return () => h('div', { class: 'ion-page' }, [h(AppTopbar, { title: 'Reservations' }), h('form')]);
+    return screenWithBar('Reservations');
   },
 });
 let router: Router;
 
 beforeEach(async () => {
-  router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: '/', component: PLAIN_SCREEN },
-      { path: '/reservation', component: PLAIN_SCREEN },
-      { path: '/reservation/settings', component: SettingsScreen },
-      { path: '/elsewhere', component: PLAIN_SCREEN },
-    ],
-  });
-  await router.push('/reservation/settings');
+  router = await routerOn('/reservation/settings', SettingsScreen, ['/', '/reservation', '/elsewhere']);
 });
 
 afterEach(() => {
