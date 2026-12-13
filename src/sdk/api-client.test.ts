@@ -282,6 +282,21 @@ describe("createApiClient: a tap the device repeats", () => {
     expect(seen).toEqual([failed]);
   });
 
+  it("the same body sent to another address, or by another method, is another command: its conflict is the caller's", async () => {
+    const routes: OperationRoutes = {
+      "test.item.confirm": { method: "post", path: "/api/test/items/confirm" },
+      "test.item.seat": { method: "post", path: "/api/test/items/seat" },
+      "test.item.replace": { method: "put", path: "/api/test/items/confirm" },
+    };
+    for (const other of ["test.item.seat", "test.item.replace"]) {
+      const answers = [() => Response.json({ id: "i1", status: "confirmed" }), refused];
+      const api = createApiClient({ fetchImpl: () => Promise.resolve((answers.shift() ?? refused)()), headers, apiBase: "/api", routes });
+      const call = api.call as unknown as (op: string, input: unknown) => Promise<unknown>;
+      await call("test.item.confirm", { id: "i1" });
+      await expect(call(other, { id: "i1" }), other).rejects.toMatchObject({ status: 409, code: "test.item_already_active" });
+    }
+  });
+
   it("a query refused as a conflict is the caller's, even right after the same one succeeded", async () => {
     const { api } = answering(() => Response.json({ id: "i1" }), refused);
     await api.call("test.item.detail", { id: "i1" });

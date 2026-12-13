@@ -187,6 +187,15 @@ describe('the stack', () => {
     expect(store.top.value).toHaveLength(2);
   });
 
+  it('a notice with an id of its own keeps it, even with the words of one already on the stack', () => {
+    const store = createToastStore();
+    store.show({ message: 'Saved', tone: 'success' });
+    expect(store.show({ message: 'Saved', tone: 'success', id: 'mine' })).toBe('mine');
+    expect(store.bottom.value).toHaveLength(2);
+    expect(store.dismiss('mine')).toBe(true);
+    expect(messages(store.bottom.value)).toEqual(['Saved']);
+  });
+
   it('a waiting toast replaced by id keeps waiting in its turn', () => {
     const { store, first } = bottomFull();
     store.show({ message: '4', id: 'four', duration: 0 });

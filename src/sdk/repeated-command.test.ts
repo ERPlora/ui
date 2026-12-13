@@ -86,6 +86,20 @@ describe("createRepeatedCommands: refusals that are the caller's", () => {
     await expect(commands.send(CONFIRM, () => Promise.reject(refused))).rejects.toBe(refused);
   });
 
+  it("a conflict once the window is over, even while an older one of the same command is still on its way", async () => {
+    const { commands, later } = setup();
+    const slow = deferred<string>();
+    const stuck = commands.send(CONFIRM, () => slow.promise);
+    await commands.send(CONFIRM, () => Promise.resolve("confirmed"));
+    later(REPEAT_WINDOW_MS + 1);
+    const refused = conflict();
+    const late = commands.send(CONFIRM, () => Promise.reject(refused));
+    const lost = new ApiError(0, "network_error", "No connection");
+    slow.reject(lost);
+    await expect(stuck).rejects.toBe(lost);
+    await expect(late).rejects.toBe(refused);
+  });
+
   it("a refusal that is not a conflict", async () => {
     const { commands } = setup();
     await commands.send(CONFIRM, () => Promise.resolve("confirmed"));
