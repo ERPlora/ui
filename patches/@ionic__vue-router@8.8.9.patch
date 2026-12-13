@@ -1,0 +1,180 @@
+diff --git a/dist/index.js b/dist/index.js
+index 8874f817c2a57c63f4d3f9313d843c05fac8e338..92d5fa08c52ba15bb8730948a200dc15f97b437b 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -251,6 +251,24 @@ const createIonRouter = (opts, router) => {
+         action: undefined,
+         delta: undefined,
+     };
++    /**
++     * ERPlora patch, Ionic 9's fix for state staged for a navigation that did not happen
++     * (ionic-team/ionic-framework#31364). A navigation the router turns down (one to the page on view,
++     * one a guard stops) never reached `handleHistoryChange`, so what it staged was read by the next
++     * one: a tile tapped after the menu's «Home» on Home took «root» as its direction and the outlet
++     * kept Home on view. The navigation the staged delta belongs to, matched on identity.
++     */
++    let currentNavigationInfoOwner;
++    let currentNavigationInfoUnclaimed = false;
++    const clearNavigationInfo = () => {
++        currentNavigationInfo = {
++            direction: undefined,
++            action: undefined,
++            delta: undefined,
++        };
++        currentNavigationInfoOwner = undefined;
++        currentNavigationInfoUnclaimed = false;
++    };
+     /**
+      * Ionic Vue should only react to navigation
+      * changes once they have been confirmed and should
+@@ -261,8 +279,10 @@ const createIonRouter = (opts, router) => {
+      * and any user guards have run.
+      */
+     router.afterEach((to, _, failure) => {
+-        if (failure)
++        if (failure) {
++            discardStagedStateFor(to);
+             return;
++        }
+         const { direction, action, delta } = currentNavigationInfo;
+         /**
+          * When calling router.replace, we are not informed
+@@ -275,11 +295,28 @@ const createIonRouter = (opts, router) => {
+         currentHistoryPosition = opts.history.state.position;
+         const replaceAction = opts.history.state.replaced ? "replace" : undefined;
+         handleHistoryChange(to, action || replaceAction, direction, delta);
+-        currentNavigationInfo = {
+-            direction: undefined,
+-            action: undefined,
+-            delta: undefined,
++        clearNavigationInfo();
++    });
++    /**
++     * A guard that throws never reaches afterEach: vue-router rejects the navigation instead, so the
++     * staged state is discarded in an error handler. vue-router only logs an uncaught navigation error
++     * while no handler is registered, so the log is kept for an app that has not added one of its own.
++     */
++    let appErrorHandlers = 0;
++    const addErrorHandler = router.onError.bind(router);
++    router.onError = (handler) => {
++        appErrorHandlers++;
++        const removeHandler = addErrorHandler(handler);
++        return () => {
++            appErrorHandlers--;
++            removeHandler();
+         };
++    };
++    addErrorHandler((error, to) => {
++        discardStagedStateFor(to);
++        if (appErrorHandlers === 0) {
++            console.error(error);
++        }
+     });
+     const locationHistory = createLocationHistory();
+     /**
+@@ -292,6 +329,55 @@ const createIonRouter = (opts, router) => {
+     let currentHistoryPosition = opts.history.state.position;
+     let currentRouteInfo;
+     let incomingRouteParams;
++    /**
++     * The navigation the staged params belong to: vue-router hands the same location object to every
++     * hook of one navigation, so it tells apart two navigations to the same path. Unclaimed between
++     * staging them and that navigation starting; one turned down as a duplicate never starts.
++     */
++    let incomingRouteParamsOwner;
++    let incomingRouteParamsUnclaimed = false;
++    const stageRouteParams = (params) => {
++        incomingRouteParams = params;
++        incomingRouteParamsOwner = undefined;
++        incomingRouteParamsUnclaimed = true;
++    };
++    const clearStagedParams = () => {
++        incomingRouteParams = undefined;
++        incomingRouteParamsOwner = undefined;
++        incomingRouteParamsUnclaimed = false;
++    };
++    /**
++     * The navigation that starts first after the state is staged is the one it was staged for.
++     * Registered before any guard the app adds, so it still runs when one of those stops it.
++     */
++    router.beforeEach((to) => {
++        if (incomingRouteParamsUnclaimed) {
++            incomingRouteParamsOwner = to;
++            incomingRouteParamsUnclaimed = false;
++        }
++        if (currentNavigationInfoUnclaimed) {
++            currentNavigationInfoOwner = to;
++            currentNavigationInfoUnclaimed = false;
++        }
++    });
++    /**
++     * Only the state of this navigation is discarded, each slot on its own: another navigation may
++     * have replaced this one and staged its own state already.
++     */
++    const discardStagedStateFor = (to) => {
++        const deltaIsForThisNavigation = currentNavigationInfoOwner === undefined
++            ? currentNavigationInfoUnclaimed
++            : currentNavigationInfoOwner === to;
++        const paramsAreForThisNavigation = incomingRouteParamsOwner === undefined
++            ? incomingRouteParamsUnclaimed
++            : incomingRouteParamsOwner === to;
++        if (deltaIsForThisNavigation) {
++            clearNavigationInfo();
++        }
++        if (paramsAreForThisNavigation) {
++            clearStagedParams();
++        }
++    };
+     const historyChangeListeners = [];
+     if (typeof document !== "undefined") {
+         document.addEventListener("ionBackButton", (ev) => {
+@@ -323,13 +409,15 @@ const createIonRouter = (opts, router) => {
+             action: info.type === "pop" && info.delta >= 1 ? "push" : info.type,
+             direction: info.direction === "" ? "forward" : info.direction,
+         };
++        currentNavigationInfoOwner = undefined;
++        currentNavigationInfoUnclaimed = true;
+     });
+     const handleNavigateBack = (defaultHref, routerAnimation) => {
+         const routeInfo = locationHistory.current(initialHistoryPosition, currentHistoryPosition);
+         if (routeInfo && routeInfo.pushedByRoute) {
+             const prevInfo = locationHistory.findLastLocation(routeInfo);
+             if (prevInfo) {
+-                incomingRouteParams = Object.assign(Object.assign({}, prevInfo), { routerAction: "pop", routerDirection: "back", routerAnimation: routerAnimation || routeInfo.routerAnimation });
++                stageRouteParams(Object.assign(Object.assign({}, prevInfo), { routerAction: "pop", routerDirection: "back", routerAnimation: routerAnimation || routeInfo.routerAnimation }));
+                 if (routeInfo.lastPathname === routeInfo.pushedByRoute ||
+                     /**
+                      * We need to exclude tab switches/tab
+@@ -621,7 +709,7 @@ const createIonRouter = (opts, router) => {
+             }
+             currentRouteInfo = routeInfo;
+         }
+-        incomingRouteParams = undefined;
++        clearStagedParams();
+         historyChangeListeners.forEach((cb) => cb(currentRouteInfo));
+     };
+     const getCurrentRouteInfo = () => currentRouteInfo;
+@@ -665,7 +753,7 @@ const createIonRouter = (opts, router) => {
+         const [pathname, search] = beforeHash.split("?");
+         const hrefSearch = search ? `?${search}` : "";
+         if (routeInfo) {
+-            incomingRouteParams = Object.assign(Object.assign({}, incomingRouteParams), { routerAction: "push", routerDirection: "none", tab });
++            stageRouteParams(Object.assign(Object.assign({}, incomingRouteParams), { routerAction: "push", routerDirection: "none", tab }));
+             /**
+              * When going back to a tab
+              * you just left, it's possible
+@@ -763,12 +851,12 @@ const createIonRouter = (opts, router) => {
+         historyChangeListeners.push(cb);
+     };
+     const setIncomingRouteParams = (routerAction = "push", routerDirection = "forward", routerAnimation, tab) => {
+-        incomingRouteParams = {
++        stageRouteParams({
+             routerAction,
+             routerDirection,
+             routerAnimation,
+             tab,
+-        };
++        });
+     };
+     const goBack = (routerAnimation) => {
+         setIncomingRouteParams("pop", "back", routerAnimation);

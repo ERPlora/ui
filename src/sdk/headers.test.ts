@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createHeaderProvider, type HeaderDeps } from "./headers";
 
 const cfg = { csrfCookieName: "hub_csrf", csrfHeader: "X-CSRFToken", deviceIdStorageKey: "erplora.device_id" };
@@ -130,5 +130,31 @@ describe("createHeaderProvider", () => {
     token = undefined;
     expect(h.liveHeaders()).not.toHaveProperty("X-Elevation-Token");
     expect(h.apiHeaders("POST")).not.toHaveProperty("X-Elevation-Token");
+  });
+
+  it("says it runs inside the installed app on every live and API call there, and nothing of it in a browser", () => {
+    const inApp = createHeaderProvider(cfg, deps({ inNativeApp: () => true }));
+    expect(inApp.liveHeaders()["X-Native-App"]).toBe("1");
+    expect(inApp.apiHeaders("POST")["X-Native-App"]).toBe("1");
+    expect(inApp.apiHeaders("GET")["X-Native-App"]).toBe("1");
+    const browser = createHeaderProvider(cfg, deps({ inNativeApp: () => false }));
+    expect(browser.liveHeaders()).not.toHaveProperty("X-Native-App");
+    expect(browser.apiHeaders("POST")).not.toHaveProperty("X-Native-App");
+  });
+
+  describe("without being told, it asks the page for the app's bridge", () => {
+    const page = window as unknown as { __TAURI__?: unknown };
+    afterEach(() => {
+      delete page.__TAURI__;
+    });
+
+    it("finds the installed app by its bridge", () => {
+      page.__TAURI__ = { core: { invoke: () => Promise.resolve() } };
+      expect(createHeaderProvider(cfg, deps()).apiHeaders("POST")["X-Native-App"]).toBe("1");
+    });
+
+    it("finds a browser by its missing bridge", () => {
+      expect(createHeaderProvider(cfg, deps()).apiHeaders("POST")).not.toHaveProperty("X-Native-App");
+    });
   });
 });

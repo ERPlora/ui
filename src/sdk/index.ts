@@ -42,6 +42,7 @@ export {
   createHeaderProvider,
   DEVICE_ID_HEADER,
   ELEVATION_TOKEN_HEADER,
+  NATIVE_APP_HEADER,
   readCookie,
   type HeaderConfig,
   type HeaderDeps,
