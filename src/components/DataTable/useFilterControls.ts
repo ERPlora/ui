@@ -1,21 +1,24 @@
 import { computed, ref, watch } from 'vue';
 
+import { serverDecimal } from '../DecimalInput/decimal';
 import type { LabelParams } from './labels';
 import { filterKeys } from './model';
-import type { DataTableColumn, DataTableFilterOption, DataTableLabelKey } from './types';
+import type { DataTableColumn, DataTableFilterOption, DataTableFilters, DataTableLabelKey } from './types';
 
-/** The box of a numeric range's end: numbers within its bounds, or an amount as typed (a text box with the decimal
- *  keyboard: `2,50`). A date range's ends are day fields. */
-function endBox<T>(column: DataTableColumn<T>): Record<string, string | number | undefined> {
+/** The box of a numeric range's end: a text box, never a number box, which drops the comma a person types in Spanish
+ *  on a device in English; the number keyboard when the range steps by whole numbers. A date range's ends are day
+ *  fields. */
+function endBox<T>(column: DataTableColumn<T>): Record<string, string> {
   const filter = column.filter;
-  if (filter?.type === 'range' && filter.amount) return { type: 'text', inputmode: 'decimal' };
-  return {
-    type: 'number',
-    inputmode: 'decimal',
-    min: filter?.type === 'range' ? filter.min : undefined,
-    max: filter?.type === 'range' ? filter.max : undefined,
-    step: filter?.type === 'range' ? filter.step : undefined,
-  };
+  const whole = filter?.type === 'range' && !filter.amount && filter.step !== undefined && Number.isInteger(filter.step);
+  return { type: 'text', inputmode: whole ? 'numeric' : 'decimal' };
+}
+
+/** `draft` with each figure of a range that is not an amount as the server reads it («5,2» → «5.2»); what is no figure,
+ *  and an amount, as typed, for the page to read. */
+function rangeFigures<T>(columns: DataTableColumn<T>[], draft: DataTableFilters): DataTableFilters {
+  const ends = columns.filter((column) => column.filter?.type === 'range' && !column.filter.amount).flatMap(filterKeys);
+  return Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, ends.includes(name) ? (serverDecimal(value) ?? value) : value]));
 }
 
 /** What a column filter's control paints besides its value, in the filters panel:
@@ -75,7 +78,7 @@ export function useFilterControls<T extends object>(source: {
     ];
   }
 
-  return { filterName, errorOf, invalidMark, refused, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds };
+  return { filterName, errorOf, invalidMark, refused, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures };
 }
 
 /** One table's filter controls state, handed to the parts that paint its filters. */

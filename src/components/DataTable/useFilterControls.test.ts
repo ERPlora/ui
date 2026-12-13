@@ -74,13 +74,9 @@ describe('useFilterControls', () => {
       { name: 'priceMax', hint: 'filterTo', named: 'filterToOf(Price)' },
     ]);
     expect(endBox(column('total', { type: 'range', amount: true }))).toEqual({ type: 'text', inputmode: 'decimal' });
-    expect(endBox(column('rate', { type: 'range', min: 0, max: 100, step: 5 }))).toEqual({
-      type: 'number',
-      inputmode: 'decimal',
-      min: 0,
-      max: 100,
-      step: 5,
-    });
-    expect(endBox(column('rate', { type: 'range' }))).toEqual({ type: 'number', inputmode: 'decimal', min: undefined, max: undefined, step: undefined });
+    // Never a number box: it drops the comma a person types in Spanish on a device in English («5,2» is 52).
+    expect(endBox(column('rate', { type: 'range', min: 0, max: 100 }))).toEqual({ type: 'text', inputmode: 'decimal' });
+    expect(endBox(column('members', { type: 'range', min: 0, step: 1 }))).toEqual({ type: 'text', inputmode: 'numeric' });
+    expect(endBox(column('rate', { type: 'range', step: 0.5 }))).toEqual({ type: 'text', inputmode: 'decimal' });
   });
 });

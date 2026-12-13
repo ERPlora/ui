@@ -43,19 +43,16 @@ interface FieldProps {
   label?: string;
   testid?: string;
   helperText?: string;
-  min?: number | string;
-  max?: number | string;
-  step?: string;
   inputmode?: 'numeric' | 'decimal';
   disabled?: boolean;
 }
 
 /** Mounts the field of `default_duration` (or the one `props` names), with the page's label and test id. */
-function mountField(settings: SettingsNumberFieldState<Form>, props: FieldProps = {}) {
+function mountField(settings: SettingsNumberFieldState<Form>, props: FieldProps = {}, locale: 'en' | 'es' = 'en') {
   // A generic component: Vue Test Utils cannot work its props out (DataTable's harness mounts it the same way).
   const wrapper = mount(SettingsNumberField as unknown as Component, {
     props: { settings, field: 'default_duration', label: 'Default duration (minutes)', testid: 'demo-settings-default_duration', ...props },
-    global: { plugins: [createShellI18n({ locale: 'en' })] },
+    global: { plugins: [createShellI18n({ locale })] },
   });
   mounted.push(wrapper);
   const input = () => wrapper.findComponent(IonInput);
@@ -66,10 +63,14 @@ function mountField(settings: SettingsNumberFieldState<Form>, props: FieldProps 
     element().dispatchEvent(new CustomEvent('ionInput', { detail: { value }, bubbles: true }));
     await flushPromises();
   }
+  async function leave(): Promise<void> {
+    element().dispatchEvent(new CustomEvent('ionBlur'));
+    await flushPromises();
+  }
   // Ionic's property holds '' once Vue clears it: no message either way.
   const errorText = () => element().errorText || undefined;
   const marked = () => ['ion-invalid', 'ion-touched'].every((name) => input().classes().includes(name));
-  return { wrapper, input, element, type, errorText, marked };
+  return { wrapper, input, element, type, leave, errorText, marked };
 }
 
 describe('SettingsNumberField', () => {
@@ -77,7 +78,7 @@ describe('SettingsNumberField', () => {
     expect(components.SettingsNumberField).toBe(SettingsNumberField);
   });
 
-  it('is an outlined md number box with its floating label, the number keyboard, the form value and its test id', () => {
+  it('is an outlined md text box with its floating label, the number keyboard, the form value and its test id, never a number field', () => {
     const f = mountField(state());
     const input = f.input();
     expect([
@@ -88,7 +89,7 @@ describe('SettingsNumberField', () => {
       input.attributes('mode'),
       input.props('label'),
       input.props('modelValue'),
-    ]).toEqual(['number', 'numeric', 'floating', 'outline', 'md', 'Default duration (minutes)', '30']);
+    ]).toEqual(['text', 'numeric', 'floating', 'outline', 'md', 'Default duration (minutes)', '30']);
     expect(input.attributes('data-testid')).toBe('demo-settings-default_duration');
     expect(f.element().value).toBe('30');
     // No help unless the page gives it (Ionic Vue marks a prop it was not given with a symbol: the element has none).
@@ -140,14 +141,20 @@ describe('SettingsNumberField', () => {
   });
 
   describe('what differs by page', () => {
-    it('its range and step (`min`, `max`, `step`)', () => {
-      const f = mountField(state(), { min: 1, max: 600, step: '1' });
-      expect([f.input().props('min'), f.input().props('max'), f.input().props('step')]).toEqual([1, 600, '1']);
+    it('a figure typed with a comma reaches the form as typed, for the server to refuse under a whole-number field', async () => {
+      const settings = state();
+      const f = mountField(settings, {}, 'es');
+      await f.type('5,5');
+      await f.leave();
+      expect(settings.set).toHaveBeenLastCalledWith('default_duration', '5,5');
     });
 
-    it('`inputmode="decimal"`: the decimal keyboard (Attendance, the coordinates)', () => {
-      const f = mountField(state(), { inputmode: 'decimal', step: 'any' });
-      expect([f.input().props('inputmode'), f.input().props('step')]).toEqual(['decimal', 'any']);
+    it('`inputmode="decimal"`: a text box with the decimal keyboard that writes a figure in the page’s mark on leaving (Attendance, the coordinates)', async () => {
+      const settings = state({ ...FORM, default_duration: '40.4155' });
+      const f = mountField(settings, { inputmode: 'decimal' }, 'es');
+      expect([f.input().props('type'), f.input().props('inputmode')]).toEqual(['text', 'decimal']);
+      await f.leave();
+      expect(settings.set).toHaveBeenLastCalledWith('default_duration', '40,4155');
     });
 
     it('`disabled`: whoever may not change the settings reads them (Inventory, Attendance)', () => {
