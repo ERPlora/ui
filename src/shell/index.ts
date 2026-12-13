@@ -85,6 +85,8 @@ export {
   PRIMER_ANSWERED_KEY,
 } from './notice-permission';
 export type { AskToNotifyDeps } from './notice-permission';
+export { Chime, CHIME_TONES } from './chime';
+export type { ChimeOptions, ChimeTone } from './chime';
 export { createDevicePrinter } from './device-printer';
 export type { DevicePrinterDeps } from './device-printer';
 export { createPrintHost, printChannelUrl, usePrintHost } from './print-host';

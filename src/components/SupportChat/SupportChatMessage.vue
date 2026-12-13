@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One message of the conversation: the customer's on the right, the agent's on the left with who it is. Its pictures and
-// videos are shown in place, and any other file (or one that does not load) is a link with its name and size.
+// One message of the conversation: the reader's own on the right, the other side's on the left with who it is. Its
+// pictures and videos are shown in place, and any other file (or one that does not load) is a link with its name and size.
 import { computed, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -12,24 +12,39 @@ import { attachmentKind, type AttachmentKind } from './attachments';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import { textParts, timeLabel } from './thread';
-import type { SupportChatAttachment, SupportChatMessage } from './types';
+import type { SupportChatAttachment, SupportChatMessage, SupportChatSide } from './types';
 
-const props = defineProps<{
-  message: SupportChatMessage;
-  /** The first of a row of the same person: the one that shows who it is. */
-  first: boolean;
-  /** The address the server gives an attachment at. */
-  attachmentUrl: (attachment: SupportChatAttachment) => string;
-  /** Who answers when a message does not carry the name of the person. */
-  agentName?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    message: SupportChatMessage;
+    /** The first of a row of the same person: the one that shows who it is. */
+    first: boolean;
+    /** The address the server gives an attachment at. */
+    attachmentUrl: (attachment: SupportChatAttachment) => string;
+    /** Who answers when a message does not carry the name of the person. */
+    agentName?: string;
+    /** Who the customer is when a message does not carry their name. */
+    customerName?: string;
+    /** Who reads: the customer, or the team that answers. */
+    side?: SupportChatSide;
+  }>(),
+  { agentName: undefined, customerName: undefined, side: 'customer' },
+);
 
 const emit = defineEmits<{ openAttachment: [attachment: SupportChatAttachment, event: MouseEvent] }>();
 
 const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
 
-const byAgent = computed(() => props.message.author === 'agent');
-const agentName = computed(() => props.message.author_name.trim() || (props.agentName ?? t('supportChat.agent')));
+const mine = computed(() => props.message.author === props.side);
+// The customer reads their own messages as «You»; a team answers as several people, so each of its messages says who.
+const you = computed(() => mine.value && props.side === 'customer');
+const authorName = computed(() => {
+  const named = props.message.author_name.trim();
+  if (named) return named;
+  return props.message.author === 'agent'
+    ? (props.agentName ?? t('supportChat.agent'))
+    : (props.customerName ?? t('supportChat.customer'));
+});
 const parts = computed(() => textParts(props.message.text));
 
 /** The pictures and videos the browser could not load. */
@@ -43,31 +58,31 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
 <template>
   <article
     class="support-chat-message"
-    :class="{ 'support-chat-message--agent': byAgent }"
+    :class="{ 'support-chat-message--agent': !mine }"
     :data-author="message.author"
     data-testid="support-chat-message"
   >
     <div
-      v-if="byAgent"
+      v-if="!mine"
       class="support-chat-message__avatar"
     >
       <UserAvatar
         v-if="first"
-        :name="agentName"
+        :name="authorName"
         size="sm"
         decorative
       />
     </div>
     <div class="support-chat-message__bubble">
       <span
-        v-if="byAgent && first"
+        v-if="first && !you"
         class="support-chat-message__author"
         data-testid="support-chat-author"
-      >{{ agentName }}</span>
+      >{{ authorName }}</span>
       <span
         v-else
         class="support-chat-message__reader"
-      >{{ byAgent ? agentName : t('supportChat.you') }}</span>
+      >{{ you ? t('supportChat.you') : authorName }}</span>
       <template
         v-for="attachment in message.attachments"
         :key="attachment.id"
@@ -156,6 +171,7 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
   justify-content: flex-end;
   gap: 8px;
 }
+/* The other side's message, whoever reads: the agent's for the customer, the customer's for the team. */
 .support-chat-message--agent {
   --bubble: var(--ion-color-step-100, #eceef1);
   justify-content: flex-start;

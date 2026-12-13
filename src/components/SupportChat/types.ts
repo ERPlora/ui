@@ -8,6 +8,9 @@ export interface SupportChatAttachment {
   size: number;
 }
 
+/** Who reads the conversation: the customer, or the team that answers them. */
+export type SupportChatSide = SupportChatMessage['author'];
+
 export interface SupportChatMessage {
   id: string;
   author: 'customer' | 'agent';
