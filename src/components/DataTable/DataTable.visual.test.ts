@@ -133,7 +133,7 @@ describe('tokens of the table (`.data-table`)', () => {
     const root = rule('.data-table');
     expect(root).toContain('display: block');
     expect(root).toContain('box-shadow: var(--ep-shadow-sm)');
-    expect(root).toContain('overflow: hidden');
+    expect(root).toContain('overflow: clip');
     expect(root).toContain('--border-radius: 16px');
     expect(root).not.toContain('border-radius: var');
     expect(rule('.data-table__surface')).toContain('border-radius: var(--border-radius)');

@@ -513,11 +513,12 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
   color: var(--color);
   font-family: var(--font);
   box-shadow: var(--ep-shadow-sm);
-  overflow: hidden;
+  /* Clipped, not scrolled: a box that scrolls would hold the filters panel's sticky footer instead of the screen. */
+  overflow: clip;
 }
 /* The shell's global `*` asks for thin scrollbars; the table keeps the browser's own. */
 .data-table :deep(*) { scrollbar-width: auto; }
-.data-table__surface { position: relative; display: flex; flex-direction: column; border-radius: var(--border-radius); overflow: hidden; background: var(--background); }
+.data-table__surface { position: relative; display: flex; flex-direction: column; border-radius: var(--border-radius); overflow: clip; background: var(--background); }
 .data-table > .data-table__surface { border: 1px solid var(--border-color-soft); }
 .data-table > .data-table__surface > .data-table__bar,
 .data-table > .data-table__surface > .data-table__pager { background: color-mix(in srgb, var(--header-background) 65%, var(--background)); }
