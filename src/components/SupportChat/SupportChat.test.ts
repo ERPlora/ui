@@ -103,6 +103,17 @@ describe('SupportChat', () => {
     expect(empty.find('.message').exists()).toBe(false);
   });
 
+  // The team of a business answers its customers from the same window, seen from the other side.
+  it('seen by the team that answers, its messages are its own and the customer’s say who writes', () => {
+    const nameless = { ...message('a', 1), author_name: '' };
+    const messages = [nameless, message('b', 1, 'agent'), message('c', 1, 'agent'), message('d', 2)];
+    const wrapper = chat({ side: 'agent', customerName: 'ana@example.com', messages });
+    const onTheLeft = wrapper.findAll(id('message')).map((item) => item.classes().includes('support-chat-message--agent'));
+    expect(onTheLeft).toEqual([true, false, false, true]);
+    expect(wrapper.findAll(id('author')).map((name) => name.text())).toEqual(['ana@example.com', 'Marta', 'Ana']);
+    expect(unnamedButtons(wrapper.element)).toEqual([]);
+  });
+
   it('a conversation that does not load says so, offers to try again and the address of support, and one can still write', async () => {
     const wrapper = chat({ failed: true });
     expect(wrapper.find(id('empty')).exists()).toBe(false);

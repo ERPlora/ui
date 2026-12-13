@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The conversation of a customer with ERPlora's support, the same in the panel of erplora.com and in the Hub, or with a
-// business, whose page gives the words that belong to support. It only paints: the page gives the messages, oldest
-// first, and sends what is written. It takes the height of what holds it: the conversation scrolls inside and the box
-// stays at the bottom.
+// business, whose page gives the words that belong to support; read by the customer or by the team that answers. It only
+// paints: the page gives the messages, oldest first, and sends what is written. It takes the height of what holds it:
+// the conversation scrolls inside and the box stays at the bottom.
 import { IonButton, IonSpinner } from '@ionic/vue';
 import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -14,7 +14,7 @@ import es from './locales/es.json';
 import SupportChatComposer from './SupportChatComposer.vue';
 import SupportChatMessage from './SupportChatMessage.vue';
 import { dayLabel, threadDays } from './thread';
-import type { SupportChatAttachment, SupportChatMessage as Message, SupportChatSend } from './types';
+import type { SupportChatAttachment, SupportChatMessage as Message, SupportChatSend, SupportChatSide } from './types';
 import { useThreadScroll } from './useThreadScroll';
 
 const props = withDefaults(
@@ -37,6 +37,10 @@ const props = withDefaults(
     emptyMessage?: string;
     /** Who answers when a message does not carry the name of the person; by default, ERPlora's support. */
     agentName?: string;
+    /** Who the customer is when a message does not carry their name; by default, «Customer». */
+    customerName?: string;
+    /** Who reads: the customer (by default), with their messages on the right, or the team that answers, with its own. */
+    side?: SupportChatSide;
     /** The address the server gives an attachment at. */
     attachmentUrl: (attachment: SupportChatAttachment) => string;
     /** Sends a message: resolves once it is kept; a rejection leaves what was written in the box. */
@@ -51,6 +55,8 @@ const props = withDefaults(
     emptyHeading: undefined,
     emptyMessage: undefined,
     agentName: undefined,
+    customerName: undefined,
+    side: 'customer',
   },
 );
 
@@ -161,6 +167,8 @@ const days = computed(() => {
             :message="item.message"
             :first="item.first"
             :agent-name="agentName"
+            :customer-name="customerName"
+            :side="side"
             :attachment-url="attachmentUrl"
             @open-attachment="(attachment, event) => emit('openAttachment', attachment, event)"
           />

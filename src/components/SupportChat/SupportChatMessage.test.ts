@@ -20,7 +20,15 @@ const PHOTO: SupportChatAttachment = { id: 'p1', name: 'ticket.png', content_typ
 const VIDEO: SupportChatAttachment = { id: 'v1', name: 'screen.mp4', content_type: 'video/mp4', size: 4096 };
 const INVOICE: SupportChatAttachment = { id: 'f1', name: 'invoice.pdf', content_type: 'application/pdf', size: 1536 };
 
-function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?: string; agentName?: string } = {}) {
+interface BubbleProps {
+  first?: boolean;
+  locale?: string;
+  agentName?: string;
+  customerName?: string;
+  side?: 'customer' | 'agent';
+}
+
+function bubble(fields: Partial<Message> = {}, props: BubbleProps = {}) {
   const message: Message = {
     id: 'm1',
     author: 'agent',
@@ -35,6 +43,8 @@ function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?
       message,
       first: props.first ?? true,
       agentName: props.agentName,
+      customerName: props.customerName,
+      side: props.side,
       attachmentUrl: (attachment: SupportChatAttachment) => `/files/${attachment.id}`,
     },
     attachTo: document.body,
@@ -43,6 +53,8 @@ function bubble(fields: Partial<Message> = {}, props: { first?: boolean; locale?
 }
 
 const id = (testid: string) => `[data-testid="support-chat-${testid}"]`;
+/** The other side's bubble: grey, on the left, with the avatar's place. */
+const onTheLeft = (wrapper: ReturnType<typeof bubble>) => wrapper.classes().includes('support-chat-message--agent');
 
 describe('SupportChatMessage', () => {
   it('the agent’s message says who writes, what and when', () => {
@@ -154,5 +166,47 @@ describe('SupportChatMessage', () => {
     const opened = wrapper.emitted('openAttachment') as [SupportChatAttachment, Event][];
     expect(opened.map(([attachment]) => attachment)).toEqual([PHOTO, INVOICE]);
     expect(opened.every(([, event]) => event.type === 'click' && event.cancelable)).toBe(true);
+  });
+});
+
+// The team of a business answers its customers from the same window, seen from the other side.
+describe('SupportChatMessage seen by the team that answers', () => {
+  const team = (fields: Partial<Message> = {}, props: BubbleProps = {}) => bubble(fields, { side: 'agent', ...props });
+
+  it('the team’s message is its own, on the right, and the first of a row says who of the team wrote it', () => {
+    const first = team();
+    expect(onTheLeft(first)).toBe(false);
+    expect(first.find('.support-chat-message__avatar').exists()).toBe(false);
+    expect(first.get(id('author')).text()).toBe('Marta');
+    const next = team({}, { first: false });
+    expect(next.find(id('author')).exists()).toBe(false);
+    expect(next.get('.support-chat-message__reader').text()).toBe('Marta');
+  });
+
+  it('the customer’s message is on the left, with their name and avatar on the first of a row', () => {
+    const first = team({ author: 'customer', author_name: 'Ana López' });
+    expect(onTheLeft(first)).toBe(true);
+    expect(first.get(id('author')).text()).toBe('Ana López');
+    expect(first.get('.support-chat-message__avatar .user-avatar').text()).toBe('AL');
+    const next = team({ author: 'customer', author_name: 'Ana López' }, { first: false });
+    expect(next.find('.support-chat-message__avatar').exists()).toBe(true);
+    expect(next.find('.user-avatar').exists()).toBe(false);
+    expect(next.get('.support-chat-message__reader').text()).toBe('Ana López');
+  });
+
+  it('a customer without a name is who the page says, or the customer', () => {
+    expect(team({ author: 'customer', author_name: ' ' }, { customerName: 'ana@example.com' }).get(id('author')).text()).toBe('ana@example.com');
+    expect(team({ author: 'customer', author_name: '' }).get(id('author')).text()).toBe('Cliente');
+    expect(team({ author: 'customer', author_name: '' }, { locale: 'en' }).get(id('author')).text()).toBe('Customer');
+  });
+
+  it('a team message without a name is who the page says answers', () => {
+    expect(team({ author_name: '' }, { agentName: 'Salón Aurora' }).get(id('author')).text()).toBe('Salón Aurora');
+  });
+
+  it('seen by the customer, their own message is still «You», whatever name the page gives them', () => {
+    const wrapper = bubble({ author: 'customer', author_name: '' }, { customerName: 'ana@example.com' });
+    expect(onTheLeft(wrapper)).toBe(false);
+    expect(wrapper.get('.support-chat-message__reader').text()).toBe('Tú');
   });
 });
