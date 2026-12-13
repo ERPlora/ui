@@ -309,11 +309,29 @@ describe('FormModal: a refusal lands where the person is', () => {
     await settle();
     expect(scrolled).toEqual([]);
   });
+
+  it('a press the page answers by judging again in the same words brings the marked field into view again', async () => {
+    const wrapper = mountFields((errors) => [marked('email', errors.email)]);
+    await wrapper.setProps({ error: REFUSED, onSubmit: () => wrapper.setProps({ error: { ...REFUSED, fields: { ...REFUSED.fields } } }) });
+    await settle();
+    scrolled.length = 0;
+    await click(submitButton(wrapper));
+    expect(scrolled).toEqual([byTestId('email')]);
+  });
+
+  it("a press the page answers by taking its refusal away moves nothing, though a field stays red by the page's own rule", async () => {
+    const wrapper = mountFields(() => [marked('name', 'Say a name.')]);
+    await wrapper.setProps({ error: REFUSED, onSubmit: () => wrapper.setProps({ error: null }) });
+    await settle();
+    scrolled.length = 0;
+    await click(submitButton(wrapper));
+    expect(scrolled).toEqual([]);
+  });
 });
 
 // What was corrected comes back only with the answer to a new try, as React Hook Form and Formik do: a press the page
-// stops before sending (what the window judges by itself, a colour that is none) leaves the server's last refusal as
-// the person corrected it, since nobody has judged those fields again.
+// stops before sending (a colour that is none) leaves the server's last refusal as the person corrected it, since nobody
+// has judged those fields again; a press the page answers with a new judgment of its own is an answer.
 describe('FormModal: a refusal is said again by the answer of a try, not by the press', () => {
   const REFUSED = {
     status: 422,
@@ -364,6 +382,26 @@ describe('FormModal: a refusal is said again by the answer of a try, not by the 
     const { wrapper, seen } = await corrected();
     await tryAnswered(wrapper);
     expect([seen.at(-1), notice(wrapper).exists()]).toEqual([REFUSED.fields, true]);
+  });
+
+  it('a press the page answers by judging again, in the same words as before, says it all again', async () => {
+    const { wrapper, seen } = await corrected();
+    await wrapper.setProps({ onSubmit: () => wrapper.setProps({ error: { ...REFUSED, fields: { ...REFUSED.fields } } }) });
+
+    await click(submitButton(wrapper));
+
+    expect([seen.at(-1), notice(wrapper).exists()]).toEqual([REFUSED.fields, true]);
+  });
+
+  it('a press the page sends is no judgment of its own: the same refusal handed again on the way brings nothing back', async () => {
+    const { wrapper, seen } = await corrected();
+    await wrapper.setProps({
+      onSubmit: () => wrapper.setProps({ pending: true, error: { ...REFUSED, fields: { ...REFUSED.fields } } }),
+    });
+
+    await click(submitButton(wrapper));
+
+    expect(seen.at(-1)).toEqual({ email: 'Not a valid email.' });
   });
 
   it('a new opening is no try: a press stopped before it, then the page loading, brings nothing back', async () => {
