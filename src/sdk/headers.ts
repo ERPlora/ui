@@ -4,13 +4,16 @@
  * - `X-Device-Id`: one id per browser profile, persisted in storage.
  * - `X-Client-Instance`: one id per provider (one per tab), kept in memory only.
  * - `X-Elevation-Token`: optional, supplied by a hook at call time.
+ * - `X-Native-App`: `1` inside the installed app, which reaches the printers; absent in a browser, which reaches none.
  * - CSRF: only on unsafe methods, read from the cookie named in the SPA config.
  */
+import { nativeBridge } from "../shell/native-bridge";
 import type { SpaConfig } from "./config";
 
 export const DEVICE_ID_HEADER = "X-Device-Id";
 export const CLIENT_INSTANCE_HEADER = "X-Client-Instance";
 export const ELEVATION_TOKEN_HEADER = "X-Elevation-Token";
+export const NATIVE_APP_HEADER = "X-Native-App";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,6 +26,8 @@ export interface HeaderDeps {
   cookies: () => string;
   randomUUID: () => string;
   getElevationToken?: () => string | undefined;
+  /** Whether the page runs inside the installed app; by default, whether it has the app's bridge. */
+  inNativeApp?: () => boolean;
 }
 
 export interface HeaderProvider {
@@ -66,6 +71,7 @@ function loadDeviceId(key: string, deps: HeaderDeps): string {
 export function createHeaderProvider(cfg: HeaderConfig, deps: HeaderDeps): HeaderProvider {
   const deviceId = loadDeviceId(cfg.deviceIdStorageKey, deps);
   const clientInstance = deps.randomUUID();
+  const inNativeApp = deps.inNativeApp ?? (() => nativeBridge() !== null);
 
   function base(accept: string): Record<string, string> {
     const headers: Record<string, string> = {
@@ -75,6 +81,7 @@ export function createHeaderProvider(cfg: HeaderConfig, deps: HeaderDeps): Heade
     };
     const elevation = deps.getElevationToken?.();
     if (elevation) headers[ELEVATION_TOKEN_HEADER] = elevation;
+    if (inNativeApp()) headers[NATIVE_APP_HEADER] = "1";
     return headers;
   }
 
