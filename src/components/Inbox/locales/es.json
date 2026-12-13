@@ -15,6 +15,41 @@
     "note": "Nota interna",
     "notePlaceholder": "Escribe una nota que solo ve el equipo…",
     "addNote": "Añadir nota",
-    "deleteNote": "Borrar nota"
+    "deleteNote": "Borrar nota",
+    "composer": {
+      "invite": "Escribe una respuesta…",
+      "placeholder": "Escribe tu respuesta",
+      "attach": "Adjuntar",
+      "assistant": "Redactar con el asistente",
+      "discard": "Descartar el borrador",
+      "send": "Enviar",
+      "sending": "Enviando…",
+      "sendingLabel": "Enviando",
+      "saving": "Guardando…",
+      "saved": "Borrador guardado · {time}",
+      "saveFailed": "No se pudo guardar el borrador",
+      "sendFailed": "No se pudo enviar. Lo escrito sigue aquí.",
+      "retry": "Reintentar",
+      "assistantDraft": "Borrador del asistente",
+      "undo": "Deshacer",
+      "showQuote": "Mostrar el texto citado",
+      "hideQuote": "Ocultar el texto citado"
+    },
+    "sendLater": {
+      "label": "Enviar más tarde",
+      "tomorrowAt": "Mañana a las {time}",
+      "pick": "Elegir fecha y hora",
+      "day": "Día",
+      "schedule": "Programar",
+      "missing": "Elige el día y la hora.",
+      "past": "Elige una hora a partir de ahora.",
+      "tooLate": "Elige una hora hasta el {time}."
+    },
+    "draft": {
+      "of": "Borrador de {name} · guardado {time}",
+      "typing": "{name} está escribiendo una respuesta",
+      "take": "Tomar el borrador"
+    },
+    "cancelNote": "Cancelar"
   }
 }

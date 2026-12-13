@@ -79,4 +79,20 @@ describe('DateTimeField', () => {
     expect(s.time().props()).toMatchObject({ required: true, disabled: true, name: 'clock_in_at', minuteStep: 5 });
     expect([s.time().props('errorText'), s.time().props('helperText')]).toEqual([undefined, undefined]);
   });
+
+  it('offers the days from min to max, and limits the time only on the first and the last of them', async () => {
+    const s = await setup({ modelValue: '2026-12-14T09:30', min: '2026-12-14T09:15', max: '2026-12-15T18:00' });
+    expect(s.day().props()).toMatchObject({ min: '2026-12-14', max: '2026-12-15' });
+    expect(s.time().props()).toMatchObject({ min: '09:15', max: undefined });
+    s.day().vm.$emit('update:modelValue', '2026-12-15');
+    await settle();
+    expect(s.time().props()).toMatchObject({ min: undefined, max: '18:00' });
+    await s.wrapper.setProps({ min: '2026-12-15T08:00' });
+    expect(s.time().props()).toMatchObject({ min: '08:00', max: '18:00' });
+  });
+
+  it('without a day picked yet, any time can be picked', async () => {
+    const s = await setup({ modelValue: '', min: '2026-12-14T09:15', max: '2026-12-14T18:00' });
+    expect(s.time().props()).toMatchObject({ min: undefined, max: undefined });
+  });
 });

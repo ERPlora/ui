@@ -15,6 +15,41 @@
     "note": "Internal note",
     "notePlaceholder": "Write a note only the team sees…",
     "addNote": "Add note",
-    "deleteNote": "Delete note"
+    "deleteNote": "Delete note",
+    "composer": {
+      "invite": "Write a reply…",
+      "placeholder": "Write your reply",
+      "attach": "Attach",
+      "assistant": "Write with the assistant",
+      "discard": "Discard the draft",
+      "send": "Send",
+      "sending": "Sending…",
+      "sendingLabel": "Sending",
+      "saving": "Saving…",
+      "saved": "Draft saved · {time}",
+      "saveFailed": "The draft could not be saved",
+      "sendFailed": "Couldn’t send. What you wrote is still here.",
+      "retry": "Retry",
+      "assistantDraft": "Assistant’s draft",
+      "undo": "Undo",
+      "showQuote": "Show the quoted text",
+      "hideQuote": "Hide the quoted text"
+    },
+    "sendLater": {
+      "label": "Send later",
+      "tomorrowAt": "Tomorrow at {time}",
+      "pick": "Pick date and time",
+      "day": "Day",
+      "schedule": "Schedule",
+      "missing": "Pick the day and the time.",
+      "past": "Pick a time from now on.",
+      "tooLate": "Pick a time no later than {time}."
+    },
+    "draft": {
+      "of": "{name}’s draft · saved {time}",
+      "typing": "{name} is writing a reply",
+      "take": "Take the draft"
+    },
+    "cancelNote": "Cancel"
   }
 }

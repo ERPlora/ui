@@ -83,6 +83,17 @@ describe('InboxNoteForm', () => {
     expect(wrapper.get('[data-testid="inbox-note-error"]').text()).toContain('The note is too long.');
   });
 
+  it('offers «Cancel» before «Add note» when the composer can fold, and asks for it', async () => {
+    expect(mountForm().find('[data-testid="inbox-cancel-note"]').exists()).toBe(false);
+    const wrapper = mountForm({ cancelable: true });
+    const buttons = wrapper.findAll('.inbox-note-form__actions ion-button').map((each) => each.attributes('data-testid'));
+    expect(buttons).toEqual(['inbox-cancel-note', 'inbox-add-note']);
+    expect(wrapper.get('[data-testid="inbox-cancel-note"]').text()).toBe('Cancel');
+    expect(mountForm({ cancelable: true }, 'es').get('[data-testid="inbox-cancel-note"]').text()).toBe('Cancelar');
+    await wrapper.get('[data-testid="inbox-cancel-note"]').trigger('click');
+    expect(wrapper.emitted('cancel')).toHaveLength(1);
+  });
+
   it('speaks Spanish to a Spanish team', () => {
     const wrapper = mountForm({}, 'es');
     expect(box(wrapper)).toMatchObject({ label: 'Nota interna', placeholder: 'Escribe una nota que solo ve el equipo…' });

@@ -35,7 +35,9 @@ import lucideUnlink from '~icons/lucide/unlink';
 import lucideUser from '~icons/lucide/user';
 import lucideUserX from '~icons/lucide/user-x';
 import materialSymbolsPointOfSale from '~icons/material-symbols/point-of-sale';
+import materialSymbolsStickyNote2Outline from '~icons/material-symbols/sticky-note-2-outline';
 import mdiCart from '~icons/mdi/cart';
+import mdiReplyAllOutline from '~icons/mdi/reply-all-outline';
 
 /** `<svg …>` → the data URL format of ionicons' own icons, which `ion-icon` parses inline. */
 export const svgUrl = (svg: string): string => `data:image/svg+xml;utf8,${svg}`;
@@ -76,5 +78,7 @@ export const SET_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'lucide:user': svgUrl(lucideUser),
   'lucide:user-x': svgUrl(lucideUserX),
   'material-symbols:point-of-sale': svgUrl(materialSymbolsPointOfSale),
+  'material-symbols:sticky-note-2-outline': svgUrl(materialSymbolsStickyNote2Outline),
   'mdi:cart': svgUrl(mdiCart),
+  'mdi:reply-all-outline': svgUrl(mdiReplyAllOutline),
 });

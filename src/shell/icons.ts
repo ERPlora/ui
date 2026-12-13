@@ -1,5 +1,4 @@
-// Every icon is baked into the bundle at build time and nothing is fetched at runtime (CSP
-// `connect-src` has no external hosts):
+// Every icon is baked in at build time and nothing is fetched at runtime (CSP `connect-src` has no external hosts):
 //   - Ionicons (`ion:`, the default set) come from `ionicons/icons`, each one already the
 //     `data:image/svg+xml;utf8,<svg …>` URL that `ion-icon` parses inline. `createShell` registers
 //     them with `addIcons(ION_ICONS)`, so a template's `ion-icon` with a `name` paints offline.
@@ -136,6 +135,7 @@ import {
   optionsOutline,
 } from 'ionicons/icons';
 import { HELP_ION_ICONS } from './help-icons';
+import { INBOX_ION_ICONS } from './inbox-icons';
 import { SET_ICONS, svgUrl } from './set-icons';
 
 /** The Ionicons of the shell and its apps, by their bare kebab-case name (what `addIcons` takes). */
@@ -268,6 +268,7 @@ export const ION_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'trending-down-outline': trendingDownOutline,
   'remove-outline': removeOutline,
   ...HELP_ION_ICONS,
+  ...INBOX_ION_ICONS,
 });
 
 const own = (table: Readonly<Record<string, string>>, key: string): string | undefined =>
