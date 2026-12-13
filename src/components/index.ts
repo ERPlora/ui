@@ -36,4 +36,5 @@ export * from './ShareDialog';
 export * from './SupportChat';
 export * from './Inbox';
 export * from './FileDrop';
+export * from './ViewTabs';
 export { useOnline } from './online';

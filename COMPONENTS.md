@@ -54,6 +54,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - informar de un problema sin salir de la app → `ReportProblemModal`
 - la persona / un icono → `UserAvatar` / `HubIcon`
 - el marco de una pantalla (barra superior, Atrás, acciones, pestañas) → `AppPage`
+- de 2 a 5 listas hermanas del mismo asunto en una pantalla, una cada vez y con la vista en la dirección (`?view=`) →
+  `ViewTabs` con `useViewQuery`
 - las acciones de una pantalla en la barra → el slot `actions` de `AppPage`; en una pantalla estrecha (el teléfono, o
   la tableta con el panel del asistente abierto) van al «⋮» único de la barra, nunca a un botón de «más» propio
 - un botón de acción cuyo icono se entiende solo, esté donde esté (una fila, la barra, una tecla del TPV, un
@@ -261,7 +263,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 `import { ChoiceButton, ChoiceGroup } from '@erplora/ui/components'`
 - **Para qué sirve:** elegir de un toque una entre unas pocas opciones. `ChoiceButton` es cada opción: un botón grande (48 px de alto) que dice si es la elegida (`aria-pressed`), nunca envía un formulario y puede llevar una marca en su esquina; una palabra que no cabe en su columna («Transferencia» en un teléfono) se parte por sílabas y con guion, en el idioma de la página. `ChoiceGroup` es el conjunto: un grupo con nombre para el lector de pantalla y las opciones en columnas del mismo ancho, tantas como caben (tres en un teléfono, una fila en una tableta en vertical), así que cinco o seis opciones se reparten en filas iguales; debajo (`below`) va lo que abre la opción elegida (un importe que se teclea) o una nota, y deja su propio espacio con lo que sigue.
 - **Úsalo cuando** se elige entre pocas opciones fijas que se ven todas a la vez: las propinas sugeridas del cobro, una duración, una hora libre.
-- **No lo uses cuando** las opciones son muchas o salen del servidor sin límite → `Combo`; se cambia una cantidad → `QuantityStepper`; se cambia de vista o de pestaña → `ion-segment`.
+- **No lo uses cuando** las opciones son muchas o salen del servidor sin límite → `Combo`; se cambia una cantidad → `QuantityStepper`; se cambia de vista o de pestaña → `ViewTabs`.
 - **API:** `ChoiceGroup`: `label` (el nombre del grupo); slots por defecto (las opciones) y `below`. `ChoiceButton`: `pressed`, `marked` (la marca de la esquina; la página dice qué significa); lo demás (`disabled`, `data-testid`, `aria-label`, `click`) pasa al botón.
 - **Ionic:** ninguno: un `button` nativo con los tokens `--ep-*`.
 
@@ -494,6 +496,15 @@ habla de un sitio concreto de la pantalla → en línea.
 - **No lo uses cuando** el icono no lo dice solo («Guardar», «Ver planes») → un `ion-button` con su texto; es una acción de una fila de lista → las acciones de `DataTable`.
 - **API:** props `icon` (`juego:nombre` registrado), `label`, `color`, `pressed` (lo hace un interruptor que dice si está encendido con `aria-pressed`; sin él no lo dice); evento `press`; sus demás atributos (`data-testid`, una clase) van al botón.
 - **Ionic:** `ion-button`, con `HubIcon`.
+
+### `ViewTabs`, `useViewQuery`
+`import { useViewQuery, ViewTabs } from '@erplora/ui/components'`
+- **Para qué sirve:** las pestañas de una vista: de 2 a 5 listas hermanas de una pantalla, partes del mismo asunto, de las que se ve una cada vez (en Banco, los cargos y los extractos; en la ficha de un cliente, sus datos, sus compras y sus pedidos). Es una tira encima de la tabla, a todo el ancho hasta 520 px, con botones de 48 px de alto. La vista va en la dirección (`?view=<id>`): una recarga o un enlace abre la misma, y la primera, la vista por defecto, deja la dirección sin el parámetro.
+- **Úsalo cuando** una pantalla enseña dos o más listas del mismo asunto: cada vista enseña una sola tabla completa.
+- **No lo uses cuando** son objetos distintos con nombre propio → una entrada propia en la navegación de la app (`tabs` de `AppPage`); son las zonas del plano → `FloorZoneTabs`; se elige un valor → `ChoiceGroup`. Nunca dentro de otras pestañas: la barra de `AppPage` es la navegación de la app y no cuenta como nivel, así que la pantalla de una de sus secciones sí puede llevarlas, pero no una vista que ya está dentro de otras.
+- **La dirección:** `useViewQuery` lee la vista de `?view=` (si falta o no es una de las suyas, la primera) y la cambia con `router.replace`, nunca con `push`: Atrás sale de la pantalla en vez de recorrer sus vistas. Al cambiar de vista quita de la dirección todo menos los parámetros de `keep` (lo que comparten las vistas, como un día): la tabla que se deja se lleva su búsqueda, su página y su fila abierta. La tabla de la vista por defecto usa `route-query` sin prefijo y las demás `route-query="<id de la vista>"`, para que sus parámetros no se mezclen. Mientras la ruta es otra (la pantalla que Ionic deja montada debajo), no se mueve. Sin router enseña la primera.
+- **API:** `ViewTabs`: props `views` (`ViewTab[]`: `id` y `label`, el texto ya traducido por la página), `label` (el nombre de la tira para el lector de pantalla), `testid` (el de la tira; cada botón lleva `<testid>-<id>`) y `v-model` (el id de la vista); solo avisa cuando la vista cambia y es una de las suyas. `useViewQuery(views, { param, keep })`: `views` son los ids (también una ref o un getter; la primera es la de por defecto), `param` el nombre del parámetro (`view`) y `keep` los que se conservan; devuelve `view`, que va al `v-model`, y `show(id)`, que cambia la vista desde código y no hace nada si ya es la que se ve. Sin textos propios.
+- **Ionic:** `ion-segment`, `ion-segment-button`, `ion-label`.
 
 ### `WebOnly`, `vWebOnly`
 `import { WebOnly, vWebOnly } from '@erplora/ui/shell'`
