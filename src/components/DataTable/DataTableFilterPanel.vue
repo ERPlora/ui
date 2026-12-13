@@ -257,6 +257,11 @@ watch(
   /* Reaching the screen edge (no tab bar below), its footer keeps the safe area. */
   .data-table__drawer-foot { padding-bottom: calc(0.6rem + var(--data-table-sheet-safe-bottom)); }
 }
+/* ≥ 834px the panel is as tall as the table: beside a list longer than the screen its footer stays at the bottom
+   of the screen. */
+@media (min-width: 834px) {
+  .data-table__drawer-foot { position: sticky; bottom: 0; background: var(--background); }
+}
 .data-table__drawer-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
   padding: 0.6rem 0.5rem 0.6rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 1rem; }
 .data-table__drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; }
