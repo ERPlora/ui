@@ -1,5 +1,5 @@
 import { flushPromises } from '@vue/test-utils';
-import { ref } from 'vue';
+import { createApp, inject, ref } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -229,5 +229,45 @@ describe('web-only routes', () => {
   it('the not-in-app route is behind a session too and never catches an address by itself', () => {
     expect(NOT_IN_APP_ROUTE.meta?.auth).toBe(true);
     expect(NOT_IN_APP_ROUTE.name).toBe('not-in-app');
+  });
+});
+
+// Ionic stages what a navigation asks for (its direction) and reads it back once the router confirms it. A navigation
+// the router turns down, such as a tap on the screen on view (the menu's «Home» on Home) or one a guard stops, must
+// leave nothing staged: the next navigation took it as its own, and the outlet kept the page on view over the one it
+// had just opened.
+describe("Ionic's staged navigation", () => {
+  interface NavManager {
+    navigate: (options: { routerLink: string; routerDirection: string }) => void;
+    getCurrentRouteInfo: () => { pathname: string; routerDirection?: string };
+  }
+
+  async function installed() {
+    const { router, sessionMe } = setup(me({ id: 'u1', label: 'Ana' }));
+    const app = createApp({ render: () => null });
+    app.use(router);
+    await router.isReady();
+    const nav = app.runWithContext(() => inject('navManager')) as NavManager;
+    return { router, nav, sessionMe };
+  }
+
+  it('a tap on the screen on view does not steer the next navigation', async () => {
+    const { router, nav } = await installed();
+    expect(router.currentRoute.value.path).toBe('/');
+    nav.navigate({ routerLink: '/', routerDirection: 'root' });
+    await flushPromises();
+    await router.push('/demo/items');
+    expect(nav.getCurrentRouteInfo()).toMatchObject({ pathname: '/demo/items', routerDirection: 'forward' });
+  });
+
+  it('a navigation a guard stops does not steer the next one', async () => {
+    const { router, nav, sessionMe } = await installed();
+    sessionMe.value = me(null);
+    nav.navigate({ routerLink: '/demo/items', routerDirection: 'back' });
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/');
+    sessionMe.value = me({ id: 'u1', label: 'Ana' });
+    await router.push('/demo/items');
+    expect(nav.getCurrentRouteInfo()).toMatchObject({ pathname: '/demo/items', routerDirection: 'forward' });
   });
 });

@@ -784,6 +784,10 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
   coloca Ionic con el parche de `@ionic/core` de `patches/` (el arreglo que trae Ionic 9.0.5), que el Hub aplica desde
   `packages/ui/patches/`; se quita al pasar a Ionic 9.
+  El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
+  navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
+  preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al
+  pasar a Ionic 9.
 - Ningún alto ni tope de alto se mide por la pantalla (`vh`, `dvh`, `svh`…): en el Chrome de una tableta o un móvil
   `vh` cuenta también la franja de la barra de direcciones y crece con el tamaño de la interfaz, y una ventana medida
   así sale más alta que la página, con su «×» o sus botones cortados. Una ventana o una hoja se mide por la caja de su
