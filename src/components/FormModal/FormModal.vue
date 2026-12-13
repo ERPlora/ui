@@ -104,13 +104,12 @@ const cancelText = computed(() => props.cancelLabel ?? t('formModal.cancel'));
 const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending);
 /** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
  *  new refusal reads again what the form says and brings it into view. */
-const refusal = useFormRefusal(form, () => props.error, {
-  onRefusal: (refused) => {
-    messageSaid.value = repeatsAFieldReason(props.error);
-    void nextTick(readWhatTheFormSays);
-    if (refused) void nextTick(bringRefusalIntoView);
-  },
-});
+const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal });
+function heardTheRefusal(refused: boolean): void {
+  messageSaid.value = repeatsAFieldReason(props.error);
+  void nextTick(readWhatTheFormSays);
+  if (refused) void nextTick(bringRefusalIntoView);
+}
 const { refusedFields, fieldErrors } = refusal;
 /** The message is the reason a field says under itself: the banner leaves it there. Until the form is read, its
  *  fields are taken to say it, so the banner never shows up only to go. */
@@ -127,10 +126,10 @@ const unsaidReasons = computed<readonly string[]>(() => [
   ),
 ]);
 /** The answer of a new try: every message is said again. A new or another refusal says so by itself; the same one
- *  answered again, by `pending` going back once Save was pressed. A press the page stops before sending (what it judges
- *  by itself) is no answer: nobody judged again what was corrected. Opening the dialog again is none either: a page that
- *  keeps what was typed while it is closed (an order sheet closed to add a dish) keeps what was corrected too, and one
- *  that starts afresh clears its command's error. */
+ *  answered again, by `pending` going back once Save was pressed, or by the page judging it again (`judgedAgain`). A press
+ *  the page stops before sending, with the refusal as it was, is no answer: nobody judged again what was corrected.
+ *  Opening the dialog again is none either: a page that keeps what was typed while it is closed (an order sheet closed to
+ *  add a dish) keeps what was corrected too, and one that starts afresh clears its command's error. */
 let tried = false;
 watch(
   () => props.pending,
@@ -178,7 +177,19 @@ watch(
 function submit(): void {
   if (props.pending || props.submitDisabled || props.readonly) return;
   tried = true;
+  const before = props.error;
   emit('submit');
+  void nextTick(() => judgedAgain(before));
+}
+
+/** A press the page answers by itself, sending nothing, with a new refusal, though in the same words as the last one (a
+ *  clock-out put back before the clock-in once corrected): it judged again, so every message is said again. The same
+ *  refusal handed again while the page sends judges nothing. */
+function judgedAgain(before: FormModalError | null | undefined): void {
+  const now = props.error;
+  if (!now || now === before || props.pending) return;
+  refusal.sayItAllAgain();
+  heardTheRefusal(true);
 }
 
 const { ionCanDismiss, cancel, onEscape } = useDismissal({
