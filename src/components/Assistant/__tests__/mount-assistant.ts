@@ -35,7 +35,8 @@ export const OWNER: SessionMe = {
 export const EMPLOYEE: SessionMe = { ...OWNER, user: { id: 'u2', label: 'Leo' }, permissions: [USE] };
 
 /** A host's own words: the verb of each action of its writes, the writes whose action's verb does not say what they do,
- *  its platform's screens (the Hub's, as its catalogue says them) and a line under a spent allowance (erplora.com's). */
+ *  its platform's screens (the Hub's, as its catalogue says them), a line under a spent allowance (erplora.com's) and
+ *  what its page tools show under an answer (a receipt, the action that shows the page). */
 export const HOST_MESSAGES = {
   en: {
     host: {
@@ -47,6 +48,8 @@ export const HOST_MESSAGES = {
       screens: { home: 'Home', settings: 'Settings' },
       spentNote: 'Each business has its own assistant.',
       files: { tooBig: '{name} is larger than 20 MB.' },
+      reviewed: 'I reviewed {count} earlier conversation with {name} | I reviewed {count} earlier conversations with {name}',
+      seeDraft: 'See the draft',
     },
   },
   es: {
@@ -59,6 +62,8 @@ export const HOST_MESSAGES = {
       screens: { home: 'Inicio', settings: 'Ajustes' },
       spentNote: 'Cada negocio tiene su propio asistente.',
       files: { tooBig: '{name} pasa de 20 MB.' },
+      reviewed: 'He revisado {count} conversación anterior con {name} | He revisado {count} conversaciones anteriores con {name}',
+      seeDraft: 'Ver el borrador',
     },
   },
 };

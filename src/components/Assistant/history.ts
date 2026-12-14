@@ -4,6 +4,7 @@
 // A file the assistant handed (a CSV export) lives in the tab until it reloads; kept, it is its name too. A page with a
 // conversation of its own (a report's notebook) keeps it under its own key, `HISTORY_KEY` and a dot before its name.
 import type { GroundingNotice, Reason } from './grounding';
+import type { AssistantPageReceipt } from './pageReply';
 
 export const HISTORY_KEY = 'erplora.assistant.history';
 
@@ -57,6 +58,10 @@ export interface Bubble {
   executed?: { name: string; app: string; app_name?: string; screen?: string; outcome: string; reason?: Reason }[];
   /** The files the turn's reads handed the person, to download under the answer. */
   handed?: HandedFile[];
+  /** What the turn's page tools left under the answer (`pageReply`). */
+  pageReceipts?: AssistantPageReceipt[];
+  /** The host's key of the action that closes the panel on a phone to show what the turn wrote on the page. */
+  seeOnPage?: string;
   /** Whether its turn brought pages of the web (any round of it), said with its report; unknown — kept before
    *  the mark, a host that does not say — when not there. */
   web?: boolean;

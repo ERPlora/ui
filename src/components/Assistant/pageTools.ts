@@ -3,6 +3,7 @@
 // model hears what it answers. A page closed meanwhile does nothing, and no other page takes its calls.
 import { ApiError, type FieldErrors } from '../../sdk/errors';
 import type { Executed } from './grounding';
+import { type PageReplyOf, replyOf } from './pageReply';
 import type { PendingCall } from './stream';
 
 export interface AssistantPageTool {
@@ -41,10 +42,9 @@ export interface PageOffer {
 /** Each tool offered, by its name, with the page that offers it. */
 export type OfferedPageTools = ReadonlyMap<string, { page: PageOffer; tool: AssistantPageTool }>;
 
-/** How a page answered a call: `content` is what the model hears. */
-export interface PageAnswer {
+/** How a page answered a call: `content` is what the model hears; a reply's receipt and action, what the panel shows. */
+export interface PageAnswer extends PageReplyOf {
   outcome: Executed['outcome'];
-  content: string;
 }
 
 /** The pages open in this tab, the last one opened on top. */
@@ -95,11 +95,6 @@ function argumentsOf(call: PendingCall): Record<string, unknown> | null {
   }
 }
 
-function contentOf(answered: unknown): string {
-  if (answered === undefined) return 'Done.';
-  return typeof answered === 'string' ? answered : JSON.stringify(answered);
-}
-
 /** What `tool` answers to `call`; «Stop» does not wait for it. */
 async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, { signal, call }: { signal: AbortSignal; call: PageCall }): Promise<PageAnswer> {
   const stop = new Promise<PageAnswer>((resolve) => {
@@ -107,7 +102,7 @@ async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, 
   });
   const work = async (): Promise<PageAnswer> => {
     try {
-      return { outcome: 'ok', content: contentOf(await tool.run(args, signal, call)) };
+      return { outcome: 'ok', ...replyOf(await tool.run(args, signal, call)) };
     } catch (error) {
       return failed(error);
     }

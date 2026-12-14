@@ -5,8 +5,8 @@ import { ApiError } from '../../sdk/errors';
 import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
 import { groundingNotices } from './grounding';
-import { saveThread, type Thread } from './history';
-import { type OfferedPageTools, offeredPageTools, runPageCall } from './pageTools';
+import { type Bubble, saveThread, type Thread } from './history';
+import { type OfferedPageTools, offeredPageTools, type PageAnswer, runPageCall } from './pageTools';
 import { bodyOf, cancelOf, frameReader, markWeb, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
 
@@ -129,18 +129,26 @@ interface OnPages {
   signal: AbortSignal;
 }
 
+/** What a page's reply leaves under the answer: its receipt and the action that shows the page. */
+function showUnder(bubble: Bubble, { receipt, seeOnPage }: PageAnswer): void {
+  if (receipt) (bubble.pageReceipts ??= []).push(receipt);
+  if (seeOnPage) bubble.seeOnPage = seeOnPage;
+}
+
 /** Does on their pages, in the order asked, the calls of the tools they offered in this round: the model hears what each
  *  answered, and what is left is the host's. «Stop» ends the turn here too, with none of them left unanswered. */
 async function onPages(s: TurnContext, current: Turn, { offered, signal }: OnPages): Promise<boolean> {
   for (const call of current.pending) {
     const asked = offered.get(call.name);
     if (!asked) continue;
-    const { outcome, content } = await runPageCall(asked.page, call, { signal, continuation: current.continuation });
+    const answer = await runPageCall(asked.page, call, { signal, continuation: current.continuation });
     if (s.turn !== current) return false;
+    const { outcome, content } = answer;
     current.pending = current.pending.filter((other) => other !== call);
     current.executed.push({ name: call.name, kind: 'page', outcome });
     current.results.push(content);
     s.state.thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
+    showUnder(current.bubble, answer);
   }
   if (signal.aborted) finish(s, { stopped: true });
   return !signal.aborted;

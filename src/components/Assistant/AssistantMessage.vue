@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Under the assistant's answer goes what the panel adds and the model never writes: «Go to …» for up to four screens it
 // names, «Download …» for each file a read handed (saved by the host, `AssistantConfig.saveFile`), the notices of what it
-// said against what ran, a receipt of each action of the turn and a failure with its way out. A receipt says its action by the host's verb (`AssistantConfig.verbKey`) and where it happened by the host's
-// screen (`placeKey`) or the app's menu name.
+// said against what ran, a receipt of each action of the turn, what the open page's tools left (the panel's, in its slot)
+// and a failure with its way out. A receipt says its action by the host's verb (`AssistantConfig.verbKey`) and where it
+// happened by the host's screen (`placeKey`) or the app's menu name.
 import { IonButton, IonIcon } from '@ionic/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -33,6 +34,10 @@ const props = defineProps<{
   speaking?: boolean;
   /** Its «Read aloud» failed: neither the server's voice nor the device's could read it. */
   listenFailed?: boolean;
+}>();
+defineSlots<{
+  /** What the panel adds under the receipts of an answer: what the open page's tools left. */
+  default?: () => unknown;
 }>();
 const emit = defineEmits<{
   go: [path: string];
@@ -231,6 +236,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
         {{ receipt.text }}
       </li>
     </ul>
+    <slot />
 
     <p
       v-if="bubble.blocked"

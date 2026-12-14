@@ -18,11 +18,14 @@ import AssistantComposer from './AssistantComposer.vue';
 import AssistantConfirm from './AssistantConfirm.vue';
 import AssistantEmpty from './AssistantEmpty.vue';
 import AssistantMessage from './AssistantMessage.vue';
+import AssistantPageContext from './AssistantPageContext.vue';
+import AssistantPageReceipt from './AssistantPageReceipt.vue';
 import AssistantReport from './AssistantReport.vue';
 import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
 import { useAssistant } from './state';
+import { openPageContext } from './useAssistantPageContext';
 import { useReadAloud } from './useReadAloud';
 
 defineSlots<{
@@ -215,6 +218,20 @@ function go(path: string): void {
   close();
 }
 
+/** A link of a page's receipt: its screen opens beside the docked panel; on a phone, the panel gives way to it. */
+function openFromReceipt(path: string): void {
+  void router.push(path);
+  if (!wide.value) close();
+}
+
+const pageContext = computed(openPageContext);
+
+/** On a phone, the action that shows what the last answer wrote on the page: the bubble it goes under and its words. */
+const seeOnPage = computed(() => {
+  const last = state.thread.bubbles.at(-1);
+  return !wide.value && last?.done && last.seeOnPage ? { id: last.id, key: last.seeOnPage } : null;
+});
+
 function signIn(): void {
   // The session ended: the page again goes through the way in, to the login.
   window.location.reload();
@@ -291,6 +308,10 @@ onBeforeUnmount(() => {
           />
         </ion-button>
       </header>
+      <AssistantPageContext
+        v-if="pageContext"
+        :context="pageContext"
+      />
 
       <div
         ref="thread"
@@ -328,7 +349,23 @@ onBeforeUnmount(() => {
           @report="reporting = bubble"
           @listen="listen(bubble)"
           @open-plan="openPlan"
-        />
+        >
+          <AssistantPageReceipt
+            v-for="(receipt, index) in bubble.pageReceipts"
+            :key="index"
+            :receipt="receipt"
+            :screen-exists="screenExists"
+            @go="openFromReceipt"
+          />
+          <ion-button
+            v-if="seeOnPage?.id === bubble.id"
+            class="assistant-see-on-page"
+            data-testid="assistant-see-on-page"
+            @click="close"
+          >
+            {{ t(seeOnPage.key) }}
+          </ion-button>
+        </AssistantMessage>
       </div>
 
       <footer class="assistant-foot">
@@ -467,6 +504,10 @@ onBeforeUnmount(() => {
 }
 .assistant-foot {
   flex: none;
+}
+.assistant-see-on-page {
+  min-height: var(--ep-touch-min);
+  margin: 0;
 }
 .assistant-foot-note {
   display: flex;

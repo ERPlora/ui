@@ -2,28 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ApiError } from '../../sdk/errors';
 import { asked, assistantWith, CARD, CREATE, done, hub, LIST } from './__tests__/assistant-state';
-import { openPage, PROPOSE, proposeTool, working } from './__tests__/page-tools';
+import { asks, heard, openPage, PROPOSE, proposeTool, says, turnWith, working } from './__tests__/page-tools';
 import type { AssistantPageTool } from './pageTools';
-import type { PendingCall, TurnFrame } from './stream';
+import type { PendingCall } from './stream';
 
 const SPEC = {
   name: 'sheet_propose',
   description: 'Proposes a row on the open sheet.',
   parameters: { type: 'object', properties: { hours: { type: 'number' } } },
 };
-const says = (text: string): TurnFrame[] => [{ type: 'text', text }, done({ append: [{ role: 'assistant', content: text }] })];
-const asks = (...calls: PendingCall[]): TurnFrame[] => [done({ append: [asked(...calls)], pending: calls, continuation: 'tok' })];
-/** What the model heard of a call. */
-const heard = (conversation: { role: string; tool_call_id?: string; content: unknown }[], callId = 'p1') =>
-  conversation.filter((message) => message.role === 'tool' && message.tool_call_id === callId).map((message) => message.content);
-
-async function turnWith(tool: AssistantPageTool, ...script: TurnFrame[][]) {
-  openPage(tool);
-  const { post, bodies } = hub(...script);
-  const assistant = assistantWith(post);
-  await assistant.ask('añade 4 h');
-  return { assistant, bodies, answer: assistant.state.thread.bubbles.at(-1)! };
-}
 
 describe('what a turn carries of the open page', () => {
   it('is nothing when no page offers a tool: the same body as ever', async () => {
