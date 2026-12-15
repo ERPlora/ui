@@ -64,6 +64,7 @@ export interface CreateShellOptions {
   /**
    * The app routes (each app's `routes.ts`); the 404 catch-all is appended by the shell. A route marked
    * `meta.background` is no screen: its component is the app's piece that runs on every screen, mounted beside the pane.
+   * Nor is one marked `meta.topbar`: its component is the app's piece of the topbar, mounted beside the project's.
    */
   routes: RouteRecordRaw[];
   /** `base.session.me`. */
@@ -140,8 +141,9 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   });
   const app = createApp(AppRoot);
   const session = provideSession(options.session, options.status, { app });
-  const screens = options.routes.filter((route) => route.meta?.background !== true);
-  const backgrounds = options.routes.filter((route) => route.meta?.background === true).map(backgroundPiece);
+  const screens = options.routes.filter((route) => route.meta?.background !== true && route.meta?.topbar !== true);
+  const backgrounds = options.routes.filter((route) => route.meta?.background === true).map(routePiece);
+  const topbars = options.routes.filter((route) => route.meta?.topbar === true).map(routePiece);
   const router = createShellRouter(screens, {
     session,
     loginPath: options.loginPath,
@@ -158,6 +160,7 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
       chrome: options.chrome,
       actionNotices: options.actionNotices,
       backgrounds: backgrounds.length > 0 ? backgrounds : undefined,
+      topbars: topbars.length > 0 ? topbars : undefined,
     },
     app,
   );
@@ -180,8 +183,8 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   return { app, router };
 }
 
-/** The piece of a background route: its component, loaded on demand when it is a loader (`() => import(…)`). */
-function backgroundPiece(route: RouteRecordRaw): Component {
+/** The piece of a route that is no screen: its component, loaded on demand when it is a loader (`() => import(…)`). */
+function routePiece(route: RouteRecordRaw): Component {
   const component = (route as { component?: unknown }).component;
   if (typeof component === 'function' && !('setup' in component) && !('render' in component)) {
     return defineAsyncComponent(component as () => Promise<Component>);

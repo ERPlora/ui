@@ -82,7 +82,7 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
       :key="column.key"
       :scope="index === 0 ? 'row' : undefined"
       :data-column="column.key"
-      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0, 'data-table__cell--whole': keepsTextWhole(column) }]"
+      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0, 'data-table__cell--whole': keepsTextWhole(column), 'data-table__cell--date': column.cellType === 'date' }]"
       @click="onCellClick($event, column)"
     >
       <DataTableCell

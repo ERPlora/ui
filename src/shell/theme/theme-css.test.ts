@@ -143,13 +143,17 @@ function mediaBlocks(css: string, query: string, selector: string): string[] {
 describe('tabbar.css (the footer ion-segment as navigation)', () => {
   const tabbar = plain(read('tabbar.css'));
 
-  it('fills the footer with equal tabs, none narrower than its longest word', () => {
+  // The 4px of padding and gap every segment takes (polish.css) left five tabs 24px short of a 320px phone's strip, and
+  // the sections of Inventory slid with «Categorías» cut by its edge. A phone's bottom bar gives its tabs the whole width.
+  it('fills the footer with equal tabs, none narrower than its longest word, with no padding nor gap between them', () => {
     expect(blocks(tabbar, '.tabbar')).toHaveLength(1);
     expect(declarations(blocks(tabbar, '.tabbar')[0]).join('; ')).toBe(
       [
         'width: 100%',
         'margin-inline: 0',
         'box-sizing: border-box',
+        'padding: 0',
+        'gap: 0',
         'grid-auto-columns: minmax(min-content, 1fr)',
         'justify-content: start',
         'overflow-x: auto',
@@ -167,6 +171,13 @@ describe('tabbar.css (the footer ion-segment as navigation)', () => {
     expect(declarations(blocks(tabbar, '.tabbar ion-segment-button')[0]).join('; ')).toBe(
       ['min-width: var(--ep-tabbar-min, 56px)', '--padding-start: 4px', '--padding-end: 4px'].join('; '),
     );
+  });
+
+  // Ionic's inner button copies the tab's min-width (`inherit`), and Chrome kept the width the peek had given it once the
+  // token was gone: Staff's six tabs, slid at 320, went on sliding at 375 where they fit.
+  it('leaves the floor to the tab alone: its inner button keeps no min-width of its own', () => {
+    expect(blocks(tabbar, '.tabbar ion-segment-button::part(native)')).toHaveLength(1);
+    expect(declarations(blocks(tabbar, '.tabbar ion-segment-button::part(native)')[0]).join('; ')).toBe('min-width: 0');
   });
 
   it('on a phone (≤640px) writes the tab labels at 11px, between the iOS tab bar (10pt) and Material (12sp)', () => {
