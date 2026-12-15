@@ -173,6 +173,13 @@ describe('tabbar.css (the footer ion-segment as navigation)', () => {
     );
   });
 
+  // Ionic's inner button copies the tab's min-width (`inherit`), and Chrome kept the width the peek had given it once the
+  // token was gone: Staff's six tabs, slid at 320, went on sliding at 375 where they fit.
+  it('leaves the floor to the tab alone: its inner button keeps no min-width of its own', () => {
+    expect(blocks(tabbar, '.tabbar ion-segment-button::part(native)')).toHaveLength(1);
+    expect(declarations(blocks(tabbar, '.tabbar ion-segment-button::part(native)')[0]).join('; ')).toBe('min-width: 0');
+  });
+
   it('on a phone (≤640px) writes the tab labels at 11px, between the iOS tab bar (10pt) and Material (12sp)', () => {
     expect(mediaBlocks(tabbar, '(max-width: 640px)', '.tabbar ion-segment-button')).toHaveLength(1);
     expect(declarations(mediaBlocks(tabbar, '(max-width: 640px)', '.tabbar ion-segment-button')[0]).join('; ')).toBe(

@@ -71,6 +71,13 @@
   --padding-end: 4px;
 }
 
+/* The tab alone holds the floor. Ionic's inner button copied it (`min-width: inherit`), and once the peek had widened
+   the tabs Chrome kept that copy after the token was dropped: a strip that fit again (a phone turned, a window made
+   wider) went on sliding with a tab cut by its edge. The inner button fills its tab all the same (`width: 100%`). */
+.tabbar ion-segment-button::part(native) {
+  min-width: 0;
+}
+
 /* On a phone the label is the bar's: 11px, between the iOS tab bar (10pt) and Material's navigation
    bar (12sp), so «Schedules» or «Ausencias» fit a fifth of the strip. Wider, Ionic's 13px stays. */
 @media (max-width: 640px) {
