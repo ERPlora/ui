@@ -196,13 +196,26 @@ describe('InboxComposer', () => {
     });
   });
 
-  it('locked, shows the text but nothing can be written, changed or sent', () => {
+  it('locked, shows the reply but nothing can be written or sent in it; an internal note can still be left', async () => {
     const wrapper = mountComposer({ modelValue: 'Hola, Héctor', disabled: true });
     expect(box(wrapper)).toMatchObject({ value: 'Hola, Héctor', readonly: true });
-    expect(wrapper.getComponent(InboxComposerMode).props('disabled')).toBe(true);
     expect(foot(wrapper).props()).toMatchObject({ disabled: true, sendable: false });
     press(wrapper, { ctrlKey: true });
     expect(wrapper.emitted('send')).toBeUndefined();
+    // The reply is locked, not the conversation: the way changes and the note is written and added.
+    expect(wrapper.getComponent(InboxComposerMode).props('disabled')).toBe(false);
+    wrapper.getComponent(InboxComposerMode).vm.$emit('update:mode', 'note');
+    await nextTick();
+    const note = wrapper.getComponent(InboxNoteForm);
+    note.vm.$emit('update:modelValue', 'Call her tomorrow');
+    note.vm.$emit('submit', 'Call her tomorrow');
+    await nextTick();
+    expect(wrapper.emitted('update:note')).toEqual([['Call her tomorrow']]);
+    expect(wrapper.emitted('add-note')).toEqual([['Call her tomorrow']]);
+  });
+
+  it('while the message is on its way, the way does not change either', () => {
+    expect(mountComposer({ modelValue: 'Hola', sending: true }).getComponent(InboxComposerMode).props('disabled')).toBe(true);
   });
 
   it('marks the assistant’s draft, with «Undo»', async () => {
