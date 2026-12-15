@@ -143,13 +143,17 @@ function mediaBlocks(css: string, query: string, selector: string): string[] {
 describe('tabbar.css (the footer ion-segment as navigation)', () => {
   const tabbar = plain(read('tabbar.css'));
 
-  it('fills the footer with equal tabs, none narrower than its longest word', () => {
+  // The 4px of padding and gap every segment takes (polish.css) left five tabs 24px short of a 320px phone's strip, and
+  // the sections of Inventory slid with «Categorías» cut by its edge. A phone's bottom bar gives its tabs the whole width.
+  it('fills the footer with equal tabs, none narrower than its longest word, with no padding nor gap between them', () => {
     expect(blocks(tabbar, '.tabbar')).toHaveLength(1);
     expect(declarations(blocks(tabbar, '.tabbar')[0]).join('; ')).toBe(
       [
         'width: 100%',
         'margin-inline: 0',
         'box-sizing: border-box',
+        'padding: 0',
+        'gap: 0',
         'grid-auto-columns: minmax(min-content, 1fr)',
         'justify-content: start',
         'overflow-x: auto',

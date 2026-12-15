@@ -21,6 +21,11 @@
   margin-inline: 0;
   box-sizing: border-box;
 
+  /* The whole width goes to the tabs, as in a bottom navigation bar: the 4px of padding and gap every segment takes
+     (polish.css) left five tabs 24px short of a 320px phone, and the strip slid with a label cut by its edge. */
+  padding: 0;
+  gap: 0;
+
   /* While every label fits, the `1fr` wins and the tabs share the width evenly. A tab is never narrower
      than its longest word (labels wrap only between words, polish.css) nor than the floor of its
      `min-width` below: one long word («Movimientos» on a 375px phone) widens only its own tab and the
