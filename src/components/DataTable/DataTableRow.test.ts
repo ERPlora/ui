@@ -44,6 +44,12 @@ describe('DataTableRow: one record as a row of the table', () => {
     expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([false, true]);
   });
 
+  it('marks the cells of a day, which goes short rather than be cut: a check of the page reads them as it reads a figure', () => {
+    const day: DataTableColumn<App> = { key: 'total', label: 'Valid from', cellType: 'date', format: () => '1 Sept 2012' };
+    const marked = mountRow({ shown: [COLUMNS[0], { key: 'id', label: 'No.' }, day] }).findAll('td');
+    expect(marked.map((cell) => cell.classes().includes('data-table__cell--date'))).toEqual([false, true]);
+  });
+
   it('forwards the cell slots and hands over a click, Enter, Space and its checkbox', async () => {
     const wrapper = mountRow(
       { clickable: true, selectable: true, shown: [{ key: 'name', label: 'App', cell: 'name' }, COLUMNS[1]] },
