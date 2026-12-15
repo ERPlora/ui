@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { useConfirm } from '../ConfirmDialog/useConfirm';
 import DateTimeField from '../DateTimeField/DateTimeField.vue';
 import FormModal from '../FormModal/FormModal.vue';
 import { formatDateTime } from '../format/dateTime';
@@ -29,16 +30,26 @@ const open = defineModel<boolean>('open', { default: false });
 const emit = defineEmits<{ schedule: [at: string] }>();
 
 const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
+const shell = useI18n({ useScope: 'global' });
+const { confirm } = useConfirm();
 
 const latest = computed(() => (props.max ? new Date(props.max) : undefined));
 const value = ref('');
+/** The day and time it opened with: another one picked asks before the window closes. */
+const opened = ref('');
 
 function firstValue(): string {
   const start = tomorrowAt(props.now, props.timeZone, '09:00');
   return latest.value && start > latest.value ? '' : wallClock(start, props.timeZone);
 }
 
-watch(open, (now) => now && (value.value = firstValue()), { immediate: true });
+watch(
+  open,
+  (now) => {
+    if (now) opened.value = value.value = firstValue();
+  },
+  { immediate: true },
+);
 
 const problem = computed(() => {
   if (!value.value) return t('inbox.sendLater.missing');
@@ -49,6 +60,17 @@ const problem = computed(() => {
   }
   return '';
 });
+
+async function mayClose(): Promise<boolean> {
+  if (value.value === opened.value) return true;
+  return confirm({
+    title: shell.t('unsavedChanges.title'),
+    message: shell.t('unsavedChanges.window'),
+    tone: 'danger',
+    confirmLabel: shell.t('unsavedChanges.discard'),
+    cancelLabel: shell.t('unsavedChanges.keep'),
+  });
+}
 
 function schedule(): void {
   if (problem.value) return;
@@ -65,6 +87,7 @@ function schedule(): void {
     :submit-label="t('inbox.sendLater.schedule')"
     :submit-disabled="!!problem"
     :submit-hint="problem"
+    :can-dismiss="mayClose"
     :testid="testid"
     @submit="schedule"
   >

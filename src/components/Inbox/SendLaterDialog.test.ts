@@ -87,6 +87,18 @@ describe('SendLaterDialog', () => {
     expect(field(await mountDialog({ max: '2026-12-13T20:00:00Z' })).props('modelValue')).toBe('');
   });
 
+  it('asks «Discard changes?» before it closes with another day or time picked; as it opened, it closes at once', async () => {
+    const wrapper = await mountDialog();
+    const mayClose = modal(wrapper).props('canDismiss') as () => Promise<boolean>;
+    expect(await mayClose()).toBe(true);
+    await pick(wrapper, '2026-12-20T10:00');
+    const answer = mayClose();
+    await settle();
+    expect(document.querySelector('.ep-confirm-dialog .ep-form-modal__title')?.textContent?.trim()).toBe('Discard changes?');
+    document.querySelector<HTMLElement>('.ep-confirm-dialog .ep-form-modal__cancel')?.click();
+    expect(await answer).toBe(false);
+  });
+
   it('starts again from 9:00 tomorrow each time it opens', async () => {
     const wrapper = await mountDialog();
     await pick(wrapper, '2026-12-20T10:00');
