@@ -96,6 +96,18 @@ describe('a double tap that opens or closes the filters panel acts once', () => 
     expect(one(t, 'customers-filters-panel'), 'the second tap closed the panel').toBeDefined();
   });
 
+  it('a tap of its own on the first filter of the panel just opened, a little away from the funnel, reaches it', async () => {
+    const t = mountList();
+    await settle();
+    await tapAt(one(t, 'customers-filters-toggle'), { x: 1150, y: 40 });
+    const filter = one(t, 'customers-filter-status');
+    const reached = vi.fn();
+    filter.addEventListener('click', reached);
+    clock.at += 150;
+    await tapAt(filter, { x: 1100, y: 110 });
+    expect(reached).toHaveBeenCalledTimes(1);
+  });
+
   it('a tap of its own, elsewhere or later, still turns the page', async () => {
     const t = mountList();
     await panelOpen(t, clock);

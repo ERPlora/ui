@@ -6,8 +6,10 @@ import { onBeforeUnmount, onMounted, watch } from 'vue';
 
 /** The longest a double tap or a double click lasts: Windows' default double-click time. */
 export const DOUBLE_TAP_MS = 500;
-/** How far apart, in CSS pixels, the two taps of a double tap may fall: Android's double-tap slop (100 dp). */
-export const DOUBLE_TAP_SLOP = 100;
+/** How far apart, in CSS pixels, a repeated tap may fall and still be the same one: the radius of Google's
+ *  click buster for ghost clicks. A tap of its own on a control a little further away (the first filter of the panel
+ *  just opened beside the funnel) goes through. */
+export const DOUBLE_TAP_SLOP = 25;
 
 interface Tap {
   x: number;
