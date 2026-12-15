@@ -253,6 +253,8 @@ onUpdated(nameSearchBox);
 /* The search box takes its own line on a phone and on a tablet: beside the row's selects and buttons it shrank to its
    minimum and its hint was cut. After the rule above, which has the same weight. */
 @media (max-width: 1024px) { .data-table__search { flex-basis: 100%; max-width: none; } }
+/* Narrower than 375 px, the field takes the whole line: Ionic's 12px each side left a list's hint no room. */
+@media (max-width: 374px) { .data-table__search ion-searchbar { padding-inline: 0; } }
 /* There the list's tools go at the end of the title's line, which has room, so the line of the controls does not grow;
    the title gives up width to them and wraps between words. */
 @media (max-width: 1024px) {
