@@ -176,6 +176,19 @@ describe('SupportChat', () => {
     expect(log.scrollTop).toBe(900);
   });
 
+  it('what the page asks for with the message goes above the box, also before anything is written', () => {
+    const wrapper = mount(SupportChat, {
+      props: { messages: [], attachmentUrl: () => '', send: async () => undefined },
+      slots: { fields: '<label data-testid="page-email">Email</label>' },
+      attachTo: document.body,
+      global: { plugins: [createShellI18n({ locale: 'es' })] },
+    });
+    const field = wrapper.get('[data-testid="page-email"]').element;
+    expect(wrapper.find(id('empty')).exists()).toBe(true);
+    expect(field.compareDocumentPosition(wrapper.get(id('input')).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(wrapper.get('.support-chat-composer').element.contains(field)).toBe(true);
+  });
+
   it('what is being written survives the conversation arriving', async () => {
     const wrapper = chat({ loading: true });
     wrapper.get(id('input')).element.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'Hola' } }));
