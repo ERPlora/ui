@@ -46,6 +46,14 @@ function fitWithArrow(input: Omit<ColumnFitInput, 'fixedPx'>, fixedPx: number): 
   return bare.hidden.length ? fitColumns({ ...input, fixedPx: fixedPx + EXPAND_CELL_PX }) : bare;
 }
 
+/** What the name keeps beside `fixedPx` (the row actions among them), the arrow if a column goes under the row, and
+ *  the columns `fit` leaves in the table. */
+function nameRoomPx(input: Omit<ColumnFitInput, 'fixedPx'>, fit: ColumnFit, fixedPx: number): number {
+  const others = input.columns.filter((column, index) => index > 0 && fit.shown.includes(column.key));
+  const arrowPx = fit.hidden.length ? EXPAND_CELL_PX : 0;
+  return others.reduce((left, column) => left - column.minWidthPx, input.availablePx - fixedPx - arrowPx);
+}
+
 /** The row actions cell with its buttons and folded: what the rows measured in each state once painted in it, the
  *  estimate until then, and never less than its «⋮», whether or not a row on screen shows an action. A measurement
  *  counts for the state the rows showed when it was taken, and only while the rows on screen keep the same buttons:
@@ -144,7 +152,7 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
- *  table, so a row gaining a button never pushes a column out. On a phone the name keeps less room. No column keeps
+ *  table, so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
  *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
  *  last column beside it. Each data column is as wide as its content within its limits (`widths`); one that stays
@@ -168,9 +176,11 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     identityWordPx: words.value[source.columns()[0]?.key ?? ''] ?? 0,
   }));
   const fitAt = (actionsPx: number): ColumnFit => fitWithArrow(fitInput.value, source.fixedPx() + actionsPx);
+  const wordBreaksBeside = (actionsPx: number): boolean =>
+    nameRoomPx(fitInput.value, fitAt(actionsPx), source.fixedPx() + actionsPx) < (fitInput.value.identityWordPx ?? 0);
   const actionsFolded = computed(() => {
     const { buttons, folded } = actionsWidths.value;
-    return fitAt(folded).shown.length > fitAt(buttons).shown.length;
+    return wordBreaksBeside(buttons) || fitAt(folded).shown.length > fitAt(buttons).shown.length;
   });
   // Folding may paint the very same cells (a pinned button alone): nothing in the box changes to measure them again.
   watch(

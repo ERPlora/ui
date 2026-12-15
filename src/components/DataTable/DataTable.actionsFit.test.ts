@@ -137,6 +137,30 @@ describe('DataTable wired to the measured row actions', () => {
     expect(rowButtons(t)).toEqual(['pay', 'menu']);
   });
 
+  it('on a 320 px phone, folds a row’s buttons into «⋮» when beside them a word of the name would break, though no column comes in', async () => {
+    // happy-dom lays nothing out: a run of text is 8px a character, so «Electrodomésticos» is 136px.
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+    // The name with its icon and a 12rem column that fits beside it at no width here: it goes under the row. Beside
+    // the arrow and the two buttons and «⋮» (140px) the name keeps 102px; beside «⋮» alone, 190px.
+    layOutBox(286, 320);
+    sizeButtons({});
+    const columns = [
+      { key: 'name', label: 'Name', identity: { icon: () => 'ion:cart-outline' } },
+      { key: 'notes', label: 'Notes', minWidth: '12rem' },
+    ];
+    const actions = [...TWO_ICONS, { id: 'copy', label: 'Copy', icon: 'copy-outline', menuOnly: true }];
+    const named = (name: string) => [{ id: '1', name, notes: 'Soon' }];
+    const t = mountTable({ rows: named('Electrodomésticos'), columns, actions, testid: 'list' }, { attachTo: document.body });
+    await settled();
+    expect(columnHeaders(t)).toEqual(['Name']);
+    expect(rowButtons(t)).toEqual(['menu']);
+    await t.setProps({ rows: named('Croissant') });
+    await settled();
+    expect(rowButtons(t), 'a name that fits beside them keeps the buttons').toEqual(['edit', 'delete', 'menu']);
+  });
+
   it('has no row actions column when the table declares no row actions', async () => {
     layOutBox(800, 1280);
     sizeButtons({});
