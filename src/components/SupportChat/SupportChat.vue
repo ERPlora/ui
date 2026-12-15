@@ -46,6 +46,9 @@ const props = withDefaults(
     /** Sends a message: resolves once it is kept; a rejection, or `false` when the page held it back and said why
      *  itself (under a field of `fields`), leaves what was written in the box. */
     send: SupportChatSend;
+    /** Whether a message may leave now; while not, what is written and attached waits in the box and the page says why
+     *  in `fields`. */
+    canSend?: boolean;
   }>(),
   {
     loading: false,
@@ -58,6 +61,7 @@ const props = withDefaults(
     agentName: undefined,
     customerName: undefined,
     side: 'customer',
+    canSend: true,
   },
 );
 
@@ -178,6 +182,7 @@ const days = computed(() => {
     </div>
     <SupportChatComposer
       :send="send"
+      :can-send="canSend"
       :support-email="supportEmail"
       @sent="stick"
     >

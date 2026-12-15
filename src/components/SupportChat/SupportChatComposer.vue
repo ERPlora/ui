@@ -16,6 +16,7 @@ import type { SupportChatDraft, SupportChatSend } from './types';
 
 const props = defineProps<{
   send: SupportChatSend;
+  canSend: boolean;
   /** The mailbox support reads, offered when a message cannot be sent; none, nothing is offered. */
   supportEmail: string;
 }>();
@@ -44,7 +45,7 @@ const failure = shallowRef('');
 const sending = shallowRef(false);
 let lastId = 0;
 
-const canSend = computed(() => text.value.trim() !== '' || files.value.length > 0);
+const sendable = computed(() => props.canSend && (text.value.trim() !== '' || files.value.length > 0));
 const limitText = computed(() => {
   if (!refusal.value) return '';
   const { key, name } = refusal.value;
@@ -126,7 +127,7 @@ async function submit(): Promise<void> {
     :maxlength="MAX_TEXT"
     :attach-label="t('supportChat.attach')"
     :send-label="sending ? t('supportChat.sending') : t('supportChat.send')"
-    :can-send="canSend"
+    :can-send="sendable"
     :sending="sending"
     @send="submit"
     @files="attach"

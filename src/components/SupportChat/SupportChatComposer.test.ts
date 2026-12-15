@@ -34,7 +34,7 @@ type Send = (draft: SupportChatDraft) => Promise<unknown>;
 
 function composer(send: Send = async () => undefined, props: { supportEmail?: string; locale?: string } = {}) {
   return mount(SupportChatComposer, {
-    props: { send, supportEmail: props.supportEmail ?? 'help@erplora.test' },
+    props: { send, canSend: true, supportEmail: props.supportEmail ?? 'help@erplora.test' },
     attachTo: document.body,
     global: { plugins: [createShellI18n({ locale: props.locale ?? 'es' })] },
   });
