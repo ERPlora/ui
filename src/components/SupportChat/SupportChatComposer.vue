@@ -100,7 +100,7 @@ async function submit(): Promise<void> {
   refusal.value = null;
   failure.value = '';
   try {
-    await props.send(await draft());
+    if ((await props.send(await draft())) === false) return;
     letGo(files.value);
     files.value = [];
     text.value = '';
@@ -132,6 +132,7 @@ async function submit(): Promise<void> {
     @files="attach"
   >
     <template #above>
+      <slot name="fields" />
       <InlineFeedback
         v-if="failure"
         tone="danger"

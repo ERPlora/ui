@@ -201,6 +201,18 @@ describe('SupportChatComposer', () => {
     expect(wrapper.find(id('send-failed')).exists()).toBe(false);
   });
 
+  it('a message the page holds back stays in the box, with nothing said above it', async () => {
+    const send = vi.fn<Send>(async () => false);
+    const wrapper = composer(send);
+    await type(wrapper, 'Hola');
+    await attach(wrapper, file('a.png', 'image/png'));
+    await pressSend(wrapper);
+    expect(send).toHaveBeenCalledOnce();
+    expect([box(wrapper).value, names(wrapper), box(wrapper).readonly]).toEqual(['Hola', ['a.png'], false]);
+    expect(wrapper.find(id('send-failed')).exists()).toBe(false);
+    expect(wrapper.emitted('sent')).toBeUndefined();
+  });
+
   it('a reason that already says the address of support does not say it twice', async () => {
     const reason = 'No hemos podido enviar tu mensaje. Escríbenos directamente a help@erplora.test.';
     const wrapper = composer(async () => {

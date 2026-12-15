@@ -27,5 +27,6 @@ export interface SupportChatDraft {
   attachments: { name: string; content_type: string; data: string }[];
 }
 
-/** The page's sending: resolves once the message is kept, rejects with the command's error (an `ApiError`) otherwise. */
+/** The page's sending: resolves once the message is kept, rejects with the command's error (an `ApiError`) otherwise.
+ *  Resolving `false` holds it back without a word above the box: the page says why itself, under its own field. */
 export type SupportChatSend = (draft: SupportChatDraft) => Promise<unknown>;

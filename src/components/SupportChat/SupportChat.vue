@@ -43,7 +43,8 @@ const props = withDefaults(
     side?: SupportChatSide;
     /** The address the server gives an attachment at. */
     attachmentUrl: (attachment: SupportChatAttachment) => string;
-    /** Sends a message: resolves once it is kept; a rejection leaves what was written in the box. */
+    /** Sends a message: resolves once it is kept; a rejection, or `false` when the page held it back and said why
+     *  itself (under a field of `fields`), leaves what was written in the box. */
     send: SupportChatSend;
   }>(),
   {
@@ -179,7 +180,11 @@ const days = computed(() => {
       :send="send"
       :support-email="supportEmail"
       @sent="stick"
-    />
+    >
+      <template #fields>
+        <slot name="fields" />
+      </template>
+    </SupportChatComposer>
   </section>
 </template>
 
