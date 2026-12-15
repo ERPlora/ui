@@ -55,12 +55,17 @@ const routeTab = computed(
 const activeTab = computed(() => routeTab.value ?? tab.value ?? visibleTabs.value[0]?.id);
 const section = computed(() => visibleTabs.value.find((item) => item.id === activeTab.value)?.label);
 
-function onTabChange(event: CustomEvent<{ value?: string | number }>): void {
+async function onTabChange(event: CustomEvent<{ value?: string | number }>): Promise<void> {
   const id = String(event.detail.value ?? '');
   const target = visibleTabs.value.find((item) => item.id === id);
   if (!target || id === activeTab.value) return;
+  // The segment checks the touched tab itself. When a guard keeps the screen («Keep editing») it goes back to the
+  // screen's tab: left on the touched one, a second tap would not even reach us.
+  if (target.to && (await router.replace(target.to))) {
+    (event.target as HTMLElement & { value?: string }).value = activeTab.value;
+    return;
+  }
   tab.value = id;
-  if (target.to) void router.replace(target.to);
 }
 
 // ── Footer strip wiring ─────────────────────────────────────────────────────
