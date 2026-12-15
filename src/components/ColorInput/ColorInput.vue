@@ -3,11 +3,12 @@
 // WordPress's customizer ask for it: a swatch that opens the system palette next to the hex text.
 //   <ColorInput v-model="site.primary_color" :label="t('website.primaryColor')" />
 // Contract:
-//   - `v-model` is a `#rrggbb` string. An `ion-item` holds the native `<input type="color">` swatch
+//   - `v-model` is the colour, `#rrggbb` (a wrong text, as typed: below). An `ion-item` holds the native `<input type="color">` swatch
 //     and an `ion-input` (label stacked above, iOS by default) with the hex text.
-//   - The text reaches the page only as a valid colour: `#RRGGBB` or `RRGGBB`, any case, spaces
-//     around → `#rrggbb`. A wrong text emits nothing; once the person leaves the field it paints the
-//     field invalid with its reason (Ionic's error text), and that goes as soon as the text is right.
+//   - A valid colour reaches the page as `#rrggbb`: `#RRGGBB` or `RRGGBB`, any case, spaces around.
+//     A wrong text reaches it as it is typed, so the form knows it changed and never keeps the colour
+//     before it as saved; once the person leaves the field it paints the field invalid with its
+//     reason (Ionic's error text), and that goes as soon as the text is right.
 //   - The swatch emits what is picked while it is being picked (the preview follows it).
 //   - A page value that is not a colour keeps its text and paints the swatch black.
 import { IonInput, IonItem } from '@ionic/vue';
@@ -54,9 +55,11 @@ const showError = computed(() => touched.value && invalid.value);
 /** The native colour input only takes `#rrggbb`: anything else paints black. */
 const swatchValue = computed(() => toColor(props.modelValue ?? '') ?? '#000000');
 
+// The page giving back what was typed (`v-model`) is no new value: the field and its reason stay.
 watch(
   () => props.modelValue,
   (value) => {
+    if ((value ?? '') === text.value) return;
     text.value = value ?? '';
     touched.value = false;
   },
@@ -65,8 +68,8 @@ watch(
 function onText(ev: CustomEvent<{ value?: string | null }>): void {
   if (props.disabled) return;
   text.value = ev.detail.value ?? '';
-  const color = toColor(text.value);
-  if (color !== null && color !== props.modelValue) emit('update:modelValue', color);
+  const value = toColor(text.value) ?? text.value;
+  if (value !== props.modelValue) emit('update:modelValue', value);
 }
 
 function onLeave(): void {
