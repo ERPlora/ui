@@ -189,6 +189,33 @@ describe('SupportChat', () => {
     expect(wrapper.get('.support-chat-composer').element.contains(field)).toBe(true);
   });
 
+  it('while the page does not let it send, nothing leaves, and what is written and attached waits to be sent', async () => {
+    const send = vi.fn(async () => undefined);
+    const wrapper = chat({ send, canSend: false });
+    const input = wrapper.get(id('input')).element;
+    input.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'Hola' } }));
+    const picker = wrapper.get(id('attach-input'));
+    Object.defineProperty(picker.element, 'files', { value: [new File(['hola'], 'a.pdf', { type: 'application/pdf' })] });
+    await picker.trigger('change');
+    await flushPromises();
+    const button = wrapper.get(id('send'));
+    expect([(button.element as HTMLButtonElement).disabled, button.attributes('disabled')]).toEqual([true, '']);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    await button.trigger('click');
+    await flushPromises();
+    expect(send).not.toHaveBeenCalled();
+    expect(wrapper.findAll(id('draft-file'))).toHaveLength(1);
+
+    await wrapper.setProps({ canSend: true });
+    expect((button.element as HTMLButtonElement).disabled).toBe(false);
+    await button.trigger('click');
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith({
+      text: 'Hola',
+      attachments: [{ name: 'a.pdf', content_type: 'application/pdf', data: btoa('hola') }],
+    });
+  });
+
   it('what is being written survives the conversation arriving', async () => {
     const wrapper = chat({ loading: true });
     wrapper.get(id('input')).element.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'Hola' } }));
