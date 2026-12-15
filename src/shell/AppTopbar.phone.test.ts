@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { type Component, defineComponent, h, ref } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,10 +34,22 @@ const Piece = defineComponent({
   },
 });
 
+/** An app's piece of the bar (a route marked `meta.topbar`), like the chat's button: an icon in the bar, a row in «⋮». */
+function appPiece(testid: string, label: string): Component {
+  return {
+    setup() {
+      const menu = useTopbarMenu();
+      return () => h('button', { 'data-testid': testid, 'aria-label': label }, menu ? label : '');
+    },
+  };
+}
+const Chat = appPiece('app-chat', 'Chat');
+const Other = appPiece('app-other', 'Other');
+
 const bell = () => ({ notices: ref([]), failed: ref(false) });
 const HUB: Partial<ShellConfig> = { home: true, sidebar: { groups: [] }, chrome: { topbar: Piece }, actionNotices: bell };
 const SAAS: Partial<ShellConfig> = { chrome: { topbar: Piece }, actionNotices: bell };
-const OF_THE_BAR = ['topbar-more', 'topbar-apps', 'project-topbar', 'action-bell', 'edit', 'done'];
+const OF_THE_BAR = ['topbar-more', 'topbar-apps', 'project-topbar', 'app-chat', 'app-other', 'action-bell', 'edit', 'done'];
 
 let router: Router;
 
@@ -172,5 +184,39 @@ describe('AppTopbar folds by the width of its page, not the window', () => {
     barWidth.resize(0);
     await flushPromises();
     expect(inBar(bar)).toEqual(['edit', 'done', 'topbar-apps', 'project-topbar', 'action-bell']);
+  });
+});
+
+// An app puts its own button in the bar (the chat's) with a route marked `meta.topbar`: the shell only mounts it, beside
+// the project's piece and before the bell, and on a narrow page it goes into «⋮» with the rest.
+describe("AppTopbar: the apps' pieces of the bar", () => {
+  it("wider than a phone they follow the project's piece, in the order of the routes, and the bell ends the bar", async () => {
+    const bar = await mountBar(DESK, { ...HUB, topbars: [Chat, Other] }, { actions: ['edit'] });
+    expect(inBar(bar)).toEqual(['edit', 'topbar-apps', 'project-topbar', 'app-chat', 'app-other', 'action-bell']);
+    expect(bar.get('[data-testid="app-chat"]').text()).toBe('');
+  });
+
+  it("on a phone they go into «⋮» after the project's piece, each a row with its label, and the bell stays", async () => {
+    const bar = await mountBar(PHONE, { ...HUB, topbars: [Chat] });
+    expect(inBar(bar)).toEqual(['topbar-more', 'action-bell']);
+    expect((await openMore(bar)).findAll('[data-testid]').map((row) => row.attributes('data-testid'))).toEqual([
+      'topbar-more-apps',
+      'project-topbar',
+      'app-chat',
+    ]);
+    expect(menu(bar).get('[data-testid="app-chat"]').text()).toBe('Chat');
+  });
+
+  it("each one takes the room of a button: the SaaS's piece, an app's piece and the bell fold on a phone", async () => {
+    const bar = await mountBar(PHONE, { ...SAAS, topbars: [Chat] });
+    expect(inBar(bar)).toEqual(['topbar-more', 'action-bell']);
+    expect((await openMore(bar)).findAll('[data-testid]').map((row) => row.attributes('data-testid'))).toEqual([
+      'project-topbar',
+      'app-chat',
+    ]);
+  });
+
+  it("an app's piece alone fits beside the bell on a phone", async () => {
+    expect(inBar(await mountBar(PHONE, { actionNotices: bell, topbars: [Chat] }))).toEqual(['app-chat', 'action-bell']);
   });
 });

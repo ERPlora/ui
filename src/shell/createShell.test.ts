@@ -254,6 +254,37 @@ describe("createShell: the apps' background pieces", () => {
   });
 });
 
+// An app's piece of the topbar (the chat's button): a route of its `routes.ts` marked `topbar`, which is no screen. The
+// shell keeps it out of the router and hands its piece to the bar, in the order of the routes.
+describe("createShell: the apps' topbar pieces", () => {
+  const First = { name: 'FirstTopbarPiece', render: () => h('span') };
+  const Second = { name: 'SecondTopbarPiece', render: () => h('span') };
+
+  it('a route marked topbar is no screen: the router does not know it, and its piece goes to the config', async () => {
+    const { app, router } = await boot('es', {
+      routes: [
+        { path: '/demo/items', component: { template: '<div />' }, meta: { auth: true } },
+        { path: '/demo/button', component: () => Promise.resolve({ __esModule: true, default: First }), meta: { auth: true, topbar: true } },
+        { path: '/demo/other', component: Second, meta: { auth: true, topbar: true } },
+      ],
+    });
+    expect(router.resolve('/demo/button').name).toBe('not-found');
+    expect(router.resolve('/demo/other').name).toBe('not-found');
+    expect(router.resolve('/demo/items').meta.auth).toBe(true);
+    const { topbars, backgrounds } = provides(app)[SHELL_CONFIG_KEY as symbol] as { topbars?: unknown[]; backgrounds?: unknown };
+    expect(backgrounds).toBeUndefined();
+    expect(topbars).toHaveLength(2);
+    const loaded = await (topbars![0] as { __asyncLoader: () => Promise<unknown> }).__asyncLoader();
+    expect(loaded).toEqual(First);
+    expect(topbars![1]).toBe(Second);
+  });
+
+  it('none by default: the config has no topbar pieces (the SaaS does not change)', async () => {
+    const { app } = await boot();
+    expect((provides(app)[SHELL_CONFIG_KEY as symbol] as { topbars?: unknown }).topbars).toBeUndefined();
+  });
+});
+
 describe('createShell.ts import order', () => {
   it('loads the theme in cascade order, every sheet our own or Ionic', () => {
     const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'createShell.ts'), 'utf8');

@@ -336,6 +336,14 @@ describe("AppTopbar with the hub's sidebar", () => {
     expect(mountHubTopbar({}, { config }).findComponent(Bell).exists()).toBe(false);
   });
 
+  it("mounts the apps' pieces of the bar behind the same gate as the project's", async () => {
+    const config = { ...HUB, topbars: [Bell] };
+    expect(mountHubTopbar({}, { config }).findComponent(Bell).exists()).toBe(true);
+    expect(mountHubTopbar({}, { config, me: null }).findComponent(Bell).exists()).toBe(false);
+    await hubRouter.push('/welcome');
+    expect(mountHubTopbar({}, { config }).findComponent(Bell).exists()).toBe(false);
+  });
+
   it("mounts it on any authenticated screen, with or without the hub's sidebar", () => {
     expect(mountHubTopbar({}, { config: { homePath: '/', chrome: { topbar: Bell } } }).findComponent(Bell).exists()).toBe(
       true,

@@ -27,6 +27,11 @@ export interface ShellConfig {
    * host), mounted beside the pane like `chrome.background`; unset: none.
    */
   backgrounds?: Component[];
+  /**
+   * Each app's piece of the topbar (a route marked `meta.topbar`, which is no screen: the chat's button), mounted like
+   * `chrome.topbar`, after it and before the bell; unset: none.
+   */
+  topbars?: Component[];
 }
 
 /**
@@ -35,9 +40,9 @@ export interface ShellConfig {
  */
 export interface ShellChrome {
   /**
-   * At the end of the topbar, after «My apps» and before the bell (the assistant's button). On a phone, when it does
-   * not fit beside the bell, it is listed in the bar's «⋮»: there `useTopbarMenu()` gives the menu, and the piece
-   * paints itself as a row with its label and acts through `closeThen`.
+   * At the end of the topbar, after «My apps» and before the apps' pieces and the bell (the assistant's button). On a
+   * phone, when it does not fit beside the bell, it is listed in the bar's «⋮»: there `useTopbarMenu()` gives the
+   * menu, and the piece paints itself as a row with its label and acts through `closeThen`.
    */
   topbar?: Component;
   /** In the side menu's footer, between the QR and the brand (the hub's «Upgrade plan»). */
