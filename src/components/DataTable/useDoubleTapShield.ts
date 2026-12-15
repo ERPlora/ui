@@ -25,7 +25,8 @@ export function useDoubleTapShield(layout: () => unknown): void {
   function onClick(ev: MouseEvent): void {
     // A click from the keyboard (Enter, Space) has no spot on the screen.
     if (ev.detail === 0) return;
-    const tap = { x: ev.clientX, y: ev.clientY, at: performance.now() };
+    // When the finger touched, not when the page got to it: a page busy redrawing a list attends the second tap late.
+    const tap = { x: ev.clientX, y: ev.clientY, at: ev.timeStamp };
     const repeated = last && tap.at - last.at < DOUBLE_TAP_MS && Math.hypot(tap.x - last.x, tap.y - last.y) <= DOUBLE_TAP_SLOP;
     if (moved && repeated) {
       ev.preventDefault();
