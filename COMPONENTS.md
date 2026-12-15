@@ -137,7 +137,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   - `text` (por defecto): el texto de la columna en una línea, cortado con «…»; en una columna alineada a la derecha, entero. Es también el de un texto largo (una descripción, un error): basta darle un `minWidth` con el que se lea algo (12 rem).
   - `tags`: una etiqueta por elemento de `tags(row)` (las apps que necesita, sus impresoras), las primeras que caben y un «+N» con las que faltan; nunca menos de una.
   - `amount`: el importe que da `format` y, debajo y más suave, su dato secundario, `secondary(row)` («Devuelto 5,50 €»), que es lo primero que sale.
-  - `date`: el día de `row[key]` (`AAAA-MM-DD`) en el idioma de la persona, «30 nov 2026» o, en toda la columna a la vez, «30/11/26» si no cabe.
+  - `date`: el día de `row[key]` (`AAAA-MM-DD`) en el idioma de la persona, «30 nov 2026» o, en toda la columna a la vez, «30/11/26» si no cabe. Su celda lleva la clase `data-table__cell--date`, como la de una cifra o un día con su hora lleva `data-table__cell--whole`: una comprobación de la página (la de textos cortados del Hub) sabe así que ese día no se corta nunca con «…», tenga título o no.
   - `dateTime`: un instante, `row[key]` con su día y su hora en el idioma de la persona (`formatDateTime`, «30 nov 2026, 9:05»), o lo que diga `format` (con la zona del negocio, «30 nov 2026 · 9:05»). No se corta nunca: la columna guarda el ancho de su texto entero y, si no cabe, sale antes una columna de menor prioridad o, si es ella la de menor prioridad, se lee entera bajo la fila.
   - `actions`: controles propios; tocar la celda, también entre ellos, no abre la fila.
   - En `tags` y `date`, `format` solo da el texto de la fila que no tiene etiquetas o fecha (`() => '—'`).
