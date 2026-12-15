@@ -118,6 +118,15 @@ describe('AssistantMarkdown', () => {
     wrapper.unmount();
   });
 
+  it('on a phone narrower than 375 px its cells keep 4px each side: with 6px a table as wide as a real one ran past the bubble', () => {
+    const { descriptor } = parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'AssistantMarkdown.vue'), 'utf8'));
+    const css = descriptor.styles.map((style) => style.content.replace(/\/\*[\s\S]*?\*\//g, '')).join(' ').replace(/\s+/g, ' ');
+    const cells = '.assistant-md :deep(.assistant-table th), .assistant-md :deep(.assistant-table td)';
+    const narrow = `@media (max-width: 374px) { ${cells} { padding-inline: 4px; } }`;
+    // Written after the cells' own padding, which weighs the same.
+    expect(css.indexOf(narrow)).toBeGreaterThan(css.indexOf(`${cells} { padding: 4px 6px;`));
+  });
+
   it('its own styles reach everything it paints, quotes, code and links included', async () => {
     const { wrapper } = await mountText(
       '## Caja\n\nUsa `x` y [tus ajustes](/settings).\n\n- uno\n\n1. dos\n\n| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | una nota de cuatro palabras |\n\n> ⚠️ Aviso\n> - tres\n> - cuatro\n\n---\n\nFin.',

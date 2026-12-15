@@ -145,6 +145,14 @@ const Blocks: FunctionalComponent<{ blocks: Block[] }> = (inner) => inner.blocks
   vertical-align: top;
   overflow-wrap: break-word;
 }
+/* On a phone narrower than 375 px the cells keep 4px each side: with 6px a table as wide as a real one ran past the
+   bubble. */
+@media (max-width: 374px) {
+  .assistant-md :deep(.assistant-table th),
+  .assistant-md :deep(.assistant-table td) {
+    padding-inline: 4px;
+  }
+}
 .assistant-md :deep(.assistant-table .assistant-cell-text) {
   overflow-wrap: anywhere;
   hyphens: auto;
