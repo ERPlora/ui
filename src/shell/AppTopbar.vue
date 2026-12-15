@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // With the hub's sidebar the bar also carries the rail toggle and «My apps» (the modules are not in the
-// menu); both, and the project's piece of the bar (`chrome.topbar`), are authenticated chrome, only
-// behind its gate (useChromeVisible).
+// menu); both, and the pieces of the bar (the project's `chrome.topbar`, then each app's route marked `meta.topbar`),
+// are authenticated chrome, only behind its gate (useChromeVisible).
 // On a narrow page (useNarrowPage: a phone, or a tablet beside the docked assistant) the end of the bar holds two
-// buttons, the bell always one of them: when the view's actions, «My apps» and the project's piece do not fit beside
+// buttons, the bell always one of them: when the view's actions, «My apps» and the pieces of the bar do not fit beside
 // it, or the view brings two or more actions (three text actions leave the title as «Flo…» at 390 px), they all go into
 // one «⋮» («More actions»). Material's top app bar, Apple's navigation bars and Polaris' page header roll them up the
 // same way. There the bell takes the room of one button, its count a badge on its corner: its pill left
 // «Automatizaci…» at 375 px beside «⋮» and the project's help.
 import { IonBackButton, IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
-import { Comment, computed, Fragment, inject, ref, Text, useSlots, type VNode } from 'vue';
+import { Comment, type Component, computed, Fragment, inject, ref, Text, useSlots, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -50,16 +50,18 @@ const props = withDefaults(
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
-const { sidebar, chrome, actionNotices, home, homePath } = useShellConfig();
+const { sidebar, chrome, topbars, actionNotices, home, homePath } = useShellConfig();
 /** Ionic's router, provided app-wide by the shell's (absent where a test mounts the bar alone). */
 const ionic = inject<IonicNavigation | null>('navManager', null);
 const chromeVisible = useChromeVisible();
 
 /** The hub's chrome of the bar (rail toggle, «My apps»): with its sidebar, behind the gate. */
 const hubChrome = computed(() => Boolean(sidebar) && chromeVisible.value);
-/** The project's piece of the bar (the assistant), behind the same gate. */
 const railLabel = computed(() => (railCollapsed.value ? t('topbar.expandMenu') : t('topbar.collapseMenu')));
-const piece = computed(() => (chromeVisible.value ? chrome?.topbar : undefined));
+/** The pieces of the bar, behind the same gate: the project's (the assistant), then each app's, in route order. */
+const pieces = computed<Component[]>(() =>
+  chromeVisible.value ? [chrome?.topbar, ...(topbars ?? [])].filter((piece) => piece !== undefined) : [],
+);
 const bell = computed(() => Boolean(actionNotices) && chromeVisible.value);
 /** The title as it reads, with its section: the tooltip of a title the bar has to end in «…». */
 const wholeTitle = computed(() => [props.title, props.section].filter(Boolean).join(' · '));
@@ -80,7 +82,7 @@ function countNodes(nodes: VNode[]): number {
 function folded(): boolean {
   if (!narrow.value) return false;
   const actions = countNodes(slots.actions?.() ?? []);
-  const others = [hubChrome.value, piece.value, bell.value].filter(Boolean).length;
+  const others = [hubChrome.value, bell.value].filter(Boolean).length + pieces.value.length;
   return actions > 1 || actions + others > 2;
 }
 
@@ -183,7 +185,8 @@ async function back(): Promise<void> {
           </ion-button>
           <component
             :is="piece"
-            v-if="piece"
+            v-for="(piece, index) in pieces"
+            :key="index"
           />
         </TopbarMore>
         <slot
@@ -196,10 +199,13 @@ async function back(): Promise<void> {
           v-model:open="appsOpen"
           :show-button="!folded()"
         />
-        <component
-          :is="piece"
-          v-if="piece && !folded()"
-        />
+        <template v-if="!folded()">
+          <component
+            :is="piece"
+            v-for="(piece, index) in pieces"
+            :key="index"
+          />
+        </template>
         <ActionBell
           v-if="bell"
           :compact="narrow"

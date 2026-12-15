@@ -20,6 +20,9 @@ declare module 'vue-router' {
     /** Not a screen: an app's piece that runs on every screen (printing's print host). The shell keeps the route out
      *  of the router and mounts its component beside the pane while a person is signed in (`createShell`). */
     background?: boolean;
+    /** Not a screen: an app's piece of the topbar (the chat's button). The shell keeps the route out of the router and
+     *  mounts its component in `AppTopbar`, beside the project's piece and before the bell (`createShell`). */
+    topbar?: boolean;
   }
 }
 
