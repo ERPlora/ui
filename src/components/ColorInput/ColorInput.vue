@@ -3,8 +3,9 @@
 // WordPress's customizer ask for it: a swatch that opens the system palette next to the hex text.
 //   <ColorInput v-model="site.primary_color" :label="t('website.primaryColor')" />
 // Contract:
-//   - `v-model` is the colour, `#rrggbb` (a wrong text, as typed: below). An `ion-item` holds the native `<input type="color">` swatch
-//     and an `ion-input` (label stacked above, iOS by default) with the hex text.
+//   - `v-model` is the colour, `#rrggbb` (a wrong text, as typed: below). An `ion-item` holds the
+//     native `<input type="color">` swatch and an `ion-input` (label stacked above, iOS by default)
+//     with the hex text.
 //   - A valid colour reaches the page as `#rrggbb`: `#RRGGBB` or `RRGGBB`, any case, spaces around.
 //     A wrong text reaches it as it is typed, so the form knows it changed and never keeps the colour
 //     before it as saved; once the person leaves the field it paints the field invalid with its
