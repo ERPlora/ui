@@ -36,7 +36,8 @@ const props = withDefaults(
     canSend?: boolean;
     /** The message is on its way: what is written stays, locked, until it arrives or fails. */
     sending?: boolean;
-    /** Nothing can be written or sent: another person holds the draft, or the channel cannot send now. */
+    /** The reply cannot be written or sent (another person holds the draft, or the channel cannot send now): it is
+     *  read, locked; the way still changes, so an internal note can be left. */
     disabled?: boolean;
     /** Why the last send failed: said with «Retry», and the text stays. */
     error?: string;
@@ -166,7 +167,7 @@ function onKeydown(event: KeyboardEvent): void {
       <InboxComposerMode
         v-model:mode="mode"
         :modes="modes"
-        :disabled="locked"
+        :disabled="sending"
         :testid="testid"
       />
     </div>
