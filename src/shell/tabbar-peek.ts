@@ -155,11 +155,10 @@ export function bindTabbarPeek(segment: HTMLElement | null): () => void {
 
     const geometry = readTabbarGeometry(segment);
     const width = geometry ? peekTabWidth(geometry) : null;
-    if (width !== null) {
-      segment.style.setProperty(PEEK_PROPERTY, `${width}px`);
-      // The tabs just changed width, so `scrollWidth` did too: re-derive which edges hide something.
-      syncTabbarOverflow(segment);
-    }
+    if (width !== null) segment.style.setProperty(PEEK_PROPERTY, `${width}px`);
+    // The tabs may have changed width, wider or back to their own, and `scrollWidth` with them: re-derive which edges
+    // hide something.
+    syncTabbarOverflow(segment);
     // A pass that leaves the width as it was leaves the strip where the person had put it; a pass
     // that moves the width re-places the chosen tab instead.
     if (segment.style.getPropertyValue(PEEK_PROPERTY) !== published) keepSelectedTabInView(segment);
