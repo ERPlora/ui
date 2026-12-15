@@ -1,6 +1,7 @@
 import { computed, nextTick, type Ref, ref, watch } from 'vue';
 
 import type { DataTableColumn, DataTableFilters } from './types';
+import { useDoubleTapShield } from './useDoubleTapShield';
 import { useFilterSheet } from './useFilterSheet';
 
 export interface FilterPanelSource<T extends object> {
@@ -18,6 +19,8 @@ export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
   const showFunnel = computed(() => source.filterColumns().length > 0);
   // Below 834 px the panel is a sheet over the content area: where that area begins and ends.
   const { sheet: panelIsSheet } = useFilterSheet(() => source.root.value, () => filterPanelOpen.value);
+  // Opening or closing it moves the list under the finger: the second tap of a double tap must not land there.
+  useDoubleTapShield(() => filterPanelOpen.value);
 
   function openFilterPanel(): void {
     filterPanelOpen.value = true;
