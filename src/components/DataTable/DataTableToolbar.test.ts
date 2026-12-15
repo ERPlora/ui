@@ -263,6 +263,12 @@ describe('DataTableToolbar inside the table', () => {
     expect(Number.parseFloat(declared('max-width') ?? '0')).toBeGreaterThanOrEqual(16);
   });
 
+  it('on a phone narrower than 375 px the search field takes its whole line: Ionic’s 12px each side left a list’s hint no room', () => {
+    const scoped = toolbarSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    // Scoped, so Vue's attribute makes it weigh more than Ionic's own class for the searchbar's padding.
+    expect(scoped).toContain('@media (max-width: 374px) { .data-table__search ion-searchbar { padding-inline: 0; } }');
+  });
+
   it('counts every record of the query next to the title, not only the page on screen', async () => {
     const rows = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, name: `Invoice ${i + 1}` }));
     const t = mountTable({ rows, columns: COLUMNS, title: 'Invoices', serverSide: true, total: 56 });

@@ -252,7 +252,7 @@ describe('the rules that carry the look', () => {
   });
 
   it('the searchbar rules stay WEAKER than Ionic’s own classes', () => {
-    expect(STYLE, 'a scoped copy carries Vue’s attribute and outweighs Ionic').not.toMatch(/ion-searchbar\s*[.{]/);
+    expect(STYLE, 'a scoped copy outweighs Ionic: only a phone under 375 px does, for its padding').not.toMatch(/ion-searchbar\s*(\.|\{(?! padding-inline: 0; \}))/);
     expect(rule(':where(.data-table__search) ion-searchbar', WEAK)).toBe('--background: var(--background); --border-radius: 10px; padding: 0; min-height: 44px;');
     expect(rule(':where(.data-table__search) ion-searchbar.ion-no-border', WEAK)).toBe('--box-shadow: none;');
     expect(rule(':where(.data-table__search) .searchbar-input', WEAK)).toBe('line-height: normal;');
