@@ -1,6 +1,7 @@
 // ColorInput — one colour of a form (a website's brand colours): an ion-item with a native colour
-// swatch and an ion-input with the hex text. `v-model` is a `#rrggbb` string; the text only reaches
-// the page when it is a valid colour, and a wrong one says why once the person leaves the field.
+// swatch and an ion-input with the hex text. `v-model` is a `#rrggbb` string while the text is a colour,
+// and the text as it is typed while it is not, so the form knows it changed; a wrong one says why once
+// the person leaves the field.
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -19,6 +20,13 @@ function mountColor(props: Record<string, unknown> = {}, locale = 'en') {
 }
 
 type Wrapper = ReturnType<typeof mountColor>;
+
+/** Mounted as a form binds it with `v-model`: what it emits comes back as its value. */
+function mountBound(): Wrapper {
+  const w: Wrapper = mountColor({ 'onUpdate:modelValue': (value: string) => w.setProps({ modelValue: value }) });
+  return w;
+}
+const sent = (w: Wrapper) => w.emitted('update:modelValue')?.map(([value]) => value);
 
 /** Lets Vue render and Ionic's ion-input load. */
 async function settle(): Promise<void> {
@@ -111,6 +119,7 @@ describe('ColorInput: what it paints', () => {
     expect(swatch(w).disabled).toBe(true);
     expect(fieldEl(w).disabled).toBe(true);
     await typeIn(w, '#ffffff');
+    await typeIn(w, 'nope');
     await pick(w, '#ffffff');
     expect(w.emitted('update:modelValue')).toBeUndefined();
   });
@@ -131,11 +140,11 @@ describe('ColorInput: typing the hex', () => {
     expect(w.emitted('update:modelValue')).toEqual([['#00aa55']]);
   });
 
-  it('an invalid text reaches nobody, and leaving the field says why', async () => {
-    const w = mountColor();
+  it('an invalid text reaches the form as it is typed, and leaving the field says why until it is a colour', async () => {
+    const w = mountBound();
     await settle();
     await typeIn(w, '#12345');
-    expect(w.emitted('update:modelValue')).toBeUndefined();
+    expect(sent(w)).toEqual(['#12345']);
     // Not while the person is still typing it.
     expect(showsError(w)).toBe(false);
     await leave(w);
@@ -143,20 +152,20 @@ describe('ColorInput: typing the hex', () => {
     expect(fieldEl(w).errorText).toBe('Write the colour as #RRGGBB, for example #1A73E8.');
     for (const wrong of ['#gggggg', '#1234567', 'red', '#fff', '']) {
       await typeIn(w, wrong);
-      expect(showsError(w)).toBe(true);
+      expect([fieldEl(w).value, showsError(w)]).toEqual([wrong, true]);
     }
-    expect(w.emitted('update:modelValue')).toBeUndefined();
+    expect(sent(w)).toEqual(['#12345', '#gggggg', '#1234567', 'red', '#fff', '']);
   });
 
-  it('the error goes away as soon as the text is a colour again', async () => {
-    const w = mountColor();
+  it('the error goes away as soon as the text is a colour again, also the one the form had before', async () => {
+    const w = mountBound();
     await settle();
     await typeIn(w, 'nope');
     await leave(w);
     expect(showsError(w)).toBe(true);
-    await typeIn(w, '#abcdef');
+    await typeIn(w, '#1A73E8');
     expect(showsError(w)).toBe(false);
-    expect(w.emitted('update:modelValue')).toEqual([['#abcdef']]);
+    expect(sent(w)).toEqual(['nope', '#1a73e8']);
   });
 
   it('the colour it already has is not sent again', async () => {
