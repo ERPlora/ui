@@ -65,7 +65,9 @@ const hooks = computed(() => props.testid?.trim() || undefined);
 const tid = (suffix: string): string | undefined => (hooks.value ? `${hooks.value}-${suffix}` : undefined);
 const keyOf = (row: T): string => rowKeyOf(row, props.rowKey ?? ('id' as DataTableRowKey<T>));
 const rowId = (row: T, index: number): string => keyOf(row) || `#${index}`;
-const titleOf = (row: T): string => rowTitle(props.columns, row);
+/** The columns the table paints: all but those only the download writes. */
+const painted = computed(() => props.columns.filter((column) => !column.exportOnly));
+const titleOf = (row: T): string => rowTitle(painted.value, row);
 const isMobile = usePhoneWidth();
 const { dropping } = useFileDrop(root, { enabled: () => props.fileDrop, onFiles: (files) => emit('filesDrop', files) });
 const { contentAfter } = useContentAfter({ root, fill: () => props.fill }, (target, value) => {
@@ -97,7 +99,7 @@ const restartRows = (): void => {
 
 // ── Filters, sort and search ──────────────────────────────────────────────────────────────────
 const { filterValues, filterColumns, filterCountNow, filtering, setFilters, clearFilters } = useColumnFilters<T>({
-  columns: () => props.columns,
+  columns: () => painted.value,
   filterFields: () => props.filterFields,
   filters: () => props.filters,
   serverSide: () => props.serverSide,
@@ -116,7 +118,7 @@ const sorting = useColumnSort<T>({
   serverSide: () => props.serverSide,
   sort: () => props.sort,
   sortDir: () => props.sortDir,
-  columns: () => props.columns,
+  columns: () => painted.value,
   emit: (sort) => emit('sortChange', sort),
   // Reordering changes WHICH rows the accumulated window holds.
   reordered: () => {
@@ -196,13 +198,13 @@ const { open: rowMenuOpen, event: rowMenuEvent, row: menuRow, actions: menuActio
 
 // ── Columns: what fits the box, what waits under the row ──────────────────────────────────────
 const { choice, placements, automatic, place, reset: resetColumns, choose } = useColumnChoice<T>({
-  columns: () => props.columns,
+  columns: () => painted.value,
   given: () => props.columnChoice,
   tell: (choice) => emit('update:columnChoice', choice),
 });
 const { fit, actionsPx, actionsFolded, widths, tight } = useColumnFit<T>({
   box: () => table.value?.$el ?? null,
-  columns: () => props.columns,
+  columns: () => painted.value,
   placements: () => placements.value,
   fixedPx: () => (props.selectable ? EXPAND_CELL_PX : 0),
   actions: () =>
@@ -210,7 +212,7 @@ const { fit, actionsPx, actionsFolded, widths, tight } = useColumnFit<T>({
       ? actionsCellWidths(props.actions, pager.value.visible, { maxInline: props.maxInlineActions, extraButtons: slots['row-actions'] ? 1 : 0 })
       : null,
 });
-const byKey = computed(() => new Map(props.columns.map((column) => [column.key, column])));
+const byKey = computed(() => new Map(painted.value.map((column) => [column.key, column])));
 const shownColumns = computed(() => fit.value.shown.flatMap((key) => byKey.value.get(key) ?? []));
 const hiddenColumns = computed(() => fit.value.hidden.flatMap((key) => byKey.value.get(key) ?? []));
 const { expanded, toggle: toggleExpanded, set: setExpanded } = useExpandedRows({ given: () => props.expanded, tell: (key) => emit('update:expanded', key) });
@@ -233,7 +235,7 @@ const firstState = routeState();
 function showDialog({ modal, open }: Pick<TableQueryState, 'modal' | 'open'>): void {
   if (modal !== 'filters') closeFilterPanel();
   else if (showFunnel.value) openFilterPanel();
-  columnsOpen.value = modal === 'columns' && props.columnPicker && props.columns.length > 1;
+  columnsOpen.value = modal === 'columns' && props.columnPicker && painted.value.length > 1;
   const record = modal === 'record' ? open : null;
   if (record !== (props.record ?? null)) emit('update:record', record);
 }
@@ -254,13 +256,13 @@ useRouteQuery({
     defaults: { sort: firstState.sort, dir: firstState.dir, size: firstState.size },
     pageSizes: props.pageSizeOptions,
     filterNames: filterColumns.value.flatMap(filterKeys),
-    columnKeys: props.columns.map((column) => column.key),
+    columnKeys: painted.value.map((column) => column.key),
   }),
   state: routeState,
   apply: applyAddress,
 });
 /** The slots a row paints: `row-actions` and every column's cell, whether in the table or under the row. */
-const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : []), ...props.columns.flatMap((c) => (c.cell ? [c.cell] : []))];
+const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : []), ...painted.value.flatMap((c) => (c.cell ? [c.cell] : []))];
 </script>
 
 <template>
@@ -290,7 +292,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           :has-search="hasSearch"
           :search="q"
           :search-placeholder="searchPlaceholder"
-          :column-picker="columnPicker && columns.length > 1"
+          :column-picker="columnPicker && painted.length > 1"
           :is-mobile="isMobile"
           :page-size-selectable="pageSizeSelectable"
           :page-size="pageSizeNow"
@@ -377,6 +379,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
           :title-of="titleOf"
           :row-actions="rowActions"
           :expanded="expanded"
+          :current="current ?? null"
           :selectable="selectable"
           :all-selected="allSelected"
           :selection="selection"
@@ -459,9 +462,9 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
       />
 
       <DataTableColumnsModal
-        v-if="columnPicker && columns.length > 1"
+        v-if="columnPicker && painted.length > 1"
         :open="columnsOpen"
-        :columns="columns"
+        :columns="painted"
         :shown="shownColumns"
         :automatic="automatic"
         :preview-row="pager.visible[0]"

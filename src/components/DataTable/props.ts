@@ -92,6 +92,9 @@ export interface DataTableProps<T> {
    *  `routeQuery` it has its own address, `open=<id>&modal=record`: opening it adds an entry that Back closes, and
    *  closing it (`null`) goes back, or, opened from a link, puts the list's address in its place. */
   record?: string | null;
+  /** The key of the row the page shows beside the list, in a zone of its own (a conversation open beside its inbox):
+   *  that row is marked as the one on view (`aria-current`), and nothing opens. */
+  current?: string | null;
   /** A list with no record at all (loaded, nothing searched) paints only its empty state: no
    *  toolbar, no footer. A load, a failure or a search that finds nothing keep the toolbar. */
   hideToolbarWhenEmpty?: boolean;
