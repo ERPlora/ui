@@ -42,6 +42,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
 - saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
+- que el dispositivo recuerde un ajuste suyo para quien lo use (el tamaño de la interfaz), no la cuenta →
+  `readDeviceSetting` / `writeDeviceSetting`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
 - que una pantalla suene cuando llega algo (una comanda nueva en Cocina, un mensaje nuevo en el Chat) → `Chime`
@@ -450,6 +452,19 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Úsalo cuando** una pantalla dice que está sin conexión («Reconectando…», una tecla que se apaga) o deja de ofrecer lo que necesita internet.
 - **No lo uses cuando** hay que saber si contesta el servidor: con red, un servidor caído o una red que no sale a internet siguen dando `true`; eso lo dice el estado de `useLive` (`reconnecting`) o el error de la orden.
 - **API:** `useOnline()` devuelve una ref de solo lectura, `true` con red; deja de escuchar al terminar su componente o su ámbito.
+
+### `readDeviceSetting`, `writeDeviceSetting`
+`import { readDeviceSetting, writeDeviceSetting } from '@erplora/ui/shell'`
+- **Para qué sirve:** lo que recuerda este dispositivo, sea quien sea quien entre en él: el tamaño de la interfaz de Mi
+  perfil (`setThemeScale` ya lo guarda). Va en el `localStorage` del navegador con el prefijo `erplora.device.`, así que
+  vale para el dispositivo y la dirección del negocio, y un almacenamiento que no deja guardar (bloqueado o lleno) no
+  guarda nada y no rompe nada.
+- **Úsalo cuando** el ajuste depende de la pantalla y no de la persona: un tamaño, un panel recogido.
+- **No lo uses cuando** es una preferencia de la persona que la sigue a cualquier dispositivo (el idioma, el tema, la
+  paleta): eso va en su perfil, por la API.
+- **API:** `readDeviceSetting(name)` devuelve el texto guardado o `null`; `writeDeviceSetting(name, value)` lo guarda y
+  devuelve si el dispositivo lo ha guardado (`false`: solo vale hasta recargar, y lo dice una vez en la consola).
+- **Ionic:** ninguno.
 
 ### `InlineFeedback`
 `import { InlineFeedback } from '@erplora/ui/components'`
@@ -879,7 +894,8 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   la sangría de una lista: el reset del tema se los quita a todas las listas, y la clase `ep-prose` en el contenedor
   del texto se los devuelve, sin un `list-style` propio en la página (`src/shell/theme/prose.css`, que carga
   `createShell`). Una lista que no es texto (un menú, unas filas, unas etiquetas) no la lleva.
-- El tamaño de la interfaz de Mi perfil (80–120 %) es un `zoom` en `<html>` (`setThemeScale`). Lo que el navegador mide
+- El tamaño de la interfaz de Mi perfil (60–120 %) es un `zoom` en `<html>` (`setThemeScale`), que recuerda el dispositivo
+  para quien lo use (`readDeviceSetting`), no la cuenta. Lo que el navegador mide
   (`getBoundingClientRect`, el tamaño de la ventana) sale en píxeles de pantalla, y un `top`, `left` o `max-height` se
   escribe en los de la página: una pieza que coloca algo junto a otra cosa divide lo medido por `cssZoomOf(el)`
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
