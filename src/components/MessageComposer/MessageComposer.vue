@@ -182,7 +182,7 @@ defineExpose({ focus });
   max-height: 160px;
   overflow-y: auto;
 }
-/* A placeholder longer than the box stays on its one line, ended with «…»: the box has no room for a second one. */
+/* A placeholder longer than the box stays on its one line, cut at its end: the box has no room for a second one. */
 .message-composer__box :deep(textarea:placeholder-shown),
 .message-composer__box :deep(textarea::placeholder) {
   overflow: hidden;
