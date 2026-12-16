@@ -6,12 +6,13 @@ import { type Component, defineComponent, h, reactive } from 'vue';
 
 import { createShellI18n } from '../../../shell/i18n';
 import { useDataTableLabels } from '../labels';
-import type { DataTableLabels } from '../types';
+import type { DataTableFilters, DataTableLabels } from '../types';
 import { type FilterControls, useFilterControls } from '../useFilterControls';
 
 type Row = Record<string, unknown>;
 
 interface PartState {
+  applied?: DataTableFilters;
   filterErrors?: Record<string, string>;
   labels?: Partial<DataTableLabels>;
 }
@@ -26,7 +27,7 @@ export function mountFilterPart<S extends PartState>(
   const Host = defineComponent({
     setup() {
       const { text: label } = useDataTableLabels(() => state.labels);
-      const controls = useFilterControls<Row>({ filterErrors: () => state.filterErrors, label });
+      const controls = useFilterControls<Row>({ filterErrors: () => state.filterErrors, applied: () => state.applied ?? {}, label });
       return () => h(part, partProps(state, controls));
     },
   });

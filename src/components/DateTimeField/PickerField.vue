@@ -86,7 +86,7 @@ function onChange(event: CustomEvent<{ value?: string | string[] | null }>): voi
       :readonly="true"
       :label="compact ? undefined : label"
       :aria-label="compact ? label : undefined"
-      label-placement="floating"
+      :label-placement="compact ? 'start' : 'floating'"
       :fill="compact ? undefined : 'outline'"
       mode="md"
       :placeholder="placeholder"
