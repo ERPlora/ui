@@ -12,6 +12,7 @@ export * from './ReportProblemModal';
 export * from './UserAvatar';
 export * from './UsageMeter';
 export * from './StatCard';
+export * from './StatStrip';
 export * from './Combo';
 export * from './AllergenSelect';
 export * from './AllergenRow';

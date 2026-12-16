@@ -170,13 +170,15 @@ describe('stat-card.css: the row of figure cards', () => {
 
 describe('stat-card.css: the strip of figures over a list', () => {
   const STRIP = `${GRID}.ep-stat-grid--strip`;
+  /** The sheet without its container queries: the strip wider than a phone. */
+  const wide = base.replace(/@container[^{]*\{(?:[^{}]*\{[^}]*\})+\s*\}/g, '');
 
-  it('puts every card in one row, whatever the width, so the list keeps the screen', () => {
-    expect(valueOf(base, STRIP, 'grid-auto-flow')).toBe('column');
-    expect(valueOf(base, STRIP, 'grid-auto-columns')).toBe('minmax(0, 1fr)');
-    expect(valueOf(base, STRIP, 'grid-template-columns')).toBe('none');
-    // More specific than the row's two-a-row rule of a tablet or a phone.
-    expect(valueOf(base, `${STRIP} > *`, 'grid-column')).toBe('auto');
+  it('wider than a phone puts every card in one row, so the list keeps the screen', () => {
+    expect(valueOf(wide, STRIP, 'grid-auto-flow')).toBe('column');
+    expect(valueOf(wide, STRIP, 'grid-auto-columns')).toBe('minmax(0, 1fr)');
+    expect(valueOf(wide, STRIP, 'grid-template-columns')).toBe('none');
+    // More specific than the row's two-a-row rule of a tablet.
+    expect(valueOf(wide, `${STRIP} > *`, 'grid-column')).toBe('auto');
   });
 
   it('keeps a gap from the list under it, as wide as the gap between its cards', () => {
@@ -185,20 +187,40 @@ describe('stat-card.css: the strip of figures over a list', () => {
 
   it('makes its cards compact, and never breaks a figure inside', () => {
     const card = '.ep-stat-grid--strip .ep-stat-card';
-    expect(valueOf(base, card, 'min-height')).toBe('0');
-    expect(pixels(valueOf(base, card, 'padding'))).toBeLessThan(16);
-    expect(valueOf(base, `${card} .ep-stat-card__value`, 'overflow-wrap')).toBe('normal');
+    expect(valueOf(wide, card, 'min-height')).toBe('0');
+    expect(pixels(valueOf(wide, card, 'padding'))).toBeLessThan(16);
+    expect(valueOf(wide, `${card} .ep-stat-card__value`, 'overflow-wrap')).toBe('normal');
   });
 
-  it('leaves the icon out of a strip card too narrow for it, as three a row on a phone', () => {
-    const narrow = [...css.matchAll(/@container \(max-width: ([\d.]+)rem\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)].find((m) =>
-      m[2].includes('.ep-stat-grid--strip .ep-stat-card .ep-stat-card__icon'),
-    );
-    expect(narrow, 'a container query of the card itself').toBeDefined();
-    // A third of a 375 px phone's row is about 110 px; a third of a tablet's, over 240 px.
-    expect(Number(narrow![1]) * 16).toBeGreaterThan(110);
-    expect(Number(narrow![1]) * 16).toBeLessThan(240);
-    expect(valueOf(narrow![2], '.ep-stat-grid--strip .ep-stat-card .ep-stat-card__icon', 'display')).toBe('none');
+  it('is a container of its own name, so a card asks how wide the row is, not itself', () => {
+    expect(valueOf(css, GRID, 'container-name')).toBe('ep-stat-row');
+  });
+
+  // Three a row, a seven-figure amount («1.234.567,89 €», 111 px at 15 px) does not fit a phone's third (83 px of text).
+  it('on a phone puts each figure on a row of its own, the label at the start and the whole amount at the end', () => {
+    const phone = [...css.matchAll(/@container ep-stat-row \(max-width: ([\d.]+)rem\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)];
+    expect(phone, 'one container query of the named row').toHaveLength(1);
+    const [, width, body] = phone[0];
+    // A 390 px phone gives the strip about 358 px, and a third of it is too narrow; a tablet's strip is over 780 px.
+    expect(Number(width) * 16).toBeGreaterThan(450);
+    expect(Number(width) * 16).toBeLessThan(640);
+    const card = '.ep-stat-grid--strip .ep-stat-card';
+    expect(valueOf(body, '.ep-stat-grid.ep-stat-grid--strip > *', 'grid-column')).toBe('1');
+    expect(valueOf(body, card, 'flex-direction')).toBe('row');
+    expect(valueOf(body, card, 'min-height')).toBe('var(--ep-touch-min)');
+    expect(valueOf(body, `${card} .ep-stat-card__head`, 'flex')).toBe('1 1 auto');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'flex')).toBe('none');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'white-space')).toBe('nowrap');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'margin')).toBe('0');
+    expect(valueOf(body, `${card} .ep-stat-card__icon`, 'display')).toBe('none');
+    // An error and its Retry, and the loading line, take a line of their own under the label and the figure.
+    expect(valueOf(body, card, 'flex-wrap')).toBe('wrap');
+    expect(valueOf(body, `${card} .ep-stat-card__meta`, 'flex-basis')).toBe('100%');
+  });
+
+  it('has no other container query for the strip: the cards three a row keep their icon', () => {
+    const unnamed = [...css.matchAll(/@container \((?:[^)]*)\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)];
+    expect(unnamed.filter((m) => m[1].includes('ep-stat-grid--strip'))).toEqual([]);
   });
 });
 
