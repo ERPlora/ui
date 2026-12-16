@@ -15,6 +15,7 @@ import { ASSISTANT_ICONS } from './icons';
 import { assistantConfig } from './config';
 import { acceptOf, browserVoice, bytesOf, fileProblem, mimeOf, type Problem, type VoiceEnv } from './input';
 import { useAssistant } from './state';
+import { openPageContext } from './useAssistantPageContext';
 
 const props = withDefaults(defineProps<{ offline: boolean; voice?: VoiceEnv }>(), { voice: () => browserVoice() });
 
@@ -26,6 +27,8 @@ const toolFiles = assistantConfig().toolFiles ?? [];
 const accept = acceptOf(toolFiles);
 const problem = shallowRef<Problem | null>(null);
 
+/** The open page's words for the box, if it says any. */
+const placeholder = computed(() => openPageContext()?.placeholder ?? t('assistant.placeholder'));
 const canSend = computed(() => !props.offline && !state.busy && (state.draft.trim() !== '' || state.files.length > 0));
 
 function send(): void {
@@ -71,7 +74,7 @@ function sayVoice(reason: DictationProblem | null): void {
     name="assistant-message"
     attach-icon="lucide:paperclip"
     send-icon="lucide:send"
-    :label="t('assistant.placeholder')"
+    :label="placeholder"
     :maxlength="16000"
     :attach-label="t('assistant.attach')"
     :send-label="t('assistant.send')"

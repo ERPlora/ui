@@ -9,6 +9,7 @@ export { patchIonicOnDefine } from './boot/ionic-registry-hook';
 export type { CustomElementPatch } from './boot/ionic-registry-hook';
 export { bootIonicFillMode, FILL_MODE_CONTROLS } from './boot/ionic-fill';
 export { bootIonicSelectInterface, SELECT_INTERFACE_CONTROLS } from './boot/ionic-select-interface';
+export { tapStartedAnAction } from './boot/ionic-disabled-click';
 export {
   bootIonicSelectText,
   defaultSelectText,
@@ -20,6 +21,7 @@ export { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 export { ION_ICONS, ionIconSrc, resolveIcon } from './icons';
 export { BRAND_PALETTES, BRAND_PALETTE_IDS } from './brandbook';
 export type { BrandPalette, BrandPaletteId, BrandPaletteMode } from './brandbook';
+export { readDeviceSetting, writeDeviceSetting } from './device-settings';
 export {
   applyUserThemePreferences,
   bootTheme,

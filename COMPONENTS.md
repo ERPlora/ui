@@ -25,6 +25,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   botón, `CopyLinkButton`
 - compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
 - cuántos de algo (− n +) → `QuantityStepper`
+- decir, junto a un formulario o un chat público, quién usa los datos de la persona, con el enlace a la política de
+  privacidad → `PrivacyNotice`
 - un formulario público protegido por reCAPTCHA → sin componente: `useRecaptcha(siteKey)` de `@erplora/ui/sdk` carga
   el script de Google al mostrarse el formulario y `recaptchaToken(siteKey, action)` da el token al enviar; el único
   aviso es la insignia que Google pinta en la esquina, sin texto nuestro, y se ve mientras hay un formulario protegido
@@ -42,6 +44,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
 - saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
+- que el dispositivo recuerde un ajuste suyo para quien lo use (el tamaño de la interfaz), no la cuenta →
+  `readDeviceSetting` / `writeDeviceSetting`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
 - que una pantalla suene cuando llega algo (una comanda nueva en Cocina, un mensaje nuevo en el Chat) → `Chime`
@@ -82,7 +86,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - en una bandeja de conversaciones (la de WhatsApp, la de correo): a quién está asignada / su estado / una nota interna
   en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; el
   redactor al pie del hilo / su «Enviar más tarde» / de quién es el borrador o quién está escribiendo →
-  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; sus filtros son los de `DataTable` (`filters`,
+  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; cambiar la hora de lo ya programado → `SendLaterDialog`; sus filtros son los de `DataTable` (`filters`,
   `filterFields`), que en el teléfono salen en una hoja
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
   `ep-prose` en el contenedor del texto
@@ -109,13 +113,18 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   (`ion-spinner` en `slot="start"`): un segundo toque no la vuelve a mandar. `createShell` hace que un `ion-button`
   apagado no reciba ningún toque desde ese mismo momento, como un `<button disabled>`, aunque Ionic aún no lo haya
   pintado apagado. Si al acabar la orden se abre otra pantalla con lo que hizo, el botón sigue apagado hasta entonces.
-- **Un doble toque es un solo toque** en un botón que pone en marcha una acción: el que se apaga al tocarlo y toda
-  acción de una fila de `DataTable`, aunque la página la deje encendida. `createShell` para el toque que repite a otro
+- **Un doble toque es un solo toque** en un botón que pone en marcha una acción: el que se apaga al tocarlo, toda
+  acción de una fila de `DataTable`, aunque la página la deje encendida, y el que en ese toque empieza a traer o a guardar
+  un fichero, que sigue encendido mientras llega: `fetchFile` lo dice sola, y la página que guarda el fichero por su
+  cuenta llama a `tapStartedAnAction()` de `@erplora/ui/shell` al empezar. Dicho así vale también para un enlace o un
+  `<button>` sin Ionic (el adjunto de un mensaje). `createShell` para el toque que repite a otro
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
-  y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga y no es
-  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también,
-  aunque la página lo apague mientras guarda cada cantidad: quien toca dos veces «+» quiere dos más.
+  y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga, no es
+  acción de una fila ni trae un fichero (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un
+  `QuantityStepper` también:
+  si la página lo apaga mientras guarda la cantidad que pidió, su «−» y su «+» siguen encendidos y cuentan, porque quien
+  toca dos veces «+» quiere dos más.
 - **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista
   en vivo que ya enseña el cambio) no dice que la acción falló: si el servidor rechaza como conflicto (409) la misma
   orden, con la misma dirección y el mismo cuerpo, mientras la primera va de camino o hasta 1 s después de que saliera
@@ -161,7 +170,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Scroll infinito:** en el teléfono (hasta 640 px de ventana) las filas siguientes cargan al llegar al final (`ion-infinite-scroll`; en modo servidor emiten `loadMore`): no hay «Cargar más». El escritorio conserva su paginador.
 - **Llenar la pantalla (`fill`):** la tabla ocupa el alto de su contenedor y sus filas llegan hasta el paginador, sin franja vacía; si no caben todas, la última que se ve queda cortada en el borde y las demás se desplazan dentro, como en cualquier lista con scroll. En el teléfono la lista se desplaza con la página.
 - **Filtros en el navegador:** sin `serverSide`, `text` busca «contiene» en lo que pinta la celda y `select` y `lookup` comparan por igualdad con el campo de la fila (`filter.key` si no es el de la columna); si ese campo es una lista, la fila entra cuando uno de sus elementos es el valor elegido (una venta cobrada con efectivo y tarjeta sale filtrando por cualquiera de los dos).
-- **Panel de filtros:** el embudo de la barra lo abre; lo elegido llega a la lista al pulsar «Aplicar», y «Limpiar» quita todos los filtros. Desde 834 px va junto a la lista, que se estrecha, y mide lo que la tabla: en una lista más larga que la pantalla, su pie con «Limpiar» y «Aplicar» se queda abajo, a la vista. Por debajo de 834 px es una hoja sobre la lista. Abrirlo o cerrarlo mueve la lista bajo el dedo, así que durante lo que dura un doble toque (500 ms, contados desde que el dedo toca y no desde que la página lo atiende, que con la lista ocupada en redibujarse llega tarde) un toque en el mismo sitio (a 25 px o menos) que el que lo abrió o cerró no llega a nada: un doble toque en «Aplicar» solo aplica, sin pasar de página ni pulsar la acción de la fila que queda debajo, y un doble toque en el embudo lo deja abierto. Lo hace `useDoubleTapShield`, que no toca los clics del teclado.
+- **Panel de filtros:** el embudo de la barra lo abre; lo elegido llega a la lista al pulsar «Aplicar», y «Limpiar» quita todos los filtros. Desde 834 px va junto a la lista, que se estrecha, y mide lo que la tabla: en una lista más larga que la pantalla, su pie con «Limpiar» y «Aplicar» se queda abajo, a la vista. Por debajo de 834 px es una hoja sobre la lista. Abrirlo o cerrarlo mueve la lista bajo el dedo, así que durante lo que dura un doble toque (500 ms, contados desde que el dedo toca y no desde que la página lo atiende, que con la lista ocupada en redibujarse llega tarde) un toque en el mismo sitio (a 25 px o menos) que el que lo abrió o cerró no llega a nada: un doble toque en «Aplicar» solo aplica, sin pasar de página ni pulsar la acción de la fila que queda debajo, y un doble toque en el embudo lo deja abierto. Lo hace `useDoubleTapShield`, que no toca los clics del teclado. Un filtro que la página no puede leer o que el servidor rechaza (`filterErrors`) pone el embudo en rojo («Filtros (revisa los marcados)») y su motivo bajo el campo, como el de un campo de formulario: se va mientras se corrige y vuelve al cerrar el panel, con «Aplicar» o sin él, mientras ese mismo valor siga aplicado, aunque se haya tocado y vuelto a escribir igual; uno aplicado con otro valor espera a lo que la página diga de él.
 - **Buscador:** en el teléfono y en la tableta (hasta 1024 px) ocupa su propia línea, con los controles de la barra debajo, para que su texto de ayuda (`searchPlaceholder`) se lea entero; en el escritorio mide 22 rem. Un texto de ayuda cabe en el buscador del teléfono, unos 26 caracteres («Buscar cliente o teléfono…»): uno más largo sale con «…». Por debajo de 375 px el campo ocupa toda su línea, sin el margen de 12 px que Ionic le deja a cada lado, para que en un teléfono de 320 px quepa el mismo texto.
 - **Filtros propios:** un `ion-select` que la página pone directamente en el slot `filters` (o `toolbar`) va enmarcado como los selectores de la barra y mide lo que la opción que enseña (entre 6,5 y 16 rem), así que su texto no se corta.
 - **Crear y acción principal de la barra:** `addable` pinta el «+» relleno, sin texto, con `labels.add` («Añadir cita») como nombre accesible y como título: el «+» ya dice crear, y lo que crea lo dice la lista. `primaryAction` (`label`, `icon`, `add` si no lleva) es otro botón con el mismo aspecto y la misma regla: solo el icono, con `label` como nombre y título; `showLabel` pinta también el texto, solo para la acción cuyo icono no se entiende solo.
@@ -272,7 +281,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** cuántos de algo: uno menos, la cifra y uno más, con botones de 44 px que se tocan bien con el dedo. Solo pide (`change`, con la cantidad como la lee el servidor: «2», «0.532»); la cifra enseña lo que guarda la página, así que una cantidad rechazada vuelve sola. La cifra también se escribe, sin separar los miles («1500»).
 - **Úsalo cuando** se cambia cuántos de algo: la línea de una cuenta o de un pedido, un plato antes de añadirlo, una opción que se puede repetir.
 - **No lo uses cuando** es un importe → `MoneyInput`; es un número de una página de ajustes → `SettingsNumberField`.
-- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled`, `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
+- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled` (apagado; si la página lo apaga en cuanto recibe una cantidad, mientras la guarda, uno menos y uno más siguen contando desde la cantidad pedida y lo que cuentan se pide al acabar de guardar: dos toques rápidos al «+» piden dos más), `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
 - **Ionic:** `ion-button`.
 
 ### `ReorderList`
@@ -339,6 +348,22 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
 - **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
+
+### `PrivacyNotice`
+`import { PrivacyNotice } from '@erplora/ui/components'`
+- **Para qué sirve:** el aviso breve de privacidad de una página pública: la frase de la página que dice quién usará
+  los datos de la persona y, al final, el enlace a la política de privacidad, subrayado, para que no se distinga del
+  texto solo por su color. El texto y el enlace llegan a AA en todas las superficies, en claro y en oscuro y con cada
+  paleta (lo mide `PrivacyNotice.contrast.test.ts`). El enlace abre la política en otra pestaña y, en la app
+  instalada, en el navegador del sistema (`openExternalLink`). No es una tarjeta: es una línea de letra pequeña.
+- **Úsalo cuando** un formulario o un chat público pide datos a quien no tiene cuenta (reservar una cita, escribir a un
+  negocio) y tiene que decir quién los trata.
+- **No lo uses cuando** es el aviso de reCAPTCHA → la insignia de Google (`useRecaptcha`); es un aviso que pide algo
+  a la persona → `InlineFeedback`.
+- **API:** props `text` (la frase antes del enlace, con las palabras de la página: «Tus datos los usará … Lee la»),
+  `linkLabel` («política de privacidad»), `href` y `testid`; la frase acaba en el enlace y un punto. Sin textos
+  propios. Su sitio lo da la página con clases en el propio aviso (centrado bajo un chat, `ion-text-center`).
+- **Ionic:** ninguno (un párrafo con su enlace y los tokens `--ep-*`).
 
 ## Cifras, importes y fechas
 
@@ -450,6 +475,19 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Úsalo cuando** una pantalla dice que está sin conexión («Reconectando…», una tecla que se apaga) o deja de ofrecer lo que necesita internet.
 - **No lo uses cuando** hay que saber si contesta el servidor: con red, un servidor caído o una red que no sale a internet siguen dando `true`; eso lo dice el estado de `useLive` (`reconnecting`) o el error de la orden.
 - **API:** `useOnline()` devuelve una ref de solo lectura, `true` con red; deja de escuchar al terminar su componente o su ámbito.
+
+### `readDeviceSetting`, `writeDeviceSetting`
+`import { readDeviceSetting, writeDeviceSetting } from '@erplora/ui/shell'`
+- **Para qué sirve:** lo que recuerda este dispositivo, sea quien sea quien entre en él: el tamaño de la interfaz de Mi
+  perfil (`setThemeScale` ya lo guarda). Va en el `localStorage` del navegador con el prefijo `erplora.device.`, así que
+  vale para el dispositivo y la dirección del negocio, y un almacenamiento que no deja guardar (bloqueado o lleno) no
+  guarda nada y no rompe nada.
+- **Úsalo cuando** el ajuste depende de la pantalla y no de la persona: un tamaño, un panel recogido.
+- **No lo uses cuando** es una preferencia de la persona que la sigue a cualquier dispositivo (el idioma, el tema, la
+  paleta): eso va en su perfil, por la API.
+- **API:** `readDeviceSetting(name)` devuelve el texto guardado o `null`; `writeDeviceSetting(name, value)` lo guarda y
+  devuelve si el dispositivo lo ha guardado (`false`: solo vale hasta recargar, y lo dice una vez en la consola).
+- **Ionic:** ninguno.
 
 ### `InlineFeedback`
 `import { InlineFeedback } from '@erplora/ui/components'`
@@ -661,10 +699,10 @@ El `done` de cada ronda que manda el host puede traer `sources`, las direcciones
 
 ### `useAssistantPageContext`
 `import { useAssistantPageContext } from '@erplora/ui/components'`
-- **Para qué sirve:** lo que la pantalla abierta tiene abierto («Cena de empresa, 12 personas · Lucía Ferrer», «Correo nuevo»), dicho en una línea bajo la cabecera del panel del asistente, con su icono, el título en negrita y el subtítulo tras un punto; si no cabe, el título termina en «…» antes que el subtítulo, y el texto entero queda en su título. Para un lector de pantalla es una nota llamada «Lo que tienes abierto». Sin nada declarado, no hay línea. Se dice mientras la pantalla está abierta: no bajo otra que se abre encima ni al cerrarse; de dos que declaran, la última a la que llegó la persona. Solo la ve la persona: el turno no lo lleva al servidor, y el modelo sabe lo que hay abierto por las herramientas de la pantalla (`useAssistantPageTools`).
+- **Para qué sirve:** lo que la pantalla abierta tiene abierto («Cena de empresa, 12 personas · Lucía Ferrer», «Correo nuevo»), dicho en una línea bajo la cabecera del panel del asistente; y, si la pantalla lo da, cómo empieza la conversación vacía («¿Qué quieres responder?», con una sugerencia que se pide con un toque) y qué dice la caja de escribir («Dime qué respondo», «Pide un ajuste»). La línea va con su icono, el título en negrita y el subtítulo tras un punto; si no cabe, el título termina en «…» antes que el subtítulo, y el texto entero queda en su título. Para un lector de pantalla es una nota llamada «Lo que tienes abierto». Sin nada declarado, no hay línea. Se dice mientras la pantalla está abierta: no bajo otra que se abre encima ni al cerrarse; de dos que declaran, la última a la que llegó la persona. Solo la ve la persona: el turno no lo lleva al servidor, y el modelo sabe lo que hay abierto por las herramientas de la pantalla (`useAssistantPageTools`).
 - **Úsalo cuando** la pantalla trabaja sobre un registro concreto con el asistente al lado (una conversación de la bandeja, un correo nuevo) y la persona tiene que ver a qué se refiere lo que pide.
 - **No lo uses cuando** es el título de la pantalla → `AppTopbar`; es lo que el asistente puede hacer en ella → `useAssistantPageTools`.
-- **API:** `useAssistantPageContext(context)`, en el `setup` de la página, con un objeto, una referencia o una función que lo da (`AssistantPageContext`: `icon`, un nombre de Iconify registrado, `title` y `subtitle` opcional), o `null` cuando no tiene nada abierto; la línea sigue sus cambios.
+- **API:** `useAssistantPageContext(context)`, en el `setup` de la página, con un objeto, una referencia o una función que lo da (`AssistantPageContext`: `icon`, un nombre de Iconify registrado, `title` y `subtitle` opcional; `prompt`, lo que pregunta el panel mientras su conversación está vacía, en lugar del arranque del host, con `suggestion`, una petición que se envía con un toque; y `placeholder`, las palabras de la caja vacía del asistente en lugar de las suyas), o `null` cuando no tiene nada abierto; la línea, el arranque y la caja siguen sus cambios.
 - **Ionic:** los avisos de entrar y salir de la página (`onIonViewWillEnter`, `onIonViewDidLeave`).
 
 ### `pageReply`
@@ -770,10 +808,10 @@ puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el tel�
 
 ### `InboxComposer`
 `import { InboxComposer } from '@erplora/ui/components'`
-- **Para qué sirve:** el redactor al pie del hilo de una conversación, el mismo en el correo, en WhatsApp y en el Chat, como en Front, Zendesk o Missive. Plegado es una línea que invita a escribir («Escribe una respuesta…») y abre el primer modo, con los demás modos a su lado como botones de solo icono (Responder a todos, Reenviar, Nota interna). Abierto es una tarjeta: arriba el aviso del canal (de quién es el borrador, quién está escribiendo); con dos modos (Responder y Nota interna, como en WhatsApp y el Chat), un `ion-segment` de un toque, y con tres o más (el correo), un desplegable con el icono y el nombre del modo, cuyo menú lista cada modo con su icono y su texto; los campos del canal (De, Para, Cc y Asunto en el correo; nada en el Chat); el texto, que crece con lo que se escribe; la marca «Borrador del asistente» con «Deshacer»; el texto citado plegado tras «…», que lo enseña y lo esconde; los ficheros elegidos; el motivo de un envío fallido («No se pudo enviar. Lo escrito sigue aquí.») con «Reintentar»; y la barra: Adjuntar y el asistente si el canal los tiene, los botones propios del canal, Descartar, el estado del borrador («Guardando…», «Borrador guardado · 12:41» o «No se pudo guardar el borrador»), «Enviar más tarde» y Enviar. Los botones de icono no llevan texto, con su etiqueta como nombre accesible y como título. En una tarjeta de menos de 440 px el estado del borrador baja a su propia línea, encima de los botones, para que todos quepan. Al abrirse con un toque, el cursor va al texto (o a la nota). Ctrl+Intro (⌘+Intro) envía e Intro salta de línea. Mientras el mensaje va en camino, el texto queda a la vista y bloqueado, el modo no cambia y Enviar lleva su rueda y se llama «Enviando»; «Reintentar» y «Enviar más tarde» se apagan mientras no se puede enviar; bloqueado (`disabled`: otra persona tiene el borrador, o el canal no puede enviar ahora, como WhatsApp pasadas sus 24 horas) la respuesta se lee pero no se escribe ni se envía, y tampoco se adjunta, se pide al asistente ni se descarta; el modo sí cambia, para dejar una nota interna, y el aviso de arriba sigue funcionando («Tomar el borrador»). En un modo de nota interna enseña, en lugar de la respuesta, un `InboxNoteForm` con «Cancelar», que pliega el redactor. No es uno de los tipos de tarjeta: es el pie del hilo.
+- **Para qué sirve:** el redactor al pie del hilo de una conversación, el mismo en el correo, en WhatsApp y en el Chat, como en Front, Zendesk o Missive. Plegado es una línea que invita a escribir («Escribe una respuesta…») y abre el primer modo, con los demás modos a su lado como botones de solo icono (Responder a todos, Reenviar, Nota interna). Abierto es una tarjeta: arriba el aviso del canal (de quién es el borrador, quién está escribiendo); con dos modos (Responder y Nota interna, como en WhatsApp y el Chat), un `ion-segment` de un toque, y con tres o más (el correo), un desplegable con el icono y el nombre del modo, cuyo menú lista cada modo con su icono y su texto; los campos del canal (De, Para, Cc y Asunto en el correo; nada en el Chat); el texto, que crece con lo que se escribe; la marca «Borrador del asistente» con «Deshacer», y lo que el asistente acaba de cambiar, resaltado sobre el texto unos segundos; el texto citado plegado tras «…», que lo enseña y lo esconde; los ficheros elegidos; el motivo de un envío fallido («No se pudo enviar. Lo escrito sigue aquí.») con «Reintentar»; y la barra: Adjuntar y el asistente si el canal los tiene, los botones propios del canal, Descartar, el estado del borrador («Guardando…», «Borrador guardado · 12:41» o «No se pudo guardar el borrador»), «Enviar más tarde» y Enviar. Los botones de icono no llevan texto, con su etiqueta como nombre accesible y como título. En una tarjeta de menos de 440 px el estado del borrador baja a su propia línea, encima de los botones, para que todos quepan. Al abrirse con un toque, el cursor va al texto (o a la nota). Ctrl+Intro (⌘+Intro) envía e Intro salta de línea. Mientras el mensaje va en camino, el texto queda a la vista y bloqueado, el modo no cambia y Enviar lleva su rueda y se llama «Enviando»; «Reintentar» y «Enviar más tarde» se apagan mientras no se puede enviar; bloqueado (`disabled`: otra persona tiene el borrador, o el canal no puede enviar ahora, como WhatsApp pasadas sus 24 horas) la respuesta se lee pero no se escribe ni se envía, y tampoco se adjunta, se pide al asistente ni se descarta; el modo sí cambia, para dejar una nota interna, y el aviso de arriba sigue funcionando («Tomar el borrador»). En un modo de nota interna enseña, en lugar de la respuesta, un `InboxNoteForm` con «Cancelar», que pliega el redactor. No es uno de los tipos de tarjeta: es el pie del hilo.
 - **Úsalo cuando** una conversación de una bandeja se contesta desde su página, también la página de un correo nuevo (con un solo modo).
 - **No lo uses cuando** es el chat del asistente o el de soporte → `AssistantPanel` / `SupportChat`, con su propia fila de escribir; es un formulario → `FormModal`.
-- **API:** solo pinta y pide; el texto, el borrador y las órdenes son de la página. `v-model` (el texto), `v-model:open` (abierto o plegado), `v-model:mode` y `modes` (`InboxComposerMode[]`: `value`, `label`, `icon` y `note`, el modo de nota interna; el primero es el que abre la línea plegada), `invite` y `placeholder` (las palabras de la línea plegada y del texto, «Escribe una respuesta…» y «Escribe tu respuesta» si no se dan), `rows` (3), `maxlength`, `attachable` y `accept`, `assistant`, `draftState` (`InboxDraftState`: `saving`, `saved`, `failed`) y `savedTime` (la hora del guardado como la escribe la página), `canSend` (sin él, se envía con palabras escritas; el correo lo da con sus destinatarios o sus ficheros), `sending`, `disabled`, `error` (el motivo de un envío fallido), `assistantDraft`, `v-model:note` (el texto de la nota interna; la página lo vacía cuando queda guardada), `notePending`, `noteError` y `testid` (prefijo de `-invite`, `-shortcut-<modo>`, `-mode`, `-mode-<modo>`, `-text`, `-assistant-draft`, `-undo-assistant`, `-quote-toggle`, `-error`, `-retry`, `-attach`, `-attach-input`, `-assistant`, `-discard`, `-status`, `-send`, `-note`, `-note-error`, `-cancel-note` y `-add-note`); eventos `send` (solo cuando se puede enviar), `discard` (la página pregunta antes de descartar), `assist`, `files(files)`, `undo-assistant` y `add-note(text)`; slots `banner` (encima de todo, plegado o abierto: un `InboxDraftLine` o un aviso del canal), `fields`, `files`, `quote`, `tools` (los botones del canal, antes de Descartar) y `later` (junto a Enviar, con `{ sendable }`: `<template #later="{ sendable }"><SendLaterButton :disabled="!sendable" … /></template>`, para que el reloj se apague con el texto vacío, mientras envía o con el borrador de otra persona).
+- **API:** solo pinta y pide; el texto, el borrador y las órdenes son de la página. `v-model` (el texto), `v-model:open` (abierto o plegado), `v-model:mode` y `modes` (`InboxComposerMode[]`: `value`, `label`, `icon` y `note`, el modo de nota interna; el primero es el que abre la línea plegada), `invite` y `placeholder` (las palabras de la línea plegada y del texto, «Escribe una respuesta…» y «Escribe tu respuesta» si no se dan), `rows` (3), `maxlength`, `attachable` y `accept`, `assistant`, `draftState` (`InboxDraftState`: `saving`, `saved`, `failed`) y `savedTime` (la hora del guardado como la escribe la página), `canSend` (sin él, se envía con palabras escritas; el correo lo da con sus destinatarios o sus ficheros), `sending`, `disabled`, `error` (el motivo de un envío fallido), `assistantDraft`, `changed` (`{ start, end }`, el trozo del texto que el asistente acaba de cambiar: se resalta sobre el texto, oculto a un lector de pantalla, y se desvanece; la página lo quita cuando la persona escribe), `v-model:note` (el texto de la nota interna; la página lo vacía cuando queda guardada), `notePending`, `noteError` y `testid` (prefijo de `-invite`, `-shortcut-<modo>`, `-mode`, `-mode-<modo>`, `-text`, `-changed`, `-assistant-draft`, `-undo-assistant`, `-quote-toggle`, `-error`, `-retry`, `-attach`, `-attach-input`, `-assistant`, `-discard`, `-status`, `-send`, `-note`, `-note-error`, `-cancel-note` y `-add-note`); eventos `send` (solo cuando se puede enviar), `discard` (la página pregunta antes de descartar), `assist`, `files(files)`, `undo-assistant` y `add-note(text)`; slots `banner` (encima de todo, plegado o abierto: un `InboxDraftLine` o un aviso del canal), `fields`, `files`, `quote`, `tools` (los botones del canal, antes de Descartar) y `later` (junto a Enviar, con `{ sendable }`: `<template #later="{ sendable }"><SendLaterButton :disabled="!sendable" … /></template>`, para que el reloj se apague con el texto vacío, mientras envía o con el borrador de otra persona).
 - **Ionic:** `ion-textarea`, `ion-button`, `ion-spinner`, `ion-segment`, `ion-popover`, `ion-list`, `ion-item`, con `InlineFeedback`, `InboxNoteForm` y `HubIcon`.
 
 ### `SendLaterButton`
@@ -783,6 +821,14 @@ puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el tel�
 - **No lo uses cuando** se elige una fecha en un formulario → `DateTimeField`; el canal no programa (el Chat).
 - **API:** props `timeZone` (la zona IANA del negocio), `max` (el instante más tardío, ISO 8601, como el final de las 24 horas de WhatsApp), `notice` (una línea bajo el día del diálogo que dice por qué hay un máximo), `disabled`, `pickOnly` (sin menú: el reloj abre el diálogo; el botón anuncia un diálogo en vez de un menú), `now` (ahora; el reloj del aparato al abrir el menú, salvo que un test lo fije) y `testid` (el del botón; las opciones llevan `-morning`, `-noon` y `-pick`, y el diálogo `-dialog`, con `-dialog-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC).
 - **Ionic:** `ion-button`, `ion-popover`, `ion-list`, `ion-item`, con `HubIcon`, `FormModal` y `DateTimeField`.
+
+### `SendLaterDialog`
+`import { SendLaterDialog } from '@erplora/ui/components'`
+- **Para qué sirve:** el diálogo «Enviar más tarde» de `SendLaterButton` por sí solo, para cambiar la hora de lo que ya está programado desde un botón o una acción de fila que la página abre ella misma («Cambiar la hora» en el hilo o en la lista de programados): `DateTimeField` desde mañana a las 9:00, nada antes de `now` ni después de `max`, «Programar» apagado con la razón mientras falte algo, y «¿Descartar los cambios?» al cerrarlo con otro día u otra hora elegidos.
+- **Úsalo cuando** una pantalla reprograma algo ya programado y no hay un reloj junto a Enviar.
+- **No lo uses cuando** se programa desde el redactor → `SendLaterButton`, que lo abre solo; se elige una fecha en un formulario → `DateTimeField`.
+- **API:** `v-model:open`, props `timeZone` (la zona IANA del negocio), `now` (ahora: nada antes se elige; la página lo toma al abrirlo), `max`, `notice` y `testid` (el del diálogo; `-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC), tras el que se cierra.
+- **Ionic:** ninguno propio: `FormModal` y `DateTimeField`.
 
 ### `InboxDraftLine`
 `import { InboxDraftLine } from '@erplora/ui/components'`
@@ -879,7 +925,8 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   la sangría de una lista: el reset del tema se los quita a todas las listas, y la clase `ep-prose` en el contenedor
   del texto se los devuelve, sin un `list-style` propio en la página (`src/shell/theme/prose.css`, que carga
   `createShell`). Una lista que no es texto (un menú, unas filas, unas etiquetas) no la lleva.
-- El tamaño de la interfaz de Mi perfil (80–120 %) es un `zoom` en `<html>` (`setThemeScale`). Lo que el navegador mide
+- El tamaño de la interfaz de Mi perfil (60–120 %) es un `zoom` en `<html>` (`setThemeScale`), que recuerda el dispositivo
+  para quien lo use (`readDeviceSetting`), no la cuenta. Lo que el navegador mide
   (`getBoundingClientRect`, el tamaño de la ventana) sale en píxeles de pantalla, y un `top`, `left` o `max-height` se
   escribe en los de la página: una pieza que coloca algo junto a otra cosa divide lo medido por `cssZoomOf(el)`
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
