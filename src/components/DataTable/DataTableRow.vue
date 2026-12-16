@@ -23,6 +23,8 @@ const props = withDefaults(
       /** Some column waits under the row: it ends with the arrow that opens it. */
       expandable?: boolean;
       expanded?: boolean;
+      /** The page shows this row beside the list. */
+      current?: boolean;
       /** The keys of the columns narrower than their widest cell. */
       tight?: ReadonlySet<string>;
       /** The id of the row that opens under it. */
@@ -30,7 +32,7 @@ const props = withDefaults(
       labels?: Partial<DataTableLabels>;
     }
   >(),
-  { ...DATA_ROW_DEFAULTS, expandable: false, expanded: false, tight: () => new Set<string>(), labels: undefined },
+  { ...DATA_ROW_DEFAULTS, expandable: false, expanded: false, current: false, tight: () => new Set<string>(), labels: undefined },
 );
 
 const emit = defineEmits<DataRowEmits<T> & { expand: [key: string] }>();
@@ -57,8 +59,10 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
         'data-table__row--selected': selectable && selected,
         'data-table__row--clickable': clickable,
         'data-table__row--expanded': expanded,
+        'data-table__row--current': current,
       },
     ]"
+    :aria-current="current ? 'true' : undefined"
     :data-testid="testid ? `${testid}-row` : undefined"
     :data-id="testid ? rowId : undefined"
     :tabindex="clickable ? 0 : undefined"
@@ -170,6 +174,9 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
   .data-table__row:hover { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 }
 .data-table__row.data-table__row--selected { background: linear-gradient(color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)), var(--background); }
+/* The row the page shows beside the list: the primary tint and a bar at its start, as a mail program marks the open one. */
+.data-table__row.data-table__row--current { background: linear-gradient(color-mix(in srgb, var(--primary) 10%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)), var(--background); }
+.data-table__row--current > :first-child { box-shadow: inset 3px 0 0 var(--primary); }
 .data-table__row--clickable { cursor: pointer; }
 .data-table__row--clickable:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .data-table__target { min-width: 44px; min-height: 44px; }
