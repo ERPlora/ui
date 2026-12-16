@@ -83,7 +83,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - en una bandeja de conversaciones (la de WhatsApp, la de correo): a quién está asignada / su estado / una nota interna
   en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; el
   redactor al pie del hilo / su «Enviar más tarde» / de quién es el borrador o quién está escribiendo →
-  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; sus filtros son los de `DataTable` (`filters`,
+  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; cambiar la hora de lo ya programado → `SendLaterDialog`; sus filtros son los de `DataTable` (`filters`,
   `filterFields`), que en el teléfono salen en una hoja
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
   `ep-prose` en el contenedor del texto
@@ -797,6 +797,14 @@ puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el tel�
 - **No lo uses cuando** se elige una fecha en un formulario → `DateTimeField`; el canal no programa (el Chat).
 - **API:** props `timeZone` (la zona IANA del negocio), `max` (el instante más tardío, ISO 8601, como el final de las 24 horas de WhatsApp), `notice` (una línea bajo el día del diálogo que dice por qué hay un máximo), `disabled`, `pickOnly` (sin menú: el reloj abre el diálogo; el botón anuncia un diálogo en vez de un menú), `now` (ahora; el reloj del aparato al abrir el menú, salvo que un test lo fije) y `testid` (el del botón; las opciones llevan `-morning`, `-noon` y `-pick`, y el diálogo `-dialog`, con `-dialog-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC).
 - **Ionic:** `ion-button`, `ion-popover`, `ion-list`, `ion-item`, con `HubIcon`, `FormModal` y `DateTimeField`.
+
+### `SendLaterDialog`
+`import { SendLaterDialog } from '@erplora/ui/components'`
+- **Para qué sirve:** el diálogo «Enviar más tarde» de `SendLaterButton` por sí solo, para cambiar la hora de lo que ya está programado desde un botón o una acción de fila que la página abre ella misma («Cambiar la hora» en el hilo o en la lista de programados): `DateTimeField` desde mañana a las 9:00, nada antes de `now` ni después de `max`, «Programar» apagado con la razón mientras falte algo, y «¿Descartar los cambios?» al cerrarlo con otro día u otra hora elegidos.
+- **Úsalo cuando** una pantalla reprograma algo ya programado y no hay un reloj junto a Enviar.
+- **No lo uses cuando** se programa desde el redactor → `SendLaterButton`, que lo abre solo; se elige una fecha en un formulario → `DateTimeField`.
+- **API:** `v-model:open`, props `timeZone` (la zona IANA del negocio), `now` (ahora: nada antes se elige; la página lo toma al abrirlo), `max`, `notice` y `testid` (el del diálogo; `-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC), tras el que se cierra.
+- **Ionic:** ninguno propio: `FormModal` y `DateTimeField`.
 
 ### `InboxDraftLine`
 `import { InboxDraftLine } from '@erplora/ui/components'`
