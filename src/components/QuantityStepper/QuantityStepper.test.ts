@@ -57,6 +57,13 @@ async function onASavingPage(quantity: number, props: Record<string, unknown> = 
   return { ...m, saved };
 }
 
+/** The page turns the stepper off for a reason of its own: neither «−» nor «+» takes a tap. */
+async function turnedOff(m: Awaited<ReturnType<typeof setup>>) {
+  await m.wrapper.setProps({ disabled: true });
+  await settle();
+  expect([disabled(m.find('plus').element), disabled(m.find('minus').element)]).toEqual([true, true]);
+}
+
 describe('QuantityStepper', () => {
   it('one more and one less ask a unit more or less, with their names for a screen reader', async () => {
     const m = await setup({ quantity: '1.000' });
@@ -176,13 +183,40 @@ describe('QuantityStepper', () => {
     expect(m.wrapper.emitted('change')).toEqual([['2']]);
   });
 
+  it('a first figure refused does not lose the second tap: what was counted is still asked', async () => {
+    const m = await onASavingPage(1);
+    await m.click('plus');
+    await m.click('plus');
+    await m.saved(1);
+    expect(m.wrapper.emitted('change')).toEqual([['2'], ['3']]);
+    await m.saved(3);
+    expect(m.field().value).toBe('3');
+  });
+
+  it('a counted figure refused is not asked again, and the next tap counts from the one the page keeps', async () => {
+    const m = await onASavingPage(1);
+    await m.click('plus');
+    await m.click('plus');
+    await m.saved(2);
+    await m.saved(2);
+    expect(m.wrapper.emitted('change')).toEqual([['2'], ['3']]);
+    expect(m.field().value).toBe('2');
+    await m.click('minus');
+    expect(m.wrapper.emitted('change')).toEqual([['2'], ['3'], ['1']]);
+  });
+
   it('turned off by the page for anything but the figure it asked, it takes no tap', async () => {
     const m = await setup({ quantity: 1 });
     await m.click('plus');
     await m.wrapper.setProps({ quantity: 2 });
-    await m.wrapper.setProps({ disabled: true });
-    await settle();
-    expect([disabled(m.find('plus').element), disabled(m.find('minus').element)]).toEqual([true, true]);
+    await turnedOff(m);
+  });
+
+  it('once the page has saved what it asked, turned off for another reason it takes no tap', async () => {
+    const m = await onASavingPage(1);
+    await m.click('plus');
+    await m.saved(2);
+    await turnedOff(m);
   });
 
   it('can be locked while a write is in flight', async () => {
