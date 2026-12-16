@@ -217,4 +217,11 @@ describe('stat-card.css: a pressable card', () => {
     expect(valueOf(base, PRESSED, 'border-color')).toBe('var(--stat-card-ink)');
     expect(valueOf(css, `${PRESSED}:focus-visible`, 'box-shadow')).toContain('var(--ep-focus-ring)');
   });
+
+  it('keeps the ring under the pointer, where it stays right after the tap that pressed it', () => {
+    // Four classes, as the lively card's lift, and after it: the lift's shadow alone would take the ring off.
+    const hover = `${PRESSED}:hover:not(:focus-visible)`;
+    expect(valueOf(base, hover, 'box-shadow')).toContain('inset 0 0 0 2px var(--stat-card-ink)');
+    expect(css.indexOf(hover)).toBeGreaterThan(css.indexOf(`${CARD}${LIVE}.ep-stat-card--link:hover`));
+  });
 });
