@@ -1,7 +1,7 @@
-// The whole class, through every piece of the library whose button runs an action and stays off while it runs: a
-// FormModal's «Save» (and so a ConfirmDialog's confirmation), a DataTable row action with `loading` and a settings
-// page's «Save». With the shell's guard, as a tablet does it: a double tap 0.15 s apart whose second tap the page
-// attends once the action is done. The action goes out once; a tap after a double tap starts it again.
+// The whole class, through every piece of the library whose button runs an action: a FormModal's «Save» (and so a
+// ConfirmDialog's confirmation), a DataTable row action, with `loading` or left on while it runs, and a settings page's
+// «Save». With the shell's guard, as a tablet does it: a double tap 0.15 s apart whose second tap the page attends once
+// the action is done. The action goes out once; a tap after a double tap starts it again.
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Component, nextTick, shallowRef } from 'vue';
@@ -138,20 +138,22 @@ function tap(el: Element, at: number): void {
   el.dispatchEvent(event);
 }
 
-const PIECES: Array<[string, () => Piece]> = [
-  ['FormModal «Save»', () => dialog('FormModal')],
-  ['ConfirmDialog confirmation', () => dialog('ConfirmDialog')],
-  ['DataTable row action with loading', () => rowAction({ loading: true })],
-  ['SettingsFormFooter «Save»', settingsSave],
+/** Each piece, and whether it turns its button off while the action runs. */
+const PIECES: Array<[string, () => Piece, boolean]> = [
+  ['FormModal «Save»', () => dialog('FormModal'), true],
+  ['ConfirmDialog confirmation', () => dialog('ConfirmDialog'), true],
+  ['DataTable row action with loading', () => rowAction({ loading: true }), true],
+  ['DataTable row action without loading, its button left on', () => rowAction({ loading: false }), false],
+  ['SettingsFormFooter «Save»', settingsSave, true],
 ];
 
 describe('a double tap on a button that runs an action, the second tap attended once the action is done', () => {
-  it.each(PIECES)('%s runs the action once', async (_name, make) => {
+  it.each(PIECES)('%s runs the action once', async (_name, make, turnsOff) => {
     const piece = make();
     await settle();
     tap(piece.button(), 1000);
     await settle();
-    expect(piece.button().disabled, 'the piece turns its button off while the action runs').toBe(true);
+    expect(piece.button().disabled === true, 'the piece turns its button off while the action runs').toBe(turnsOff);
     await piece.finish();
     await settle();
     expect(piece.button().disabled).not.toBe(true);
@@ -160,20 +162,6 @@ describe('a double tap on a button that runs an action, the second tap attended 
     await settle();
     expect(piece.runs()).toBe(1);
 
-    tap(piece.button(), 1000 + DOUBLE_TAP_MS);
-    await settle();
-    expect(piece.runs()).toBe(2);
-  });
-
-  it('a DataTable row action without loading, whose button stays on, runs the action once', async () => {
-    const piece = rowAction({ loading: false });
-    await settle();
-    tap(piece.button(), 1000);
-    await settle();
-    expect(piece.button().disabled).not.toBe(true);
-    tap(piece.button(), 1150);
-    await settle();
-    expect(piece.runs()).toBe(1);
     tap(piece.button(), 1000 + DOUBLE_TAP_MS);
     await settle();
     expect(piece.runs()).toBe(2);
