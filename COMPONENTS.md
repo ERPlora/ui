@@ -127,6 +127,8 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   `DOUBLE_TAP_MS`, contados desde que el dedo tocó), a 25 px o menos (`DOUBLE_TAP_SLOP`), y cae en otro control que el
   primero: el que el toque enfocaría (`src/shell/boot/ghost-clicks.ts`). Solo mira el dedo, no el ratón. El toque
   repetido sobre el mismo control pasa siempre: dos toques a una baldosa del TPV o a un `QuantityStepper` cuentan dos.
+  El clic que un `<label>` pasa a su campo (una casilla, un selector de archivo) llega con la hora del toque que lo
+  hizo: es el mismo toque y pasa.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`

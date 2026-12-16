@@ -120,6 +120,23 @@ describe('stopGhostClicks', () => {
     expect(next.clicks()).toBe(0);
   });
 
+  it('lets through the click a label hands on to its field: the same tap, at the same instant, ticks the checkbox', () => {
+    release = stopGhostClicks(document);
+    // The test hands the click on itself, as the browser does with a touch: the label here is tied to no field.
+    const label = control('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    document.body.append(box);
+    tapOn(label.el, 1000);
+    expect(tapOn(box, 1000), 'the browser sends it on with the tap that made it').toBe(true);
+    expect(box.checked).toBe(true);
+    // The tap repeated on the label is the same control again, and so is the click it hands on.
+    tapOn(label.el, 1150);
+    expect(tapOn(box, 1150)).toBe(true);
+    expect(label.clicks()).toBe(2);
+    expect(box.checked).toBe(false);
+  });
+
   it('leaves alone a mouse click: a mouse does not repeat a click by itself', () => {
     expect(ontoAnother(1150, SPOT, 'mouse')).toBe(1);
   });

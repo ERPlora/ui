@@ -26,6 +26,8 @@ export function stopGhostClicks(target: Document): () => void {
     if (click.pointerType !== 'touch') return;
     // When the finger touched, not when the page got to it: a page busy with the first tap attends the repeat late.
     const tap: Tap = { x: click.clientX, y: click.clientY, at: click.timeStamp, control: controlOf(click) };
+    // The click a label hands on to its field carries the time of the tap that made it: the same tap, not a repeat.
+    if (tap.at === last?.at) return;
     const repeat = last !== null && tap.at - last.at < DOUBLE_TAP_MS && Math.hypot(tap.x - last.x, tap.y - last.y) <= DOUBLE_TAP_SLOP;
     if (repeat && tap.control !== last?.control) {
       event.preventDefault();
