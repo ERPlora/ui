@@ -371,18 +371,20 @@ function onKeydown(event: KeyboardEvent): void {
   position: relative;
   padding: 4px 10px 6px 14px;
 }
-/* What the assistant just changed, painted over the text in the text's own type, fades away to leave the text. */
+/* What the assistant just changed, painted over the text in the type Ionic gives its textarea (its font, and its line
+   height, which is the browser's own), above the textarea, and fading away to leave the text. */
 .inbox-composer__changed {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   inset: 4px 10px auto 14px;
   padding-top: 10px;
   background: var(--ion-card-background);
   color: var(--ion-text-color);
+  font-family: var(--ion-font-family, inherit);
   font-size: 0.9375rem;
-  line-height: 1.55;
+  line-height: normal;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  word-break: break-word;
   pointer-events: none;
   animation: inbox-composer-changed 0.6s ease 4s forwards;
 }
