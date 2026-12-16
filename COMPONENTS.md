@@ -223,7 +223,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** un campo que busca entre sus opciones mientras se escribe (contiene, sin acentos ni mayúsculas) o pregunta al servidor, con la opción de crear lo escrito.
 - **Úsalo cuando** se elige uno entre muchos (clientes, productos, cuentas) o entre lo que responde el servidor.
 - **No lo uses cuando** son pocas opciones fijas → `ion-select`; se filtra una columna de una lista → el filtro `lookup` de `DataTable`.
-- **API:** `v-model` (`{ id, label, hint? }` o `null`), `options` o `search(query)`, `label`, `placeholder`, `emptyLabel`, `errorText`, `helperText`, `allowCreate` (evento `create`), `clearable`, `debounce`, `disabled`, `testid`.
+- **API:** `v-model` (`{ id, label, hint? }` o `null`), `options` o `search(query)`, `label`, `ariaLabel` (nombra el campo y su lista sin etiqueta propia, cuando la fila ya la enseña, como «Asignada a» en `InboxAssignee`), `placeholder`, `emptyLabel`, `errorText`, `helperText`, `allowCreate` (evento `create`), `clearable`, `debounce`, `disabled`, `testid`.
 - **Ionic:** `ion-input`, `ion-popover`, `ion-item`, `ion-label`, `ion-button`, `ion-spinner`.
 
 ### `AllergenSelect`, `ALLERGEN_CODES`, `allergenName`, `formatAllergens`

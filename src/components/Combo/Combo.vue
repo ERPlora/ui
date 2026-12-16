@@ -28,6 +28,8 @@ const props = withDefaults(
     search?: ComboSearch;
     /** The field's label, and the listbox's name. */
     label?: string;
+    /** Names the field and its listbox without a label of its own, when the row around it already shows one. */
+    ariaLabel?: string;
     placeholder?: string;
     /** What an empty result says (default «No matches»). */
     emptyLabel?: string;
@@ -51,6 +53,7 @@ const props = withDefaults(
     options: () => [],
     search: undefined,
     label: undefined,
+    ariaLabel: undefined,
     placeholder: undefined,
     emptyLabel: undefined,
     errorText: undefined,
@@ -304,6 +307,7 @@ watchEffect(() => {
       label-placement="floating"
       :name="name"
       :label="label"
+      :aria-label="ariaLabel"
       :placeholder="placeholder"
       :value="text"
       :disabled="disabled"
@@ -363,7 +367,7 @@ watchEffect(() => {
             :id="listboxId"
             class="combo__listbox"
             role="listbox"
-            :aria-label="label"
+            :aria-label="label ?? ariaLabel"
             :aria-busy="loading ? 'true' : undefined"
           >
             <div
