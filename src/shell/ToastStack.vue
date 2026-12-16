@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, re
 import { useI18n } from 'vue-i18n';
 
 import { screenSettled, useToastAnchor } from './toast-anchor';
-import { clearOfControls } from './toast-clearance';
+import { placeClearOfControls } from './toast-clearance';
 import { stackExtent, toastPlacement } from './toast-motion';
 import { type Toast, type ToastPosition, useToasts } from './toast-store';
 import ToastItem from './ToastItem.vue';
@@ -15,9 +15,6 @@ import ToastItem from './ToastItem.vue';
 const EDGES: readonly ToastPosition[] = ['bottom', 'top'];
 /** Room between the stack and the bottom bar it sits on. */
 const ANCHOR_GAP_PX = 12;
-/** How far a stack moves from its edge to clear the controls under it: past a bar of buttons or a floating button at
- *  its edge, never towards the middle of the screen. Further than that it keeps its edge and lets taps through. */
-const SHORT_STRETCH_PX = 120;
 
 const { bottom, top, pause, resume, dismiss, runAction } = useToasts();
 const anchor = useToastAnchor(bottom);
@@ -72,10 +69,9 @@ function place(edge: ToastPosition): void {
   const { left, right } = list.getBoundingClientRect();
   const height = stackExtent(heightsOf(edge), false);
   const middle = (room.top + room.bottom) / 2;
-  const limit = edge === 'top' ? Math.min(middle, start + SHORT_STRETCH_PX + height) : Math.max(middle, start - SHORT_STRETCH_PX - height);
-  const clear = clearOfControls({ edge, left, right, height, start, limit }, Object.values(sections));
-  seeThrough[edge] = clear === undefined;
-  const inset = Math.abs((clear ?? start) - (edge === 'top' ? room.top : room.bottom));
+  const placed = placeClearOfControls({ edge, left, right, height, start }, middle, Object.values(sections));
+  seeThrough[edge] = placed.seeThrough;
+  const inset = Math.abs(placed.at - (edge === 'top' ? room.top : room.bottom));
   insets[edge] = inset > 0 ? `${inset}px` : undefined;
 }
 

@@ -20,6 +20,7 @@ export { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 export { ION_ICONS, ionIconSrc, resolveIcon } from './icons';
 export { BRAND_PALETTES, BRAND_PALETTE_IDS } from './brandbook';
 export type { BrandPalette, BrandPaletteId, BrandPaletteMode } from './brandbook';
+export { readDeviceSetting, writeDeviceSetting } from './device-settings';
 export {
   applyUserThemePreferences,
   bootTheme,

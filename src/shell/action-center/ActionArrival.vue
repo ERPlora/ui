@@ -4,6 +4,8 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../HubIcon.vue';
+import { screenSettled } from '../toast-anchor';
+import { placeClearOfControls } from '../toast-clearance';
 import { createSwipe, type SwipePoint } from '../toast-motion';
 import { useActionCenter } from './center';
 import { flyToBell } from './flight';
@@ -14,12 +16,17 @@ const { arrival, pulse, busy, openPanel, pauseArrival, resumeArrival, settleArri
 const { run } = useNoticeAction();
 const { t } = useI18n();
 const card = useTemplateRef<HTMLElement>('card');
+const layer = useTemplateRef<HTMLElement>('layer');
 const hovered = shallowRef(false);
 const focused = shallowRef(false);
 const gesturing = shallowRef(false);
 const drag = shallowRef(0);
 const flying = shallowRef(false);
 const paused = computed(() => hovered.value || focused.value || gesturing.value);
+/** How far below its place under the bar the card stands, clear of the controls of the screen. */
+const inset = shallowRef<string>();
+/** No room clear of the screen's controls: the card lets a tap through to them, but on its own buttons. */
+const seeThrough = shallowRef(false);
 /** The one line under the title: the phrase, or the chip without one; a hub counter brings neither. */
 const line = computed(() => arrival.value?.body || arrival.value?.chip);
 let swipe: ReturnType<typeof createSwipe> | undefined;
@@ -37,6 +44,48 @@ watch(
   },
   { flush: 'pre' },
 );
+
+// A card that leaves takes with it what held it: an element that goes sends no focusout or pointerleave.
+watch(arrival, (now) => {
+  if (!now) hovered.value = focused.value = gesturing.value = false;
+});
+
+/**
+ * The card clear of every control of the screen it would cover, as the toasts are: a short stretch below its place at
+ * most, and never into the lower half of the window. The screen is read without the card.
+ */
+function place(): void {
+  const holder = layer.value;
+  if (!holder || !card.value) return;
+  const { left, right, top } = holder.getBoundingClientRect();
+  const room = { edge: 'top', left, right, height: card.value.offsetHeight, start: top } as const;
+  const placed = placeClearOfControls(room, window.innerHeight / 2, [holder]);
+  seeThrough.value = placed.seeThrough;
+  inset.value = placed.at > top ? `${placed.at - top}px` : undefined;
+}
+
+// A card is placed once the screen it came with is on view; while it stays, only a new size of the window moves it.
+watch(
+  () => arrival.value?.id,
+  (id) => {
+    if (id) void screenSettled().then(place);
+  },
+  { flush: 'post' },
+);
+
+function onResize(): void {
+  if (arrival.value) place();
+}
+
+/** The mouse resting on the card holds it. A finger holds it only while it touches (the gesture): the mouse events the
+ *  browser sends after a tap are not a pointer resting on it. */
+function onPointerEnter(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') hovered.value = true;
+}
+
+function onPointerLeave(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') hovered.value = false;
+}
 
 function onFocusOut(event: FocusEvent): void {
   if (!card.value?.contains(event.relatedTarget as Node | null)) focused.value = false;
@@ -91,28 +140,34 @@ function syncMotion(event: { matches: boolean }): void {
 onMounted(() => {
   if (motionQuery) syncMotion(motionQuery);
   motionQuery?.addEventListener('change', syncMotion);
+  window.addEventListener('resize', onResize);
 });
 onBeforeUnmount(() => {
   releaseArrivals('reduced-motion');
   resumeArrival();
   motionQuery?.removeEventListener('change', syncMotion);
+  window.removeEventListener('resize', onResize);
 });
 </script>
 
 <template>
-  <div class="action-arrival-layer">
+  <div
+    ref="layer"
+    class="action-arrival-layer"
+    :style="inset ? { paddingTop: inset } : undefined"
+  >
     <Transition :name="flying ? 'none' : 'action-arrival'">
       <article
         v-if="arrival"
         ref="card"
         class="action-arrival ep-glass"
-        :class="{ 'is-paused': paused, 'is-dragging': gesturing }"
+        :class="{ 'is-paused': paused, 'is-dragging': gesturing, 'is-see-through': seeThrough }"
         :role="arrival.severity === 'danger' ? 'alert' : 'status'"
         :data-severity="arrival.severity"
         :style="{ '--arrival-drag': `${drag}px` }"
         data-testid="action-arrival"
-        @mouseenter="hovered = true"
-        @mouseleave="hovered = false"
+        @pointerenter="onPointerEnter"
+        @pointerleave="onPointerLeave"
         @focusin="focused = true"
         @focusout="onFocusOut"
         @pointerdown="onPointerDown"
@@ -196,6 +251,7 @@ onBeforeUnmount(() => {
   z-index: 60010;
   width: min(380px, calc(100% - 32px));
   pointer-events: none;
+  transition: padding-top 200ms ease;
 }
 :global(html.assistant-docked .action-arrival-layer) { right: calc(var(--assistant-width, 0px) + 20px); }
 .action-arrival {
@@ -209,6 +265,9 @@ onBeforeUnmount(() => {
   pointer-events: auto;
   transition: transform 350ms var(--ep-spring);
 }
+/* With no room clear of the screen's controls, a tap on the card reaches what is under it, but on the card's buttons. */
+.action-arrival.is-see-through { pointer-events: none; }
+.action-arrival.is-see-through ion-button { pointer-events: auto; }
 .action-arrival[data-severity='danger'] { --tone: var(--ep-danger-text); }
 .action-arrival[data-severity='warning'] { --tone: var(--ep-warning-text); }
 .action-arrival__body { cursor: pointer; border-radius: 14px; }
