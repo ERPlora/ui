@@ -115,7 +115,8 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Un doble toque es un solo toque** en un botón que pone en marcha una acción: el que se apaga al tocarlo, toda
   acción de una fila de `DataTable`, aunque la página la deje encendida, y el que en ese toque empieza a traer o a guardar
   un fichero, que sigue encendido mientras llega: `fetchFile` lo dice sola, y la página que guarda el fichero por su
-  cuenta llama a `tapStartedAnAction()` de `@erplora/ui/shell` al empezar. `createShell` para el toque que repite a otro
+  cuenta llama a `tapStartedAnAction()` de `@erplora/ui/shell` al empezar. Dicho así vale también para un enlace o un
+  `<button>` sin Ionic (el adjunto de un mensaje). `createShell` para el toque que repite a otro
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
   y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga, no es

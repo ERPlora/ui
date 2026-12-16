@@ -26,8 +26,12 @@ const isRowAction = (button: MaybeButton): boolean => button.closest?.(ROW_ACTIO
 
 const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
 
-/** The click an `ion-button type="submit"` makes, for each tap on it, on a hidden button of its form: nobody's tap. */
-const isIonicSubmit = (event: Event): boolean => !event.isTrusted && (event as MouseEvent).detail === 0;
+/** A plain button or a link (a file of a message): only its page says that a tap on it started an action. */
+const isPlainButton = (node: MaybeButton): boolean => node.tagName === 'BUTTON' || node.tagName === 'A';
+
+/** A click made by code and nobody's tap: the one an `ion-button type="submit"` makes, for each tap on it, on a hidden
+ *  button of its form, or a page's on its own link to save a file. */
+const isMadeByCode = (event: Event): boolean => !event.isTrusted && (event as MouseEvent).detail === 0;
 
 const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
 
@@ -58,18 +62,20 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
 
   const onClick = (event: Event): void => {
     const path = event.composedPath() as MaybeButton[];
-    const button = path.find(isButton);
+    const ionButton = path.find(isButton);
+    const button = ionButton ?? path.find(isPlainButton);
     if (path.some(isDisabledButton) || (button && repeatsTheLast(button, event))) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    if (!button && isIonicSubmit(event)) return;
+    if (!ionButton && isMadeByCode(event)) return;
     // A click anywhere else ends the double tap: the next tap on the button is one of its own.
     last = null;
     if (!button || button.closest?.(STEPPER)) return;
     const tap: Tap = { button, at: event.timeStamp, startedAction: isRowAction(button) };
     last = tap;
+    if (!ionButton) return;
     // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
     const judge = (): void =>
       queueMicrotask(() => {
