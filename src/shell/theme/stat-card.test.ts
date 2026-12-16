@@ -167,3 +167,50 @@ describe('stat-card.css: the row of figure cards', () => {
     expect(narrow[1]).toMatch(/grid-column:\s*span 4/);
   });
 });
+
+describe('stat-card.css: the strip of figures over a list', () => {
+  const STRIP = `${GRID}.ep-stat-grid--strip`;
+
+  it('puts every card in one row, whatever the width, so the list keeps the screen', () => {
+    expect(valueOf(base, STRIP, 'grid-auto-flow')).toBe('column');
+    expect(valueOf(base, STRIP, 'grid-auto-columns')).toBe('minmax(0, 1fr)');
+    expect(valueOf(base, STRIP, 'grid-template-columns')).toBe('none');
+    // More specific than the row's two-a-row rule of a tablet or a phone.
+    expect(valueOf(base, `${STRIP} > *`, 'grid-column')).toBe('auto');
+  });
+
+  it('makes its cards compact, and never breaks a figure inside', () => {
+    const card = '.ep-stat-grid--strip .ep-stat-card';
+    expect(valueOf(base, card, 'min-height')).toBe('0');
+    expect(pixels(valueOf(base, card, 'padding'))).toBeLessThan(16);
+    expect(valueOf(base, `${card} .ep-stat-card__value`, 'overflow-wrap')).toBe('normal');
+  });
+
+  it('leaves the icon out of a strip card too narrow for it, as three a row on a phone', () => {
+    const narrow = [...css.matchAll(/@container \(max-width: ([\d.]+)rem\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)].find((m) =>
+      m[2].includes('.ep-stat-grid--strip .ep-stat-card .ep-stat-card__icon'),
+    );
+    expect(narrow, 'a container query of the card itself').toBeDefined();
+    // A third of a 375 px phone's row is about 110 px; a third of a tablet's, over 240 px.
+    expect(Number(narrow![1]) * 16).toBeGreaterThan(110);
+    expect(Number(narrow![1]) * 16).toBeLessThan(240);
+    expect(valueOf(narrow![2], '.ep-stat-grid--strip .ep-stat-card .ep-stat-card__icon', 'display')).toBe('none');
+  });
+});
+
+describe('stat-card.css: a pressable card', () => {
+  const PRESSED = '.ep-stat-card.ep-stat-card--pressed';
+
+  it('is a button that looks like the card: the page’s font, the text from the start, the whole cell', () => {
+    const button = '.ep-stat-card:is(button)';
+    expect(valueOf(base, button, 'font')).toBe('inherit');
+    expect(valueOf(base, button, 'text-align')).toBe('start');
+    expect(valueOf(base, button, 'width')).toBe('100%');
+  });
+
+  it('shows it is pressed with a ring in the card’s ink, not by a colour alone, and keeps the focus ring', () => {
+    expect(valueOf(base, PRESSED, 'box-shadow')).toContain('inset 0 0 0 2px var(--stat-card-ink)');
+    expect(valueOf(base, PRESSED, 'border-color')).toBe('var(--stat-card-ink)');
+    expect(valueOf(css, `${PRESSED}:focus-visible`, 'box-shadow')).toContain('var(--ep-focus-ring)');
+  });
+});

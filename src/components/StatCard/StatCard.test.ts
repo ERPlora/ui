@@ -1,6 +1,7 @@
 // StatCard — the figure card: a label, a big value, its icon, an optional note and trend, in one of the six data tones
 // and in a lively (gradient) or soft (surface) variant. With a destination the whole card is one link; it also paints
-// its loading, empty and error states, and the error keeps its own action. A status goes apart, in a StatusPill.
+// its loading, empty and error states, and the error keeps its own action. A status goes apart, in a StatusPill. A
+// pressable card is one toggle button that picks what a list shows.
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
@@ -122,6 +123,60 @@ describe('StatCard: a destination makes the whole card one link', () => {
     expect(wrapper.element.tagName).toBe('ARTICLE');
     expect(wrapper.classes()).not.toContain('ep-stat-card--link');
     expect(iconNames(wrapper)).not.toContain('ion:chevron-forward-outline');
+  });
+});
+
+describe('StatCard: a pressable card picks what a list shows', () => {
+  it('is one toggle button, not pressed, with nothing else to focus inside and no arrow', async () => {
+    const { wrapper } = await mountCard({ pressed: false });
+    expect(wrapper.element.tagName).toBe('BUTTON');
+    expect(wrapper.attributes('type')).toBe('button');
+    expect(wrapper.attributes('aria-pressed')).toBe('false');
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['ep-stat-card', 'ep-stat-card--link']));
+    expect(wrapper.classes()).not.toContain('ep-stat-card--pressed');
+    expect(focusables(wrapper)).toEqual([]);
+    expect(iconNames(wrapper)).not.toContain('ion:chevron-forward-outline');
+  });
+
+  it('a tap anywhere on it, the value included, asks the page to pick it, once', async () => {
+    const { wrapper } = await mountCard({ pressed: false });
+    await wrapper.get('.ep-stat-card__value').trigger('click');
+    expect(wrapper.emitted('press')).toEqual([[]]);
+  });
+
+  it('says it is pressed when the page shows what it picks', async () => {
+    const { wrapper } = await mountCard({ pressed: true });
+    expect(wrapper.attributes('aria-pressed')).toBe('true');
+    expect(wrapper.classes()).toContain('ep-stat-card--pressed');
+  });
+
+  it('with no value it can still be picked: the list may have nothing in that state', async () => {
+    const { wrapper } = await mountCard({ value: null, pressed: false });
+    expect(wrapper.element.tagName).toBe('BUTTON');
+  });
+
+  it('is a button, not a link, when it is given a destination too', async () => {
+    const { wrapper } = await mountCard({ pressed: false, to: '/sales' });
+    expect(wrapper.element.tagName).toBe('BUTTON');
+    expect(wrapper.attributes('href')).toBeUndefined();
+  });
+
+  it('while loading or on error it is no button and picks nothing; Retry still asks to load again', async () => {
+    const loading = (await mountCard({ pressed: true, loading: true })).wrapper;
+    expect(loading.element.tagName).toBe('ARTICLE');
+    expect(loading.attributes('aria-pressed')).toBeUndefined();
+    const failed = (await mountCard({ pressed: false, error: true })).wrapper;
+    expect(failed.element.tagName).toBe('ARTICLE');
+    await failed.get('.ep-stat-card__retry').trigger('click');
+    expect(failed.emitted('retry')).toHaveLength(1);
+    expect(failed.emitted('press')).toBeUndefined();
+  });
+
+  it('without `pressed` it is no toggle', async () => {
+    const { wrapper } = await mountCard();
+    expect(wrapper.attributes('aria-pressed')).toBeUndefined();
+    await wrapper.get('.ep-stat-card__value').trigger('click');
+    expect(wrapper.emitted('press')).toBeUndefined();
   });
 });
 
