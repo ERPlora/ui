@@ -1,8 +1,9 @@
 /**
  * The single error envelope of the API and the live stream: `{"error": {"code", "message", "fields"?, ...}}`. Any
  * other key of `error` (`retry_after`, `limit` and `used` of `hubs.seat_limit`…) is kept in `ApiError.details`. Live
- * errors carry `status` 0 (a frame has no HTTP status). A body that is not the envelope is `unexpected_response`,
- * whose message is the SDK's sentence for a person while its status says which answer it was.
+ * errors carry `status` 0 (a frame has no HTTP status), and their `fields` are a refusal like a 422's. A body that is
+ * not the envelope is `unexpected_response`, whose message is the SDK's sentence for a person while its status says
+ * which answer it was.
  */
 
 import { sdkMessage } from "./messages";
@@ -68,8 +69,10 @@ export function parseErrorEnvelope(status: number, body: unknown): ApiError {
   return new ApiError(status, "unexpected_response", sdkMessage("unexpected"));
 }
 
+/** The reason of each refused field: a 422's, or a live query's, which comes without an HTTP status. */
 export function fieldErrors(err: unknown): FieldErrors {
-  if (err instanceof ApiError && err.status === 422 && err.fields) return { ...err.fields };
+  const refusal = err instanceof ApiError && (err.status === 422 || err.status === LIVE_ERROR_STATUS);
+  if (refusal && err.fields) return { ...err.fields };
   return {};
 }
 
