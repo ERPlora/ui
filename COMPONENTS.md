@@ -24,6 +24,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   ruta del registro, o `v-model:record` de `DataTable` con su `FormModal` (`copyLink`); el botón, `CopyLinkButton`
 - compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
 - cuántos de algo (− n +) → `QuantityStepper`
+- decir, junto a un formulario o un chat público, quién usa los datos de la persona, con el enlace a la política de
+  privacidad → `PrivacyNotice`
 - un formulario público protegido por reCAPTCHA → sin componente: `useRecaptcha(siteKey)` de `@erplora/ui/sdk` carga
   el script de Google al mostrarse el formulario y `recaptchaToken(siteKey, action)` da el token al enviar; el único
   aviso es la insignia que Google pinta en la esquina, sin texto nuestro, y se ve mientras hay un formulario protegido
@@ -338,6 +340,22 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
 - **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
+
+### `PrivacyNotice`
+`import { PrivacyNotice } from '@erplora/ui/components'`
+- **Para qué sirve:** el aviso breve de privacidad de una página pública: la frase de la página que dice quién usará
+  los datos de la persona y, al final, el enlace a la política de privacidad, subrayado, para que no se distinga del
+  texto solo por su color. El texto y el enlace llegan a AA en todas las superficies, en claro y en oscuro y con cada
+  paleta (lo mide `PrivacyNotice.contrast.test.ts`). El enlace abre la política en otra pestaña y, en la app
+  instalada, en el navegador del sistema (`openExternalLink`). No es una tarjeta: es una línea de letra pequeña.
+- **Úsalo cuando** un formulario o un chat público pide datos a quien no tiene cuenta (reservar una cita, escribir a un
+  negocio) y tiene que decir quién los trata.
+- **No lo uses cuando** es el aviso de reCAPTCHA → la insignia de Google (`useRecaptcha`); es un aviso que pide algo
+  a la persona → `InlineFeedback`.
+- **API:** props `text` (la frase antes del enlace, con las palabras de la página: «Tus datos los usará … Lee la»),
+  `linkLabel` («política de privacidad»), `href` y `testid`; la frase acaba en el enlace y un punto. Sin textos
+  propios. Su sitio lo da la página con clases en el propio aviso (centrado bajo un chat, `ion-text-center`).
+- **Ionic:** ninguno (un párrafo con su enlace y los tokens `--ep-*`).
 
 ## Cifras, importes y fechas
 
