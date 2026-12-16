@@ -45,6 +45,11 @@ watch(
   { flush: 'pre' },
 );
 
+// A card that leaves takes with it what held it: an element that goes sends no focusout or pointerleave.
+watch(arrival, (now) => {
+  if (!now) hovered.value = focused.value = gesturing.value = false;
+});
+
 /**
  * The card clear of every control of the screen it would cover, as the toasts are: a short stretch below its place at
  * most, and never into the lower half of the window. The screen is read without the card.

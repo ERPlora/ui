@@ -187,6 +187,38 @@ describe('ActionArrival', () => {
     expect(useActionCenter().arrival.value).toBeUndefined();
   });
 
+  // A finger on «See the orders» left the focus on that button, and the focus held the card: it stayed for good over
+  // «Accept» and «Reject» of the first row of the screen it had just opened.
+  it.each([
+    ['a screen of the app', { to: '/' }],
+    ['another site', { href: 'https://erplora.com/billing' }],
+  ])('goes to the bell once its button leads to %s, the focus still on that button', async (_, destination) => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    mountArrival();
+    await show({ ...notice, action: { label: 'See the orders', ...destination } });
+    const button = wrapper!.get('ion-button.action-arrival__action');
+    await button.trigger('focusin');
+    await button.trigger('click');
+    await flushPromises();
+    expect(useActionCenter().arrival.value).toBeUndefined();
+  });
+
+  it('a card that left with the focus or the mouse on it does not hold the next one, which still holds under the mouse', async () => {
+    mountArrival();
+    await show();
+    const first = wrapper!.get('[data-testid="action-arrival"]');
+    first.element.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    await first.trigger('focusin');
+    await wrapper!.get('.action-arrival__close').trigger('click');
+    await show({ ...notice, id: 'second' });
+    const second = wrapper!.get('[data-testid="action-arrival"]');
+    expect(second.classes()).not.toContain('is-paused');
+    second.element.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(useActionCenter().arrival.value?.id).toBe('second');
+  });
+
   it('settles into the bell from its keyboard-accessible close button and flies there', async () => {
     mountArrival();
     await show();
