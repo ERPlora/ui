@@ -4,25 +4,34 @@
 // attribute on the next load (no flash of the default palette).
 //
 // The palette has two layers: the hub's global one (set by an admin, through `setHubPalette`) and a
-// per-user override ('' follows the global one). Nothing is persisted here: personal preferences live
-// in the user profile API, and the app registers `setThemePersister(fn)` to save the person's mode.
+// per-user override ('' follows the global one). The person's mode and palette live in the user profile API, and the
+// app registers `setThemePersister(fn)` to save the person's mode. The interface size is the device's, whoever uses it.
 import { computed, ref } from 'vue';
 
 import { BRAND_PALETTE_IDS, type BrandPaletteId } from './brandbook';
+import { readDeviceSetting, writeDeviceSetting } from './device-settings';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export const THEME_SCALES = [80, 90, 100, 110, 120] as const;
+export const THEME_SCALES = [60, 70, 80, 90, 100, 110, 120] as const;
 
 export type ThemeScale = (typeof THEME_SCALES)[number];
+
+const SCALE_SETTING = 'interface-size';
 
 const _scale = ref<ThemeScale>(100);
 
 export const themeScale = computed<ThemeScale>(() => _scale.value);
 
-export function setThemeScale(scale: number): void {
+function paintScale(scale: number): void {
   _scale.value = (THEME_SCALES as readonly number[]).includes(scale) ? (scale as ThemeScale) : 100;
   if (typeof document !== 'undefined') document.documentElement.style.zoom = `${_scale.value}%`;
+}
+
+/** Paints the interface size and remembers it on this device; whether the device kept it. */
+export function setThemeScale(scale: number): boolean {
+  paintScale(scale);
+  return writeDeviceSetting(SCALE_SETTING, String(_scale.value));
 }
 
 /** Valid palettes, catalogued in brandbook.ts and painted by theme/palettes.css. */
@@ -124,16 +133,10 @@ export function setLocalPalette(palette: ThemePalette | ''): void {
 }
 
 /** Applies the user's row. `null` = inherit from the Hub (or the system for the mode). */
-export function applyUserThemePreferences(
-  mode: ThemeMode | null,
-  palette: ThemePalette | null,
-  hubPalette?: string,
-  scale = 100,
-): void {
+export function applyUserThemePreferences(mode: ThemeMode | null, palette: ThemePalette | null, hubPalette?: string): void {
   if (hubPalette) setHubPalette(hubPalette);
   setThemeMode(mode ?? 'system');
   setLocalPalette(palette ?? '');
-  setThemeScale(scale);
 }
 
 /** Clears the state on sign-out so it does not leak to the next user. */
@@ -184,7 +187,7 @@ export function setThemeTransparency(on: boolean): void {
 }
 
 /**
- * Boots the theme: applies the mode, the palette, the interface scale and the contrast and, in 'system' mode,
+ * Boots the theme: applies the mode, the palette, the device's interface scale and the contrast and, in 'system' mode,
  * subscribes to `prefers-color-scheme` changes to reflect them live. Call once at startup (the global palette
  * arrives later, when hub settings resolve).
  */
@@ -197,7 +200,7 @@ export function bootTheme(options: { contrast?: ThemeContrast } = {}): void {
   }
   applyMode(_mode.value);
   applyPalette();
-  setThemeScale(_scale.value);
+  paintScale(Number(readDeviceSetting(SCALE_SETTING) ?? 100));
   setThemeContrast(options.contrast ?? DEFAULT_THEME_CONTRAST);
   if (typeof window !== 'undefined') {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
