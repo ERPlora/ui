@@ -115,8 +115,9 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
   y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga y no es
-  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también,
-  aunque la página lo apague mientras guarda cada cantidad: quien toca dos veces «+» quiere dos más.
+  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también:
+  si la página lo apaga mientras guarda la cantidad que pidió, su «−» y su «+» siguen encendidos y cuentan, porque quien
+  toca dos veces «+» quiere dos más.
 - **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista
   en vivo que ya enseña el cambio) no dice que la acción falló: si el servidor rechaza como conflicto (409) la misma
   orden, con la misma dirección y el mismo cuerpo, mientras la primera va de camino o hasta 1 s después de que saliera
@@ -273,7 +274,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** cuántos de algo: uno menos, la cifra y uno más, con botones de 44 px que se tocan bien con el dedo. Solo pide (`change`, con la cantidad como la lee el servidor: «2», «0.532»); la cifra enseña lo que guarda la página, así que una cantidad rechazada vuelve sola. La cifra también se escribe, sin separar los miles («1500»).
 - **Úsalo cuando** se cambia cuántos de algo: la línea de una cuenta o de un pedido, un plato antes de añadirlo, una opción que se puede repetir.
 - **No lo uses cuando** es un importe → `MoneyInput`; es un número de una página de ajustes → `SettingsNumberField`.
-- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled`, `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
+- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled` (apagado; si la página lo apaga en cuanto recibe una cantidad, mientras la guarda, uno menos y uno más siguen contando desde la cantidad pedida y lo que cuentan se pide al acabar de guardar: dos toques rápidos al «+» piden dos más), `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
 - **Ionic:** `ion-button`.
 
 ### `ReorderList`
