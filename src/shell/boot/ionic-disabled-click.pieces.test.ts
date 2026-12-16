@@ -169,28 +169,51 @@ describe('a double tap on a button that runs an action, the second tap attended 
   });
 });
 
+/** A `QuantityStepper` on a page that turns it off while it saves each figure, as the till does: what it was asked, one
+ *  of its buttons and the page done, with the figure it keeps. */
+function stepperOnASavingPage(button: 'minus' | 'plus', props: { quantity: number; min?: number }) {
+  const asked: string[] = [];
+  const wrapper = mount(QuantityStepper as Component, {
+    props: {
+      ...props,
+      onChange: (quantity: string) => {
+        asked.push(quantity);
+        void wrapper.setProps({ disabled: true });
+      },
+    },
+    attachTo: document.body,
+    global: { plugins: [createShellI18n({ locale: 'en' })] },
+  });
+  mounted.push(wrapper);
+  const el = wrapper.get(`[data-testid="quantity-stepper-${button}"]`).element as HTMLElement & { disabled?: boolean };
+  const saved = async (quantity: number) => {
+    await wrapper.setProps({ quantity, disabled: false });
+    await settle();
+  };
+  return { asked, wrapper, el, saved };
+}
+
 describe('a quick repeat on a control tapped again on purpose', () => {
   it('a QuantityStepper whose page turns it off while each figure is saved, as the till does, counts every tap', async () => {
-    const asked: string[] = [];
-    const wrapper = mount(QuantityStepper as Component, {
-      props: {
-        quantity: 1,
-        onChange: (quantity: string) => {
-          asked.push(quantity);
-          void wrapper.setProps({ disabled: true });
-        },
-      },
-      attachTo: document.body,
-      global: { plugins: [createShellI18n({ locale: 'en' })] },
-    });
-    mounted.push(wrapper);
-    const plus = wrapper.get('[data-testid="quantity-stepper-plus"]').element as HTMLElement & { disabled?: boolean };
+    const { asked, wrapper, el: plus, saved } = stepperOnASavingPage('plus', { quantity: 1 });
     tap(plus, 1000);
     await settle();
-    expect(plus.disabled).toBe(true);
-    await wrapper.setProps({ quantity: 2, disabled: false });
-    tap(plus, 1300);
+    expect(wrapper.props('disabled')).toBe(true);
+    tap(plus, 1150);
     await settle();
-    expect(asked).toEqual(['2', '3']);
+    await saved(2);
+    tap(plus, 1450);
+    await saved(3);
+    expect(asked).toEqual(['2', '3', '4']);
+  });
+
+  it('a QuantityStepper at its floor turns «−» off by itself; on again when the page refuses the figure, a quick tap counts', async () => {
+    const { asked, el: minus, saved } = stepperOnASavingPage('minus', { quantity: 2, min: 1 });
+    tap(minus, 1000);
+    await settle();
+    expect(minus.disabled).toBe(true);
+    await saved(2);
+    tap(minus, 1300);
+    expect(asked).toEqual(['1', '1']);
   });
 });
