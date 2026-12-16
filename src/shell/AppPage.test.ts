@@ -120,6 +120,18 @@ describe('AppPage: section tabbar', () => {
     wrapper.get('ion-footer.section-tabbar > ion-toolbar > ion-segment').element as HTMLElement & { value?: string };
   const buttonsOf = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('ion-segment.tabbar ion-segment-button');
 
+  /** Two tabs bound to a route, on the route of «Security». */
+  async function onSecurity() {
+    const routed: Tab[] = [
+      { id: 'profile', label: 'Profile', icon: 'ion:person-outline', to: '/account/profile' },
+      { id: 'security', label: 'Security', icon: 'ion:lock-closed-outline', to: '/account/security' },
+    ];
+    const mounted = mountTabs({ tabs: routed });
+    await mounted.router.push('/account/security');
+    await flushPromises();
+    return mounted;
+  }
+
   it('renders no tabbar without tabs, nor with an empty list', () => {
     expect(mountPage().find('ion-footer').exists()).toBe(false);
     expect(mountTabs({ tabs: [] }).wrapper.find('ion-footer').exists()).toBe(false);
@@ -162,13 +174,7 @@ describe('AppPage: section tabbar', () => {
   });
 
   it('tabs bound to a route: the active one is the route, and selecting one replaces the address (no history entry per tab)', async () => {
-    const routed: Tab[] = [
-      { id: 'profile', label: 'Profile', icon: 'ion:person-outline', to: '/account/profile' },
-      { id: 'security', label: 'Security', icon: 'ion:lock-closed-outline', to: '/account/security' },
-    ];
-    const { wrapper, router } = mountTabs({ tabs: routed });
-    await router.push('/account/security');
-    await flushPromises();
+    const { wrapper, router } = await onSecurity();
     expect(segmentOf(wrapper).value).toBe('security');
 
     const replace = vi.spyOn(router, 'replace');
@@ -181,13 +187,7 @@ describe('AppPage: section tabbar', () => {
   });
 
   it('a tab whose route a guard keeps («Keep editing») leaves the strip on the screen’s tab, and the next tap asks again', async () => {
-    const routed: Tab[] = [
-      { id: 'profile', label: 'Profile', icon: 'ion:person-outline', to: '/account/profile' },
-      { id: 'security', label: 'Security', icon: 'ion:lock-closed-outline', to: '/account/security' },
-    ];
-    const { wrapper, router } = mountTabs({ tabs: routed });
-    await router.push('/account/security');
-    await flushPromises();
+    const { wrapper, router } = await onSecurity();
     const keepEditing = vi.fn(() => false);
     router.beforeEach(keepEditing);
     // Ionic checks the touched tab itself before it emits ionChange.
