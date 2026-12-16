@@ -28,6 +28,14 @@ describe('Combo: the field', () => {
     expect(popover(w).get('[role="listbox"]').attributes('aria-label')).toBe('Assigned to');
   });
 
+  it('without a label, keeps Ionic default placement: a floating one hides the empty field and its placeholder', async () => {
+    const w = mountCombo({ label: undefined, ariaLabel: 'Assigned to', placeholder: 'Pick a person…' });
+    await settle();
+    const input = field(w).element as El;
+    expect(input.labelPlacement).toBe('start');
+    expect(input.placeholder).toBe('Pick a person…');
+  });
+
   it('hands its name to its ion-input, so the form around it can tell which field was corrected', async () => {
     const w = mountCombo({ name: 'country_code' });
     await settle();

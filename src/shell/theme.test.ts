@@ -175,9 +175,21 @@ describe('transparency (the glass of floating surfaces, or the same design opaqu
 });
 
 describe('interface scale', () => {
-  it('offers the five percentages with 100 as the default', () => {
-    expect(THEME_SCALES).toEqual([80, 90, 100, 110, 120]);
-    expect(themeScale.value).toBe(100);
+  const SIZE_KEY = 'erplora.device.interface-size';
+  let device: Map<string, string>;
+
+  beforeEach(() => {
+    device = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => device.get(key) ?? null,
+      setItem: (key: string, value: string) => void device.set(key, value),
+      removeItem: (key: string) => void device.delete(key),
+    });
+    setThemeScale(100);
+  });
+
+  it('offers the seven percentages from 60 to 120', () => {
+    expect(THEME_SCALES).toEqual([60, 70, 80, 90, 100, 110, 120]);
   });
 
   it.each(THEME_SCALES)('applies %s%% to the whole document', (scale) => {
@@ -193,25 +205,54 @@ describe('interface scale', () => {
     expect(html.style.zoom).toBe('100%');
   });
 
-  it('bootTheme paints the current scale', () => {
-    setThemeScale(110);
+  it('the size chosen is remembered on this device', () => {
+    expect(setThemeScale(60)).toBe(true);
+    expect(device.get(SIZE_KEY)).toBe('60');
+  });
+
+  it('a device that does not keep it still paints it and says so', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    });
+    expect(setThemeScale(70)).toBe(false);
+    expect(html.style.zoom).toBe('70%');
+  });
+
+  it('bootTheme paints the size this device remembers', () => {
+    device.set(SIZE_KEY, '70');
     html.style.zoom = '';
     bootTheme();
-    expect(html.style.zoom).toBe('110%');
+    expect(themeScale.value).toBe(70);
+    expect(html.style.zoom).toBe('70%');
   });
 
-  it('resetUserThemePreferences restores 100', () => {
+  it('bootTheme on a device that remembers nothing, or a size it does not offer, paints 100', () => {
+    setThemeScale(110);
+    device.clear();
+    bootTheme();
+    expect(html.style.zoom).toBe('100%');
+    device.set(SIZE_KEY, '65');
+    bootTheme();
+    expect(themeScale.value).toBe(100);
+  });
+
+  it('the person who leaves takes neither their appearance nor the size of the device with them', () => {
     setThemeScale(120);
     resetUserThemePreferences();
-    expect(themeScale.value).toBe(100);
-    expect(html.style.zoom).toBe('100%');
+    expect(themeScale.value).toBe(120);
+    expect(html.style.zoom).toBe('120%');
   });
 
-  it('applyUserThemePreferences accepts the scale without changing the existing arguments', () => {
-    applyUserThemePreferences('dark', 'forest', 'ocean', 120);
+  it("applyUserThemePreferences paints the person's mode and palette and keeps the device's size", () => {
+    setThemeScale(80);
+    applyUserThemePreferences('dark', 'forest', 'ocean');
     expect(html.classList.contains('ion-palette-dark')).toBe(true);
     expect(html.getAttribute('data-ep-palette')).toBe('forest');
-    expect(html.style.zoom).toBe('120%');
+    expect(themeScale.value).toBe(80);
+    expect(html.style.zoom).toBe('80%');
   });
 });
 

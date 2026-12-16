@@ -2,9 +2,9 @@
 // ConfirmDialog's confirmation), a DataTable row action, with `loading` or left on while it runs, and a settings page's
 // «Save». With the shell's guard, as a tablet does it: a double tap 0.15 s apart whose second tap the page attends once
 // the action is done. The action goes out once; a tap after a double tap starts it again.
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Component, nextTick, shallowRef } from 'vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Component, shallowRef } from 'vue';
 
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.vue';
 import { mountTable, viewport } from '../../components/DataTable/__tests__/harness';
@@ -13,7 +13,7 @@ import { mountModal } from '../../components/FormModal/__tests__/form-modal';
 import SettingsFormFooter from '../../components/FormModal/SettingsFormFooter.vue';
 import QuantityStepper from '../../components/QuantityStepper/QuantityStepper.vue';
 import { createShellI18n } from '../i18n';
-import { stopClicksOnDisabledButtons } from './ionic-disabled-click';
+import { guardedPage, settle, tap } from './__tests__/guarded-page';
 
 vi.mock('@ionic/vue', async (importOriginal) =>
   (await import('../../components/FormModal/__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal),
@@ -26,27 +26,11 @@ interface Piece {
   finish(): Promise<void>;
 }
 
-const mounted: VueWrapper[] = [];
-let release: () => void = () => undefined;
+const mounted = guardedPage();
 
 beforeEach(() => {
   viewport(false);
-  release = stopClicksOnDisabledButtons(document);
 });
-
-afterEach(() => {
-  release();
-  for (const wrapper of mounted.splice(0)) wrapper.unmount();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-});
-
-async function settle(): Promise<void> {
-  for (let i = 0; i < 3; i++) {
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-}
 
 /** A dialog whose page runs its command on `submit` and passes `pending` back, as every page does. */
 function dialog(component: 'FormModal' | 'ConfirmDialog'): Piece {
@@ -132,13 +116,6 @@ function settingsSave(): Piece {
   };
 }
 
-/** A tap on `el` touched at `at` (`timeStamp`), whenever the page gets to it. */
-function tap(el: Element, at: number): void {
-  const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 });
-  Object.defineProperty(event, 'timeStamp', { value: at });
-  el.dispatchEvent(event);
-}
-
 /** Each piece, and whether it turns its button off while the action runs. */
 const PIECES: Array<[string, () => Piece, boolean]> = [
   ['FormModal «Save»', () => dialog('FormModal'), true],
@@ -169,28 +146,51 @@ describe('a double tap on a button that runs an action, the second tap attended 
   });
 });
 
+/** A `QuantityStepper` on a page that turns it off while it saves each figure, as the till does: what it was asked, one
+ *  of its buttons and the page done, with the figure it keeps. */
+function stepperOnASavingPage(button: 'minus' | 'plus', props: { quantity: number; min?: number }) {
+  const asked: string[] = [];
+  const wrapper = mount(QuantityStepper as Component, {
+    props: {
+      ...props,
+      onChange: (quantity: string) => {
+        asked.push(quantity);
+        void wrapper.setProps({ disabled: true });
+      },
+    },
+    attachTo: document.body,
+    global: { plugins: [createShellI18n({ locale: 'en' })] },
+  });
+  mounted.push(wrapper);
+  const el = wrapper.get(`[data-testid="quantity-stepper-${button}"]`).element as HTMLElement & { disabled?: boolean };
+  const saved = async (quantity: number) => {
+    await wrapper.setProps({ quantity, disabled: false });
+    await settle();
+  };
+  return { asked, wrapper, el, saved };
+}
+
 describe('a quick repeat on a control tapped again on purpose', () => {
   it('a QuantityStepper whose page turns it off while each figure is saved, as the till does, counts every tap', async () => {
-    const asked: string[] = [];
-    const wrapper = mount(QuantityStepper as Component, {
-      props: {
-        quantity: 1,
-        onChange: (quantity: string) => {
-          asked.push(quantity);
-          void wrapper.setProps({ disabled: true });
-        },
-      },
-      attachTo: document.body,
-      global: { plugins: [createShellI18n({ locale: 'en' })] },
-    });
-    mounted.push(wrapper);
-    const plus = wrapper.get('[data-testid="quantity-stepper-plus"]').element as HTMLElement & { disabled?: boolean };
+    const { asked, wrapper, el: plus, saved } = stepperOnASavingPage('plus', { quantity: 1 });
     tap(plus, 1000);
     await settle();
-    expect(plus.disabled).toBe(true);
-    await wrapper.setProps({ quantity: 2, disabled: false });
-    tap(plus, 1300);
+    expect(wrapper.props('disabled')).toBe(true);
+    tap(plus, 1150);
     await settle();
-    expect(asked).toEqual(['2', '3']);
+    await saved(2);
+    tap(plus, 1450);
+    await saved(3);
+    expect(asked).toEqual(['2', '3', '4']);
+  });
+
+  it('a QuantityStepper at its floor turns «−» off by itself; on again when the page refuses the figure, a quick tap counts', async () => {
+    const { asked, el: minus, saved } = stepperOnASavingPage('minus', { quantity: 2, min: 1 });
+    tap(minus, 1000);
+    await settle();
+    expect(minus.disabled).toBe(true);
+    await saved(2);
+    tap(minus, 1300);
+    expect(asked).toEqual(['1', '1']);
   });
 });

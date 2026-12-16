@@ -114,11 +114,6 @@
       "count": 1
     }
   },
-  "src/shell/theme.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "src/testing/mail.ts": {
     "max-params": {
       "count": 1

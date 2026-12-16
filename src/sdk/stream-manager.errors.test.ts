@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, isUnauthorized } from "./errors";
+import { ApiError, fieldErrors, isUnauthorized } from "./errors";
 import { settle, setup, recorder, errorFrame, idOf, goLive } from "./__tests__/stream-manager-harness";
 
 describe("createStreamManager: errors", () => {
@@ -21,6 +21,18 @@ describe("createStreamManager: errors", () => {
     expect(stats.errors()).toEqual([]);
     expect(call.aborted()).toBe(false);
     expect(h.manager.status()).toBe("live");
+  });
+
+  it("hands a query's refusal of a field to its subscription, read like a form's", async () => {
+    const h = setup();
+    const list = recorder();
+    h.manager.subscribe("demo.item.list", {}, list.fn);
+    const call = await goLive(h);
+    const reason = "That period has not started yet.";
+    const refusal = { id: idOf(call, "demo.item.list"), error: { code: "invalid_payload", message: reason, fields: { period: reason } } };
+    call.push(`event: error\ndata: ${JSON.stringify(refusal)}\n\n`);
+    await settle();
+    expect(list.errors().map(fieldErrors)).toEqual([{ period: reason }]);
   });
 
   it("delivers a stream-level error (no id) to every subscription", async () => {

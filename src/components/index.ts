@@ -38,4 +38,5 @@ export * from './SupportChat';
 export * from './Inbox';
 export * from './FileDrop';
 export * from './ViewTabs';
+export * from './PrivacyNotice';
 export { useOnline } from './online';
