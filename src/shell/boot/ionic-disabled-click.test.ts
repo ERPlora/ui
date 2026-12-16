@@ -104,6 +104,26 @@ describe('stopClicksOnDisabledButtons', () => {
     expect(taps()).toBe(2);
   });
 
+  it('a tap on the same row action after a click elsewhere is a tap of its own, and its «⋮» always opens', async () => {
+    release = stopClicksOnDisabledButtons(document);
+    const row = document.createElement('div');
+    row.className = 'data-table__actions';
+    document.body.append(row);
+    const edit = button();
+    const more = button();
+    more.host.setAttribute('aria-haspopup', 'menu');
+    row.append(edit.host, more.host);
+    const dialog = document.createElement('div');
+    document.body.append(dialog);
+    tap(edit.host, 1000);
+    tap(dialog, 1100);
+    tap(edit.host, 1200);
+    expect(edit.taps()).toBe(2);
+    tap(more.host, 1300);
+    tap(more.host, 1350);
+    expect(more.taps()).toBe(2);
+  });
+
   it('a quick tap on another button reaches it', async () => {
     release = stopClicksOnDisabledButtons(document);
     const first = button({ startsAction: true });

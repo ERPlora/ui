@@ -3,15 +3,15 @@
 // `:disabled="pending"` ran its command twice. And a tablet busy with that command attends the second tap of a double
 // tap late, once the command is done and the button is on again, so it ran twice all the same. The shell stops both
 // before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
-// touched within a double tap of it. A tap started an action when it turned its button off, or when the button is an
-// action of a list row, which some pages leave on while it runs. A button that stays on and is no row's action (a
-// stepper, a till tile) takes every repeated tap.
+// touched within a double tap of it with no other click in between. A tap started an action when it turned its button
+// off, or when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
+// opens a menu). A button that stays on and is no row's action (a stepper, a till tile) takes every repeated tap.
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
 type MaybeButton = EventTarget & { tagName?: string; disabled?: boolean; closest?: (selector: string) => Element | null };
 
-/** Where `DataTable` puts a row's actions: never a control tapped again on purpose. */
-const ROW_ACTIONS = '.data-table__actions';
+/** A row's action in `DataTable`, never a control tapped again on purpose; its «⋮» opens a menu and starts nothing. */
+const ROW_ACTION = '.data-table__actions > ion-button:not([aria-haspopup])';
 
 const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
 const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
@@ -40,8 +40,10 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
       event.stopImmediatePropagation();
       return;
     }
+    // A click anywhere else ends the double tap: the next tap on the button is one of its own.
+    last = null;
     if (!button) return;
-    const tap: Tap = { button, at: event.timeStamp, startedAction: button.closest?.(ROW_ACTIONS) != null };
+    const tap: Tap = { button, at: event.timeStamp, startedAction: button.closest?.(ROW_ACTION) === button };
     last = tap;
     // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
     const judge = (): void =>
