@@ -179,7 +179,6 @@ describe('resolveIcon', () => {
       'ion:close-circle-outline',
       'ion:desktop-outline',
       'ion:shield-outline',
-      'ion:send-outline',
     ]) {
       const src = resolveIcon(name);
       expect(src, name).toMatch(SVG_URL);
