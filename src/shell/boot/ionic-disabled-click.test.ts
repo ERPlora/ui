@@ -127,6 +127,22 @@ describe('stopClicksOnDisabledButtons', () => {
     expect(more.taps()).toBe(2);
   });
 
+  it('the repeat on a «Save» that submits its form is stopped: the click Ionic makes on its hidden button is no tap', async () => {
+    release = stopClicksOnDisabledButtons(document);
+    const form = document.createElement('form');
+    form.addEventListener('submit', (event) => event.preventDefault());
+    const { host, taps } = button({ startsAction: true });
+    const hidden = document.createElement('button');
+    form.append(host, hidden);
+    document.body.append(form);
+    // An `ion-button type="submit"` submits by clicking a hidden button it adds to the form.
+    host.addEventListener('click', () => hidden.click());
+    tap(host, 1000);
+    await actionDone(host);
+    expect(tap(host, 1150)).toBe(false);
+    expect(taps()).toBe(1);
+  });
+
   it('a quick tap on another button reaches it', async () => {
     release = stopClicksOnDisabledButtons(document);
     const first = button({ startsAction: true });

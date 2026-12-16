@@ -113,7 +113,8 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
   y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga y no es
-  acción de una fila (un `QuantityStepper`, una baldosa del TPV) recibe todos los toques, por rápidos que sean.
+  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también,
+  aunque la página lo apague mientras guarda cada cantidad: quien toca dos veces «+» quiere dos más.
 - **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista
   en vivo que ya enseña el cambio) no dice que la acción falló: si el servidor rechaza como conflicto (409) la misma
   orden, con la misma dirección y el mismo cuerpo, mientras la primera va de camino o hasta 1 s después de que saliera

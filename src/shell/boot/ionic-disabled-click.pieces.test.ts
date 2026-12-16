@@ -11,6 +11,7 @@ import { mountTable, viewport } from '../../components/DataTable/__tests__/harne
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 import { mountModal } from '../../components/FormModal/__tests__/form-modal';
 import SettingsFormFooter from '../../components/FormModal/SettingsFormFooter.vue';
+import QuantityStepper from '../../components/QuantityStepper/QuantityStepper.vue';
 import { createShellI18n } from '../i18n';
 import { stopClicksOnDisabledButtons } from './ionic-disabled-click';
 
@@ -165,5 +166,31 @@ describe('a double tap on a button that runs an action, the second tap attended 
     tap(piece.button(), 1000 + DOUBLE_TAP_MS);
     await settle();
     expect(piece.runs()).toBe(2);
+  });
+});
+
+describe('a quick repeat on a control tapped again on purpose', () => {
+  it('a QuantityStepper whose page turns it off while each figure is saved, as the till does, counts every tap', async () => {
+    const asked: string[] = [];
+    const wrapper = mount(QuantityStepper as Component, {
+      props: {
+        quantity: 1,
+        onChange: (quantity: string) => {
+          asked.push(quantity);
+          void wrapper.setProps({ disabled: true });
+        },
+      },
+      attachTo: document.body,
+      global: { plugins: [createShellI18n({ locale: 'en' })] },
+    });
+    mounted.push(wrapper);
+    const plus = wrapper.get('[data-testid="quantity-stepper-plus"]').element as HTMLElement & { disabled?: boolean };
+    tap(plus, 1000);
+    await settle();
+    expect(plus.disabled).toBe(true);
+    await wrapper.setProps({ quantity: 2, disabled: false });
+    tap(plus, 1300);
+    await settle();
+    expect(asked).toEqual(['2', '3']);
   });
 });

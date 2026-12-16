@@ -5,13 +5,17 @@
 // before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
 // touched within a double tap of it with no other click in between. A tap started an action when it turned its button
 // off, or when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
-// opens a menu). A button that stays on and is no row's action (a stepper, a till tile) takes every repeated tap.
+// opens a menu). A button that stays on and is no row's action (a till tile) takes every repeated tap, and so does a
+// stepper, even when its page turns it off while each figure is saved: whoever taps «+» twice wants two more.
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
 type MaybeButton = EventTarget & Partial<Pick<Element, 'tagName' | 'closest' | 'hasAttribute' | 'shadowRoot'>> & { disabled?: boolean };
 
 /** Where `DataTable` puts a row's actions, never a control tapped again on purpose. */
 const ROW_ACTIONS = '.data-table__actions';
+
+/** A `QuantityStepper`, tapped again on purpose. */
+const STEPPER = '.ep-quantity';
 
 /** It opens a menu (a row's «⋮») and starts nothing. Ionic moves the attribute to the button it paints inside. */
 const opensMenu = (button: MaybeButton): boolean =>
@@ -20,6 +24,10 @@ const opensMenu = (button: MaybeButton): boolean =>
 const isRowAction = (button: MaybeButton): boolean => button.closest?.(ROW_ACTIONS) != null && !opensMenu(button);
 
 const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
+
+/** The click an `ion-button type="submit"` makes, for each tap on it, on a hidden button of its form: nobody's tap. */
+const isIonicSubmit = (event: Event): boolean => !event.isTrusted && (event as MouseEvent).detail === 0;
+
 const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
 
 /** A tap that reached a button: when the finger touched it and whether it started an action. */
@@ -46,9 +54,10 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
       event.stopImmediatePropagation();
       return;
     }
+    if (!button && isIonicSubmit(event)) return;
     // A click anywhere else ends the double tap: the next tap on the button is one of its own.
     last = null;
-    if (!button) return;
+    if (!button || button.closest?.(STEPPER)) return;
     const tap: Tap = { button, at: event.timeStamp, startedAction: isRowAction(button) };
     last = tap;
     // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
