@@ -7,6 +7,7 @@
 import { computed, type ComputedRef, type MaybeRefOrGetter, shallowRef, toValue } from 'vue';
 import type { Router } from 'vue-router';
 
+import { readDeviceSetting, writeDeviceSetting } from './device-settings';
 import { NOT_FOUND_ROUTE } from './router';
 
 export interface ShellSidebarItem {
@@ -30,11 +31,21 @@ export interface ShellSidebar {
   groups: ShellSidebarItem[][];
 }
 
+const RAIL_SETTING = 'side-menu';
+
+const folded = shallowRef(readDeviceSetting(RAIL_SETTING) !== 'open');
+
 /**
  * The pinned menu folded to a rail of icons (≥lg): the topbar's toggle (AppTopbar) sets it and the
- * split pane takes `.rail` (App.vue). Not remembered across page loads.
+ * split pane takes `.rail` (App.vue). It starts folded, and the device remembers it, for whoever uses it.
  */
-export const railCollapsed = shallowRef(false);
+export const railCollapsed = computed({
+  get: () => folded.value,
+  set: (value: boolean) => {
+    folded.value = value;
+    writeDeviceSetting(RAIL_SETTING, value ? 'folded' : 'open');
+  },
+});
 
 /** Does `path` open a screen of this router, and not the 404 that catches every other address? */
 function hasScreen(router: Router, path: string): boolean {

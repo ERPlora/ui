@@ -41,7 +41,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
 - saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
-- que el dispositivo recuerde un ajuste suyo para quien lo use (el tamaño de la interfaz), no la cuenta →
+- que el dispositivo recuerde un ajuste suyo para quien lo use (el tamaño de la interfaz, el menú lateral recogido), no la cuenta →
   `readDeviceSetting` / `writeDeviceSetting`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
@@ -455,7 +455,7 @@ habla de un sitio concreto de la pantalla → en línea.
 ### `readDeviceSetting`, `writeDeviceSetting`
 `import { readDeviceSetting, writeDeviceSetting } from '@erplora/ui/shell'`
 - **Para qué sirve:** lo que recuerda este dispositivo, sea quien sea quien entre en él: el tamaño de la interfaz de Mi
-  perfil (`setThemeScale` ya lo guarda). Va en el `localStorage` del navegador con el prefijo `erplora.device.`, así que
+  perfil (`setThemeScale` ya lo guarda) y si el menú lateral del Hub está recogido. Va en el `localStorage` del navegador con el prefijo `erplora.device.`, así que
   vale para el dispositivo y la dirección del negocio, y un almacenamiento que no deja guardar (bloqueado o lleno) no
   guarda nada y no rompe nada.
 - **Úsalo cuando** el ajuste depende de la pantalla y no de la persona: un tamaño, un panel recogido.
@@ -872,8 +872,10 @@ La barra de toda tabla con `listQuery` usa dos piezas de la carcasa: `chrome.exp
 un fichero y lo guarda (sin ella no hay «Descargar»), y `chrome.tableTools()`, las piezas del proyecto que tocan ahora (se lee
 dentro de un `computed`, así que puede seguir a la sesión y devolver solo lo que la persona puede usar). Ver `DataTable`.
 
-El menú lateral del Hub (`createShell({ sidebar })`) lleva al pie el código QR «Ábrelo en el móvil» y, debajo, la pieza
-del proyecto (`chrome.sidebarFooter`). Las entradas van antes que el pie: si el menú mide menos de 832 px de alto (en
+El menú lateral del Hub (`createShell({ sidebar })`) nace recogido a sus iconos desde 992 px de ancho, y el botón de la
+barra lo abre y lo recoge; el dispositivo recuerda cómo se dejó, para quien lo use y en todas las pantallas
+(`readDeviceSetting`). Por debajo de ese ancho es el cajón, siempre con sus textos. Lleva al pie el código QR «Ábrelo en
+el móvil» y, debajo, la pieza del proyecto (`chrome.sidebarFooter`). Las entradas van antes que el pie: si el menú mide menos de 832 px de alto (en
 píxeles de la página, con el tamaño de la interfaz que elige la persona), el código se pliega a una fila que lo enseña en
 un `ion-popover` al tocarla. Lo que la pieza del proyecto añada al pie cuenta en ese alto.
 
