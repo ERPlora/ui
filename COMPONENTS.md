@@ -287,7 +287,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** un color de un formulario: una muestra que abre la paleta del sistema y el texto hexadecimal al lado.
 - **Úsalo cuando** la persona elige un color libre (los colores de marca de su web).
 - **No lo uses cuando** se escoge entre unos pocos colores fijos → `ion-select` o `ion-radio-group`.
-- **API:** `v-model` (`#rrggbb`; un texto que no es un color no se emite y se marca al salir), `label`, `disabled`, `testid`.
+- **API:** `v-model` (`#rrggbb` mientras el texto es un color; si no lo es, el texto tal como se escribe, para que el formulario sepa que ha cambiado y no lo dé por guardado; se marca al salir del campo), `label`, `disabled`, `testid`.
 - **Ionic:** `ion-item`, `ion-input`, con el `<input type="color">` nativo.
 
 ### `ImageUpload`
