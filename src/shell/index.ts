@@ -9,6 +9,7 @@ export { patchIonicOnDefine } from './boot/ionic-registry-hook';
 export type { CustomElementPatch } from './boot/ionic-registry-hook';
 export { bootIonicFillMode, FILL_MODE_CONTROLS } from './boot/ionic-fill';
 export { bootIonicSelectInterface, SELECT_INTERFACE_CONTROLS } from './boot/ionic-select-interface';
+export { tapStartedAnAction } from './boot/ionic-disabled-click';
 export {
   bootIonicSelectText,
   defaultSelectText,

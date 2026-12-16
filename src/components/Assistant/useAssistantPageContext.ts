@@ -9,6 +9,12 @@ export interface AssistantPageContext {
   icon: string;
   title: string;
   subtitle?: string;
+  /** What the panel asks while its conversation is empty («What do you want to answer?»), in place of the host's start. */
+  prompt?: string;
+  /** Beside `prompt`, a request the person sends with a tap. */
+  suggestion?: string;
+  /** The words of the assistant's box while it is empty («Ask for a change»), in place of its own. */
+  placeholder?: string;
 }
 
 interface Declared {

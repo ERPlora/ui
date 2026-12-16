@@ -2,9 +2,9 @@
 // ConfirmDialog's confirmation), a DataTable row action, with `loading` or left on while it runs, and a settings page's
 // «Save». With the shell's guard, as a tablet does it: a double tap 0.15 s apart whose second tap the page attends once
 // the action is done. The action goes out once; a tap after a double tap starts it again.
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Component, nextTick, shallowRef } from 'vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Component, shallowRef } from 'vue';
 
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog.vue';
 import { mountTable, viewport } from '../../components/DataTable/__tests__/harness';
@@ -13,7 +13,7 @@ import { mountModal } from '../../components/FormModal/__tests__/form-modal';
 import SettingsFormFooter from '../../components/FormModal/SettingsFormFooter.vue';
 import QuantityStepper from '../../components/QuantityStepper/QuantityStepper.vue';
 import { createShellI18n } from '../i18n';
-import { stopClicksOnDisabledButtons } from './ionic-disabled-click';
+import { guardedPage, settle, tap } from './__tests__/guarded-page';
 
 vi.mock('@ionic/vue', async (importOriginal) =>
   (await import('../../components/FormModal/__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal),
@@ -26,27 +26,11 @@ interface Piece {
   finish(): Promise<void>;
 }
 
-const mounted: VueWrapper[] = [];
-let release: () => void = () => undefined;
+const mounted = guardedPage();
 
 beforeEach(() => {
   viewport(false);
-  release = stopClicksOnDisabledButtons(document);
 });
-
-afterEach(() => {
-  release();
-  for (const wrapper of mounted.splice(0)) wrapper.unmount();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-});
-
-async function settle(): Promise<void> {
-  for (let i = 0; i < 3; i++) {
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-}
 
 /** A dialog whose page runs its command on `submit` and passes `pending` back, as every page does. */
 function dialog(component: 'FormModal' | 'ConfirmDialog'): Piece {
@@ -130,13 +114,6 @@ function settingsSave(): Piece {
       pending.value = false;
     },
   };
-}
-
-/** A tap on `el` touched at `at` (`timeStamp`), whenever the page gets to it. */
-function tap(el: Element, at: number): void {
-  const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 });
-  Object.defineProperty(event, 'timeStamp', { value: at });
-  el.dispatchEvent(event);
 }
 
 /** Each piece, and whether it turns its button off while the action runs. */
