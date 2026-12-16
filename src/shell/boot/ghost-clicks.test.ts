@@ -86,6 +86,25 @@ describe('stopGhostClicks', () => {
     expect(next.clicks()).toBe(1);
   });
 
+  it('takes a row that opens on a tap for a control of its own: the repeat that lands on the next row is stopped', () => {
+    release = stopGhostClicks(document);
+    const [first, below] = [control('div'), control('div')];
+    first.el.tabIndex = 0;
+    below.el.tabIndex = 0;
+    tapOn(first.el, 1000);
+    tapOn(below.el, 1150);
+    expect(below.clicks()).toBe(0);
+  });
+
+  it('still takes for the same spot a repeat as far from the first as a repeated tap falls', () => {
+    release = stopGhostClicks(document);
+    const add = control();
+    const next = control();
+    tapOn(add.el, 1000, { x: 600, y: 400 });
+    tapOn(next.el, 1150, { x: 600, y: 400 + DOUBLE_TAP_SLOP });
+    expect(next.clicks()).toBe(0);
+  });
+
   it('lets through a tap on another control further from the first than a repeated tap falls', () => {
     release = stopGhostClicks(document);
     const add = control();
