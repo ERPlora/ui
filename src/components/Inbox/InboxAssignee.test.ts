@@ -48,7 +48,10 @@ describe('InboxAssignee', () => {
     const search = vi.fn().mockResolvedValue([MARTA]);
     const wrapper = mountAssignee({ assignee: MARTA, canAssign: true, search });
     const combo = wrapper.findComponent(Combo);
-    expect(combo.props()).toMatchObject({ modelValue: { id: 'u-marta', label: 'Marta' }, search, label: 'Assigned to', clearable: false });
+    expect(combo.props()).toMatchObject({ modelValue: { id: 'u-marta', label: 'Marta' }, search, ariaLabel: 'Assigned to', clearable: false });
+    // The row already says «Assigned to»: the field does not float a second one.
+    expect(combo.props('label')).toBeUndefined();
+    expect(wrapper.text().match(/Assigned to/g)).toHaveLength(1);
     expect(combo.props()).toMatchObject({ placeholder: 'Choose a person…', emptyLabel: 'Nobody matches', testid: 'inbox-assignee' });
     expect(part(wrapper, 'assigned').exists()).toBe(false);
     combo.vm.$emit('update:modelValue', { id: 'u-ana', label: 'Ana' });

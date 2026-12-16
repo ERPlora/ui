@@ -18,6 +18,16 @@ describe('Combo: the field', () => {
     expect(input.value).toBe('España');
   });
 
+  it('with an ariaLabel and no label, names the field and its list without painting a label', async () => {
+    const w = mountCombo({ label: undefined, ariaLabel: 'Assigned to' });
+    await settle();
+    expect((field(w).element as El).label).toBeUndefined();
+    expect(native(w).getAttribute('aria-label')).toBe('Assigned to');
+    await field(w).trigger('click');
+    await settle();
+    expect(popover(w).get('[role="listbox"]').attributes('aria-label')).toBe('Assigned to');
+  });
+
   it('hands its name to its ion-input, so the form around it can tell which field was corrected', async () => {
     const w = mountCombo({ name: 'country_code' });
     await settle();
