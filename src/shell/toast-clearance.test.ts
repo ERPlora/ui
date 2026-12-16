@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { CLEARANCE_GAP_PX, clearOfControls, type StackRoom } from './toast-clearance';
+import { CLEARANCE_GAP_PX, clearOfControls, placeClearOfControls, SHORT_STRETCH_PX, type StackRoom } from './toast-clearance';
 
 interface Placed {
   el: Element;
@@ -154,5 +154,62 @@ describe('the top of the top stack, clear of the controls of the screen', () => 
     const tiles = Array.from({ length: 13 }, (_, row) => at(element('<ion-button></ion-button>'), 16, row * 50, 359, row * 50 + 44));
     screen([at(element('<div class="ion-page"></div>'), 0, 0, 375, 667), ...tiles]);
     expect(clearOfControls(TOP, [])).toBeUndefined();
+  });
+});
+
+// Online orders › Orders on a tablet held sideways: the card of a new order under the bar at the right lay on the first
+// row's «Accept» and «Reject», and a tap meant for «Accept» landed on the card. A toast and that card follow one rule.
+describe('a notice of the shell placed clear of the controls under it', () => {
+  /** The card of a new notice under the bar of a tablet held sideways (1280 × 800): 380 wide, 153 high, at y=72. */
+  const CARD = { edge: 'top', left: 880, right: 1260, height: 153, start: 72 } as const;
+  const MIDDLE = 400;
+  const page = () => at(element('<div class="ion-page"></div>'), 0, 0, 1280, 800);
+
+  it('stays where it stands when nothing under it is a control', () => {
+    screen([page(), at(element('<h2>Orders</h2>'), 900, 90, 1100, 120)]);
+    expect(placeClearOfControls(CARD, MIDDLE, [])).toEqual({ at: 72, seeThrough: false });
+  });
+
+  it('moves past the controls at its edge to the first band clear of them, a short stretch at most', () => {
+    screen([page(), at(element('<ion-searchbar></ion-searchbar>'), 900, 88, 1240, 132)]);
+    expect(placeClearOfControls(CARD, MIDDLE, [])).toEqual({ at: 132 + CLEARANCE_GAP_PX, seeThrough: false });
+  });
+
+  it('with no band clear of controls within the stretch, keeps its place and lets taps through', () => {
+    screen([
+      page(),
+      at(element('<ion-searchbar></ion-searchbar>'), 900, 88, 1240, 132),
+      at(element('<div role="button">Total</div>'), 880, 150, 1000, 190),
+      at(element('<ion-button>Accept</ion-button>'), 1171, 201, 1215, 245),
+      at(element('<ion-button>Reject</ion-button>'), 1219, 201, 1263, 245),
+      at(element('<ion-button>Accept</ion-button>'), 1171, 254, 1215, 298),
+    ]);
+    expect(placeClearOfControls(CARD, MIDDLE, [])).toEqual({ at: 72, seeThrough: true });
+  });
+
+  it('goes as far as the stretch and its height reach from where it stands, no further', () => {
+    const below = CARD.start + SHORT_STRETCH_PX - CLEARANCE_GAP_PX;
+    screen([page(), at(element('<ion-button>Accept</ion-button>'), 1171, 72, 1215, below)]);
+    expect(placeClearOfControls(CARD, MIDDLE, [])).toEqual({ at: below + CLEARANCE_GAP_PX, seeThrough: false });
+    screen([page(), at(element('<ion-button>Accept</ion-button>'), 1171, 72, 1215, below + 1)]);
+    expect(placeClearOfControls(CARD, MIDDLE, [])).toEqual({ at: 72, seeThrough: true });
+  });
+
+  it('never into the half of the window past `middle`, however far the stretch would reach', () => {
+    screen([page(), at(element('<ion-button>Accept</ion-button>'), 1171, 72, 1215, 100)]);
+    expect(placeClearOfControls(CARD, 200 + CARD.height, [])).toEqual({ at: 100 + CLEARANCE_GAP_PX, seeThrough: false });
+    expect(placeClearOfControls(CARD, 100 + CARD.height, [])).toEqual({ at: 72, seeThrough: true });
+  });
+
+  it('at the bottom edge rises the same way, never above the middle', () => {
+    screen([page(), at(element('<ion-button>Download QR</ion-button>'), 716, 680, 804, 724)]);
+    expect(placeClearOfControls({ ...ROOM, start: FLOOR }, MIDDLE, [])).toEqual({ at: 680 - CLEARANCE_GAP_PX, seeThrough: false });
+    expect(placeClearOfControls({ ...ROOM, start: FLOOR }, 700, [])).toEqual({ at: FLOOR, seeThrough: true });
+  });
+
+  it('looks through its own elements to what a tap would reach without them', () => {
+    const card = element('<article><ion-button>See the orders</ion-button></article>');
+    screen([page(), at(element('<h2>Orders</h2>'), 900, 90, 1100, 120)], [at(card.firstElementChild!, 1100, 160, 1200, 200), at(card, 880, 72, 1260, 225)]);
+    expect(placeClearOfControls(CARD, MIDDLE, [card])).toEqual({ at: 72, seeThrough: false });
   });
 });

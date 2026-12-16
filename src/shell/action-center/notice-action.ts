@@ -9,7 +9,7 @@ import type { ActionNotice } from './types';
 
 /** Runs the notice through the central store; only this UI layer knows navigation and error feedback. */
 export function useNoticeAction() {
-  const { runAction, closePanel } = useActionCenter();
+  const { runAction, closePanel, settleArrival } = useActionCenter();
   const router = useRouter();
   const { t } = useI18n();
 
@@ -18,6 +18,7 @@ export function useNoticeAction() {
       const destination = await runAction(notice, which);
       if (!destination) return;
       closePanel();
+      settleArrival();
       if ('to' in destination) await router.push(destination.to);
       else openExternalLink(destination.href, event ?? new Event('click'));
     } catch {
