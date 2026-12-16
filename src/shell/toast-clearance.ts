@@ -1,9 +1,14 @@
-// Where the bottom stack of toasts sits clear of the controls of the screen: a toast over a button takes the tap meant for
-// the button. What lies under the stack is read as the browser hit-tests a tap there, with the toasts left out, so a
-// control hidden behind a dialog, scrolled out of its box or under another layer does not count.
+// Where a notice of the shell (a stack of toasts, the card of a new notice) sits clear of the controls of the screen: a
+// notice over a button takes the tap meant for the button. What lies under it is read as the browser hit-tests a tap
+// there, with the notice left out, so a control hidden behind a dialog, scrolled out of its box or under another layer
+// does not count.
 
 /** Room between the stack and a control below it. */
 export const CLEARANCE_GAP_PX = 12;
+
+/** How far a notice moves from its edge to clear the controls under it: past a bar of buttons or a floating button at
+ *  its edge, never towards the middle of the screen. Further than that it keeps its place and lets taps through. */
+export const SHORT_STRETCH_PX = 120;
 
 /** Whatever a tap acts on: native and Ionic controls, ARIA widgets and anything that takes the focus (a row that opens). */
 const CONTROLS = [
@@ -106,4 +111,25 @@ export function clearOfControls(room: StackRoom, toasts: readonly Element[]): nu
     at = past(room, at, control);
   }
   return undefined;
+}
+
+/** A notice where it would stand on its edge, before it moves clear of the controls under it. */
+export type NoticeRoom = Omit<StackRoom, 'limit'>;
+
+/** Where a notice stands (`at`, as `start` of its room), and whether it found no room and lets taps through. */
+export interface Placement {
+  at: number;
+  seeThrough: boolean;
+}
+
+/**
+ * Where a notice stands clear of the controls under it, reading the screen without `own` (its own elements): within a
+ * short stretch of where it would stand and never past `middle`, the half of the window of the other edge. With no room
+ * there it keeps its place and lets a tap through to the screen, but on its own buttons.
+ */
+export function placeClearOfControls(room: NoticeRoom, middle: number, own: readonly Element[]): Placement {
+  const reach = SHORT_STRETCH_PX + room.height;
+  const limit = room.edge === 'top' ? Math.min(middle, room.start + reach) : Math.max(middle, room.start - reach);
+  const clear = clearOfControls({ ...room, limit }, own);
+  return clear === undefined ? { at: room.start, seeThrough: true } : { at: clear, seeThrough: false };
 }

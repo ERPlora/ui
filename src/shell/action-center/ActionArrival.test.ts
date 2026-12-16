@@ -152,13 +152,36 @@ describe('ActionArrival', () => {
     mountArrival();
     await show();
     const card = wrapper!.get('[data-testid="action-arrival"]');
-    await card.trigger('mouseenter');
+    card.element.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(useActionCenter().arrival.value?.id).toBe(notice.id);
     await card.trigger('focusin');
-    await card.trigger('mouseleave');
+    card.element.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
     vi.advanceTimersByTime(5000);
     await flushPromises();
     expect(wrapper!.find('[data-testid="action-arrival"]').exists()).toBe(true);
     await card.trigger('focusout', { relatedTarget: document.body });
+    vi.advanceTimersByTime(4000);
+    await flushPromises();
+    expect(useActionCenter().arrival.value).toBeUndefined();
+  });
+
+  // Online orders › Orders on the QA's tablet: a finger on the card held it still for over a minute. After a tap the
+  // browser sends the mouse events of a pointer over it, which read as the mouse resting on the card.
+  it('a finger on the card holds it only while it touches: lifted, the card goes to the bell in its time', async () => {
+    mountArrival();
+    await show();
+    const card = wrapper!.get('[data-testid="action-arrival"]').element;
+    card.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));
+    card.dispatchEvent(pointer('pointerdown', 100, 0));
+    vi.advanceTimersByTime(5000);
+    await flushPromises();
+    expect(useActionCenter().arrival.value?.id).toBe(notice.id);
+    card.dispatchEvent(pointer('pointerup', 100, 80));
+    card.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'touch' }));
+    card.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    card.dispatchEvent(new MouseEvent('mouseenter'));
     vi.advanceTimersByTime(4000);
     await flushPromises();
     expect(useActionCenter().arrival.value).toBeUndefined();
