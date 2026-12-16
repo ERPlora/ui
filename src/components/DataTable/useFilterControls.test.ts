@@ -2,16 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { nextTick, ref } from 'vue';
 
 import type { LabelParams } from './labels';
-import type { DataTableColumn, DataTableLabelKey } from './types';
+import type { DataTableColumn, DataTableFilters, DataTableLabelKey } from './types';
 import { useFilterControls } from './useFilterControls';
 
 type Row = { id: string };
 /** The label's key, and the column it names: the texts themselves are the catalogue's business. */
 const label = (key: DataTableLabelKey, params?: LabelParams): string => (params ? `${key}(${params.label})` : key);
 
-function setup(errors?: Record<string, string>) {
+function setup(errors?: Record<string, string>, filters: DataTableFilters = {}) {
   const filterErrors = ref(errors);
-  return { filterErrors, ...useFilterControls<Row>({ filterErrors: () => filterErrors.value, label }) };
+  const applied = ref(filters);
+  return { filterErrors, applied, ...useFilterControls<Row>({ filterErrors: () => filterErrors.value, applied: () => applied.value, label }) };
 }
 const column = (key: string, filter: DataTableColumn<Row>['filter']): DataTableColumn<Row> => ({ key, label: 'Price', filter });
 
@@ -43,6 +44,16 @@ describe('useFilterControls', () => {
     c.filterErrors.value = { amount_from: 'Not a number' };
     await nextTick();
     expect([c.errorOf('amount_from'), c.refused.value]).toEqual(['Not a number', true]);
+  });
+
+  it('the panel closed, a filter still applied with the value its message judged says it again; another value waits for the page', () => {
+    const c = setup({ amount_from: 'Not a number', amount_to: 'Not a number' }, { amount_from: 'x', amount_to: 'y' });
+    c.answerError('amount_from');
+    c.answerError('amount_to');
+    expect(c.refused.value).toBe(false);
+    c.applied.value = { amount_from: 'x', amount_to: '12' };
+    c.settleAnswers();
+    expect([c.errorOf('amount_from'), c.errorOf('amount_to'), c.refused.value]).toEqual(['Not a number', undefined, true]);
   });
 
   it('a yes/no offers yes then no, a select its options, any other filter none', () => {

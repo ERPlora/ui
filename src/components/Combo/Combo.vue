@@ -304,7 +304,7 @@ watchEffect(() => {
     <ion-input
       mode="md"
       fill="outline"
-      label-placement="floating"
+      :label-placement="label ? 'floating' : 'start'"
       :name="name"
       :label="label"
       :aria-label="ariaLabel"

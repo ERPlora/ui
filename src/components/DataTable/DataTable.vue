@@ -112,7 +112,7 @@ const { filterPanelOpen, showFunnel, panelIsSheet, openFilterPanel, closeFilterP
   filterColumns: () => filterColumns.value,
   setFilters,
 });
-const filterControls = useFilterControls<T>({ filterErrors: () => props.filterErrors, label });
+const filterControls = useFilterControls<T>({ filterErrors: () => props.filterErrors, applied: () => filterValues.value, label });
 const { refused } = filterControls;
 const sorting = useColumnSort<T>({
   serverSide: () => props.serverSide,

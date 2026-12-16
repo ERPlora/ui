@@ -4,8 +4,9 @@
 // tap late, once the command is done and the button is on again, so it ran twice all the same. The shell stops both
 // before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
 // touched within a double tap of it with no other click in between. A tap started an action when it turned its button
-// off, or when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
-// opens a menu). A button that stays on and is no row's action (a till tile) takes every repeated tap, and so does a
+// off, when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
+// opens a menu), or when its page said so (`tapStartedAnAction`): bringing or saving a file leaves the button on. A
+// button that stays on, is no row's action and starts no file (a till tile) takes every repeated tap, and so does a
 // stepper, even when its page turns it off while each figure is saved: whoever taps «+» twice wants two more.
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
@@ -25,8 +26,12 @@ const isRowAction = (button: MaybeButton): boolean => button.closest?.(ROW_ACTIO
 
 const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
 
-/** The click an `ion-button type="submit"` makes, for each tap on it, on a hidden button of its form: nobody's tap. */
-const isIonicSubmit = (event: Event): boolean => !event.isTrusted && (event as MouseEvent).detail === 0;
+/** A plain button or a link (a file of a message): only its page says that a tap on it started an action. */
+const isPlainButton = (node: MaybeButton): boolean => node.tagName === 'BUTTON' || node.tagName === 'A';
+
+/** A click made by code and nobody's tap: the one an `ion-button type="submit"` makes, for each tap on it, on a hidden
+ *  button of its form, or a page's on its own link to save a file. */
+const isMadeByCode = (event: Event): boolean => !event.isTrusted && (event as MouseEvent).detail === 0;
 
 const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
 
@@ -35,6 +40,15 @@ interface Tap {
   button: MaybeButton;
   at: number;
   startedAction: boolean;
+}
+
+/** Marks the tap that the guard installed last is attending, or attended last. */
+let markTheLastTap: () => void = () => undefined;
+
+/** Says that the tap the page is attending started an action that leaves its button on: bringing or saving a file. Its
+ *  quick repeat on the same button is then one tap, as on a button that turns off. */
+export function tapStartedAnAction(): void {
+  markTheLastTap();
 }
 
 /** Stops every click on or inside a disabled `ion-button` of `target`, and every quick repeat of a tap that started an
@@ -48,18 +62,20 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
 
   const onClick = (event: Event): void => {
     const path = event.composedPath() as MaybeButton[];
-    const button = path.find(isButton);
+    const ionButton = path.find(isButton);
+    const button = ionButton ?? path.find(isPlainButton);
     if (path.some(isDisabledButton) || (button && repeatsTheLast(button, event))) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
     }
-    if (!button && isIonicSubmit(event)) return;
+    if (!ionButton && isMadeByCode(event)) return;
     // A click anywhere else ends the double tap: the next tap on the button is one of its own.
     last = null;
     if (!button || button.closest?.(STEPPER)) return;
     const tap: Tap = { button, at: event.timeStamp, startedAction: isRowAction(button) };
     last = tap;
+    if (!ionButton) return;
     // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
     const judge = (): void =>
       queueMicrotask(() => {
@@ -67,6 +83,13 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
       });
     button.addEventListener('click', judge, { once: true });
   };
+  const mark = (): void => {
+    if (last) last.startedAction = true;
+  };
+  markTheLastTap = mark;
   target.addEventListener('click', onClick, true);
-  return () => target.removeEventListener('click', onClick, true);
+  return () => {
+    target.removeEventListener('click', onClick, true);
+    if (markTheLastTap === mark) markTheLastTap = () => undefined;
+  };
 }

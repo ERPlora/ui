@@ -5,14 +5,14 @@
  * - `params` may be a value, a ref or a getter; a change of content (deep) re-subscribes: the open stream
  *   runs only the new query, the others are left alone. The old data stays visible, with `status`
  *   `loading`, until the new result arrives.
- * - In an Ionic page, `ionViewDidLeave` and unmounting release the subscription after a 2 s grace,
- *   so a quick back-navigation reuses it without the server running it again; `ionViewWillEnter`
- *   resumes. The data is never cleared while away.
+ * - In an Ionic page, or in any component inside one, the page's `ionViewDidLeave` and unmounting release the
+ *   subscription after a 2 s grace, so a quick back-navigation reuses it without the server running it again; the
+ *   page's `ionViewWillEnter` resumes. A page kept under the one on view follows nothing. The data is never cleared
+ *   while away.
  * - `data` is the server result with the optimistic overlays of `useCommand` applied.
  * - `status`: `reconnecting` while the stream recovers, `error` after an error frame (data kept),
  *   `loading` until the first result of the current params, then `live`.
  */
-import { onIonViewDidLeave, onIonViewWillEnter } from "@ionic/vue";
 import {
   computed,
   getCurrentInstance,
@@ -28,6 +28,7 @@ import {
 import type { ApiError } from "./errors";
 import { type LiveClient, useLiveClient } from "./live-client";
 import type { InputOf, OpName, OutputOf } from "./operations";
+import { followPage } from "./page-on-view";
 import type { LiveSubscription, StreamStatus, SubEvent } from "./stream-manager";
 import { stableJson } from "./subscriptions";
 
@@ -144,17 +145,24 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
     if (subId === viewId.value) overlayVersion.value++;
   });
 
-  if (instance) {
-    onMounted(start);
-    onIonViewDidLeave(stop);
-    onIonViewWillEnter(() => {
-      if (instance.isMounted) start();
+  const page = instance
+    ? followPage(instance, {
+        leave: stop,
+        enter: () => {
+          if (instance.isMounted) start();
+        },
+      })
+    : undefined;
+  if (page) {
+    onMounted(() => {
+      if (page.onView) start();
     });
   } else {
     start();
   }
   if (getCurrentScope()) {
     onScopeDispose(() => {
+      page?.stop();
       stop();
       stopOverlays();
     });

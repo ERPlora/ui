@@ -52,7 +52,8 @@ export interface DataTableProps<T> {
    *  filters panel behind the toolbar's funnel; never in the column chooser (`DataTableFilterField`). */
   filterFields?: DataTableFilterField[];
   /** What the server refused (a 422's `fieldErrors`, or the page's own reading of an amount), by
-   *  filter name: painted under its control until that value changes; the funnel turns red. */
+   *  filter name: painted under its control, and the funnel turns red. As the message of a form field, it is gone while
+   *  that value is corrected in the filters panel, and back once the panel closes with that value still applied. */
   filterErrors?: Record<string, string>;
   /** Sort, page and search are the parent's: they are emitted, never applied to `rows`. */
   serverSide?: boolean;
