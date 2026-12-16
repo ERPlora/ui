@@ -35,6 +35,8 @@ const props = withDefaults(
     rowActions: (row: T) => DataTableActionCell<T>;
     /** The key of the opened row. */
     expanded: string | null;
+    /** The key of the row the page shows beside the list. */
+    current?: string | null;
     selectable?: boolean;
     /** Every row on screen is selected. */
     allSelected?: boolean;
@@ -55,6 +57,7 @@ const props = withDefaults(
     testid?: string;
   }>(),
   {
+    current: null,
     selectable: false,
     allSelected: false,
     selection: () => new Set<string>(),
@@ -211,6 +214,7 @@ const colWidth = (column: DataTableColumn<T>): string => {
             :title="titleOf(row)"
             :expandable="hidden.length > 0"
             :expanded="isOpen(row, index)"
+            :current="current != null && keyOf(row) === current"
             :child-id="childId(row, index)"
             :actions="rowActions(row)"
             :selectable="selectable"

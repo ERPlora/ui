@@ -213,6 +213,9 @@ export interface DataTableColumn<T = Record<string, unknown>> {
    *  or no is named by the values `'true'` and `'false'`, as the server matches it; the words the column shows for an
    *  empty value («Unassigned»), by `''`, which the Hub's server writes. Without them an empty value stays empty. */
   exportOptions?: DataTableFilterOption[];
+  /** Only the download writes it: the table never paints it (in the table, under the row or among the columns to
+   *  choose), for a datum another column already shows inside its cell (the subject under the contact). */
+  exportOnly?: boolean;
 }
 
 /** A row action label: fixed text, or read from the row (it is also the accessible name unless `ariaLabel`). */
