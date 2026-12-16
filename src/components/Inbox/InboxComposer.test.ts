@@ -227,6 +227,20 @@ describe('InboxComposer', () => {
     expect(part(mountComposer({ assistantDraft: true }, {}, 'es'), 'assistant-draft').text()).toContain('Borrador del asistente');
   });
 
+  it('marks for a moment the part of the text the assistant just changed, over the text and unheard', () => {
+    expect(part(mountComposer({ modelValue: 'Hola' }), 'changed').exists()).toBe(false);
+    const wrapper = mountComposer({ modelValue: 'Hola Lucía,\nel jueves a las 10.', changed: { start: 12, end: 30 } });
+    const changed = part(wrapper, 'changed');
+    expect(changed.attributes('aria-hidden')).toBe('true');
+    expect(changed.text()).toBe('Hola Lucía,\nel jueves a las 10.');
+    expect(changed.find('mark').text()).toBe('el jueves a las 10');
+  });
+
+  it('marks nothing while the text is locked, nor past its end', () => {
+    expect(part(mountComposer({ modelValue: 'Hola', changed: { start: 0, end: 4 }, sending: true }), 'changed').exists()).toBe(false);
+    expect(part(mountComposer({ modelValue: 'Hola', changed: { start: 2, end: 9 } }), 'changed').exists()).toBe(false);
+  });
+
   it('folds the quoted text behind «…», which shows and hides it', async () => {
     expect(part(mountComposer(), 'quote-toggle').exists()).toBe(false);
     const wrapper = mountComposer({}, { quote: () => h('p', { 'data-testid': 'quote' }, 'On Tue, Lucía wrote:') });

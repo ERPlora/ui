@@ -43,6 +43,8 @@ const props = withDefaults(
     error?: string;
     /** The text is the assistant's: marked, with «Undo». */
     assistantDraft?: boolean;
+    /** The part of the text the assistant just changed (`start`, `end`): marked over the text for a moment. */
+    changed?: { start: number; end: number } | null;
     /** The internal note is being saved. */
     notePending?: boolean;
     /** Why the internal note was not added, under its box. */
@@ -65,6 +67,7 @@ const props = withDefaults(
     disabled: false,
     error: '',
     assistantDraft: false,
+    changed: null,
     notePending: false,
     noteError: undefined,
     testid: undefined,
@@ -106,6 +109,12 @@ const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const part = (name: string) => (props.testid ? `${props.testid}-${name}` : undefined);
 const active = computed(() => props.modes.find((each) => each.value === mode.value) ?? props.modes[0]);
 const locked = computed(() => props.disabled || props.sending);
+const marked = computed(() => {
+  const range = props.changed;
+  if (!range || locked.value || range.end > text.value.length || range.start >= range.end) return null;
+  const all = text.value;
+  return { before: all.slice(0, range.start), part: all.slice(range.start, range.end), after: all.slice(range.end) };
+});
 const sendable = computed(() => !locked.value && (props.canSend ?? text.value.trim() !== ''));
 const quoteOpen = ref(false);
 const quoteLabel = computed(() => t(quoteOpen.value ? 'inbox.composer.hideQuote' : 'inbox.composer.showQuote'));
@@ -207,6 +216,15 @@ function onKeydown(event: KeyboardEvent): void {
           @ion-input="text = String($event.detail.value ?? '')"
           @keydown="onKeydown"
         />
+        <div
+          v-if="marked"
+          :key="`${changed?.start}-${changed?.end}-${text.length}`"
+          class="inbox-composer__changed"
+          aria-hidden="true"
+          :data-testid="part('changed')"
+        >
+          <span>{{ marked.before }}</span><mark>{{ marked.part }}</mark><span>{{ marked.after }}</span>
+        </div>
       </div>
       <div
         v-if="assistantDraft"
@@ -350,7 +368,34 @@ function onKeydown(event: KeyboardEvent): void {
   padding: 10px 14px;
 }
 .inbox-composer__text {
+  position: relative;
   padding: 4px 10px 6px 14px;
+}
+/* What the assistant just changed, painted over the text in the text's own type, fades away to leave the text. */
+.inbox-composer__changed {
+  position: absolute;
+  z-index: 1;
+  inset: 4px 10px auto 14px;
+  padding-top: 10px;
+  background: var(--ion-card-background);
+  color: var(--ion-text-color);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  animation: inbox-composer-changed 0.6s ease 4s forwards;
+}
+.inbox-composer__changed mark {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ion-color-warning) 38%, transparent);
+  color: inherit;
+}
+@keyframes inbox-composer-changed {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 .inbox-composer__text ion-textarea {
   --padding-start: 0;
