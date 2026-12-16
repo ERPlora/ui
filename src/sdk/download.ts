@@ -2,6 +2,7 @@
 // comes back only when the answer IS that file (its `Content-Type`): an API error, a proxy's page or JSON with a 200
 // rejects with the API's error instead, so a 503 is never saved as `pdf.json`. No answer, or a file cut halfway,
 // rejects with `network_error` (status 0) like `api.call`. Saving the file is the page's job.
+import { tapStartedAnAction } from "../shell/boot/ionic-disabled-click";
 import { ApiError, parseErrorEnvelope } from "./errors";
 import { sdkMessage } from "./messages";
 
@@ -34,6 +35,8 @@ export async function fetchFile(
   accept: string,
   fetchImpl: FetchImpl = (target, init) => globalThis.fetch(target, init),
 ): Promise<FetchedFile> {
+  // A button that brings a file stays on while it comes: its quick repeat is the same tap, not a second download.
+  tapStartedAnAction();
   let res: Response;
   try {
     res = await fetchImpl(url, { headers: { Accept: accept }, credentials: "same-origin" });
