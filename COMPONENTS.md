@@ -41,6 +41,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
 - saber si el dispositivo tiene red, para avisar en cuanto la pierde → `useOnline`
+- que el dispositivo recuerde un ajuste suyo para quien lo use (el tamaño de la interfaz), no la cuenta →
+  `readDeviceSetting` / `writeDeviceSetting`
 - un aviso que exige una acción y sigue siendo verdad hasta que se resuelve → el centro de avisos del shell
   (`createShell({ actionNotices })`, `useActionCenter`), nunca un toast ni una caja suelta en la página
 - que una pantalla suene cuando llega algo (una comanda nueva en Cocina, un mensaje nuevo en el Chat) → `Chime`
@@ -81,7 +83,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - en una bandeja de conversaciones (la de WhatsApp, la de correo): a quién está asignada / su estado / una nota interna
   en el hilo / la pestaña para escribirla → `InboxAssignee` / `InboxStatusChoice` / `InboxNote` / `InboxNoteForm`; el
   redactor al pie del hilo / su «Enviar más tarde» / de quién es el borrador o quién está escribiendo →
-  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; sus filtros son los de `DataTable` (`filters`,
+  `InboxComposer` / `SendLaterButton` / `InboxDraftLine`; cambiar la hora de lo ya programado → `SendLaterDialog`; sus filtros son los de `DataTable` (`filters`,
   `filterFields`), que en el teléfono salen en una hoja
 - que las listas de un texto (los pasos de una guía, unos puntos) enseñen su número o su viñeta → la clase
   `ep-prose` en el contenedor del texto
@@ -113,8 +115,9 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
   y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga y no es
-  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también,
-  aunque la página lo apague mientras guarda cada cantidad: quien toca dos veces «+» quiere dos más.
+  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también:
+  si la página lo apaga mientras guarda la cantidad que pidió, su «−» y su «+» siguen encendidos y cuentan, porque quien
+  toca dos veces «+» quiere dos más.
 - **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista
   en vivo que ya enseña el cambio) no dice que la acción falló: si el servidor rechaza como conflicto (409) la misma
   orden, con la misma dirección y el mismo cuerpo, mientras la primera va de camino o hasta 1 s después de que saliera
@@ -271,7 +274,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** cuántos de algo: uno menos, la cifra y uno más, con botones de 44 px que se tocan bien con el dedo. Solo pide (`change`, con la cantidad como la lee el servidor: «2», «0.532»); la cifra enseña lo que guarda la página, así que una cantidad rechazada vuelve sola. La cifra también se escribe, sin separar los miles («1500»).
 - **Úsalo cuando** se cambia cuántos de algo: la línea de una cuenta o de un pedido, un plato antes de añadirlo, una opción que se puede repetir.
 - **No lo uses cuando** es un importe → `MoneyInput`; es un número de una página de ajustes → `SettingsNumberField`.
-- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled`, `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
+- **API:** `quantity` (número o texto decimal), `min` (0; uno menos espera ahí), `max` (uno más espera ahí), `decimals` (se escriben decimales, para un peso; si no, unidades enteras), `unit` (se enseña salvo «ud»), `disabled` (apagado; si la página lo apaga en cuanto recibe una cantidad, mientras la guarda, uno menos y uno más siguen contando desde la cantidad pedida y lo que cuentan se pide al acabar de guardar: dos toques rápidos al «+» piden dos más), `label`, `decreaseLabel`, `increaseLabel` (lo que lee un lector de pantalla; «Cantidad», «Uno menos» y «Uno más» por defecto), `testid` (`-minus`, `-field`, `-unit`, `-plus`); evento `change`.
 - **Ionic:** `ion-button`.
 
 ### `ReorderList`
@@ -428,7 +431,7 @@ habla de un sitio concreto de la pantalla → en línea.
 
 ### `useActionCenter`, `useQuietActionNotices`, `connectActionCenter`
 `import { useActionCenter, useQuietActionNotices } from '@erplora/ui/shell'`
-- **Para qué sirve:** avisos permanentes que exigen que el usuario haga algo y siguen siendo verdad al recargar (factura sin pagar, datos fiscales que faltan). La app entrega una fuente de `ActionNotice`; no monta campana, tira fija ni banner propios. La campana los resume y abre su panel; un aviso nuevo llega como tarjeta bajo la barra superior. Desde la tableta la campana con avisos es una píldora con el anillo del plazo, el número y el icono del aviso más grave; en el teléfono ocupa lo que un botón: el anillo con la campana y el número en una insignia sobre su esquina, del color del aviso más grave, sin el icono aparte (su nombre para el lector sigue diciendo la gravedad).
+- **Para qué sirve:** avisos permanentes que exigen que el usuario haga algo y siguen siendo verdad al recargar (factura sin pagar, datos fiscales que faltan). La app entrega una fuente de `ActionNotice`; no monta campana, tira fija ni banner propios. La campana los resume y abre su panel; un aviso nuevo llega como tarjeta bajo la barra superior, que sigue la regla de los toasts: baja por debajo de los controles de la pantalla o de la hoja abierta que taparía (las herramientas de una lista, los botones de su primera fila), un tramo corto como mucho (120 px) y nunca a la mitad de abajo; si en ese tramo no hay una franja libre de controles, se queda en su sitio y deja pasar el toque a lo que tiene debajo, salvo en sus propios botones (el de su acción y el que la manda a la campana). El ratón encima la detiene; un dedo, solo mientras toca: al levantarlo, se va a la campana a su tiempo. En cuanto su botón lleva a otra pantalla o a otro sitio, se va a la campana. Desde la tableta la campana con avisos es una píldora con el anillo del plazo, el número y el icono del aviso más grave; en el teléfono ocupa lo que un botón: el anillo con la campana y el número en una insignia sobre su esquina, del color del aviso más grave, sin el icono aparte (su nombre para el lector sigue diciendo la gravedad).
 - **Úsalo cuando** el proyecto da la fuente de sus avisos a `createShell({ actionNotices })`: el shell pinta la campana en `AppTopbar`, la tarjeta de llegada y el panel. `useQuietActionNotices` silencia las llegadas del centro de avisos mientras hay un flujo delicado abierto (el cobro).
 - **No lo uses cuando** confirma lo que la persona acaba de hacer → `toast`; solo tiene sentido junto a lo que afecta → `InlineFeedback`.
 - **Piezas internas:** la campana (`ActionBell`), la tarjeta de llegada y el panel son piezas internas del centro de avisos y no se exportan; las monta el shell. Una app no las usa directamente.
@@ -449,6 +452,19 @@ habla de un sitio concreto de la pantalla → en línea.
 - **Úsalo cuando** una pantalla dice que está sin conexión («Reconectando…», una tecla que se apaga) o deja de ofrecer lo que necesita internet.
 - **No lo uses cuando** hay que saber si contesta el servidor: con red, un servidor caído o una red que no sale a internet siguen dando `true`; eso lo dice el estado de `useLive` (`reconnecting`) o el error de la orden.
 - **API:** `useOnline()` devuelve una ref de solo lectura, `true` con red; deja de escuchar al terminar su componente o su ámbito.
+
+### `readDeviceSetting`, `writeDeviceSetting`
+`import { readDeviceSetting, writeDeviceSetting } from '@erplora/ui/shell'`
+- **Para qué sirve:** lo que recuerda este dispositivo, sea quien sea quien entre en él: el tamaño de la interfaz de Mi
+  perfil (`setThemeScale` ya lo guarda). Va en el `localStorage` del navegador con el prefijo `erplora.device.`, así que
+  vale para el dispositivo y la dirección del negocio, y un almacenamiento que no deja guardar (bloqueado o lleno) no
+  guarda nada y no rompe nada.
+- **Úsalo cuando** el ajuste depende de la pantalla y no de la persona: un tamaño, un panel recogido.
+- **No lo uses cuando** es una preferencia de la persona que la sigue a cualquier dispositivo (el idioma, el tema, la
+  paleta): eso va en su perfil, por la API.
+- **API:** `readDeviceSetting(name)` devuelve el texto guardado o `null`; `writeDeviceSetting(name, value)` lo guarda y
+  devuelve si el dispositivo lo ha guardado (`false`: solo vale hasta recargar, y lo dice una vez en la consola).
+- **Ionic:** ninguno.
 
 ### `InlineFeedback`
 `import { InlineFeedback } from '@erplora/ui/components'`
@@ -783,6 +799,14 @@ puede poner delante «A mí» y «Sin asignar»), `boolean` y `date`; en el tel�
 - **API:** props `timeZone` (la zona IANA del negocio), `max` (el instante más tardío, ISO 8601, como el final de las 24 horas de WhatsApp), `notice` (una línea bajo el día del diálogo que dice por qué hay un máximo), `disabled`, `pickOnly` (sin menú: el reloj abre el diálogo; el botón anuncia un diálogo en vez de un menú), `now` (ahora; el reloj del aparato al abrir el menú, salvo que un test lo fije) y `testid` (el del botón; las opciones llevan `-morning`, `-noon` y `-pick`, y el diálogo `-dialog`, con `-dialog-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC).
 - **Ionic:** `ion-button`, `ion-popover`, `ion-list`, `ion-item`, con `HubIcon`, `FormModal` y `DateTimeField`.
 
+### `SendLaterDialog`
+`import { SendLaterDialog } from '@erplora/ui/components'`
+- **Para qué sirve:** el diálogo «Enviar más tarde» de `SendLaterButton` por sí solo, para cambiar la hora de lo que ya está programado desde un botón o una acción de fila que la página abre ella misma («Cambiar la hora» en el hilo o en la lista de programados): `DateTimeField` desde mañana a las 9:00, nada antes de `now` ni después de `max`, «Programar» apagado con la razón mientras falte algo, y «¿Descartar los cambios?» al cerrarlo con otro día u otra hora elegidos.
+- **Úsalo cuando** una pantalla reprograma algo ya programado y no hay un reloj junto a Enviar.
+- **No lo uses cuando** se programa desde el redactor → `SendLaterButton`, que lo abre solo; se elige una fecha en un formulario → `DateTimeField`.
+- **API:** `v-model:open`, props `timeZone` (la zona IANA del negocio), `now` (ahora: nada antes se elige; la página lo toma al abrirlo), `max`, `notice` y `testid` (el del diálogo; `-at` en el día y la hora); evento `schedule(at)`, con el instante elegido en ISO 8601 (UTC), tras el que se cierra.
+- **Ionic:** ninguno propio: `FormModal` y `DateTimeField`.
+
 ### `InboxDraftLine`
 `import { InboxDraftLine } from '@erplora/ui/components'`
 - **Para qué sirve:** la línea que dice, con el avatar de la persona, de quién es el borrador de una conversación y cuándo se guardó («Borrador de Marta · guardado ayer 19:32», sobre fondo de aviso) o que alguien está escribiendo una respuesta ahora («Marta está escribiendo una respuesta», con tres puntos que parpadean salvo con la preferencia de menos movimiento), como en Front o Help Scout; el lector de pantalla la oye al aparecer. Cuando la página lo permite lleva **Tomar el borrador**, que se apaga con su rueda mientras se pide.
@@ -878,7 +902,8 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   la sangría de una lista: el reset del tema se los quita a todas las listas, y la clase `ep-prose` en el contenedor
   del texto se los devuelve, sin un `list-style` propio en la página (`src/shell/theme/prose.css`, que carga
   `createShell`). Una lista que no es texto (un menú, unas filas, unas etiquetas) no la lleva.
-- El tamaño de la interfaz de Mi perfil (80–120 %) es un `zoom` en `<html>` (`setThemeScale`). Lo que el navegador mide
+- El tamaño de la interfaz de Mi perfil (60–120 %) es un `zoom` en `<html>` (`setThemeScale`), que recuerda el dispositivo
+  para quien lo use (`readDeviceSetting`), no la cuenta. Lo que el navegador mide
   (`getBoundingClientRect`, el tamaño de la ventana) sale en píxeles de pantalla, y un `top`, `left` o `max-height` se
   escribe en los de la página: una pieza que coloca algo junto a otra cosa divide lo medido por `cssZoomOf(el)`
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los

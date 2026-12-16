@@ -3,9 +3,11 @@
 // twice). It only says what was asked (`change`, as the server reads a quantity: «2», «0.532»); the figure shows what
 // the page keeps, so a refused quantity puts the field back by itself. Whole units unless `decimals`, where a weight
 // or a time is typed in the reader's language («0,532») and shows its unit. The field holds the figure as a person
-// types it, ungrouped («1500»). One less and one more wait at `min` and `max`.
+// types it, ungrouped («1500»). One less and one more wait at `min` and `max`. A page that turns the stepper off while
+// it saves the figure just asked still gets every tap: one less and one more keep counting from that figure, and what
+// they count meanwhile is asked once the page has saved, so two quick taps on «+» ask for two more.
 import { IonButton } from '@ionic/vue';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { decimalMark } from '../format';
@@ -51,8 +53,15 @@ const value = computed(() => Number(props.quantity));
 const separator = computed(() => decimalMark(locale.value));
 /** The figure as typed: without trailing zeros, the locale's mark, ungrouped. */
 const shown = computed(() => String(value.value).replace('.', separator.value));
-const lessDisabled = computed(() => props.disabled || value.value <= props.min);
-const moreDisabled = computed(() => props.disabled || (props.max !== undefined && value.value >= props.max));
+/** The figure last asked while the page saves it, and the one − and + have counted to since. */
+const asked = shallowRef<number | null>(null);
+const counted = shallowRef<number | null>(null);
+const saving = computed(() => props.disabled && asked.value !== null);
+const off = computed(() => props.disabled && !saving.value);
+/** What − and + count from. */
+const base = computed(() => (saving.value ? (counted.value ?? asked.value ?? value.value) : value.value));
+const lessDisabled = computed(() => off.value || base.value <= props.min);
+const moreDisabled = computed(() => off.value || (props.max !== undefined && base.value >= props.max));
 
 function reset(): void {
   if (field.value) field.value.value = shown.value;
@@ -66,11 +75,33 @@ function within(next: number): boolean {
   return next >= props.min && (props.max === undefined || next <= props.max);
 }
 
+function ask(next: number): void {
+  asked.value = next;
+  emit('change', String(next));
+  // A page that does not turn the stepper off as it takes the figure is done with it.
+  void nextTick(() => {
+    if (!props.disabled) asked.value = null;
+  });
+}
+
 /** One less or one more, no further than the floor and the ceiling: one less of half a kilo asks none. */
 function step(by: number): void {
-  const next = Math.min(props.max ?? Infinity, Math.max(props.min, value.value + by));
-  if (next !== value.value) emit('change', String(Math.round(next * 1000) / 1000));
+  const next = Math.round(Math.min(props.max ?? Infinity, Math.max(props.min, base.value + by)) * 1000) / 1000;
+  if (next === base.value) return;
+  if (saving.value) counted.value = next;
+  else ask(next);
 }
+
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (disabled) return;
+    const next = counted.value;
+    asked.value = null;
+    counted.value = null;
+    if (next !== null && next !== value.value) ask(next);
+  },
+);
 
 function onChange(): void {
   const typed = (field.value?.value ?? '').trim().replace(separator.value, '.').replace(',', '.');

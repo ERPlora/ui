@@ -62,6 +62,8 @@ describe('PickerField: compact, in a row of controls', () => {
     const s = await setup({ compact: true, placeholder: 'From', text: '' });
     const control = s.control();
     expect([control.label, control.fill, control.placeholder]).toEqual([undefined, undefined, 'From']);
+    // A floating placement hides an empty field, placeholder included, under a label it no longer paints.
+    expect(control.labelPlacement).toBe('start');
     expect(control.querySelector('input')?.getAttribute('aria-label')).toBe('Day');
     await s.tap();
     expect(s.isOpen()).toBe(true);
