@@ -74,6 +74,25 @@ describe('createShell', () => {
     expect(taps).toBe(0);
   });
 
+  it('stops the repeat of a tablet tap that lands on what the first tap put under the finger', async () => {
+    await boot();
+    const [add, next] = [document.createElement('button'), document.createElement('button')];
+    document.body.append(add, next);
+    let reached = 0;
+    next.addEventListener('click', () => (reached += 1));
+    [
+      [add, 1000],
+      [next, 1150],
+    ].forEach(([el, at]) => {
+      const tap = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: 600, clientY: 400 });
+      Object.defineProperties(tap, { pointerType: { value: 'touch' }, timeStamp: { value: at } });
+      (el as HTMLElement).dispatchEvent(tap);
+    });
+    add.remove();
+    next.remove();
+    expect(reached).toBe(0);
+  });
+
   it('hands the Trusted Types policy the script origins the project trusts; none by default', async () => {
     const scriptOrigins = () => (calls.find(([name]) => name === 'installTrustedTypesPolicy')?.[1] as unknown[])[2];
     await boot();
