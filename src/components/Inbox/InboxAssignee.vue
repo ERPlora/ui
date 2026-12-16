@@ -60,7 +60,7 @@ function pick(option: ComboOption | null): void {
       :testid="part('assignee')"
       :model-value="chosen"
       :search="search"
-      :label="text.assignedTo"
+      :aria-label="text.assignedTo"
       :placeholder="text.choosePerson"
       :empty-label="text.nobodyMatches"
       :clearable="false"
