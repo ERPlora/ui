@@ -3,7 +3,7 @@
 // the filters applied; «Clear» lifts them all now, «Apply» hands the draft over. The table opens it, places it
 // beside the list or as a sheet, and applies what it hands over.
 import { IonButton, IonIcon, IonInput, IonSelect, IonSelectOption } from '@ionic/vue';
-import { computed, ref, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 
 import DateField from '../DateTimeField/DateField.vue';
 import DataTableLookup from './DataTableLookup.vue';
@@ -34,7 +34,8 @@ const props = withDefaults(
 const emit = defineEmits<{ apply: [filters: DataTableFilters]; clear: []; close: [] }>();
 
 const { ICONS, icon, label, tid } = usePartChrome(props);
-const { filterName, errorOf, invalidMark, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures } = props.controls;
+const { filterName, errorOf, invalidMark, answerError, settleAnswers, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures } =
+  props.controls;
 
 /** What the panel shows and edits; applied only by «Apply». */
 const filterDraft = ref<DataTableFilters>(declaredFilters(props.filterColumns, props.applied));
@@ -71,6 +72,8 @@ function onFilterPanelEscape(ev: KeyboardEvent): void {
   ev.preventDefault();
   emit('close');
 }
+// Closing the panel, applied or not, ends the correction: what is still applied says its message again.
+onBeforeUnmount(settleAnswers);
 // The applied filters changed while the panel is open (a «Clear», the parent): it shows them.
 watch(
   () => props.applied,

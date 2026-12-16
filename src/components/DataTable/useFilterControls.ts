@@ -21,27 +21,19 @@ function rangeFigures<T>(columns: DataTableColumn<T>[], draft: DataTableFilters)
   return Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, ends.includes(name) ? (serverDecimal(value) ?? value) : value]));
 }
 
-/** What a column filter's control paints besides its value, in the filters panel:
- *  its name, its choices, the boxes of a range's ends, the label of the value a lookup holds, and what the
- *  server refused (`filterErrors`) until that value changes. */
-export function useFilterControls<T extends object>(source: {
-  filterErrors: () => Record<string, string> | undefined;
-  label: (key: DataTableLabelKey, params?: LabelParams) => string;
-}) {
-  const label = source.label;
-  /** The name of a column's (single) filter in `filters`. */
-  const filterName = (column: DataTableColumn<T>): string => filterKeys(column)[0] ?? column.key;
-
-  /** Filter names whose value changed since the last `filterErrors`: their message is gone. */
-  const answeredErrors = ref(new Set<string>());
+/** What the server refused (`filterErrors`), as the message of a form field: under its filter's control and on the
+ *  funnel, gone while it is corrected in the panel, back once the panel closes with the same value applied. */
+function useRefusedFilters(source: { filterErrors: () => Record<string, string> | undefined; applied: () => DataTableFilters }) {
+  /** Filters corrected in the panel since the last `filterErrors`, with the value applied that their message judged. */
+  const answeredErrors = ref(new Map<string, string | undefined>());
   watch(
     source.filterErrors,
     () => {
-      answeredErrors.value = new Set();
+      answeredErrors.value = new Map();
     },
     { deep: true },
   );
-  /** The message under a filter's control, until its value changes. */
+  /** The message under a filter's control, unless it is being corrected. */
   function errorOf(name: string): string | undefined {
     return answeredErrors.value.has(name) ? undefined : source.filterErrors()?.[name]?.trim() || undefined;
   }
@@ -49,8 +41,30 @@ export function useFilterControls<T extends object>(source: {
   const invalidMark = (name: string) => ({ 'ion-invalid': !!errorOf(name), 'ion-touched': !!errorOf(name) });
   const refused = computed(() => Object.keys(source.filterErrors() ?? {}).some((name) => !!errorOf(name)));
   function answerError(name: string): void {
-    if (source.filterErrors()?.[name] && !answeredErrors.value.has(name)) answeredErrors.value = new Set(answeredErrors.value).add(name);
+    if (source.filterErrors()?.[name] && !answeredErrors.value.has(name)) answeredErrors.value = new Map(answeredErrors.value).set(name, source.applied()[name]);
   }
+  /** The panel closed, applied or not: a filter still applied with the value its message judged says it again, as a
+   *  form field does at each submit; one applied with another value waits for the page's answer about it. */
+  function settleAnswers(): void {
+    const applied = source.applied();
+    answeredErrors.value = new Map([...answeredErrors.value].filter(([name, judged]) => applied[name] !== judged));
+  }
+  return { errorOf, invalidMark, refused, answerError, settleAnswers };
+}
+
+/** What a column filter's control paints besides its value, in the filters panel:
+ *  its name, its choices, the boxes of a range's ends, the label of the value a lookup holds, and what the
+ *  server refused (`useRefusedFilters`). */
+export function useFilterControls<T extends object>(source: {
+  filterErrors: () => Record<string, string> | undefined;
+  /** The filters applied: the values `filterErrors` judges. */
+  applied: () => DataTableFilters;
+  label: (key: DataTableLabelKey, params?: LabelParams) => string;
+}) {
+  const label = source.label;
+  /** The name of a column's (single) filter in `filters`. */
+  const filterName = (column: DataTableColumn<T>): string => filterKeys(column)[0] ?? column.key;
+  const { errorOf, invalidMark, refused, answerError, settleAnswers } = useRefusedFilters(source);
   /** A yes/no's choices, after «All». */
   const YES_NO = computed<DataTableFilterOption[]>(() => [
     { value: 'true', label: label('filterYes') },
@@ -78,7 +92,7 @@ export function useFilterControls<T extends object>(source: {
     ];
   }
 
-  return { filterName, errorOf, invalidMark, refused, answerError, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures };
+  return { filterName, errorOf, invalidMark, refused, answerError, settleAnswers, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures };
 }
 
 /** One table's filter controls state, handed to the parts that paint its filters. */
