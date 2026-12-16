@@ -5,4 +5,5 @@ export { default as InboxNoteForm } from './InboxNoteForm.vue';
 export { default as InboxComposer } from './InboxComposer.vue';
 export { default as InboxDraftLine } from './InboxDraftLine.vue';
 export { default as SendLaterButton } from './SendLaterButton.vue';
+export { default as SendLaterDialog } from './SendLaterDialog.vue';
 export type * from './types';

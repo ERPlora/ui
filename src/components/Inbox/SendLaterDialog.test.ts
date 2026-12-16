@@ -5,6 +5,7 @@ import { nextTick } from 'vue';
 import DateTimeField from '../DateTimeField/DateTimeField.vue';
 import FormModal from '../FormModal/FormModal.vue';
 import { mountPiece, prop, unmountAll } from './__tests__/harness';
+import * as components from '../index';
 import SendLaterDialog from './SendLaterDialog.vue';
 
 vi.mock('@ionic/vue', async (importOriginal) => {
@@ -46,6 +47,10 @@ afterEach(() => {
 });
 
 describe('SendLaterDialog', () => {
+  it('is offered to the pages, to change the time of what is already scheduled from a row or a thread', () => {
+    expect(components.SendLaterDialog).toBe(SendLaterDialog);
+  });
+
   it('asks for a day and a time from now on, on the business’s clock, starting at 9:00 tomorrow', async () => {
     const wrapper = await mountDialog();
     expect(modal(wrapper).props()).toMatchObject({ title: 'Send later', submitLabel: 'Schedule', size: 'sm', submitDisabled: false });
