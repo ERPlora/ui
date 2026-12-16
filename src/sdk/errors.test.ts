@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, expectTypeOf, it } from "vitest";
-import { ApiError, type ErrorDetails, fieldErrors, isConflict, isUnauthorized, parseErrorEnvelope } from "./errors";
+import {
+  ApiError,
+  type ErrorDetails,
+  fieldErrors,
+  isConflict,
+  isUnauthorized,
+  LIVE_ERROR_STATUS,
+  parseErrorEnvelope,
+} from "./errors";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 
@@ -113,9 +121,19 @@ describe("fieldErrors", () => {
     expect(fieldErrors(err)).toEqual({ name: "Required" });
   });
 
+  it("returns field messages of a live query's error, which has no HTTP status", () => {
+    const reason = "That period has not started yet.";
+    const err = parseErrorEnvelope(LIVE_ERROR_STATUS, {
+      id: "s1",
+      error: { code: "invoice.revenue_not_started", message: reason, fields: { period: reason } },
+    });
+    expect(fieldErrors(err)).toEqual({ period: reason });
+  });
+
   it("returns an empty object for anything else", () => {
     expect(fieldErrors(new ApiError(422, "invalid_payload", "Invalid"))).toEqual({});
     expect(fieldErrors(new ApiError(400, "bad", "Bad", { name: "x" }))).toEqual({});
+    expect(fieldErrors(new ApiError(LIVE_ERROR_STATUS, "internal_error", "Could not load"))).toEqual({});
     expect(fieldErrors(new Error("boom"))).toEqual({});
     expect(fieldErrors(undefined)).toEqual({});
   });
