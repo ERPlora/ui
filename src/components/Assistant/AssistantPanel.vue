@@ -321,7 +321,14 @@ onBeforeUnmount(() => {
         aria-live="polite"
       >
         <template v-if="state.thread.bubbles.length === 0">
+          <AssistantEmpty
+            v-if="pageContext?.prompt"
+            :text="pageContext.prompt"
+            :shortcuts="pageContext.suggestion ? [pageContext.suggestion] : []"
+            @ask="ask"
+          />
           <slot
+            v-else
             name="empty"
             :setup="state.thread.setup"
             :ask="ask"
