@@ -118,8 +118,9 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   cuenta llama a `tapStartedAnAction()` de `@erplora/ui/shell` al empezar. `createShell` para el toque que repite a otro
   sobre el mismo botón antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`) contado desde que el dedo tocó, no
   desde que la página lo atiende: una tableta ocupada con la acción atiende el segundo toque cuando la acción ya acabó
-  y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga y no es
-  acción de una fila (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un `QuantityStepper` también:
+  y el botón vuelve a estar encendido (`src/shell/boot/ionic-disabled-click.ts`). Un botón que no se apaga, no es
+  acción de una fila ni trae un fichero (una baldosa del TPV) recibe todos los toques, por rápidos que sean. Un
+  `QuantityStepper` también:
   si la página lo apaga mientras guarda la cantidad que pidió, su «−» y su «+» siguen encendidos y cuentan, porque quien
   toca dos veces «+» quiere dos más.
 - **Un toque repetido que llega al servidor** (un botón que no se apaga, o un segundo toque entre la respuesta y la lista

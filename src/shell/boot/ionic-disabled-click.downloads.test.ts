@@ -2,46 +2,21 @@
 // it twice: two files in Downloads and two notices. A tap whose page starts bringing or saving a file says it started an
 // action (`fetchFile` does, and so does the page's own save), and its quick repeat on the same button is one tap, as on
 // a button that turns off. Through the library's piece that downloads, ShareDialog's «Download PNG», too.
-import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Component, nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
+import { type Component } from 'vue';
 
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 import ShareDialog from '../../components/ShareDialog/ShareDialog.vue';
 import { createShellI18n } from '../i18n';
-import { stopClicksOnDisabledButtons, tapStartedAnAction } from './ionic-disabled-click';
+import { guardedPage, settle, tap } from './__tests__/guarded-page';
+import { tapStartedAnAction } from './ionic-disabled-click';
 
 vi.mock('@ionic/vue', async (importOriginal) =>
   (await import('../../components/FormModal/__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal),
 );
 
-const mounted: VueWrapper[] = [];
-let release: () => void = () => undefined;
-
-beforeEach(() => {
-  release = stopClicksOnDisabledButtons(document);
-});
-
-afterEach(() => {
-  release();
-  for (const wrapper of mounted.splice(0)) wrapper.unmount();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-});
-
-async function settle(): Promise<void> {
-  for (let i = 0; i < 3; i++) {
-    await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-}
-
-/** A tap on `el` touched at `at` (`timeStamp`), whenever the page gets to it. */
-function tap(el: Element, at: number): void {
-  const event = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 });
-  Object.defineProperty(event, 'timeStamp', { value: at });
-  el.dispatchEvent(event);
-}
+const mounted = guardedPage();
 
 /** An `ion-button` that never turns off, whose handler runs `onTap` and counts its taps. */
 function button(onTap: () => void): { host: HTMLElement; taps: () => number } {
