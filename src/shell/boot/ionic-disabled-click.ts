@@ -4,8 +4,9 @@
 // tap late, once the command is done and the button is on again, so it ran twice all the same. The shell stops both
 // before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
 // touched within a double tap of it with no other click in between. A tap started an action when it turned its button
-// off, or when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
-// opens a menu). A button that stays on and is no row's action (a till tile) takes every repeated tap, and so does a
+// off, when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
+// opens a menu), or when its page said so (`tapStartedAnAction`): bringing or saving a file leaves the button on. A
+// button that stays on, is no row's action and starts no file (a till tile) takes every repeated tap, and so does a
 // stepper, even when its page turns it off while each figure is saved: whoever taps «+» twice wants two more.
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
@@ -35,6 +36,15 @@ interface Tap {
   button: MaybeButton;
   at: number;
   startedAction: boolean;
+}
+
+/** Marks the tap that the guard installed last is attending, or attended last. */
+let markTheLastTap: () => void = () => undefined;
+
+/** Says that the tap the page is attending started an action that leaves its button on: bringing or saving a file. Its
+ *  quick repeat on the same button is then one tap, as on a button that turns off. */
+export function tapStartedAnAction(): void {
+  markTheLastTap();
 }
 
 /** Stops every click on or inside a disabled `ion-button` of `target`, and every quick repeat of a tap that started an
@@ -67,6 +77,13 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
       });
     button.addEventListener('click', judge, { once: true });
   };
+  const mark = (): void => {
+    if (last) last.startedAction = true;
+  };
+  markTheLastTap = mark;
   target.addEventListener('click', onClick, true);
-  return () => target.removeEventListener('click', onClick, true);
+  return () => {
+    target.removeEventListener('click', onClick, true);
+    if (markTheLastTap === mark) markTheLastTap = () => undefined;
+  };
 }
