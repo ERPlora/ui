@@ -8,10 +8,16 @@
 // opens a menu). A button that stays on and is no row's action (a stepper, a till tile) takes every repeated tap.
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
-type MaybeButton = EventTarget & { tagName?: string; disabled?: boolean; closest?: (selector: string) => Element | null };
+type MaybeButton = EventTarget & Partial<Pick<Element, 'tagName' | 'closest' | 'hasAttribute' | 'shadowRoot'>> & { disabled?: boolean };
 
-/** A row's action in `DataTable`, never a control tapped again on purpose; its «⋮» opens a menu and starts nothing. */
-const ROW_ACTION = '.data-table__actions > ion-button:not([aria-haspopup])';
+/** Where `DataTable` puts a row's actions, never a control tapped again on purpose. */
+const ROW_ACTIONS = '.data-table__actions';
+
+/** It opens a menu (a row's «⋮») and starts nothing. Ionic moves the attribute to the button it paints inside. */
+const opensMenu = (button: MaybeButton): boolean =>
+  button.hasAttribute?.('aria-haspopup') === true || button.shadowRoot?.querySelector('[aria-haspopup]') != null;
+
+const isRowAction = (button: MaybeButton): boolean => button.closest?.(ROW_ACTIONS) != null && !opensMenu(button);
 
 const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
 const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
@@ -43,7 +49,7 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
     // A click anywhere else ends the double tap: the next tap on the button is one of its own.
     last = null;
     if (!button) return;
-    const tap: Tap = { button, at: event.timeStamp, startedAction: button.closest?.(ROW_ACTION) === button };
+    const tap: Tap = { button, at: event.timeStamp, startedAction: isRowAction(button) };
     last = tap;
     // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
     const judge = (): void =>

@@ -111,7 +111,10 @@ describe('stopClicksOnDisabledButtons', () => {
     document.body.append(row);
     const edit = button();
     const more = button();
-    more.host.setAttribute('aria-haspopup', 'menu');
+    // Ionic moves a button's `aria-*` to the native button it paints inside its shadow root.
+    const native = document.createElement('button');
+    native.setAttribute('aria-haspopup', 'menu');
+    more.host.attachShadow({ mode: 'open' }).append(native);
     row.append(edit.host, more.host);
     const dialog = document.createElement('div');
     document.body.append(dialog);
