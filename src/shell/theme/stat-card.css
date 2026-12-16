@@ -41,6 +41,7 @@
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 0.5rem;
+  margin-block-end: 0.5rem;
 }
 .ep-stat-grid.ep-stat-grid--strip > * {
   grid-column: auto;

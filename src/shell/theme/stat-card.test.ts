@@ -179,6 +179,10 @@ describe('stat-card.css: the strip of figures over a list', () => {
     expect(valueOf(base, `${STRIP} > *`, 'grid-column')).toBe('auto');
   });
 
+  it('keeps a gap from the list under it, as wide as the gap between its cards', () => {
+    expect(valueOf(base, STRIP, 'margin-block-end')).toBe(valueOf(base, STRIP, 'gap'));
+  });
+
   it('makes its cards compact, and never breaks a figure inside', () => {
     const card = '.ep-stat-grid--strip .ep-stat-card';
     expect(valueOf(base, card, 'min-height')).toBe('0');
