@@ -60,6 +60,37 @@ describe('AssistantPanel and the open page', () => {
     expect(line().exists()).toBe(false);
   });
 
+  it('starts an empty conversation with the page’s question and its suggestion, which asks it', async () => {
+    openScreen({ ...MAIL, prompt: '¿Qué quieres responder?', suggestion: 'Contesta que lo miramos y le decimos algo hoy' });
+    const m = await panel({ slots: { empty: () => h('p', { 'data-testid': 'host-empty' }, 'Hola') } });
+    const start = m.wrapper.find('[data-testid="assistant-empty"]');
+    expect(start.text()).toContain('¿Qué quieres responder?');
+    expect(m.wrapper.find('[data-testid="host-empty"]').exists()).toBe(false);
+    script.push(answer('Hecho.'));
+    await start.find('[data-testid="assistant-shortcut"]').trigger('click');
+    for (let i = 0; i < 3; i += 1) await flush();
+    expect(assistant.state.thread.bubbles[0].text).toBe('Contesta que lo miramos y le decimos algo hoy');
+  });
+
+  it('keeps the host’s empty conversation when the page says no question', async () => {
+    openScreen(MAIL);
+    const m = await panel({ slots: { empty: () => h('p', { 'data-testid': 'host-empty' }, 'Hola') } });
+    expect(m.wrapper.find('[data-testid="host-empty"]').exists()).toBe(true);
+  });
+
+  it('puts the page’s words in the box while it declares them, and its own otherwise', async () => {
+    const { open } = openScreen({ ...MAIL, placeholder: 'Dime qué quieres responder' });
+    const m = await panel();
+    const box = () => m.wrapper.find('[data-testid="assistant-input"]');
+    expect(box().attributes('label') ?? box().html()).toContain('Dime qué quieres responder');
+    open.value = { ...MAIL, placeholder: 'Pide un ajuste' };
+    await flush();
+    expect(box().html()).toContain('Pide un ajuste');
+    open.value = MAIL;
+    await flush();
+    expect(box().html()).not.toContain('Pide un ajuste');
+  });
+
   it('with nothing declared it has no line', async () => {
     const m = await panel();
     expect(m.wrapper.find('[data-testid="assistant-page-context"]').exists()).toBe(false);
