@@ -1,17 +1,54 @@
 // A native `<button disabled>` never fires a click. An `ion-button` turned off still does until Ionic paints it
 // disabled on its next render, a frame later or more on a busy tablet, so a second quick tap on a button bound to
-// `:disabled="pending"` ran its command twice. The shell stops those taps before any handler sees them.
+// `:disabled="pending"` ran its command twice. And a tablet busy with that command attends the second tap of a double
+// tap late, once the command is done and the button is on again, so it ran twice all the same. The shell stops both
+// before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
+// touched within a double tap of it. A tap started an action when it turned its button off, or when the button is an
+// action of a list row, which some pages leave on while it runs. A button that stays on and is no row's action (a
+// stepper, a till tile) takes every repeated tap.
+import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
-type MaybeDisabled = EventTarget & { tagName?: string; disabled?: boolean };
+type MaybeButton = EventTarget & { tagName?: string; disabled?: boolean; closest?: (selector: string) => Element | null };
 
-const isDisabledButton = (node: MaybeDisabled): boolean => node.tagName === 'ION-BUTTON' && node.disabled === true;
+/** Where `DataTable` puts a row's actions: never a control tapped again on purpose. */
+const ROW_ACTIONS = '.data-table__actions';
 
-/** Stops every click on or inside a disabled `ion-button` of `target`; the returned function stops guarding. */
+const isButton = (node: MaybeButton): boolean => node.tagName === 'ION-BUTTON';
+const isDisabledButton = (node: MaybeButton): boolean => isButton(node) && node.disabled === true;
+
+/** A tap that reached a button: when the finger touched it and whether it started an action. */
+interface Tap {
+  button: MaybeButton;
+  at: number;
+  startedAction: boolean;
+}
+
+/** Stops every click on or inside a disabled `ion-button` of `target`, and every quick repeat of a tap that started an
+ *  action; the returned function stops guarding. */
 export function stopClicksOnDisabledButtons(target: Document): () => void {
+  let last: Tap | null = null;
+
+  // By when the finger touched, not when the page got to it: a page busy with the action attends the repeat late.
+  const repeatsTheLast = (button: MaybeButton, event: Event): boolean =>
+    last !== null && last.button === button && last.startedAction && event.timeStamp - last.at < DOUBLE_TAP_MS;
+
   const onClick = (event: Event): void => {
-    if (!event.composedPath().some((node) => isDisabledButton(node as MaybeDisabled))) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    const path = event.composedPath() as MaybeButton[];
+    const button = path.find(isButton);
+    if (path.some(isDisabledButton) || (button && repeatsTheLast(button, event))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (!button) return;
+    const tap: Tap = { button, at: event.timeStamp, startedAction: button.closest?.(ROW_ACTIONS) != null };
+    last = tap;
+    // Runs after the button's own handler, and the microtask after it after Vue has applied `:disabled="pending"`.
+    const judge = (): void =>
+      queueMicrotask(() => {
+        if (button.disabled === true) tap.startedAction = true;
+      });
+    button.addEventListener('click', judge, { once: true });
   };
   target.addEventListener('click', onClick, true);
   return () => target.removeEventListener('click', onClick, true);
