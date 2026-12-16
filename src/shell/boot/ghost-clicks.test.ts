@@ -23,12 +23,23 @@ function control(tag = 'button'): { el: HTMLElement; clicks: () => number } {
   return { el, clicks: () => count };
 }
 
+const SPOT = { x: 600, y: 400 };
+
 /** The click of a tap that landed on `el`, at a spot of the screen, `at` ms by when the finger touched. */
-function tapOn(el: Element, at: number, spot = { x: 600, y: 400 }, pointerType = 'touch'): boolean {
+function tapOn(el: Element, at: number, spot = SPOT, pointerType = 'touch'): boolean {
   const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: spot.x, clientY: spot.y });
   Object.defineProperty(click, 'pointerType', { value: pointerType });
   Object.defineProperty(click, 'timeStamp', { value: at });
   return el.dispatchEvent(click);
+}
+
+/** With the guard on, a tap on a control at 1000 ms and then one on another control: the clicks that reached it. */
+function ontoAnother(at: number, spot = SPOT, pointerType = 'touch'): number {
+  release = stopGhostClicks(document);
+  const [add, next] = [control(), control()];
+  tapOn(add.el, 1000, SPOT, pointerType);
+  tapOn(next.el, at, spot, pointerType);
+  return next.clicks();
 }
 
 describe('stopGhostClicks', () => {
@@ -78,12 +89,7 @@ describe('stopGhostClicks', () => {
   });
 
   it('lets through a tap on another control once a double tap has passed, counted from when the finger touched', () => {
-    release = stopGhostClicks(document);
-    const add = control();
-    const next = control();
-    tapOn(add.el, 1000);
-    expect(tapOn(next.el, 1000 + DOUBLE_TAP_MS)).toBe(true);
-    expect(next.clicks()).toBe(1);
+    expect(ontoAnother(1000 + DOUBLE_TAP_MS)).toBe(1);
   });
 
   it('takes a row that opens on a tap for a control of its own: the repeat that lands on the next row is stopped', () => {
@@ -97,21 +103,11 @@ describe('stopGhostClicks', () => {
   });
 
   it('still takes for the same spot a repeat as far from the first as a repeated tap falls', () => {
-    release = stopGhostClicks(document);
-    const add = control();
-    const next = control();
-    tapOn(add.el, 1000, { x: 600, y: 400 });
-    tapOn(next.el, 1150, { x: 600, y: 400 + DOUBLE_TAP_SLOP });
-    expect(next.clicks()).toBe(0);
+    expect(ontoAnother(1150, { x: SPOT.x, y: SPOT.y + DOUBLE_TAP_SLOP })).toBe(0);
   });
 
   it('lets through a tap on another control further from the first than a repeated tap falls', () => {
-    release = stopGhostClicks(document);
-    const add = control();
-    const next = control();
-    tapOn(add.el, 1000, { x: 600, y: 400 });
-    tapOn(next.el, 1150, { x: 600, y: 400 + DOUBLE_TAP_SLOP + 1 });
-    expect(next.clicks()).toBe(1);
+    expect(ontoAnother(1150, { x: SPOT.x, y: SPOT.y + DOUBLE_TAP_SLOP + 1 })).toBe(1);
   });
 
   it('keeps the whole double tap on the first tap: a third quick tap on what moved under the finger is stopped too', () => {
@@ -125,12 +121,7 @@ describe('stopGhostClicks', () => {
   });
 
   it('leaves alone a mouse click: a mouse does not repeat a click by itself', () => {
-    release = stopGhostClicks(document);
-    const add = control();
-    const next = control();
-    tapOn(add.el, 1000, undefined, 'mouse');
-    tapOn(next.el, 1150, undefined, 'mouse');
-    expect(next.clicks()).toBe(1);
+    expect(ontoAnother(1150, SPOT, 'mouse')).toBe(1);
   });
 
   it('stops guarding once released', () => {
