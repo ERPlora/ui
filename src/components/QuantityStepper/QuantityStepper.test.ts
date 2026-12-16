@@ -1,7 +1,7 @@
 // QuantityStepper: one less, the figure and one more, for how many of something (a line of a check, a dish of an
 // order, an option picked twice). It only says what was asked; the figure shows what the page keeps, so a refused
 // quantity puts the field back. Whole units unless `decimals`, where a weight is typed in the reader's language.
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 
@@ -43,6 +43,19 @@ async function type(el: HTMLInputElement, value: string) {
 }
 
 const disabled = (el: Element) => (el as Control).disabled;
+
+/** On a page that turns the stepper off while it saves each figure it is asked, as a till's check does; `saved` is the
+ *  page done, with the figure it keeps. */
+async function onASavingPage(quantity: number, props: Record<string, unknown> = {}) {
+  const page: { wrapper?: VueWrapper } = {};
+  const m = await setup({ quantity, ...props, onChange: () => void page.wrapper?.setProps({ disabled: true }) });
+  page.wrapper = m.wrapper;
+  const saved = async (kept: number) => {
+    await m.wrapper.setProps({ quantity: kept, disabled: false });
+    await settle();
+  };
+  return { ...m, saved };
+}
 
 describe('QuantityStepper', () => {
   it('one more and one less ask a unit more or less, with their names for a screen reader', async () => {
@@ -126,6 +139,50 @@ describe('QuantityStepper', () => {
     expect(m.field().value).toBe('0,532');
     await m.wrapper.setProps({ quantity: '5.000' });
     expect(m.field().value).toBe('5');
+  });
+
+  // A tablet repeats a tap about 0.15 s later, while the till still saves the first figure: whoever taps «+» twice
+  // wants two more.
+  it('a second tap while the page saves the figure asked still counts, and is asked once the page has saved', async () => {
+    const m = await onASavingPage(1);
+    await m.click('plus');
+    expect(disabled(m.find('plus').element)).toBe(false);
+    await m.click('plus');
+    expect(m.wrapper.emitted('change')).toEqual([['2']]);
+    await m.saved(2);
+    expect(m.wrapper.emitted('change')).toEqual([['2'], ['3']]);
+    await m.saved(3);
+    expect(m.wrapper.emitted('change')).toEqual([['2'], ['3']]);
+  });
+
+  it('one less counts the same way while the page saves, and waits at its floor', async () => {
+    const m = await onASavingPage(4, { min: 1 });
+    await m.click('minus');
+    await m.click('minus');
+    await m.click('minus');
+    expect(disabled(m.find('minus').element)).toBe(true);
+    await m.click('minus');
+    expect(m.wrapper.emitted('change')).toEqual([['3']]);
+    await m.saved(3);
+    expect(m.wrapper.emitted('change')).toEqual([['3'], ['1']]);
+  });
+
+  it('taps that undo each other while the page saves ask nothing more', async () => {
+    const m = await onASavingPage(1);
+    await m.click('plus');
+    await m.click('plus');
+    await m.click('minus');
+    await m.saved(2);
+    expect(m.wrapper.emitted('change')).toEqual([['2']]);
+  });
+
+  it('turned off by the page for anything but the figure it asked, it takes no tap', async () => {
+    const m = await setup({ quantity: 1 });
+    await m.click('plus');
+    await m.wrapper.setProps({ quantity: 2 });
+    await m.wrapper.setProps({ disabled: true });
+    await settle();
+    expect([disabled(m.find('plus').element), disabled(m.find('minus').element)]).toEqual([true, true]);
   });
 
   it('can be locked while a write is in flight', async () => {

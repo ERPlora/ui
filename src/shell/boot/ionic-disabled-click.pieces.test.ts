@@ -184,13 +184,17 @@ describe('a quick repeat on a control tapped again on purpose', () => {
       global: { plugins: [createShellI18n({ locale: 'en' })] },
     });
     mounted.push(wrapper);
-    const plus = wrapper.get('[data-testid="quantity-stepper-plus"]').element as HTMLElement & { disabled?: boolean };
+    const plus = wrapper.get('[data-testid="quantity-stepper-plus"]').element;
     tap(plus, 1000);
     await settle();
-    expect(plus.disabled).toBe(true);
-    await wrapper.setProps({ quantity: 2, disabled: false });
-    tap(plus, 1300);
+    expect(wrapper.props('disabled')).toBe(true);
+    tap(plus, 1150);
     await settle();
-    expect(asked).toEqual(['2', '3']);
+    await wrapper.setProps({ quantity: 2, disabled: false });
+    await settle();
+    tap(plus, 1450);
+    await wrapper.setProps({ quantity: 3, disabled: false });
+    await settle();
+    expect(asked).toEqual(['2', '3', '4']);
   });
 });
