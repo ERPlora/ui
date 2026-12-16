@@ -23,12 +23,18 @@ const mountList = () =>
     { attachTo: document.body },
   );
 
-/** A finger's tap at a point of the screen, onto `el`: what the browser sends for each tap of a double tap. */
-async function tapAt(el: Element | undefined, at: { x: number; y: number }): Promise<void> {
+/** A finger's tap at a point of the screen, stamped with the moment the finger touched it. */
+const finger = (at: { x: number; y: number }) =>
+  new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: at.x, clientY: at.y });
+
+/** The tap `ev`, onto `el`: what the browser sends for each tap of a double tap. */
+async function land(el: Element | undefined, ev: MouseEvent): Promise<void> {
   if (!el) throw new Error('nothing under the finger');
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: at.x, clientY: at.y }));
+  el.dispatchEvent(ev);
   await settle();
 }
+
+const tapAt = (el: Element | undefined, at: { x: number; y: number }) => land(el, finger(at));
 
 const one = (t: ReturnType<typeof mountTable>, id: string) => byTestId(t, id)[0];
 const firstCopy = (t: ReturnType<typeof mountTable>) => t.element.querySelector('.data-table__actions ion-button') ?? undefined;
@@ -66,6 +72,17 @@ describe('a double tap that opens or closes the filters panel acts once', () => 
     expect(one(t, 'customers-filters-panel'), '«Apply» closed the panel').toBeUndefined();
     clock.at += 150;
     await tapAt(one(t, 'customers-page-next'), SPOT);
+    expect(t.emitted('pageChange'), 'the second tap turned the page').toBeUndefined();
+  });
+
+  it('a double tap on «Apply» of a list slow to redraw, the second tap handled late, does not turn the page either', async () => {
+    const t = mountList();
+    await panelOpen(t, clock);
+    await tapAt(one(t, 'customers-filters-apply'), SPOT);
+    clock.at += 200;
+    const second = finger(SPOT);
+    clock.at += 600;
+    await land(one(t, 'customers-page-next'), second);
     expect(t.emitted('pageChange'), 'the second tap turned the page').toBeUndefined();
   });
 

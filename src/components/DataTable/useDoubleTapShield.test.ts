@@ -10,9 +10,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A finger's tap (or a mouse click) at a point of the screen, as the browser sends it. */
+/** A finger's tap (or a mouse click) at a point of the screen, stamped with the moment the finger touched it. */
+const tap = (x: number, y: number) => new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: x, clientY: y });
+
+/** A tap at a point of the screen, as the browser sends it. */
 function tapAt(el: Element, x: number, y: number): void {
-  el.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
+  el.dispatchEvent(tap(x, y));
 }
 
 /** Two buttons: «move» changes the layout (as the filters panel opening or closing), «under» is what lands under the finger. */
@@ -34,7 +37,7 @@ function mountProbe() {
   return { wrapper, move, below, moved, under };
 }
 
-/** The clock of the page, read by the shield, at `ms`. */
+/** The clock of the page at `ms`: each tap is stamped with it when the finger touches. */
 const clockAt = (ms: number) => vi.spyOn(performance, 'now').mockReturnValue(ms);
 
 describe('useDoubleTapShield', () => {
@@ -45,6 +48,17 @@ describe('useDoubleTapShield', () => {
     clockAt(1150);
     tapAt(p.below, 600, 700);
     expect(p.moved).toHaveBeenCalledTimes(1);
+    expect(p.under).not.toHaveBeenCalled();
+  });
+
+  it('a repeated tap the page only gets to late, busy redrawing the list, is still the second tap of the double tap', () => {
+    const p = mountProbe();
+    clockAt(1000);
+    tapAt(p.move, 600, 700);
+    clockAt(1200);
+    const second = tap(600, 700);
+    clockAt(1000 + DOUBLE_TAP_MS + 400);
+    p.below.dispatchEvent(second);
     expect(p.under).not.toHaveBeenCalled();
   });
 
