@@ -588,12 +588,12 @@ habla de un sitio concreto de la pantalla → en línea.
 
 ### `ViewTabs`, `useViewQuery`
 `import { useViewQuery, ViewTabs } from '@erplora/ui/components'`
-- **Para qué sirve:** las pestañas de una vista: de 2 a 5 listas hermanas de una pantalla, partes del mismo asunto, de las que se ve una cada vez (en Banco, los cargos y los extractos; en la ficha de un cliente, sus datos, sus compras y sus pedidos). Es una tira encima de la tabla, a todo el ancho hasta 520 px, con botones de 48 px de alto. La vista va en la dirección (`?view=<id>`): una recarga o un enlace abre la misma, y la primera, la vista por defecto, deja la dirección sin el parámetro.
+- **Para qué sirve:** las pestañas de una vista: de 2 a 5 listas hermanas de una pantalla, partes del mismo asunto, de las que se ve una cada vez (en Banco, los cargos y los extractos; en la ficha de un cliente, sus datos, sus compras y sus pedidos). Es una tira encima de la tabla, a todo el ancho hasta 520 px, con botones de 48 px de alto. Si sus nombres no caben, la tira se desliza de lado entera, desde la primera pestaña, y al abrirse y al elegir una trae la elegida a la vista, como las pestañas desplazables de Material o de Ionic. La vista va en la dirección (`?view=<id>`): una recarga o un enlace abre la misma, y la primera, la vista por defecto, deja la dirección sin el parámetro.
 - **Úsalo cuando** una pantalla enseña dos o más listas del mismo asunto: cada vista enseña una sola tabla completa.
 - **No lo uses cuando** son objetos distintos con nombre propio → una entrada propia en la navegación de la app (`tabs` de `AppPage`); son las zonas del plano → `FloorZoneTabs`; se elige un valor → `ChoiceGroup`. Nunca dentro de otras pestañas: la barra de `AppPage` es la navegación de la app y no cuenta como nivel, así que la pantalla de una de sus secciones sí puede llevarlas, pero no una vista que ya está dentro de otras.
 - **La dirección:** `useViewQuery` lee la vista de `?view=` (si falta o no es una de las suyas, la primera) y la cambia con `router.replace`, nunca con `push`: Atrás sale de la pantalla en vez de recorrer sus vistas. Al cambiar de vista quita de la dirección todo menos los parámetros de `keep` (lo que comparten las vistas, como un día): la tabla que se deja se lleva su búsqueda, su página y su fila abierta. La tabla de la vista por defecto usa `route-query` sin prefijo y las demás `route-query="<id de la vista>"`, para que sus parámetros no se mezclen. Mientras la ruta es otra (la pantalla que Ionic deja montada debajo), no se mueve. Sin router enseña la primera.
 - **API:** `ViewTabs`: props `views` (`ViewTab[]`: `id` y `label`, el texto ya traducido por la página), `label` (el nombre de la tira para el lector de pantalla), `testid` (el de la tira; cada botón lleva `<testid>-<id>`) y `v-model` (el id de la vista); solo avisa cuando la vista cambia y es una de las suyas. `useViewQuery(views, { param, keep })`: `views` son los ids (también una ref o un getter; la primera es la de por defecto), `param` el nombre del parámetro (`view`) y `keep` los que se conservan; devuelve `view`, que va al `v-model`, y `show(id)`, que cambia la vista desde código y no hace nada si ya es la que se ve. Sin textos propios.
-- **Ionic:** `ion-segment`, `ion-segment-button`, `ion-label`.
+- **Ionic:** `ion-segment` desplazable, `ion-segment-button`, `ion-label`.
 
 ### `WebOnly`, `vWebOnly`
 `import { WebOnly, vWebOnly } from '@erplora/ui/shell'`
@@ -975,7 +975,8 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
 - Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
   ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
-  más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado. Las que
+  más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado desde su
+  primera pestaña, sin dejar ninguna fuera de alcance por la izquierda. Las que
   caben no se mueven, y una tira solo de iconos (el tema del menú de usuario) conserva sus partes iguales.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
