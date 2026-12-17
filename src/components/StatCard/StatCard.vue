@@ -18,6 +18,7 @@ import { type RouteLocationRaw, RouterLink } from 'vue-router';
 import HubIcon from '../../shell/HubIcon.vue';
 import { sparkPoints } from '../Chart/scale';
 import StatusPill from '../StatusPill/StatusPill.vue';
+import { boldWidth } from '../text-width';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type {
@@ -109,6 +110,8 @@ function press(): void {
 }
 const live = computed(() => props.variant === 'live' && state.value === 'ready');
 const trendTone = computed(() => props.trend && (props.trend.tone ?? TREND_TONES[props.trend.direction]));
+// stat-card.css shrinks the figure to the card's width over this one, so a large amount fits whole on its line.
+const valueWidth = computed(() => boldWidth(props.value ?? ''));
 const spark = computed(() => (state.value === 'ready' && props.sparkline ? sparkPoints(props.sparkline) : ''));
 const busyLabel = computed(() => (state.value === 'loading' ? t('statCard.loading', { label: props.label }) : undefined));
 </script>
@@ -170,6 +173,7 @@ const busyLabel = computed(() => (state.value === 'loading' ? t('statCard.loadin
       <p
         v-if="state === 'ready'"
         class="ep-stat-card__value"
+        :style="{ '--stat-card-value-width': valueWidth }"
       >
         {{ value }}
       </p>

@@ -1,3 +1,4 @@
+import { boldWidth } from '../text-width';
 import type { FloorBox, FloorTable } from './model';
 
 // Shares of the side of the plan's usual table (`FloorBox.unit`).
@@ -18,25 +19,12 @@ const LINE_HEIGHT = 1.6;
 /** The space above the letters and under them in a line of the number. */
 const BLANK = 0.28;
 
-/** The widths of the letters unlike the others, and the width of the others, in ems. */
-const LETTERS: readonly (readonly [RegExp, number])[] = [
-  [/[MWmw]/, 0.95],
-  [/[fijlt\s\-.,:·]/, 0.4],
-  [/\p{Lu}/u, 0.67],
-];
-const OTHER_LETTER = 0.61;
-
 export interface TileText {
   /** The size of the number and the width it wraps at, in pixels. */
   number: number;
   width: number;
   /** The size of the line under it, in pixels; 0 when it does not fit at a size that is read. */
   line: number;
-}
-
-/** How wide a bold text is at most, in ems: a little over what the fonts of a tablet or a desktop take. */
-export function boldWidth(text: string): number {
-  return [...text].reduce((width, letter) => width + (LETTERS.find(([kind]) => kind.test(letter))?.[1] ?? OTHER_LETTER), 0);
 }
 
 /** How many lines a number takes in `room` ems, broken after a hyphen or at a space; `Infinity` if a piece is wider. */
