@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
+import { CopyLinkButton } from '../CopyLinkButton';
 import { accessibleName } from '../FormModal/__tests__/form-modal';
 import { ionModalStubOf } from '../FormModal/__tests__/ionModalStub';
 import * as components from '../index';
@@ -59,6 +60,26 @@ describe('PaperModal', () => {
     expect([accessibleName(close()), close().getAttribute('title')]).toEqual(['Cerrar', 'Cerrar']);
     close().click();
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
+  });
+
+  // A paper opened over its list at an address of its own (a sale's receipt in Sales) can be sent: «Copy link» sits
+  // beside the ✕, its icon alone too. A paper with no address of its own (right after charging) has only the ✕.
+  it('with `copyLink`, carries «Copy link» before its ✕, its icon alone, named in the person\'s language', async () => {
+    const wrapper = paperModal({ copyLink: true }, 'es');
+    await settle();
+    const corner = [...modal().querySelectorAll<HTMLElement>('ion-button[slot="fixed"], [slot="fixed"] ion-button')];
+    expect(corner.map((button) => [accessibleName(button), button.getAttribute('title'), button.textContent?.trim()])).toEqual([
+      ['Copiar enlace', 'Copiar enlace', ''],
+      ['Cerrar', 'Cerrar', ''],
+    ]);
+    expect(wrapper.getComponent(CopyLinkButton).attributes('data-testid')).toBe('qr-window-copy-link');
+  });
+
+  it('without it, only its ✕', async () => {
+    const wrapper = paperModal();
+    await settle();
+    expect(wrapper.findComponent(CopyLinkButton).exists()).toBe(false);
+    expect(close()).not.toBeNull();
   });
 
   it('closes when Ionic dismisses it on its own', async () => {
