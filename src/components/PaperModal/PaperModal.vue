@@ -2,7 +2,7 @@
 // A paper shown in a window before it is printed or downloaded: a sale's receipt, a table's QR card on A4.
 //   <PaperModal v-model:open="showing" :label="title" testid="sale-document">
 //     <SaleDocument … />
-//     <template #footer><ion-button …/></template>
+//     <template #footer>…its buttons…</template>
 //   </PaperModal>
 // No header: the paper on a light background (centred when short, scrolling when long), a floating ✕ that is its icon
 // alone, and the page's buttons in the footer; `ep-paper-modal__actions` lays several of them side by side. As wide as
