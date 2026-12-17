@@ -8,6 +8,8 @@
 //   </div>
 // The page formats the value; no value is the empty state. While loading and on error the card opens nothing: on
 // error its own action is Retry (`retry`). The lively variant only paints a figure; the other states keep the surface.
+// With `pressed` the card is a toggle button that picks what a list shows (`press`), as the strip of figures over a
+// list: `<div class="ep-stat-grid ep-stat-grid--strip">`.
 import { IonButton, IonSkeletonText } from '@ionic/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -47,6 +49,8 @@ const props = withDefaults(
     sparkline?: readonly number[];
     /** Where the whole card leads. */
     to?: RouteLocationRaw;
+    /** The card picks what a list shows: a toggle button, pressed while the list shows it. */
+    pressed?: boolean;
     loading?: boolean;
     /** The figure could not be loaded: the card says so and offers Retry. */
     error?: boolean;
@@ -63,6 +67,7 @@ const props = withDefaults(
     status: undefined,
     sparkline: undefined,
     to: undefined,
+    pressed: undefined,
     loading: false,
     error: false,
     emptyLabel: undefined,
@@ -70,7 +75,7 @@ const props = withDefaults(
   },
 );
 
-const emit = defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: []; press: [] }>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 
@@ -91,7 +96,17 @@ const state = computed(() => {
   if (props.error) return 'error';
   return props.value?.trim() ? 'ready' : 'empty';
 });
-const linked = computed(() => Boolean(props.to) && (state.value === 'ready' || state.value === 'empty'));
+const settled = computed(() => state.value === 'ready' || state.value === 'empty');
+const pressable = computed(() => props.pressed !== undefined && settled.value);
+const linked = computed(() => !pressable.value && Boolean(props.to) && settled.value);
+const element = computed(() => {
+  if (pressable.value) return { is: 'button', attrs: { type: 'button', 'aria-pressed': String(props.pressed) } };
+  return linked.value ? { is: RouterLink, attrs: { to: props.to } } : { is: 'article', attrs: {} };
+});
+
+function press(): void {
+  if (pressable.value) emit('press');
+}
 const live = computed(() => props.variant === 'live' && state.value === 'ready');
 const trendTone = computed(() => props.trend && (props.trend.tone ?? TREND_TONES[props.trend.direction]));
 const spark = computed(() => (state.value === 'ready' && props.sparkline ? sparkPoints(props.sparkline) : ''));
@@ -100,15 +115,21 @@ const busyLabel = computed(() => (state.value === 'loading' ? t('statCard.loadin
 
 <template>
   <component
-    :is="linked ? RouterLink : 'article'"
-    v-bind="linked ? { to } : {}"
+    :is="element.is"
+    v-bind="element.attrs"
     class="ep-stat-card ep-surface"
-    :class="{ 'ep-stat-card--live': live, 'ep-stat-card--soft': !live, 'ep-stat-card--link': linked }"
+    :class="{
+      'ep-stat-card--live': live,
+      'ep-stat-card--soft': !live,
+      'ep-stat-card--link': linked || pressable,
+      'ep-stat-card--pressed': pressable && pressed,
+    }"
     :data-tone="tone"
     :data-state="state"
     :data-testid="testid"
     :aria-busy="state === 'loading' ? 'true' : undefined"
     :aria-label="busyLabel"
+    @click="press"
   >
     <template v-if="state === 'loading'">
       <div class="ep-stat-card__head">
