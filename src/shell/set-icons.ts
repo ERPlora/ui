@@ -19,6 +19,7 @@ import lucideMonitorDown from '~icons/lucide/monitor-down';
 import lucidePanelLeft from '~icons/lucide/panel-left';
 import lucidePaperclip from '~icons/lucide/paperclip';
 import lucidePencil from '~icons/lucide/pencil';
+import lucidePrinter from '~icons/lucide/printer';
 import lucideReceipt from '~icons/lucide/receipt';
 import lucideRefreshCw from '~icons/lucide/refresh-cw';
 import lucideRotateCcw from '~icons/lucide/rotate-ccw';
@@ -62,6 +63,7 @@ export const SET_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'lucide:panel-left': svgUrl(lucidePanelLeft),
   'lucide:paperclip': svgUrl(lucidePaperclip),
   'lucide:pencil': svgUrl(lucidePencil),
+  'lucide:printer': svgUrl(lucidePrinter),
   'lucide:receipt': svgUrl(lucideReceipt),
   'lucide:refresh-cw': svgUrl(lucideRefreshCw),
   'lucide:rotate-ccw': svgUrl(lucideRotateCcw),

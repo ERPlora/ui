@@ -24,6 +24,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   ruta del registro, o `v-model:record` de `DataTable` con su `FormModal` (`copyLink`), que lleva `useRecordWindow`; el
   botón, `CopyLinkButton`
 - compartir una dirección pública con su código QR (copiar el enlace, descargar el QR en PNG o SVG) → `ShareDialog`
+- enseñar un papel en una ventana antes de imprimirlo o descargarlo (el tique de una venta, la tarjeta del QR de una
+  mesa en A4), con su ✕ y los botones al pie → `PaperModal`
 - cuántos de algo (− n +) → `QuantityStepper`
 - decir, junto a un formulario o un chat público, quién usa los datos de la persona, con el enlace a la política de
   privacidad → `PrivacyNotice`
@@ -349,6 +351,14 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **No lo uses cuando** solo hay que copiar un valor, sin QR → `CopyField`.
 - **API:** `v-model:open`; props `targets` (los tipos `ShareTarget` y `ShareNote`: cada dirección con su `testid` —prefijo de `-label`, `-url`, `-copy`, `-copy-error`, `-qr`, `-png` y `-svg`—, `url`, `label`, `alt`, `qr: { png, svg }` y `notes`), `save(name, blob)` (guarda el archivo y dice dónde; sus rechazos son suyos, el diálogo no añade nada) y `title` (por defecto «Compartir y QR»). El botón de cerrar y el de copiar son solo su icono, con nombre accesible y título; las dos descargas llevan texto porque el formato es lo que las distingue.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-content`.
+
+### `PaperModal`
+`import { PaperModal } from '@erplora/ui/components'`
+- **Para qué sirve:** la ventana de un papel antes de imprimirlo o descargarlo: sin cabecera, el papel sobre fondo claro (centrado si es corto, con desplazamiento si es largo), la ✕ flotante de solo icono («Cerrar» como nombre accesible y título) y al pie los botones que pone la página. Mide lo que un tique (440 × 720 como mucho) o, con `sheet`, lo que una hoja A4. El papel solo existe mientras la ventana está abierta.
+- **Úsalo cuando** la persona tiene que ver un papel antes de sacarlo: el tique de una venta (Ventas), la tarjeta del QR de una mesa o la hoja de las mesas (Pedidos online).
+- **No lo uses cuando** la ventana es un formulario → `FormModal`; o una dirección para compartir con su QR → `ShareDialog`.
+- **API:** `v-model:open`, `label` (el nombre de la ventana para un lector de pantalla), `testid` (prefijo de `-modal` y `-close`), `sheet` (ancho de A4); slot por defecto (el papel) y slot `footer` (sus botones; varios en fila dentro de un `div.ep-paper-modal__actions`). Sus clases (`class`) van al `ion-modal`.
+- **Ionic:** `ion-modal`, `ion-content`, `ion-button`, `ion-footer`, `ion-toolbar`.
 
 ### `PrivacyNotice`
 `import { PrivacyNotice } from '@erplora/ui/components'`

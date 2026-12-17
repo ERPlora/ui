@@ -1,0 +1,114 @@
+<script setup lang="ts">
+// A paper shown in a window before it is printed or downloaded: a sale's receipt, a table's QR card on A4.
+//   <PaperModal v-model:open="showing" :label="title" testid="sale-document">
+//     <SaleDocument … />
+//     <template #footer>…its buttons…</template>
+//   </PaperModal>
+// No header: the paper on a light background (centred when short, scrolling when long), a floating ✕ that is its icon
+// alone, and the page's buttons in the footer; `ep-paper-modal__actions` lays several of them side by side. As wide as
+// a receipt, or as an A4 sheet with `sheet`. The paper is only there while the window is open.
+import { IonButton, IonContent, IonFooter, IonModal, IonToolbar } from '@ionic/vue';
+import { computed } from 'vue';
+
+import HubIcon from '../../shell/HubIcon.vue';
+import { shellLocale } from '../../shell/i18n';
+import { useComponentLocale } from '../locale';
+import en from './locales/en.json';
+import es from './locales/es.json';
+
+const CATALOGUES = { en: en.paperModal, es: es.paperModal } as const;
+
+const props = defineProps<{
+  /** The window's name for a screen reader. */
+  label: string;
+  /** Prefix of the test ids: `-modal` and `-close`. */
+  testid: string;
+  /** Holds an A4 sheet: as wide as one. */
+  sheet?: boolean;
+}>();
+
+const open = defineModel<boolean>('open', { required: true });
+
+const locale = useComponentLocale();
+const text = computed(() => CATALOGUES[shellLocale(locale.value)]);
+</script>
+
+<template>
+  <ion-modal
+    class="ep-paper-modal"
+    :class="{ 'ep-paper-modal--sheet': props.sheet }"
+    :is-open="open"
+    :aria-label="props.label"
+    :data-testid="`${props.testid}-modal`"
+    @did-dismiss="open = false"
+  >
+    <ion-content class="ep-paper-modal__body">
+      <ion-button
+        slot="fixed"
+        class="ep-paper-modal__close"
+        fill="clear"
+        color="medium"
+        :aria-label="text.close"
+        :title="text.close"
+        :data-testid="`${props.testid}-close`"
+        @click="open = false"
+      >
+        <HubIcon
+          slot="icon-only"
+          name="ion:close"
+        />
+      </ion-button>
+      <div class="ep-paper-modal__paper">
+        <slot v-if="open" />
+      </div>
+    </ion-content>
+    <ion-footer class="ep-paper-modal__footer">
+      <ion-toolbar>
+        <slot name="footer" />
+      </ion-toolbar>
+    </ion-footer>
+  </ion-modal>
+</template>
+
+<style>
+/* Not scoped: Ionic moves the modal to the app root. Every rule hangs from `ion-modal.ep-paper-modal`.
+   440 × 720 at most for a receipt, an A4's width for a sheet; radius 14, the paper on the light background. Its height
+   is capped by the page, not by `100vh`: in Chrome on a tablet or a phone, `100vh` also counts the screen under the
+   address bar. */
+ion-modal.ep-paper-modal {
+  --width: min(440px, 100vw);
+  --height: min(720px, 100%);
+  --border-radius: 14px;
+}
+ion-modal.ep-paper-modal--sheet {
+  --width: min(calc(210mm + 24px), 100vw);
+  --height: min(900px, 100%);
+}
+ion-modal.ep-paper-modal .ep-paper-modal__body {
+  --background: var(--ion-color-light, #f4f5f8);
+}
+ion-modal.ep-paper-modal .ep-paper-modal__close {
+  top: 4px;
+  right: 4px;
+}
+ion-modal.ep-paper-modal .ep-paper-modal__paper {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 44px 12px 16px;
+}
+ion-modal.ep-paper-modal .ep-paper-modal__footer ion-toolbar {
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --padding-top: 8px;
+  --padding-bottom: 8px;
+}
+ion-modal.ep-paper-modal .ep-paper-modal__actions {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+</style>
