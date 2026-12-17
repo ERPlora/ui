@@ -36,8 +36,29 @@ describe('InboxComposerMode', () => {
     expect(options.map((each) => each.attributes('aria-current'))).toEqual([undefined, 'true', undefined, undefined]);
     expect((options[2].findComponent(HubIcon).props() as { name: string }).name).toBe('ion:arrow-redo-outline');
     await options[2].trigger('click');
-    expect(wrapper.emitted('update:mode')).toEqual([['forward']]);
     expect(popover(wrapper).props('isOpen')).toBe(false);
+    popover(wrapper).vm.$emit('didDismiss');
+    expect(wrapper.emitted('update:mode')).toEqual([['forward']]);
+  });
+
+  it('says the way picked only once the menu has closed, so a page that swaps the composer leaves no menu behind', async () => {
+    const wrapper = mountMode();
+    await trigger(wrapper).trigger('click');
+    await wrapper.get('[data-testid="composer-mode-reply"]').trigger('click');
+    expect(wrapper.emitted('update:mode')).toBeUndefined();
+    popover(wrapper).vm.$emit('didDismiss');
+    popover(wrapper).vm.$emit('didDismiss');
+    expect(wrapper.emitted('update:mode')).toEqual([['reply']]);
+  });
+
+  it('says nothing when the menu closes without a pick, or on the way already chosen', async () => {
+    const wrapper = mountMode();
+    await trigger(wrapper).trigger('click');
+    popover(wrapper).vm.$emit('didDismiss');
+    await trigger(wrapper).trigger('click');
+    await wrapper.get('[data-testid="composer-mode-reply-all"]').trigger('click');
+    popover(wrapper).vm.$emit('didDismiss');
+    expect(wrapper.emitted('update:mode')).toBeUndefined();
   });
 
   it('closes as Ionic begins to close it', async () => {
