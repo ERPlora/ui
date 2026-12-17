@@ -1,5 +1,6 @@
-// What this device remembers for whoever uses it (the interface size), in the browser's `localStorage`. A person's own
-// choices live in their profile instead. A storage that refuses (blocked, or full) keeps nothing and breaks nothing.
+// What this device remembers for whoever uses it (the interface size, the side menu folded or open), in the browser's
+// `localStorage`. A person's own choices live in their profile instead. A storage that refuses (blocked, or full) keeps
+// nothing and breaks nothing.
 const PREFIX = 'erplora.device.';
 
 function storage(): Pick<Storage, 'getItem' | 'setItem'> | undefined {
