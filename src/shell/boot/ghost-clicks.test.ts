@@ -73,6 +73,72 @@ describe('stopGhostClicks', () => {
     expect(tile.clicks()).toBe(3);
   });
 
+  it('stops the repeat on the same control once the first tap changed what it says: a close that asks for a second tap', () => {
+    release = stopGhostClicks(document);
+    const close = control();
+    close.el.textContent = 'Close session';
+    close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+    tapOn(close.el, 1000);
+    expect(tapOn(close.el, 1150), 'its default is prevented').toBe(false);
+    expect(close.clicks(), 'the repeat confirmed what nobody had read yet').toBe(1);
+  });
+
+  it('stops the repeat on the same control once the first tap changed its name: a bin that arms says so in its label', () => {
+    release = stopGhostClicks(document);
+    const bin = control();
+    bin.el.textContent = '';
+    bin.el.setAttribute('aria-label', 'Delete check');
+    bin.el.addEventListener('click', () => bin.el.setAttribute('aria-label', 'Tap again to delete'));
+    tapOn(bin.el, 1000);
+    tapOn(bin.el, 1150);
+    expect(bin.clicks()).toBe(1);
+  });
+
+  it('reads what a button painted in a shadow root says on the element the page wrote, as Ionic paints its buttons', () => {
+    release = stopGhostClicks(document);
+    const host = document.createElement('fake-button');
+    host.textContent = 'Close session';
+    const native = document.createElement('button');
+    native.append(document.createElement('slot'));
+    host.attachShadow({ mode: 'open' }).append(native);
+    document.body.append(host);
+    let clicks = 0;
+    host.addEventListener('click', () => {
+      clicks += 1;
+      host.textContent = 'Close anyway';
+    });
+    tapOn(native, 1000);
+    tapOn(native, 1150);
+    expect(clicks).toBe(1);
+  });
+
+  it('lets through the repeat on a control that still says the same: a stepper whose «+» changes only the figure beside it', () => {
+    release = stopGhostClicks(document);
+    const plus = control();
+    plus.el.textContent = '+';
+    plus.el.setAttribute('aria-label', 'One more');
+    const figure = document.createElement('input');
+    figure.value = '1';
+    document.body.append(figure);
+    plus.el.addEventListener('click', () => {
+      figure.value = String(Number(figure.value) + 1);
+      plus.el.classList.toggle('saving');
+    });
+    tapOn(plus.el, 1000);
+    expect(tapOn(plus.el, 1150)).toBe(true);
+    expect(figure.value).toBe('3');
+  });
+
+  it('lets through the tap on a control that changed once a double tap has passed: whoever reads «Close anyway» taps it', () => {
+    release = stopGhostClicks(document);
+    const close = control();
+    close.el.textContent = 'Close session';
+    close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+    tapOn(close.el, 1000);
+    expect(tapOn(close.el, 1000 + DOUBLE_TAP_MS)).toBe(true);
+    expect(close.clicks()).toBe(2);
+  });
+
   it('takes the control a tap lands on inside a shadow root, as Ionic paints its buttons', () => {
     release = stopGhostClicks(document);
     const host = document.createElement('fake-button');

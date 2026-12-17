@@ -136,10 +136,13 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   es de quien la pidió.
 - **El toque que repite otro no cae en lo que la pantalla puso debajo del dedo.** Una tableta repite a menudo un toque
   unos 0,15 s después y en el mismo sitio; si el primero cambió lo que hay debajo (una hoja que se encoge deja su fondo,
-  una lista sube la fila siguiente), `createShell` para el segundo cuando llega antes de que pase un doble toque (500 ms,
-  `DOUBLE_TAP_MS`, contados desde que el dedo tocó), a 25 px o menos (`DOUBLE_TAP_SLOP`), y cae en otro control que el
-  primero: el que el toque enfocaría (`src/shell/boot/ghost-clicks.ts`). Solo mira el dedo, no el ratón. El toque
-  repetido sobre el mismo control pasa siempre: dos toques a una baldosa del TPV o a un `QuantityStepper` cuentan dos.
+  una lista sube la fila siguiente, el mismo botón pasa a decir otra cosa), `createShell` para el segundo cuando llega
+  antes de que pase un doble toque (500 ms, `DOUBLE_TAP_MS`, contados desde que el dedo tocó), a 25 px o menos
+  (`DOUBLE_TAP_SLOP`), y cae en otro control que el primero, el que el toque enfocaría, o en el mismo con otro nombre u
+  otro texto (`src/shell/boot/ghost-clicks.ts`): una confirmación que pide pulsar otra vez («Cerrar sesión» que pasa a
+  «Cerrar de todos modos», una papelera que pasa a «Toca otra vez para eliminar») solo se confirma con un toque propio,
+  pasado el doble toque. Solo mira el dedo, no el ratón. El toque repetido sobre el mismo control que sigue diciendo lo
+  mismo pasa siempre: dos toques a una baldosa del TPV o al «+» de un `QuantityStepper` cuentan dos.
   El clic que un `<label>` pasa a su campo (una casilla, un selector de archivo) llega con la hora del toque que lo
   hizo: es el mismo toque y pasa.
 
