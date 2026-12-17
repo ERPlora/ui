@@ -24,15 +24,28 @@ const segmented = computed(() => props.modes.length < 3);
 const current = computed(() => props.modes.find((each) => each.value === props.mode) ?? props.modes[0]);
 const open = ref(false);
 const anchor = ref<Event>();
+/** The way picked in the menu, told once the menu has closed: a page that swaps the composer for it leaves no menu
+ *  behind on the screen. */
+let picked: string | null = null;
 
 function show(event: Event): void {
   anchor.value = event;
   open.value = true;
 }
 
-function pick(value: string): void {
-  open.value = false;
+function tell(value: string): void {
   if (value !== props.mode) emit('update:mode', value);
+}
+
+function pick(value: string): void {
+  picked = value;
+  open.value = false;
+}
+
+function closed(): void {
+  const value = picked;
+  picked = null;
+  if (value !== null) tell(value);
 }
 </script>
 
@@ -44,7 +57,7 @@ function pick(value: string): void {
     :value="current.value"
     :disabled="disabled"
     :data-testid="part('mode')"
-    @ion-change="pick(String($event.detail.value))"
+    @ion-change="tell(String($event.detail.value))"
   >
     <ion-segment-button
       v-for="each in modes"
@@ -80,6 +93,7 @@ function pick(value: string): void {
     :is-open="open"
     :event="anchor"
     @will-dismiss="open = false"
+    @did-dismiss="closed"
   >
     <ion-content>
       <ion-list lines="none">
