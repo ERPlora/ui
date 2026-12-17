@@ -11,6 +11,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import * as root from '../../index';
 import * as components from '../index';
 import StatusPill from '../StatusPill/StatusPill.vue';
+import { boldWidth } from '../text-width';
 import * as entry from './index';
 import StatCard from './StatCard.vue';
 
@@ -98,6 +99,17 @@ describe('StatCard: the figure', () => {
   it('names the trend in Spanish', async () => {
     const { wrapper } = await mountCard({ trend: { direction: 'down', label: '3 menos' } }, 'es');
     expect(wrapper.get('.ep-stat-card__trend').findComponent(HubIcon).props('label')).toBe('Baja');
+  });
+
+  // stat-card.css shrinks the figure to the card's width over this one, so a large amount fits whole on its line.
+  it('tells the sheet how wide its figure is written, in ems', async () => {
+    const valueWidth = (card: Card) =>
+      Number(card.get<HTMLElement>('.ep-stat-card__value').element.style.getPropertyValue('--stat-card-value-width'));
+    const large = '11.325.374,84 €';
+    const { wrapper } = await mountCard({ value: large });
+    expect(valueWidth(wrapper)).toBe(boldWidth(large));
+    const { wrapper: small } = await mountCard({ value: '86' });
+    expect(valueWidth(small)).toBe(boldWidth('86'));
   });
 });
 
