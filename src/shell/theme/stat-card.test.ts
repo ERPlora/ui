@@ -121,6 +121,16 @@ describe('stat-card.css: the look of a figure card', () => {
     expect(valueOf(narrow![2], `${CARD} .ep-stat-card__heading`, 'order')).toBe('1');
   });
 
+  // Two a row on a 375 px phone, a card leaves its figure about 131 px; «11.325.374,84 €» at the row's 20 px takes some
+  // 160, and split over two lines it reads as another number.
+  it('writes its figure whole on one line, shrinking it with the card until it fits', () => {
+    const value = `${CARD} .ep-stat-card__value`;
+    expect(valueOf(base, value, 'white-space')).toBe('nowrap');
+    expect(valueOf(base, value, '--stat-card-value-size')).toBe('clamp(1.25rem, 10cqi, 2rem)');
+    // The card's width over the figure's own in ems (StatCard says it), and no larger than the card's usual size.
+    expect(valueOf(base, value, 'font-size')).toBe('min(var(--stat-card-value-size), 100cqi / var(--stat-card-value-width, 1))');
+  });
+
   it('wraps the words of its bottom row next to their icon, never leaving the icon alone on a line', () => {
     expect(valueOf(css, `${CARD} .ep-stat-card__meta`, 'flex-wrap')).toBe('wrap');
     expect(valueOf(css, `${CARD} .ep-stat-card__text`, 'flex')).toBe('1 1 6rem');
@@ -185,11 +195,12 @@ describe('stat-card.css: the strip of figures over a list', () => {
     expect(valueOf(base, STRIP, 'margin-block-end')).toBe(valueOf(base, STRIP, 'gap'));
   });
 
-  it('makes its cards compact, and never breaks a figure inside', () => {
+  it('makes its cards compact, with a smaller figure that still shrinks with the card until it fits', () => {
     const card = '.ep-stat-grid--strip .ep-stat-card';
     expect(valueOf(wide, card, 'min-height')).toBe('0');
     expect(pixels(valueOf(wide, card, 'padding'))).toBeLessThan(16);
-    expect(valueOf(wide, `${card} .ep-stat-card__value`, 'overflow-wrap')).toBe('normal');
+    expect(valueOf(wide, `${card} .ep-stat-card__value`, '--stat-card-value-size')).toBe('clamp(0.9375rem, 9cqi, 1.5rem)');
+    expect(valueOf(wide, `${card} .ep-stat-card__value`, 'font-size')).toBeUndefined();
   });
 
   it('is a container of its own name, so a card asks how wide the row is, not itself', () => {
