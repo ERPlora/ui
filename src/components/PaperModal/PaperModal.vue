@@ -6,12 +6,14 @@
 //   </PaperModal>
 // No header: the paper on a light background (centred when short, scrolling when long), a floating ✕ that is its icon
 // alone, and the page's buttons in the footer; `ep-paper-modal__actions` lays several of them side by side. As wide as
-// a receipt, or as an A4 sheet with `sheet`. The paper is only there while the window is open.
-import { IonButton, IonContent, IonFooter, IonModal, IonToolbar } from '@ionic/vue';
+// a receipt, or as an A4 sheet with `sheet`. The paper is only there while the window is open. A paper open at an
+// address of its own (`copyLink`) carries «Copy link» beside its ✕.
+import { IonButton, IonButtons, IonContent, IonFooter, IonModal, IonToolbar } from '@ionic/vue';
 import { computed } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { shellLocale } from '../../shell/i18n';
+import { CopyLinkButton } from '../CopyLinkButton';
 import { useComponentLocale } from '../locale';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -25,6 +27,8 @@ const props = defineProps<{
   testid: string;
   /** Holds an A4 sheet: as wide as one. */
   sheet?: boolean;
+  /** The paper is open at an address of its own: «Copy link» beside the ✕. */
+  copyLink?: boolean;
 }>();
 
 const open = defineModel<boolean>('open', { required: true });
@@ -43,21 +47,31 @@ const text = computed(() => CATALOGUES[shellLocale(locale.value)]);
     @did-dismiss="open = false"
   >
     <ion-content class="ep-paper-modal__body">
-      <ion-button
+      <ion-buttons
         slot="fixed"
-        class="ep-paper-modal__close"
-        fill="clear"
-        color="medium"
-        :aria-label="text.close"
-        :title="text.close"
-        :data-testid="`${props.testid}-close`"
-        @click="open = false"
+        class="ep-paper-modal__corner"
       >
-        <HubIcon
-          slot="icon-only"
-          name="ion:close"
+        <CopyLinkButton
+          v-if="props.copyLink"
+          fill="clear"
+          color="medium"
+          :data-testid="`${props.testid}-copy-link`"
         />
-      </ion-button>
+        <ion-button
+          class="ep-paper-modal__close"
+          fill="clear"
+          color="medium"
+          :aria-label="text.close"
+          :title="text.close"
+          :data-testid="`${props.testid}-close`"
+          @click="open = false"
+        >
+          <HubIcon
+            slot="icon-only"
+            name="ion:close"
+          />
+        </ion-button>
+      </ion-buttons>
       <div class="ep-paper-modal__paper">
         <slot v-if="open" />
       </div>
@@ -87,9 +101,14 @@ ion-modal.ep-paper-modal--sheet {
 ion-modal.ep-paper-modal .ep-paper-modal__body {
   --background: var(--ion-color-light, #f4f5f8);
 }
-ion-modal.ep-paper-modal .ep-paper-modal__close {
+ion-modal.ep-paper-modal .ep-paper-modal__corner {
   top: 4px;
   right: 4px;
+}
+/* A touch's size, not a toolbar button's. */
+ion-modal.ep-paper-modal .ep-paper-modal__corner ion-button {
+  height: 44px;
+  min-width: 44px;
 }
 ion-modal.ep-paper-modal .ep-paper-modal__paper {
   box-sizing: border-box;
