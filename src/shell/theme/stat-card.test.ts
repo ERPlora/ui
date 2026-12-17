@@ -121,6 +121,16 @@ describe('stat-card.css: the look of a figure card', () => {
     expect(valueOf(narrow![2], `${CARD} .ep-stat-card__heading`, 'order')).toBe('1');
   });
 
+  // Two a row on a 375 px phone, a card leaves its figure about 131 px; «11.325.374,84 €» at the row's 20 px takes some
+  // 160, and split over two lines it reads as another number.
+  it('writes its figure whole on one line, shrinking it with the card until it fits', () => {
+    const value = `${CARD} .ep-stat-card__value`;
+    expect(valueOf(base, value, 'white-space')).toBe('nowrap');
+    expect(valueOf(base, value, '--stat-card-value-size')).toBe('clamp(1.25rem, 10cqi, 2rem)');
+    // The card's width over the figure's own in ems (StatCard says it), and no larger than the card's usual size.
+    expect(valueOf(base, value, 'font-size')).toBe('min(var(--stat-card-value-size), 100cqi / var(--stat-card-value-width, 1))');
+  });
+
   it('wraps the words of its bottom row next to their icon, never leaving the icon alone on a line', () => {
     expect(valueOf(css, `${CARD} .ep-stat-card__meta`, 'flex-wrap')).toBe('wrap');
     expect(valueOf(css, `${CARD} .ep-stat-card__text`, 'flex')).toBe('1 1 6rem');
@@ -165,5 +175,86 @@ describe('stat-card.css: the row of figure cards', () => {
     // A 375 px phone gives the row about 343 px: still two cards.
     expect(narrow[0] * 16).toBeLessThan(343);
     expect(narrow[1]).toMatch(/grid-column:\s*span 4/);
+  });
+});
+
+describe('stat-card.css: the strip of figures over a list', () => {
+  const STRIP = `${GRID}.ep-stat-grid--strip`;
+  /** The sheet without its container queries: the strip wider than a phone. */
+  const wide = base.replace(/@container[^{]*\{(?:[^{}]*\{[^}]*\})+\s*\}/g, '');
+
+  it('wider than a phone puts every card in one row, so the list keeps the screen', () => {
+    expect(valueOf(wide, STRIP, 'grid-auto-flow')).toBe('column');
+    expect(valueOf(wide, STRIP, 'grid-auto-columns')).toBe('minmax(0, 1fr)');
+    expect(valueOf(wide, STRIP, 'grid-template-columns')).toBe('none');
+    // More specific than the row's two-a-row rule of a tablet.
+    expect(valueOf(wide, `${STRIP} > *`, 'grid-column')).toBe('auto');
+  });
+
+  it('keeps a gap from the list under it, as wide as the gap between its cards', () => {
+    expect(valueOf(base, STRIP, 'margin-block-end')).toBe(valueOf(base, STRIP, 'gap'));
+  });
+
+  it('makes its cards compact, with a smaller figure that still shrinks with the card until it fits', () => {
+    const card = '.ep-stat-grid--strip .ep-stat-card';
+    expect(valueOf(wide, card, 'min-height')).toBe('0');
+    expect(pixels(valueOf(wide, card, 'padding'))).toBeLessThan(16);
+    expect(valueOf(wide, `${card} .ep-stat-card__value`, '--stat-card-value-size')).toBe('clamp(0.9375rem, 9cqi, 1.5rem)');
+    expect(valueOf(wide, `${card} .ep-stat-card__value`, 'font-size')).toBeUndefined();
+  });
+
+  it('is a container of its own name, so a card asks how wide the row is, not itself', () => {
+    expect(valueOf(css, GRID, 'container-name')).toBe('ep-stat-row');
+  });
+
+  // Three a row, a seven-figure amount («1.234.567,89 €», 111 px at 15 px) does not fit a phone's third (83 px of text).
+  it('on a phone puts each figure on a row of its own, the label at the start and the whole amount at the end', () => {
+    const phone = [...css.matchAll(/@container ep-stat-row \(max-width: ([\d.]+)rem\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)];
+    expect(phone, 'one container query of the named row').toHaveLength(1);
+    const [, width, body] = phone[0];
+    // A 390 px phone gives the strip about 358 px, and a third of it is too narrow; a tablet's strip is over 780 px.
+    expect(Number(width) * 16).toBeGreaterThan(450);
+    expect(Number(width) * 16).toBeLessThan(640);
+    const card = '.ep-stat-grid--strip .ep-stat-card';
+    expect(valueOf(body, '.ep-stat-grid.ep-stat-grid--strip > *', 'grid-column')).toBe('1');
+    expect(valueOf(body, card, 'flex-direction')).toBe('row');
+    expect(valueOf(body, card, 'min-height')).toBe('var(--ep-touch-min)');
+    expect(valueOf(body, `${card} .ep-stat-card__head`, 'flex')).toBe('1 1 auto');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'flex')).toBe('none');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'white-space')).toBe('nowrap');
+    expect(valueOf(body, `${card} .ep-stat-card__value`, 'margin')).toBe('0');
+    expect(valueOf(body, `${card} .ep-stat-card__icon`, 'display')).toBe('none');
+    // An error and its Retry, and the loading line, take a line of their own under the label and the figure.
+    expect(valueOf(body, card, 'flex-wrap')).toBe('wrap');
+    expect(valueOf(body, `${card} .ep-stat-card__meta`, 'flex-basis')).toBe('100%');
+  });
+
+  it('has no other container query for the strip: the cards three a row keep their icon', () => {
+    const unnamed = [...css.matchAll(/@container \((?:[^)]*)\)\s*\{((?:[^{}]*\{[^}]*\})+)\s*\}/g)];
+    expect(unnamed.filter((m) => m[1].includes('ep-stat-grid--strip'))).toEqual([]);
+  });
+});
+
+describe('stat-card.css: a pressable card', () => {
+  const PRESSED = '.ep-stat-card.ep-stat-card--pressed';
+
+  it('is a button that looks like the card: the page’s font, the text from the start, the whole cell', () => {
+    const button = '.ep-stat-card:is(button)';
+    expect(valueOf(base, button, 'font')).toBe('inherit');
+    expect(valueOf(base, button, 'text-align')).toBe('start');
+    expect(valueOf(base, button, 'width')).toBe('100%');
+  });
+
+  it('shows it is pressed with a ring in the card’s ink, not by a colour alone, and keeps the focus ring', () => {
+    expect(valueOf(base, PRESSED, 'box-shadow')).toContain('inset 0 0 0 2px var(--stat-card-ink)');
+    expect(valueOf(base, PRESSED, 'border-color')).toBe('var(--stat-card-ink)');
+    expect(valueOf(css, `${PRESSED}:focus-visible`, 'box-shadow')).toContain('var(--ep-focus-ring)');
+  });
+
+  it('keeps the ring under the pointer, where it stays right after the tap that pressed it', () => {
+    // Four classes, as the lively card's lift, and after it: the lift's shadow alone would take the ring off.
+    const hover = `${PRESSED}:hover:not(:focus-visible)`;
+    expect(valueOf(base, hover, 'box-shadow')).toContain('inset 0 0 0 2px var(--stat-card-ink)');
+    expect(css.indexOf(hover)).toBeGreaterThan(css.indexOf(`${CARD}${LIVE}.ep-stat-card--link:hover`));
   });
 });
