@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NOT_FOUND_ROUTE, NOT_IN_APP_ROUTE } from './router';
 import { railCollapsed, type ShellSidebarItem, sidebarGroups } from './sidebar';
@@ -70,7 +70,60 @@ describe('sidebarGroups', () => {
 });
 
 describe('railCollapsed', () => {
-  it('starts expanded: the pinned menu shows its labels until the person folds it', () => {
-    expect(railCollapsed.value).toBe(false);
+  const SETTING = 'erplora.device.side-menu';
+
+  /** The module as a page load gets it, reading what this device remembers. */
+  async function loadedRail(): Promise<typeof railCollapsed> {
+    vi.resetModules();
+    return (await import('./sidebar')).railCollapsed;
+  }
+
+  /** What this device keeps, by name: Node defines its own `localStorage`, which keeps nothing without a file. */
+  let kept: Map<string, string>;
+
+  beforeEach(() => {
+    kept = new Map();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('starts folded to its icons on a device that remembers nothing', async () => {
+    expect((await loadedRail()).value).toBe(true);
+  });
+
+  it('starts open on a device where it was left open, and folded where it was left folded', async () => {
+    kept.set(SETTING, 'open');
+    expect((await loadedRail()).value).toBe(false);
+    kept.set(SETTING, 'folded');
+    expect((await loadedRail()).value).toBe(true);
+  });
+
+  it('remembers on this device each time it is opened or folded', async () => {
+    const rail = await loadedRail();
+    rail.value = false;
+    expect(kept.get(SETTING)).toBe('open');
+    rail.value = true;
+    expect(kept.get(SETTING)).toBe('folded');
+  });
+
+  it('still opens and folds on a device that keeps nothing', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    });
+    const rail = await loadedRail();
+    expect(rail.value).toBe(true);
+    rail.value = false;
+    expect(rail.value).toBe(false);
   });
 });
