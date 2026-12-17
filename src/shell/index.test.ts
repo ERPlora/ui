@@ -165,7 +165,7 @@ describe('shell barrel', () => {
     const firstIonicUser = Math.min(
       ...["'./createShell'", "'./AppPage.vue'", "'./router'"].map((m) => source.indexOf(m)),
     );
-    for (const hook of ['ionic-fill', 'ionic-select-text', 'ionic-select-interface']) {
+    for (const hook of ['ionic-fill', 'ionic-select-text', 'ionic-select-interface', 'ionic-labels']) {
       const at = source.indexOf(`import './boot/${hook}.boot';`);
       expect(at, hook).toBeGreaterThan(-1);
       expect(at, hook).toBeLessThan(firstIonicUser);
