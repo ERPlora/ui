@@ -9,6 +9,7 @@ import { accessibleName } from '../FormModal/__tests__/form-modal';
 import { ionModalStubOf } from '../FormModal/__tests__/ionModalStub';
 import * as components from '../index';
 import PaperModal from './PaperModal.vue';
+import source from './PaperModal.vue?raw';
 
 vi.mock('@ionic/vue', async (importOriginal) => (await import('../FormModal/__tests__/ionModalStub')).ionicVueWithModalStub(importOriginal));
 
@@ -76,6 +77,14 @@ describe('PaperModal', () => {
     paperModal({ sheet: true });
     await settle();
     expect(modal().classList.contains('ep-paper-modal--sheet')).toBe(true);
+  });
+
+  // In Chrome on a tablet or a phone, `100vh` also counts the screen under the address bar: a window capped by it was
+  // taller than the page, with its ✕ and its buttons cut off.
+  it('is never taller than the page it opens on', () => {
+    const rules = [...source.matchAll(/ion-modal\.ep-paper-modal(?:--sheet)?\s*\{([^}]*)\}/g)].map((rule) => rule[1]);
+    expect(rules.map((rule) => /--height:\s*min\((\d+px),\s*100%\);/.exec(rule)?.[1])).toEqual(['720px', '900px']);
+    expect(rules.join('')).not.toMatch(/\d+[ds]?vh/);
   });
 
   it('holds nothing while it is closed', async () => {
