@@ -3,9 +3,11 @@
  * the card also takes `.ep-surface` and its icon `.ep-icon-tile` (brand.css).
  *
  *   .ep-stat-grid                    the row: four cards when wide, two on a tablet or a phone
+ *   .ep-stat-grid--strip             the strip over a list: every card in one row, compact; on a phone, one a row
  *   .ep-stat-card[data-tone]         the card; data-tone (1 to 6) picks its colour of data (--ep-data-N)
  *   --soft, --live                   on the surface with the colour on the icon, or on the tone's gradient
- *   --link                           the whole card is one link
+ *   --link                           the whole card is one link, or one toggle button
+ *   --pressed                        the toggle is pressed: a ring in the card's ink
  *   __head, __icon, __heading, __label, __note, __chevron   the top row: icon, label, note and the link arrow
  *   __value                          the figure
  *   __meta, __trend[data-trend], __empty, __error, __retry  the bottom row: trend, «no data» or the error and Retry
@@ -16,6 +18,7 @@
 
 .ep-stat-grid {
   container-type: inline-size;
+  container-name: ep-stat-row;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.875rem;
@@ -31,6 +34,18 @@
   .ep-stat-grid > * {
     grid-column: span 4;
   }
+}
+
+/* The strip of figures over a list: every card in one row, whatever the width, so the list keeps the screen. */
+.ep-stat-grid.ep-stat-grid--strip {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
+}
+.ep-stat-grid.ep-stat-grid--strip > * {
+  grid-column: auto;
 }
 
 .ep-stat-card {
@@ -152,6 +167,56 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A card of the strip is compact; its figure gets smaller with the card and never breaks inside. */
+.ep-stat-grid--strip .ep-stat-card {
+  min-height: 0;
+  padding: 0.75rem;
+}
+.ep-stat-grid--strip .ep-stat-card .ep-stat-card__value {
+  margin-top: 0.5rem;
+  font-size: clamp(0.9375rem, 9cqi, 1.5rem);
+  overflow-wrap: normal;
+}
+/* On a phone a third of the strip is too narrow for a large amount («1.234.567,89 €»): each figure goes on a row of its
+ * own, its label and note at the start and the whole amount at the end, never split. The row is the container asked,
+ * by its name: a card is a container too, and its own width would not say how many share the row. */
+@container ep-stat-row (max-width: 30rem) {
+  .ep-stat-grid.ep-stat-grid--strip > * {
+    grid-column: 1;
+  }
+  .ep-stat-grid--strip .ep-stat-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: var(--ep-touch-min);
+    padding-block: 0.5rem;
+  }
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__head {
+    flex: 1 1 auto;
+  }
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__icon,
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__bone--icon,
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__bone--line {
+    display: none;
+  }
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__value {
+    flex: none;
+    margin: 0;
+    font-size: 1.125rem;
+    white-space: nowrap;
+  }
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__bone--value {
+    width: 6rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+  .ep-stat-grid--strip .ep-stat-card .ep-stat-card__meta {
+    flex-basis: 100%;
+    padding-top: 0;
+  }
+}
+
 /* The bottom row sits at the foot of the card, so the values of a row line up whatever their notes. */
 .ep-stat-card .ep-stat-card__meta {
   display: flex;
@@ -255,7 +320,15 @@
   margin-top: auto;
 }
 
-/* With a destination the whole card is the link: it lifts under the pointer and rings when focused. */
+/* A pressable card is a button that looks like the card. */
+.ep-stat-card:is(button) {
+  width: 100%;
+  font: inherit;
+  text-align: start;
+}
+
+/* With a destination the whole card is the link (or, pressable, the button): it lifts under the pointer and rings
+ * when focused. */
 .ep-stat-card.ep-stat-card--link {
   cursor: pointer;
   transition: transform var(--ep-transition), box-shadow var(--ep-transition);
@@ -274,6 +347,18 @@
 .ep-stat-card.ep-stat-card--link:focus-visible {
   outline: none;
   box-shadow: var(--ep-focus-ring), var(--stat-card-shadow);
+}
+/* Pressed: a ring in the card's ink, which reads 3:1 on the card, so it is not told by a colour alone. */
+.ep-stat-card.ep-stat-card--pressed {
+  border-color: var(--stat-card-ink);
+  box-shadow: inset 0 0 0 2px var(--stat-card-ink), var(--stat-card-shadow);
+}
+/* The pointer is still on the card right after the tap: its lift keeps the ring. */
+.ep-stat-card.ep-stat-card--pressed:hover:not(:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--stat-card-ink), var(--ep-shadow-md);
+}
+.ep-stat-card.ep-stat-card--pressed:focus-visible {
+  box-shadow: var(--ep-focus-ring), inset 0 0 0 2px var(--stat-card-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
