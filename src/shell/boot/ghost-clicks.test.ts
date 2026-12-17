@@ -94,6 +94,17 @@ describe('stopGhostClicks', () => {
     expect(bin.clicks()).toBe(1);
   });
 
+  it('stops the repeat on a bin whose title alone says it armed: Ionic moves a button’s label inside and leaves its title', () => {
+    release = stopGhostClicks(document);
+    const bin = control();
+    bin.el.textContent = '';
+    bin.el.title = 'Delete check';
+    bin.el.addEventListener('click', () => (bin.el.title = 'Tap again to delete'));
+    tapOn(bin.el, 1000);
+    tapOn(bin.el, 1150);
+    expect(bin.clicks()).toBe(1);
+  });
+
   it('reads what a button painted in a shadow root says on the element the page wrote, as Ionic paints its buttons', () => {
     release = stopGhostClicks(document);
     const host = document.createElement('fake-button');

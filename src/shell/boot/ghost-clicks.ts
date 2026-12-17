@@ -20,13 +20,13 @@ interface Tap {
 const controlOf = (event: Event): Element | null =>
   event.composedPath().find((node): node is Element => node instanceof Element && node.matches(FOCUSABLE)) ?? null;
 
-/** What a control tells whoever taps it: its name and its text. A button Ionic paints inside a shadow root says it on
- *  the element the page wrote. */
+/** What a control tells whoever taps it: its name, its title and its text. A button Ionic paints inside a shadow root
+ *  says it on the element the page wrote, where Ionic leaves the title and takes the name inside when it first paints. */
 function saysOf(control: Element | null): string {
   if (!control) return '';
   const root = control.getRootNode();
   const written = root instanceof ShadowRoot ? root.host : control;
-  return `${written.getAttribute('aria-label') ?? ''}\n${written.textContent ?? ''}`;
+  return [written.getAttribute('aria-label'), written.getAttribute('title'), written.textContent].join('\n');
 }
 
 /** Stops every touch on `target` that repeats the last one onto another control, or onto the same one once it says
