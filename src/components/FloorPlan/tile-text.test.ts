@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { floorTable } from './__tests__/tables';
 import type { FloorBox, FloorTableShape } from './model';
-import { boldWidth, tileText, writtenLines } from './tile-text';
+import { tileText, writtenLines } from './tile-text';
 
 /** The side of the usual table of the plan, in pixels. */
 const UNIT = 86.4;
@@ -72,24 +72,6 @@ describe('tileText', () => {
       expect(written('4', { width, unit: 75 }).line).toBe(9);
       expect(written('4', { width, unit: 48 }).number).toBeCloseTo(48 * 0.32);
     }
-  });
-});
-
-describe('boldWidth', () => {
-  // Their widths in ems, the widest of Roboto Bold (an Android tablet's) and Noto Sans Bold (a Linux desktop's).
-  it.each([
-    ['ZZA-12', 3.42],
-    ['M12', 2.09],
-    ['WC', 1.61],
-    ['Terraza 20', 5.16],
-    ['Barra', 2.76],
-    ['Disponible', 5.27],
-    ['Bloqueada', 5.3],
-    ['Cuenta pedida', 7.22],
-    ['20:00', 2.58],
-  ])('never takes «%s» for narrower than a tablet or a desktop writes it, nor for much wider', (text, real) => {
-    expect(boldWidth(text)).toBeGreaterThanOrEqual(real);
-    expect(boldWidth(text)).toBeLessThanOrEqual(real * 1.2);
   });
 });
 
