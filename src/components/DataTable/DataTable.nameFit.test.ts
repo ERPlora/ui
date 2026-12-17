@@ -45,11 +45,21 @@ afterEach(() => {
   clearPage();
 });
 
-async function shown(props: Record<string, unknown>, slots: Record<string, string> = {}): Promise<string[]> {
+async function painted(props: Record<string, unknown>, slots: Record<string, string> = {}) {
   const t = mountTable({ actions: EDIT_AND_MORE, ...props }, { attachTo: document.body, slots });
   await settle();
   await settle();
-  return columnHeaders(t);
+  return t;
+}
+
+async function shown(props: Record<string, unknown>, slots: Record<string, string> = {}): Promise<string[]> {
+  return columnHeaders(await painted(props, slots));
+}
+
+/** Whether the table tells its names to break a word that does not fit at a syllable, with a hyphen. */
+async function hyphenates(rows: ReturnType<typeof product>[]): Promise<boolean> {
+  const t = await painted({ rows, columns: PRODUCTS });
+  return t.classes().includes('data-table--name-hyphens');
 }
 
 describe('the name beside the data columns', () => {
@@ -100,5 +110,21 @@ describe('the name beside the data columns', () => {
     layOutBox(356, 390);
     const rows = ['Croissant', 'IMG_20261209_204133_ticket.jpg'].map(product);
     expect(await shown({ rows, columns: PRODUCTS })).toEqual(['Product', 'Stock']);
+  });
+
+  it('beside the last column, a word of the name that does not fit breaks at a syllable, with a hyphen, never at any letter', async () => {
+    layOutBox(356, 390);
+    // A word of 32 characters is 256px, more than the name keeps beside the stock on a phone.
+    expect(await hyphenates(['Agua mineral', 'Supercalifragilísticoespialidoso'].map(product))).toBe(true);
+    clearPage();
+    expect(await hyphenates(['Croissant', 'IMG_20261209_204133_ticket.jpg'].map(product))).toBe(true);
+  });
+
+  it('a name whose words fit, or fit once a less important column leaves, wraps between words without hyphens', async () => {
+    layOutBox(356, 390);
+    expect(await hyphenates(['Agua mineral', 'Café solo'].map(product))).toBe(false);
+    clearPage();
+    layOutBox(778, 820);
+    expect(await hyphenates(['Croissant', 'Supercalifragilísticoespialidoso'].map(product))).toBe(false);
   });
 });
