@@ -174,6 +174,9 @@ const { awaitingRows, loadFailed, errorReason, showTopbar, pageSizeSelectable, s
 });
 const stateLabels = computed(() => ({ loading: label('loading'), errorTitle: label('loadError'), retry: label('retry'), reset: label('showAll') }));
 const emptyText = computed(() => (noMatches.value ? (props.noMatchesMessage ?? label('noMatches')) : (props.emptyMessage ?? label('empty'))));
+/** Which rows the list holds. Another search, filter, sort or page size starts the end of the scroll again: the search
+ *  box waits a moment before it searches, and an end reached meanwhile asked for more of the rows before. */
+const listRun = computed(() => JSON.stringify([q.value, filterValues.value, sorting.current.value, pageSizeNow.value]));
 const infinite = computed(() => ({
   disabled: !pager.value.canLoadMore || awaitingRows.value,
   shown: pager.value.visible,
@@ -415,6 +418,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
         </DataTableTable>
         <DataTableInfinite
           v-if="isMobile"
+          :key="listRun"
           v-bind="infinite"
           @more="loadMore"
         />
