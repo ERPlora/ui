@@ -200,6 +200,25 @@ describe('`route-query` in server mode: the page hears the address as it would t
     expect(query(router)).toEqual({ search: 'ana', status: 'active', page: '4' });
   });
 
+  it('asks for the sort of the address only by a column it sorts by: another one is the list’s own order', async () => {
+    const asked: unknown[] = [];
+    const open = async (address: string) => {
+      const router = await routerAt(address);
+      const columns = COLUMNS.map((column) => ({ ...column, sortable: column.key === 'name' }));
+      const props = { rows: ROWS, columns, testid: 'rules', serverSide: true, total: 3, routeQuery: true };
+      mount({ render: () => h(DataTable as never, { ...props, onSortChange: (sort: unknown) => asked.push(sort) }) }, {
+        global: { plugins: [router, createShellI18n({ locale: 'en' })], stubs: { IonPopover: PopoverStub, IonModal: IonModalStub } },
+      });
+      await settle();
+    };
+    await open('/list?sort=note&dir=desc');
+    await open('/list?sort=name&dir=desc');
+    expect(asked).toEqual([
+      { sort: '', dir: 'desc' },
+      { sort: 'name', dir: 'desc' },
+    ]);
+  });
+
   it('a list that starts filtered and had that filter cleared asks for every row on a reload', async () => {
     const asked: Record<string, string>[] = [];
     const List = {

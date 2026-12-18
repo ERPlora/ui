@@ -28,6 +28,8 @@ export interface TableQueryConfig {
   /** Each filter travels under its own field name: `status=active`, `date_from=gte:2026-01-01`. */
   filterNames: readonly string[];
   columnKeys: readonly string[];
+  /** The columns the table sorts by: an address that sorts by another one reads as the default sort. */
+  sortKeys: readonly string[];
   /** Prefix for a second table on the same route: `slots.page=2`. */
   key?: string;
   /** The parameter that opens a record; a screen may keep its own, such as `conversation`. */
@@ -47,7 +49,7 @@ export function parseQuery(query: RouteQuery, config: TableQueryConfig): TableQu
   const { defaults } = config;
   return {
     search: read('search')?.trim() ?? '',
-    sort: oneOf(read('sort'), config.columnKeys) ?? defaults.sort,
+    sort: oneOf(read('sort'), config.sortKeys) ?? defaults.sort,
     dir: oneOf(read('dir'), DIRS) ?? defaults.dir,
     filters: decodeFilters(config, read),
     page: positiveInteger(read('page')) ?? 1,
