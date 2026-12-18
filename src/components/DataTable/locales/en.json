@@ -63,6 +63,7 @@
     "importing": "Importing…",
     "listActions": "List actions",
     "fileDrop": "Drop the files here to upload them",
-    "fileDropHint": "One or more at a time"
+    "fileDropHint": "One or more at a time",
+    "recordNotAllowed": "You do not have permission to open this."
   }
 }

@@ -1,8 +1,10 @@
 // A record a list opens in a window over itself, by its id: the table keeps that id in the address (`v-model:record`),
-// so a reload or a link opens the window again, read from the server when the list does not show it.
+// so a reload or a link opens the window again, read from the server when the list does not show it. A link to a
+// record its reader may not open says so in a toast, as a link to one that no longer exists does.
 import { computed, type Ref, ref, shallowRef, watch, type WritableComputedRef } from 'vue';
 
 import { toastError } from '../../shell/toast';
+import { pageLabel } from './labels';
 
 export interface RecordWindowOptions<T extends { id: string }> {
   /** The rows the list shows now: one of them opens without asking the server. */
@@ -11,8 +13,12 @@ export interface RecordWindowOptions<T extends { id: string }> {
   read: (id: string) => Promise<T>;
   /** Said when the read fails without words of its own. */
   readError: () => string;
-  /** Who may not open a record from its row gets no window from a link either. Everyone, when left out. */
+  /** Who may not open a record from its row gets no window from a link either, and a toast tells them they may not.
+   *  Everyone, when left out. */
   allowed?: () => boolean;
+  /** The list only shows its records now (the deleted ones, a deactivated list): a link opens none, as a row does not,
+   *  and nothing is said. Never, when left out. */
+  readOnly?: () => boolean;
 }
 
 export interface RecordWindow<T> {
@@ -47,13 +53,20 @@ export function useRecordWindow<T extends { id: string }>(options: RecordWindowO
   const shown = shallowRef(null) as Ref<T | null>;
   const opened = ref(false);
   const allowed = options.allowed ?? (() => true);
+  const readOnly = options.readOnly ?? (() => false);
+
+  function keepClosed(): void {
+    record.value = null;
+    opened.value = false;
+  }
 
   async function follow(id: string | null): Promise<void> {
-    if (id === null || !allowed()) {
-      record.value = null;
-      opened.value = false;
-      return;
+    if (id === null) return keepClosed();
+    if (!allowed()) {
+      toastError(pageLabel('recordNotAllowed'));
+      return keepClosed();
     }
+    if (readOnly()) return keepClosed();
     const found = await findRecord(id, options);
     if (record.value !== id) return;
     if (!found) {
