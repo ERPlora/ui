@@ -63,6 +63,7 @@
     "importing": "Importando…",
     "listActions": "Acciones de la lista",
     "fileDrop": "Suelta aquí los archivos para subirlos",
-    "fileDropHint": "Uno o varios a la vez"
+    "fileDropHint": "Uno o varios a la vez",
+    "recordNotAllowed": "No tienes permiso para abrir esto."
   }
 }
