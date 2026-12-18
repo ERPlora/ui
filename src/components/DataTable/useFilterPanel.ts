@@ -1,5 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, type Ref, ref, watch } from 'vue';
 
+import { useSystemBack } from '../../shell/system-back';
 import type { DataTableColumn, DataTableFilters } from './types';
 import { useDoubleTapShield } from './useDoubleTapShield';
 import { useFilterSheet } from './useFilterSheet';
@@ -58,6 +59,8 @@ export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
       (funnel?.shadowRoot?.querySelector<HTMLElement>('button') ?? funnel)?.focus();
     });
   }
+  // Android's Back closes it as it closes the «Visible columns» window: the address then loses only its `modal=filters`.
+  useSystemBack(filterPanelOpen, closeFilterPanel);
   function toggleFilterPanel(): void {
     if (filterPanelOpen.value) closeFilterPanel();
     else openFilterPanel();
