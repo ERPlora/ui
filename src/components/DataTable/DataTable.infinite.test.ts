@@ -39,6 +39,25 @@ async function nextFrame(): Promise<void> {
   await new Promise((resolve) => requestAnimationFrame(resolve));
   await settle();
 }
+/** A phone's list in a page whose end is out of view until `reachEnd()`, when the rows left fill less than the page. */
+async function listInPage(props: Record<string, unknown>): Promise<{ t: Table; reachEnd: () => void }> {
+  let content = 2000;
+  const t = mountTable(props, { attachTo: page(() => content) });
+  await settle();
+  return {
+    t,
+    reachEnd: () => {
+      content = 800;
+    },
+  };
+}
+const SERVER = { serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME };
+/** The person's search lands: the parent starts again from the first page, with `answer`. */
+async function searchLands(t: Table, answer: Record<string, unknown>): Promise<void> {
+  await type(t, 'Servicio 9');
+  await t.setProps({ search: 'Servicio 9', ...answer });
+  await nextFrame();
+}
 
 describe('a phone’s rows load the next ones at the end of the scroll', () => {
   it('client: one page of rows, then one more at each end, without a numbered pager', async () => {
@@ -93,44 +112,33 @@ describe('a phone’s rows load the next ones at the end of the scroll', () => {
   // The search box waits 250 ms before it searches: a person who reaches the end meanwhile asks for more of the rows
   // before, an ask the new search drops. The new rows, at the end of the page with nothing left to scroll, ask again.
   it('server: rows of a new search left at the end of the page grow, though the end asked for more of the rows before', async () => {
-    let content = 2000;
-    const t = mountTable({ serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME }, { attachTo: page(() => content) });
-    await settle();
+    const { t, reachEnd } = await listInPage(SERVER);
     await scrollToEnd(t);
     expect(t.emitted('loadMore')).toHaveLength(1);
     await t.setProps({ rows: rowsOf(20) });
     await nextFrame();
-    content = 800;
-    await type(t, 'Servicio 9');
-    await t.setProps({ search: 'Servicio 9', rows: rowsOf(10, 90), total: 11 });
-    await nextFrame();
+    reachEnd();
+    await searchLands(t, { rows: rowsOf(10, 90), total: 11 });
     expect(t.emitted('loadMore')).toHaveLength(2);
   });
 
   it('server: the same, when the new search lands before the rows the end asked for', async () => {
-    let content = 2000;
-    const t = mountTable({ serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME }, { attachTo: page(() => content) });
-    await settle();
+    const { t, reachEnd } = await listInPage(SERVER);
     await scrollToEnd(t);
-    content = 800;
-    await type(t, 'Servicio 9');
-    await t.setProps({ search: 'Servicio 9', rows: rowsOf(10, 90), total: 11 });
-    await nextFrame();
+    reachEnd();
+    await searchLands(t, { rows: rowsOf(10, 90), total: 11 });
     expect(t.emitted('loadMore')).toHaveLength(2);
   });
 
   it('server: an end reached while a new search loads, answered with as many rows as were on screen, still grows', async () => {
-    let content = 2000;
-    const t = mountTable({ serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME }, { attachTo: page(() => content) });
-    await settle();
+    const { t, reachEnd } = await listInPage(SERVER);
     await scrollToEnd(t);
     await t.setProps({ rows: rowsOf(20) });
     await nextFrame();
-    await type(t, 'Servicio 9');
-    await t.setProps({ search: 'Servicio 9', loading: true });
+    await searchLands(t, { loading: true });
     await scrollToEnd(t);
     expect(t.emitted('loadMore')).toHaveLength(2);
-    content = 800;
+    reachEnd();
     await t.setProps({ loading: false, rows: rowsOf(20, 90), total: 30 });
     await nextFrame();
     expect(t.emitted('loadMore')).toHaveLength(3);
@@ -141,24 +149,20 @@ describe('a phone’s rows load the next ones at the end of the scroll', () => {
     ['another sort', { sort: 'name', sortDir: 'desc' }],
     ['another page size', { pageSize: 10 }],
   ])('server: %s left at the end of the page grow too', async (_, restart) => {
-    let content = 2000;
     const columns = [{ key: 'name', label: 'Name', sortable: true, filter: { type: 'text' } }];
-    const t = mountTable({ serverSide: true, rows: rowsOf(20), total: 120, page: 0, pageSize: 20, columns }, { attachTo: page(() => content) });
-    await settle();
+    const { t, reachEnd } = await listInPage({ ...SERVER, rows: rowsOf(20), pageSize: 20, columns });
     await scrollToEnd(t);
-    content = 800;
+    reachEnd();
     await t.setProps({ ...restart, rows: rowsOf(10, 90), total: 11 });
     await nextFrame();
     expect(t.emitted('loadMore')).toHaveLength(2);
   });
 
   it('client: rows of a new search left at the end of the page grow, though the end grew the rows before', async () => {
-    let content = 2000;
-    const t = mountTable({ rows: rowsOf(60), columns: NAME, searchable: true, searchKeys: ['name'] }, { attachTo: page(() => content) });
-    await settle();
+    const { t, reachEnd } = await listInPage({ rows: rowsOf(60), columns: NAME, searchable: true, searchKeys: ['name'] });
     await scrollToEnd(t);
     expect(dataRows(t)).toHaveLength(20);
-    content = 800;
+    reachEnd();
     await type(t, 'Servicio 1');
     await nextFrame();
     expect(dataRows(t)).toHaveLength(11);
