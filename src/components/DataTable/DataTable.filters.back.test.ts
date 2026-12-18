@@ -28,15 +28,17 @@ beforeEach(() => viewport(false));
 afterEach(clearPage);
 
 describe('DataTable filters panel and the system Back', () => {
-  it('Back with the panel open closes it, and the page keeps the press', async () => {
+  it('Back with the panel open closes it, the page keeps the press and the focus goes back to the funnel', async () => {
     const t = mountTable(base, { attachTo: document.body });
-    await click(byTestId(t, 'rules-filters-toggle')[0]);
+    const funnel = byTestId(t, 'rules-filters-toggle')[0];
+    await click(funnel);
     expect(byTestId(t, 'rules-filters-panel')).toHaveLength(1);
 
     expect(pressBack()).toBe(true);
     await settle();
 
     expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
+    expect(document.activeElement === funnel, 'the focus is back on the funnel').toBe(true);
   });
 
   it('with the panel closed, Back is left to the shell', async () => {
