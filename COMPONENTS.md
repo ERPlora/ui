@@ -151,6 +151,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **API:** el valor es un objeto con los `aria-*` (`NativeAria`); `undefined`, o quitar la clave, lo quita del botón. Mientras Ionic no ha cargado el elemento, el estado espera en él y Ionic lo recoge al cargarse.
 - **Lo comprueba** `src/a11y.test.ts`: una plantilla de la librería que enlaza un estado (`aria-expanded`, `aria-current`, `aria-disabled`…) en un botón de Ionic que no lo sigue falla. Qué botones lo copian una sola vez y qué siguen después se lee del propio Ionic.
 - **Ionic:** `ion-button`, `ion-back-button`, `ion-menu-button`, `ion-fab-button`, `ion-card`.
+- **Los nombres que Ionic escribe en inglés** para un lector de pantalla (el botón de vaciar un campo o un buscador, «reset»; las flechas, el botón del año y las columnas de `ion-datetime`; el ojo de `ion-input-password-toggle`; el asa de una hoja de `ion-modal`) los pone `createShell` en el idioma de la persona después de cada pintado, y otra vez al cambiar de idioma, también en el botón interior de un `ion-button` (`src/shell/boot/ionic-labels.ts`); el nombre que les dé la pantalla se respeta. `src/shell/boot/ionic-labels.test.ts` falla si Ionic escribe uno, fijo o en una condición, que el catálogo del shell (`ionicLabels`) no traduce. Los nombres de las casillas de `ion-input-otp` («Input 1 of 6») los compone Ionic con números y no se traducen: ninguna pantalla usa ese componente.
 
 ## Listas y tablas
 

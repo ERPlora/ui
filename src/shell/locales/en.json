@@ -124,5 +124,25 @@
     "window": "What you typed in this window has not been saved.",
     "keep": "Keep editing",
     "discard": "Discard changes"
+  },
+  "ionicLabels": {
+    "clear": "Clear",
+    "search": "Search",
+    "date": "Select a date",
+    "day": "Select a day",
+    "month": "Select a month",
+    "year": "Select a year",
+    "hour": "Select an hour",
+    "minute": "Select a minute",
+    "dayPeriod": "Select AM or PM",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "showYearPicker": "Show year picker",
+    "hideYearPicker": "Hide year picker",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "moreBreadcrumbs": "Show more breadcrumbs",
+    "oneTimeCode": "One-time code",
+    "resizeSheet": "Resize the panel"
   }
 }
