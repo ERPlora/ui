@@ -250,3 +250,16 @@ describe('PickerField: a tapped day', () => {
     expect([s.wrapper.emitted('pick'), s.isOpen()]).toEqual([undefined, true]);
   });
 });
+
+describe('PickerField: the arrows of the calendar', () => {
+  it('hold a quick second tap on an arrow, before Ionic sees it, while the calendar slides to the month of the first', async () => {
+    const s = await setup();
+    await s.tap();
+    const next = (s.picker().element.shadowRoot as ShadowRoot).querySelector('[part~="next-button"]') as HTMLElement;
+    let reached = 0;
+    next.addEventListener('click', () => reached++);
+    next.click();
+    next.click();
+    expect(reached).toBe(1);
+  });
+});

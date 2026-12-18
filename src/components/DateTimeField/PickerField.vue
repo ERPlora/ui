@@ -11,6 +11,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { useComponentLocale } from '../locale';
 import en from './locales/en.json';
 import es from './locales/es.json';
+import { countEveryMonthTap } from './monthTaps';
 import { firstDayOfWeek } from './pickerValues';
 
 const props = defineProps<{
@@ -125,6 +126,7 @@ function onChange(event: CustomEvent<{ value?: string | string[] | null }>): voi
         :done-text="t('dateTimeField.done')"
         :cancel-text="t('dateTimeField.cancel')"
         :clear-text="t('dateTimeField.clear')"
+        @click.capture="countEveryMonthTap"
         @click="onTap"
         @ion-change="onChange"
       />
