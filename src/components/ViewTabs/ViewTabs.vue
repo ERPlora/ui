@@ -15,6 +15,7 @@ function onChange(event: CustomEvent<{ value?: string | number }>): void {
 <template>
   <ion-segment
     class="view-tabs"
+    scrollable
     :value="modelValue"
     :aria-label="label"
     :data-testid="testid"

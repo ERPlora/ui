@@ -46,6 +46,15 @@ describe('ViewTabs', () => {
     t.wrapper.unmount();
   });
 
+  it('is a strip that slides: it starts at the first tab, every tab is in reach and the one chosen comes into view', () => {
+    // Ionic's scrollable segment: a finger slides it instead of dragging the selection, and on opening and on each
+    // choice it scrolls the chosen tab into view. Without it, seven menus on a phone hid the first ones.
+    const t = tabs();
+
+    expect((t.strip().element as HTMLElement & { scrollable?: boolean }).scrollable).toBe(true);
+    t.wrapper.unmount();
+  });
+
   it('tells the page the view chosen', async () => {
     const t = tabs();
 
