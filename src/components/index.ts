@@ -33,7 +33,6 @@ export * from './Chart';
 export * from './PaperQrImage';
 export * from './CopyField';
 export * from './CopyLinkButton';
-export * from './ShareDialog';
 export * from './PaperModal';
 export * from './SupportChat';
 export * from './Inbox';
