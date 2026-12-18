@@ -23,7 +23,6 @@ function mountPager(props: Record<string, unknown> = {}, locale: 'en' | 'es' = '
     props: {
       pager: desk(0),
       windowed: false,
-      phonePaged: false,
       awaitingRows: false,
       sizeSelect: false,
       pageSize: 10,
@@ -53,7 +52,7 @@ describe('DataTablePager', () => {
 
   it('a screen reader hears which page is the current one after moving: it reaches the buttons Ionic draws inside', async () => {
     const wrapper = mount(DataTablePager, {
-      props: { pager: desk(0), windowed: false, phonePaged: false, awaitingRows: false, sizeSelect: false, pageSize: 10, pageSizeOptions: [10, 25] },
+      props: { pager: desk(0), windowed: false, awaitingRows: false, sizeSelect: false, pageSize: 10, pageSizeOptions: [10, 25] },
       global: { plugins: [createShellI18n({ locale: 'en' })] },
       attachTo: document.body,
     });
@@ -99,15 +98,6 @@ describe('DataTablePager', () => {
     expect(info(wrapper)).toBe('Showing 1–20 of 56 records');
     expect(wrapper.find('.data-table__pager-nav').exists()).toBe(false);
     expect(info(mountPager({ pager: { ...growing, canLoadMore: false }, windowed: true }))).toBe('56 records');
-  });
-
-  it('a phone past its window pages with previous, next and «page / pages»', async () => {
-    const wrapper = mountPager({ pager: desk(1), windowed: true, phonePaged: true });
-    expect(wrapper.classes()).toContain('data-table__pager--phone-pages');
-    expect(wrapper.find('.data-table__page-of').text()).toBe('2 / 6');
-    expect(pageButtons(wrapper)).toHaveLength(0);
-    await wrapper.find('[data-testid="apps-page-next"]').trigger('click');
-    expect(wrapper.emitted('go')).toEqual([[2]]);
   });
 
   it('while the first rows load it counts nothing and offers no page', () => {

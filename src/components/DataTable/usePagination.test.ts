@@ -15,7 +15,6 @@ interface Options {
   total?: number;
   page?: number;
   pageSize?: number;
-  maxWindow?: number;
   windowed?: boolean;
 }
 
@@ -26,24 +25,21 @@ function setup(options: Options = {}) {
   const page = ref(options.page);
   const pageSize = ref(options.pageSize);
   const windowed = ref(options.windowed ?? false);
-  const scrollIntoView = vi.fn();
   const asked = { page: vi.fn(), pageSize: vi.fn(), more: vi.fn() };
   const pagination = usePagination<Row>({
-    root: ref({ scrollIntoView } as unknown as HTMLElement),
     serverSide: () => options.serverSide ?? false,
     rows: () => rows.value,
     clientRows: () => clientRows.value ?? rows.value,
     total: () => total.value,
     page: () => page.value,
     pageSize: () => pageSize.value,
-    maxWindow: () => options.maxWindow,
     windowed: () => windowed.value,
     keyOf: (row) => row.id,
     askPage: asked.page,
     askPageSize: asked.pageSize,
     askMore: asked.more,
   });
-  return { ...pagination, rows, total, page, pageSize, windowed, scrollIntoView, asked };
+  return { ...pagination, rows, total, page, pageSize, windowed, asked };
 }
 
 describe('usePagination: client mode', () => {
@@ -176,28 +172,5 @@ describe('usePagination: server mode', () => {
     first.windowed.value = true;
     await nextTick();
     expect(first.asked.page).not.toHaveBeenCalled();
-  });
-
-  it('windowed past `maxWindow`: it pages, and the list scrolls to its top once the asked page arrives', async () => {
-    const p = setup({ serverSide: true, rows: rowsOf(10), total: 60, maxWindow: 25, windowed: true });
-    expect([p.phonePaged.value, p.pager.value.canLoadMore]).toEqual([true, false]);
-    p.rows.value = rowsOf(10);
-    await nextTick();
-    expect(p.scrollIntoView).not.toHaveBeenCalled();
-    p.goTo(1);
-    p.rows.value = rowsOf(10, 10);
-    await nextTick();
-    p.rows.value = rowsOf(10, 10);
-    await nextTick();
-    expect(p.scrollIntoView.mock.calls).toEqual([[{ block: 'start' }]]);
-  });
-
-  it('a desk past `maxWindow` keeps its numbered pager and never scrolls on a new page', async () => {
-    const p = setup({ serverSide: true, rows: rowsOf(10), total: 60, maxWindow: 25 });
-    expect(p.phonePaged.value).toBe(false);
-    p.goTo(1);
-    p.rows.value = rowsOf(10, 10);
-    await nextTick();
-    expect(p.scrollIntoView).not.toHaveBeenCalled();
   });
 });
