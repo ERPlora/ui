@@ -37,6 +37,7 @@ export * from './PaperModal';
 export * from './SupportChat';
 export * from './Inbox';
 export * from './FileDrop';
+export * from './FilePicker';
 export * from './ViewTabs';
 export * from './ServerTable';
 export * from './PrivacyNotice';

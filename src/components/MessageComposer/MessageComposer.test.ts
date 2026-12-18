@@ -4,6 +4,7 @@ import { h } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import { unnamedButtons } from '../../testing';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import MessageComposer from './MessageComposer.vue';
 
 enableAutoUnmount(afterEach);
@@ -78,6 +79,11 @@ describe('MessageComposer', () => {
     expect(enter(wrapper).defaultPrevented).toBe(true);
     expect(wrapper.emitted('send')).toBeUndefined();
     expect(disabled(part(wrapper, 'send'))).toBe(true);
+  });
+
+  it('attaches with the file picker, several files at once, titled by the attach label', () => {
+    const picker = composer({ accept: 'image/png' }).findComponent(FilePicker);
+    expect(picker.exists() && [picker.props('title'), picker.props('accept'), picker.props('multiple')]).toEqual(['Attach files', 'image/png', true]);
   });
 
   it('gives the files chosen, and the same one can be chosen again', async () => {

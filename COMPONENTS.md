@@ -20,6 +20,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - elegir uno entre muchos, o buscarlo en el servidor → `Combo`
 - marcar los alérgenos que lleva un plato o producto / decirlos debajo de su nombre → `AllergenSelect` / `AllergenRow`
 - escribir un importe / un color / subir una imagen → `MoneyInput` / `ColorInput` / `ImageUpload`
+- adjuntar, subir o importar un fichero desde un botón de la pantalla → `FilePicker`, nunca un `<input type="file">`
+  propio
 - escribir una cifra que no es dinero (un porcentaje, una cantidad; con `whole`, un número entero: minutos, plazas, un orden) → `DecimalInput`; nunca un campo `type="number"`, que tira la coma
 - una dirección para copiar y compartir, con su botón de copiar → `CopyField`
 - abrir un registro con su propia dirección, en su página o en una ventana sobre la lista, con «Copiar enlace» → la
@@ -343,9 +345,37 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 `import { ImageUpload } from '@erplora/ui/components'`
 - **Para qué sirve:** una imagen de un formulario (logotipo, portada): miniatura, el botón de subir («Elegir imagen» o «Cambiar imagen») y el de quitar, los dos de solo icono con su etiqueta como nombre accesible y título, con el tipo y el tamaño comprobados antes de subir.
 - **Úsalo cuando** un campo guarda una sola imagen y la página la sube con su propia `upload(file)`.
-- **No lo uses cuando** hacen falta varias imágenes o adjuntos: aún no hay componente, y se avisa antes de crear uno.
+- **No lo uses cuando** hacen falta varias imágenes o adjuntos → `FilePicker` con el botón de la pantalla.
 - **API:** `v-model` (`{ id, url }` o `null`), `label`, `upload(file)` (sube y devuelve la imagen guardada), `accept`, `maxBytes` (5 MB), `disabled`, `testid`.
 - **Ionic:** `ion-item`, `ion-thumbnail`, `ion-label`, `ion-note`, `ion-button`, `ion-spinner`.
+
+### `FilePicker`
+`import { FilePicker } from '@erplora/ui/components'`
+- **Para qué sirve:** el campo de fichero detrás de un botón que adjunta, sube o importa. La pantalla pone su propio botón,
+  llama a `open()` y oye los ficheros con `files`. En un ordenador o en un iPhone es el campo de siempre: `open()` abre el
+  selector del sistema. En Android (en Chrome y en la app) abre antes una hoja de la app que pregunta de dónde viene el
+  fichero, cada opción con su icono y su texto: «Hacer foto» (la cámara, solo en Chrome: en la app su vista web abre las
+  fotos), «Fotos» (el selector de fotos de Android), los sitios propios del proyecto que la carcasa le presta
+  (`chrome.fileSources`; en el Hub, «Archivos del Hub») y «Archivos del dispositivo», que en un campo que admite fotos
+  abre el explorador directamente sobre todos los ficheros (`showOpenFilePicker`) en vez del selector del sistema con
+  cámara y fotos. Esa opción lleva debajo, más pequeña y atenuada y dentro de su nombre accesible, una segunda línea
+  que dice cómo volver sin elegir («Se abre a pantalla completa. Para volver sin elegir, usa Atrás.»), porque el
+  explorador de Android no tiene botón para volver; las demás, una sola línea. Solo enseña lo que admite el campo: uno sin imágenes (un Excel, un certificado) no lleva cámara ni
+  fotos, y si queda una sola opción se abre sin hoja. Cada opción abre su pantalla en el mismo toque, como pide Chrome
+  de Android. La hoja se cierra con «Cancelar», tocando fuera o con Atrás: mientras está abierta (o la ventana de un
+  sitio propio) la dirección lleva `?attach=1`, que Atrás quita; al cerrarla de otra forma se vuelve atrás. El foco
+  vuelve al botón que la abrió.
+- **Úsalo cuando** un botón de la pantalla elige uno o varios ficheros del dispositivo.
+- **No lo uses cuando** el campo es la imagen de un formulario → `ImageUpload`, que ya lo lleva; los ficheros llegan
+  arrastrados desde el ordenador → `useFileDrop` o `fileDrop` de `DataTable`.
+- **API:** `title` (lo que hace el campo, «Adjuntar»: el título de la hoja), `accept` (sintaxis de `<input accept>`;
+  vacío, cualquier fichero), `multiple`, `capture` (un campo que solo hace la foto: abre la cámara él mismo, nunca la
+  hoja), `appSources` (`false` donde la pantalla ya es ese sitio, como Archivos del Hub), `disabled`, `testid` (su campo
+  de fichero; `-camera`, `-photos`, `-sheet`, `-option-<clave>` y `-cancel`); evento `files` (`File[]`, nunca vacío);
+  `open()` expuesto. Una fuente de la carcasa es `FileSource` (`id`, `label`, `icon`, `window`): su ventana recibe
+  `open`, `accept` y `multiple` (`FileSourceWindowProps`) y emite `update:open` y `files`. `acceptsFile(file, accept)`
+  dice si un fichero cumple el `accept` de un campo.
+- **Ionic:** `ion-modal` (hoja de alto automático), `ion-list`, `ion-item`, `ion-label`.
 
 ### `CopyField`
 `import { CopyField } from '@erplora/ui/components'`

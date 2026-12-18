@@ -8,6 +8,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import { ApiError } from '../../sdk/errors';
 import { vNativeAria } from '../../shell/native-aria';
 import { toastError } from '../../shell/toast';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import DataTableToolsMenu from './DataTableToolsMenu.vue';
 import { type DataTableExportFormat, type DataTableListTools, type DataTableToolProps, exportRequest } from './listTools';
 import type { DataTableLabels } from './types';
@@ -33,7 +34,7 @@ const props = withDefaults(
 const emit = defineEmits<{ import: [file: File] }>();
 
 const { ICONS, icon, label, tid } = usePartChrome(props);
-const file = useTemplateRef<HTMLInputElement>('file');
+const file = useTemplateRef<{ open: () => void }>('file');
 const menuOpen = ref(false);
 const anchor = ref<Event>();
 /** A file is being made. */
@@ -62,14 +63,9 @@ async function download(format: DataTableExportFormat): Promise<void> {
   }
 }
 
-const pickFile = (): void => file.value?.click();
+const pickFile = (): void => file.value?.open();
 
-function picked(): void {
-  const chosen = file.value?.files?.[0];
-  if (chosen) emit('import', chosen);
-  // The same file can be picked again, once fixed.
-  if (file.value) file.value.value = '';
-}
+const picked = (files: File[]): void => emit('import', files[0]);
 </script>
 
 <template>
@@ -151,15 +147,14 @@ function picked(): void {
         aria-hidden="true"
       />
     </ion-button>
-    <input
+    <FilePicker
       v-if="importable"
       ref="file"
-      type="file"
       accept=".csv,.xlsx"
-      hidden
-      :data-testid="tid('import-file')"
-      @change="picked"
-    >
+      :title="label('import')"
+      :testid="tid('import-file')"
+      @files="picked"
+    />
     <DataTableToolsMenu
       :open="menuOpen"
       :event="anchor"

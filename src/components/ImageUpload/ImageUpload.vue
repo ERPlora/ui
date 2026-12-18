@@ -19,7 +19,9 @@ import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { useComponentLocale } from '../locale';
-import { acceptedTypeNames, acceptsFile, formatFileSize, formatTypeList } from './files';
+import { acceptsFile } from '../FilePicker/accept';
+import FilePicker from '../FilePicker/FilePicker.vue';
+import { acceptedTypeNames, formatFileSize, formatTypeList } from './files';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { ImageUploadValue, ImageUploader } from './types';
@@ -56,7 +58,7 @@ const locale = useComponentLocale();
 
 const tid = (part: string): string | undefined => (props.testid?.trim() ? `${props.testid.trim()}-${part}` : undefined);
 
-const picker = shallowRef<HTMLInputElement | null>(null);
+const picker = shallowRef<{ open: () => void } | null>(null);
 const busy = ref(false);
 const error = ref('');
 /** The current URL could not be loaded. */
@@ -90,7 +92,7 @@ const status = computed(() => {
 
 function choose(): void {
   if (locked.value) return;
-  picker.value?.click();
+  picker.value?.open();
 }
 
 function remove(): void {
@@ -104,12 +106,8 @@ function failure(reason: unknown): string {
   return reason instanceof Error && reason.message.trim() ? reason.message : t('imageUpload.uploadFailed');
 }
 
-async function onFile(ev: Event): Promise<void> {
-  const input = ev.target as HTMLInputElement;
-  const file = input.files?.[0];
-  // Ready for the next choice, the same file included.
-  input.value = '';
-  if (!file || locked.value) return;
+async function onFiles([file]: File[]): Promise<void> {
+  if (locked.value) return;
   error.value = '';
   if (!acceptsFile(file, props.accept)) {
     error.value = typeList.value ? t('imageUpload.wrongType', { types: typeList.value }) : t('imageUpload.wrongTypeAny');
@@ -226,16 +224,14 @@ async function onFile(ev: Event): Promise<void> {
         </ion-note>
       </div>
     </ion-item>
-    <input
+    <FilePicker
       ref="picker"
-      type="file"
-      hidden
-      tabindex="-1"
+      :title="label"
       :accept="accept"
       :disabled="disabled"
-      :data-testid="tid('file')"
-      @change="onFile"
-    >
+      :testid="tid('file')"
+      @files="onFiles"
+    />
   </div>
 </template>
 

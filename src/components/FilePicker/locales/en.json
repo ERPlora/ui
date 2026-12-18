@@ -1,0 +1,10 @@
+{
+  "filePicker": {
+    "camera": "Take photo",
+    "photos": "Photos",
+    "device": "Device files",
+    "deviceHint": "Opens full screen. Use Back to return without choosing.",
+    "cancel": "Cancel",
+    "unreadable": "The file could not be opened. Try again."
+  }
+}
