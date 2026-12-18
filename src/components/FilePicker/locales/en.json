@@ -1,0 +1,9 @@
+{
+  "filePicker": {
+    "camera": "Take photo",
+    "photos": "Photos",
+    "device": "Device files",
+    "cancel": "Cancel",
+    "unreadable": "The file could not be opened. Try again."
+  }
+}

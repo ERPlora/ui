@@ -6,6 +6,7 @@ import { IonButton, IonSpinner, IonTextarea } from '@ionic/vue';
 import { nextTick, useTemplateRef } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import { enterSends } from './input';
 
 const props = withDefaults(
@@ -44,7 +45,7 @@ defineSlots<{
   send?: () => unknown;
 }>();
 
-const picker = useTemplateRef<HTMLInputElement>('picker');
+const picker = useTemplateRef<{ open: () => void }>('picker');
 const box = useTemplateRef<{ $el: HTMLElement & { setFocus?: () => Promise<void> } }>('box');
 
 function send(): void {
@@ -61,14 +62,6 @@ function onKeydown(event: KeyboardEvent): void {
   send();
 }
 
-function onPicked(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const files = Array.from(input.files ?? []);
-  // Ready for the next choice, the same file included.
-  input.value = '';
-  if (files.length) emit('files', files);
-}
-
 /** Once the box shows the text it was given: Ionic copies it as it is when it takes the cursor on a touch screen. */
 async function focus(): Promise<void> {
   await nextTick();
@@ -82,17 +75,14 @@ defineExpose({ focus });
   <div class="message-composer">
     <slot name="above" />
     <div class="message-composer__row">
-      <input
+      <FilePicker
         ref="picker"
-        type="file"
-        hidden
         multiple
-        tabindex="-1"
-        aria-hidden="true"
+        :title="attachLabel"
         :accept="accept"
-        :data-testid="`${testid}-attach-input`"
-        @change="onPicked"
-      >
+        :testid="`${testid}-attach-input`"
+        @files="emit('files', $event)"
+      />
       <ion-button
         fill="clear"
         size="small"
@@ -102,7 +92,7 @@ defineExpose({ focus });
         :disabled="attachDisabled || sending"
         :aria-label="attachLabel"
         :title="attachLabel"
-        @click="picker?.click()"
+        @click="picker?.open()"
       >
         <HubIcon
           slot="icon-only"

@@ -1,37 +1,8 @@
-// The file rules of ImageUpload: whether a chosen file matches the `accept` list (the same syntax as
-// `<input type="file" accept>`), the names a person reads for that list, and the size limit in words.
+// The file rules of ImageUpload: the names a person reads for an `accept` list (the same syntax as
+// `<input type="file" accept>`) and the size limit in words.
 import { describe, expect, it } from 'vitest';
 
-import { acceptedTypeNames, acceptsFile, formatFileSize, formatTypeList } from './files';
-
-const file = (name: string, type: string) => ({ name, type });
-
-describe('acceptsFile', () => {
-  it('takes exactly the MIME types listed, in any case and with spaces around', () => {
-    const accept = 'image/jpeg, image/PNG ,image/webp';
-    expect(acceptsFile(file('a.jpg', 'image/jpeg'), accept)).toBe(true);
-    expect(acceptsFile(file('a.png', 'image/png'), accept)).toBe(true);
-    expect(acceptsFile(file('a.webp', 'IMAGE/WEBP'), accept)).toBe(true);
-    expect(acceptsFile(file('a.gif', 'image/gif'), accept)).toBe(false);
-    expect(acceptsFile(file('a.pdf', 'application/pdf'), accept)).toBe(false);
-    expect(acceptsFile(file('a', ''), accept)).toBe(false);
-  });
-
-  it('a `type/*` entry takes the whole family', () => {
-    expect(acceptsFile(file('a.gif', 'image/gif'), 'image/*')).toBe(true);
-    expect(acceptsFile(file('a.mp4', 'video/mp4'), 'image/*')).toBe(false);
-  });
-
-  it('an extension entry looks at the file name, in any case', () => {
-    expect(acceptsFile(file('Logo.PNG', ''), '.png')).toBe(true);
-    expect(acceptsFile(file('logo.png.exe', ''), '.png')).toBe(false);
-  });
-
-  it('an empty list takes any file', () => {
-    expect(acceptsFile(file('a.bin', 'application/octet-stream'), '')).toBe(true);
-    expect(acceptsFile(file('a.bin', 'application/octet-stream'), ' , ')).toBe(true);
-  });
-});
+import { acceptedTypeNames, formatFileSize, formatTypeList } from './files';
 
 describe('acceptedTypeNames', () => {
   it('names the usual image formats the way people know them, once each', () => {
