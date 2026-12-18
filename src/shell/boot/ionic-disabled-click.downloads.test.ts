@@ -1,14 +1,14 @@
 // A button that downloads a file stays on while it brings the file and saves it, so a tablet's repeated tap downloaded
 // it twice: two files in Downloads and two notices. A tap whose page starts bringing or saving a file says it started an
 // action (`fetchFile` does, and so does the page's own save), and its quick repeat on the same button is one tap, as on
-// a button that turns off. Through the library's piece that downloads, ShareDialog's «Download PNG», too.
+// a button that turns off. Through the library's piece that brings a file, `fetchFile`, too.
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { type Component } from 'vue';
 
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
-import ShareDialog from '../../components/ShareDialog/ShareDialog.vue';
 import SupportChat from '../../components/SupportChat/SupportChat.vue';
+import { fetchFile } from '../../sdk/download';
 import { createShellI18n } from '../i18n';
 import { guardedPage, settle, tap } from './__tests__/guarded-page';
 import { tapStartedAnAction } from './ionic-disabled-click';
@@ -81,32 +81,22 @@ function servesTheQr(): ReturnType<typeof vi.fn> {
   return fetch;
 }
 
-describe('the library piece that downloads: ShareDialog', () => {
-  it('a double tap on «Download PNG», whose button stays on, brings and saves the QR once', async () => {
+describe('the library piece that brings a file: fetchFile', () => {
+  it('a double tap on a download button, which stays on, brings and saves the file once', async () => {
     const fetch = servesTheQr();
-    const save = vi.fn(async () => true);
-    const wrapper = mount(ShareDialog as Component, {
-      props: {
-        open: true,
-        save,
-        targets: [{ testid: 'website-share', url: 'https://pepe.erplora.com/', label: 'Address', alt: 'QR', qr: { png: '/api/website/qr?format=png', svg: '/api/website/qr?format=svg' } }],
-      },
-      attachTo: document.body,
-      global: { plugins: [createShellI18n({ locale: 'en' })] },
+    const save = vi.fn<(name: string, blob: Blob) => Promise<boolean>>(async () => true);
+    const png = button(() => {
+      void fetchFile('/api/website/qr?format=png', 'image/png').then(({ name, blob }) => save(name, blob));
     });
-    mounted.push(wrapper);
-    await settle();
-    const png = wrapper.get('[data-testid="website-share-png"]').element;
 
-    tap(png, 1000);
+    tap(png.host, 1000);
     await settle();
-    expect((png as HTMLElement & { disabled?: boolean }).disabled).not.toBe(true);
-    tap(png, 1150);
+    tap(png.host, 1150);
     await settle();
     expect(fetch).toHaveBeenCalledOnce();
-    expect(save).toHaveBeenCalledOnce();
+    expect(save).toHaveBeenCalledExactlyOnceWith('website-qr-pepe.png', expect.any(Blob));
 
-    tap(png, 1000 + DOUBLE_TAP_MS);
+    tap(png.host, 1000 + DOUBLE_TAP_MS);
     await settle();
     expect(save).toHaveBeenCalledTimes(2);
   });

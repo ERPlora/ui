@@ -1,9 +1,0 @@
-{
-  "shareDialog": {
-    "title": "Share and QR",
-    "close": "Close",
-    "downloadPng": "Download PNG",
-    "downloadSvg": "Download SVG",
-    "downloadFailed": "The file could not be downloaded."
-  }
-}
