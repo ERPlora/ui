@@ -9,6 +9,7 @@ import DateField from '../DateTimeField/DateField.vue';
 import DataTableLookup from './DataTableLookup.vue';
 import { activeFilters, declaredFilters } from './model';
 import type { DataTableColumn, DataTableFilters, DataTableLabels } from './types';
+import { useFieldInView } from './useFieldInView';
 import type { FilterControls } from './useFilterControls';
 import { trapTab } from './useFilterSheet';
 import { usePartChrome } from './usePartChrome';
@@ -34,6 +35,7 @@ const props = withDefaults(
 const emit = defineEmits<{ apply: [filters: DataTableFilters]; clear: []; close: [] }>();
 
 const { ICONS, icon, label, tid } = usePartChrome(props);
+const { onFocusIn, onFocusOut } = useFieldInView();
 const { filterName, errorOf, invalidMark, answerError, settleAnswers, choicesOf, lookupLabel, rememberPick, endBox, rangeEnds, rangeFigures } =
   props.controls;
 
@@ -93,6 +95,8 @@ watch(
     :data-testid="tid('filters-panel')"
     @keydown.esc="onFilterPanelEscape"
     @keydown.tab="onFilterPanelTab"
+    @focusin.capture="onFocusIn"
+    @focusout.capture="onFocusOut"
   >
     <header class="data-table__drawer-head">
       <strong :id="filterTitleId">{{ label('filters') }}</strong>
@@ -253,6 +257,8 @@ watch(
   display: flex; flex-direction: column; z-index: 20;
   animation: tk-slide-in 0.18s ease; }
 @keyframes tk-slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+/* A box brought to the top keeps its focus ring in view. */
+.data-table__drawer-body :deep(*) { scroll-margin-top: 4px; }
 /* < 834px: a sheet over the content area, with its header (title + Close): the app's header and
    tab bar stay visible and in front (the insets come from `useFilterSheet`; Shopify, Fresha). */
 @media (max-width: 833.98px) {
@@ -264,10 +270,13 @@ watch(
    of the screen. */
 @media (min-width: 834px) {
   .data-table__drawer-foot { position: sticky; bottom: 0; background: var(--background); }
+  /* What is brought into view in the panel stops over that footer and the page's padding under it. */
+  .data-table__drawer-body :deep(*) { scroll-margin-bottom: 6rem; }
 }
 .data-table__drawer-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between;
   padding: 0.6rem 0.5rem 0.6rem 1rem; border-bottom: 1px solid var(--border-color); font-size: 1rem; }
-.data-table__drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; }
+/* Ionic lifts its fields (`z-index`): isolated in the body, they scroll under the footer and not over it. */
+.data-table__drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; isolation: isolate; }
 /* A range: its column's name over its two ends. */
 .data-table__drawer-field { display: flex; flex-direction: column; gap: 0.45rem; }
 .data-table__drawer-label { font-size: 13px; font-weight: 500; color: var(--color); }
