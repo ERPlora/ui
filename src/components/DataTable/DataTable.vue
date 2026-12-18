@@ -202,7 +202,7 @@ const { choice, placements, automatic, place, reset: resetColumns, choose } = us
   given: () => props.columnChoice,
   tell: (choice) => emit('update:columnChoice', choice),
 });
-const { fit, actionsPx, actionsFolded, widths, tight } = useColumnFit<T>({
+const { fit, actionsPx, actionsFolded, nameWordBreaks, widths, tight } = useColumnFit<T>({
   box: () => table.value?.$el ?? null,
   columns: () => painted.value,
   placements: () => placements.value,
@@ -268,7 +268,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 <template>
   <div
     ref="root"
-    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter }]"
+    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter, 'data-table--name-hyphens': nameWordBreaks }]"
   >
     <FileDropOverlay
       v-if="dropping"
