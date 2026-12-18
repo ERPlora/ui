@@ -24,13 +24,14 @@ const pending = ref(false);
 /** Ionic binds its scroller when its element is added: only once the table around it has its final classes (Vue
  *  patches a parent's class after its children), or it keeps listening to the wrong one. */
 const placed = ref(false);
-/** How many rows there were when more were last asked for: an answer that adds none is not asked for again by itself. */
+/** How many rows there were when more were last asked for: an answer that adds none is not asked for again by itself.
+ *  Rows on screen while the table loads (another search's) say nothing of the answer, so such an ask counts none. */
 let askedWith = -1;
 
 function askForMore(): void {
   if (pending.value || props.disabled) return;
   pending.value = true;
-  askedWith = props.shown.length;
+  askedWith = props.waiting ? -1 : props.shown.length;
   emit('more');
 }
 

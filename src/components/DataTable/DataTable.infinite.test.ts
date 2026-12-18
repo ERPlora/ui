@@ -119,6 +119,23 @@ describe('a phone’s rows load the next ones at the end of the scroll', () => {
     expect(t.emitted('loadMore')).toHaveLength(2);
   });
 
+  it('server: an end reached while a new search loads, answered with as many rows as were on screen, still grows', async () => {
+    let content = 2000;
+    const t = mountTable({ serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME }, { attachTo: page(() => content) });
+    await settle();
+    await scrollToEnd(t);
+    await t.setProps({ rows: rowsOf(20) });
+    await nextFrame();
+    await type(t, 'Servicio 9');
+    await t.setProps({ search: 'Servicio 9', loading: true });
+    await scrollToEnd(t);
+    expect(t.emitted('loadMore')).toHaveLength(2);
+    content = 800;
+    await t.setProps({ loading: false, rows: rowsOf(20, 90), total: 30 });
+    await nextFrame();
+    expect(t.emitted('loadMore')).toHaveLength(3);
+  });
+
   it.each([
     ['other filters', { filters: { name: 'Servicio 9' } }],
     ['another sort', { sort: 'name', sortDir: 'desc' }],
