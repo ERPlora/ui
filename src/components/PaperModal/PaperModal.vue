@@ -40,7 +40,7 @@ const text = computed(() => CATALOGUES[shellLocale(locale.value)]);
 <template>
   <ion-modal
     class="ep-paper-modal"
-    :class="{ 'ep-paper-modal--sheet': props.sheet }"
+    :data-sheet="props.sheet || undefined"
     :is-open="open"
     :aria-label="props.label"
     :data-testid="`${props.testid}-modal`"
@@ -86,6 +86,8 @@ const text = computed(() => CATALOGUES[shellLocale(locale.value)]);
 
 <style>
 /* Not scoped: Ionic moves the modal to the app root. Every rule hangs from `ion-modal.ep-paper-modal`.
+   The sheet is an attribute, not a class: Vue writes the whole `class` again when a bound one changes, and that takes
+   away Ionic's own, `overlay-hidden` of a closed window among them, which then stays over the screen taking the touches.
    440 × 720 at most for a receipt, an A4's width for a sheet; radius 14, the paper on the light background. Its height
    is capped by the page, not by `100vh`: in Chrome on a tablet or a phone, `100vh` also counts the screen under the
    address bar. */
@@ -94,7 +96,7 @@ ion-modal.ep-paper-modal {
   --height: min(720px, 100%);
   --border-radius: 14px;
 }
-ion-modal.ep-paper-modal--sheet {
+ion-modal.ep-paper-modal[data-sheet] {
   --width: min(calc(210mm + 24px), 100vw);
   --height: min(900px, 100%);
 }
