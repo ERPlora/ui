@@ -140,6 +140,46 @@ describe('stopGhostClicks', () => {
     expect(figure.value).toBe('3');
   });
 
+  /** An option that repeats, «Cheese», that counts each tap on its own face: «Cheese × 1», «Cheese × 2». */
+  function countingOption(within: HTMLElement = document.body): { el: HTMLElement; clicks: () => number } {
+    const option = control();
+    within.append(option.el);
+    option.el.textContent = 'Cheese';
+    option.el.addEventListener('click', () => (option.el.textContent = `Cheese × ${option.clicks()}`));
+    return option;
+  }
+
+  it('lets through the repeat on a control that counts its taps on its own face and says so with data-counts-taps', () => {
+    release = stopGhostClicks(document);
+    const cheese = countingOption();
+    cheese.el.dataset.countsTaps = '';
+    tapOn(cheese.el, 1000);
+    expect(tapOn(cheese.el, 1150)).toBe(true);
+    expect(cheese.el.textContent).toBe('Cheese × 2');
+  });
+
+  it('takes data-counts-taps on what holds the control too, as a list whose every option counts its taps', () => {
+    release = stopGhostClicks(document);
+    const list = document.createElement('div');
+    list.dataset.countsTaps = '';
+    document.body.append(list);
+    const cheese = countingOption(list);
+    tapOn(cheese.el, 1000);
+    tapOn(cheese.el, 1150);
+    expect(cheese.clicks()).toBe(2);
+  });
+
+  it('still stops the repeat that lands on another option of a list that counts its taps, as when the list moves', () => {
+    release = stopGhostClicks(document);
+    const list = document.createElement('div');
+    list.dataset.countsTaps = '';
+    document.body.append(list);
+    const [cheese, bacon] = [countingOption(list), countingOption(list)];
+    tapOn(cheese.el, 1000);
+    tapOn(bacon.el, 1150);
+    expect(bacon.clicks()).toBe(0);
+  });
+
   it('lets through the tap on a control that changed once a double tap has passed: whoever reads «Close anyway» taps it', () => {
     release = stopGhostClicks(document);
     const close = control();

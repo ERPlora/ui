@@ -143,7 +143,10 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   sesión» que pasa a «Cerrar de todos modos», una papelera que pasa a «Toca otra vez para eliminar») solo se confirma
   con un toque propio, pasado el doble toque. Solo mira el dedo, no el ratón. El toque repetido sobre el mismo control
   que sigue diciendo lo mismo pasa siempre: dos toques a una baldosa del TPV o al «+» de un `QuantityStepper` cuentan
-  dos.
+  dos. Un control que se toca seguido a propósito y lleva la cuenta en su propia cara (una opción que se repite, de
+  «Queso» a «Queso × 1» y «Queso × 2») lo dice con el atributo `data-counts-taps`, en él o en lo que lo contiene,
+  como `needsclick` en FastClick: el toque repetido sobre él cuenta aunque haya cambiado su texto, y el que cae en otro
+  control sigue sin llegar.
   El clic que un `<label>` pasa a su campo (una casilla, un selector de archivo) llega con la hora del toque que lo
   hizo: es el mismo toque y pasa.
 
