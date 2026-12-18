@@ -1,11 +1,12 @@
 // The state of a server-side DataTable, while the table speaks column and direction. The list read takes the sort as one
 // value, the column with a leading «-» for descending (`name`, `-start_date`), or, with `sortForm: 'split'`, as `sort` and
-// `dir` apart. On a phone the end of the list grows the rows from the page's first one; they are cut in windows of at
+// `dir` apart. Without a first sort the list keeps the read's own order (this session first, the owner first) and sends
+// none until a column is picked. On a phone the end of the list grows the rows from the page's first one; they are cut in windows of at
 // most 100 rows, because the server refuses a bigger `limit`, and each window is one live subscription (`useLiveList`).
 // A page with filters of its own hands them over as `filters`: they lead the query, and a change of what they say starts
 // again from the first page. A list whose sort is not the table's columns keeps only its pages (`useTablePages`). A page
 // emptied by changes elsewhere is the DataTable's to leave: it asks for the last page that has rows.
-import { computed, type Ref, ref, watch } from 'vue';
+import { computed, type ComputedRef, type Ref, ref, watch, type WritableComputedRef } from 'vue';
 
 import type { DataTableSort, DataTableSortDir } from '../DataTable/types';
 
@@ -29,8 +30,8 @@ export interface SplitSortQuery<S extends string = string> extends ServerTableQu
 }
 
 export interface ServerTableOptions<S extends string = string, F extends SortForm = SortForm> {
-  /** The first sort: the column, with a leading «-» when descending. */
-  sort: NoInfer<S> | `-${NoInfer<S>}`;
+  /** The first sort: the column, with a leading «-» when descending. None: the read's own order until a column is picked. */
+  sort?: NoInfer<S> | `-${NoInfer<S>}`;
   pageSize?: number;
   /** How the list read takes the sort: one value with its «-» (the default), or `sort` and `dir` apart. */
   sortForm?: F;
@@ -43,6 +44,21 @@ export interface ServerTableOptions<S extends string = string, F extends SortFor
 }
 
 type QueryOf<F extends SortForm, S extends string> = F extends 'split' ? SplitSortQuery<S> : ServerTableQuery<S>;
+
+type TablePages = ReturnType<typeof useTablePages>;
+
+/** `Q`: the query of the list read, its sort included once there is one. */
+export interface ServerTable<Q> extends TablePages {
+  search: WritableComputedRef<string>;
+  /** The sorted column; empty while the list keeps the read's own order. */
+  sort: Ref<string>;
+  dir: Ref<DataTableSortDir>;
+  filtered: ComputedRef<boolean>;
+  query: ComputedRef<Q>;
+  params: ComputedRef<Q & ListWindow>;
+  setSort: (next: DataTableSort) => void;
+  restart: (state: { narrowed: boolean }) => void;
+}
 
 export function windowsOf(start: number, rows: number, size = MAX_LIMIT): ListWindow[] {
   const out: ListWindow[] = [];
@@ -76,11 +92,15 @@ export function useTablePages(size = 50) {
   return { page, pageSize, windows, goToPage, setPageSize, loadMore };
 }
 
-export function useServerTable<S extends string = string, F extends SortForm = 'signed'>(options: ServerTableOptions<S, F>) {
+export function useServerTable<S extends string = string, F extends SortForm = 'signed'>(
+  options: ServerTableOptions<S, F> & Required<Pick<ServerTableOptions<S, F>, 'sort'>>,
+): ServerTable<QueryOf<F, S>>;
+export function useServerTable<S extends string = string, F extends SortForm = 'signed'>(options: ServerTableOptions<S, F>): ServerTable<Partial<QueryOf<F, S>>>;
+export function useServerTable(options: ServerTableOptions): ServerTable<Partial<SplitSortQuery>> {
   const text = ref('');
   const pages = useTablePages(options.pageSize);
-  const sort = ref(options.sort.replace(/^-/, ''));
-  const dir = ref<DataTableSortDir>(options.sort.startsWith('-') ? 'desc' : 'asc');
+  const sort = ref(options.sort?.replace(/^-/, '') ?? '');
+  const dir = ref<DataTableSortDir>(options.sort?.startsWith('-') ? 'desc' : 'asc');
   const narrowed = ref(false);
   const { goToPage } = pages;
 
@@ -110,8 +130,9 @@ export function useServerTable<S extends string = string, F extends SortForm = '
   const query = computed(() => {
     const own = JSON.parse(pageFilters.value) as object;
     const search = text.value.trim().slice(0, options.maxSearch) || undefined;
-    if (options.sortForm === 'split') return { ...own, search, sort: sort.value, dir: dir.value } as QueryOf<F, S>;
-    return { ...own, search, sort: dir.value === 'desc' ? `-${sort.value}` : sort.value } as QueryOf<F, S>;
+    if (!sort.value) return { ...own, search };
+    if (options.sortForm === 'split') return { ...own, search, sort: sort.value, dir: dir.value };
+    return { ...own, search, sort: dir.value === 'desc' ? `-${sort.value}` : sort.value };
   });
   const params = computed(() => ({ ...query.value, ...pages.windows.value[0] }));
 
@@ -136,7 +157,7 @@ export function tablePaging(state: PagingState) {
   return computed(() => ({
     page: state.page.value,
     pageSize: state.pageSize.value,
-    sort: state.sort.value,
+    sort: state.sort.value || undefined,
     sortDir: state.dir.value,
     onPageChange: state.goToPage,
     onLoadMore: state.loadMore,

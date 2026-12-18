@@ -160,6 +160,49 @@ describe('useServerTable', () => {
 // A page with filters of its own outside the table's search (Sales: the period, the status, the total) hands them over:
 // they go first in the query, so with every window, a change of what they say starts again from the first page, and
 // the page says whether they narrow the rows (the empty state then says «No results», not «Nothing yet»).
+describe('useServerTable: in the list read’s own order', () => {
+  it('without a first sort sends none until a column is picked, then that one', () => {
+    const { table } = setup({});
+    expect(table.params.value).toEqual({ limit: 50, offset: 0 });
+    expect(table.query.value).toEqual({});
+    expect(table.sort.value).toBe('');
+    table.goToPage(2);
+    table.setSort({ sort: 'name', dir: 'desc' });
+    expect(table.params.value).toEqual({ sort: '-name', limit: 50, offset: 0 });
+  });
+
+  it('a sort taken back, as an address without one says, goes back to the read’s own order', () => {
+    const { table } = setup({});
+    table.setSort({ sort: 'name', dir: 'asc' });
+    table.goToPage(1);
+    table.setSort({ sort: '', dir: 'desc' });
+    expect(table.params.value).toEqual({ limit: 50, offset: 0 });
+  });
+
+  it('sends neither the column nor its direction to a read that takes them apart, until a column is picked', () => {
+    const { table } = setup({ sortForm: 'split' });
+    table.search.value = 'ana';
+    expect(table.query.value).toEqual({ search: 'ana' });
+    table.setSort({ sort: 'name', dir: 'desc' });
+    expect(table.query.value).toEqual({ search: 'ana', sort: 'name', dir: 'desc' });
+  });
+
+  it('types the sort of its query as one that may be missing', () => {
+    type Sort = 'name' | '-name';
+    const scope = effectScope();
+    const own = scope.run(() => useServerTable<Sort>({ pageSize: 25 }))!;
+    expectTypeOf(own.query.value.sort).toEqualTypeOf<Sort | undefined>();
+    const sorted = scope.run(() => useServerTable<Sort>({ sort: 'name' }))!;
+    expectTypeOf(sorted.query.value.sort).toEqualTypeOf<Sort>();
+  });
+
+  it('gives its DataTable no sorted column', () => {
+    const scope = effectScope();
+    const paging = scope.run(() => tablePaging(useServerTable({})))!;
+    expect(paging.value.sort).toBeUndefined();
+  });
+});
+
 describe('useServerTable: the page’s own filters', () => {
   function withFilters() {
     const filters = shallowRef<object>({ date_from: '2026-10-14' });

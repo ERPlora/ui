@@ -15,6 +15,7 @@ const config: TableQueryConfig = {
   pageSizes: [10, 25, 50, 100],
   filterNames: ['status', 'date_from'],
   columnKeys: ['name', 'sku', 'price', 'status'],
+  sortKeys: ['name', 'sku', 'price'],
 };
 
 const defaults: TableQueryState = {
@@ -167,6 +168,10 @@ describe('parseQuery: invalid values fall back to the default', () => {
   it('sort by a column the table does not have', () => {
     expect(parseQuery({ sort: 'sku' }, config).sort).toBe('sku');
     expect(parseQuery({ sort: 'ghost' }, config).sort).toBe('name');
+  });
+
+  it('sort by a column the table has but does not sort by', () => {
+    expect(parseQuery({ sort: 'status', dir: 'desc' }, config)).toMatchObject({ sort: 'name', dir: 'desc' });
   });
 
   it('unknown and empty entries in columns', () => {

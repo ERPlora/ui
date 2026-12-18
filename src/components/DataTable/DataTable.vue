@@ -260,6 +260,7 @@ useRouteQuery({
     pageSizes: props.pageSizeOptions,
     filterNames: filterColumns.value.flatMap(filterKeys),
     columnKeys: painted.value.map((column) => column.key),
+    sortKeys: painted.value.filter(sorting.isSortable).map((column) => column.key),
   }),
   state: routeState,
   apply: applyAddress,
