@@ -23,6 +23,14 @@ function control(tag = 'button'): { el: HTMLElement; clicks: () => number } {
   return { el, clicks: () => count };
 }
 
+/** «Close session», which its first tap turns into «Close anyway» to ask for a second. */
+function closeThatAsksAgain(): { el: HTMLElement; clicks: () => number } {
+  const close = control();
+  close.el.textContent = 'Close session';
+  close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+  return close;
+}
+
 const SPOT = { x: 600, y: 400 };
 
 /** The click of a tap that landed on `el`, at a spot of the screen, `at` ms by when the finger touched. */
@@ -71,6 +79,119 @@ describe('stopGhostClicks', () => {
     expect(tapOn(tile.el, 1150)).toBe(true);
     tapOn(label, 1300);
     expect(tile.clicks()).toBe(3);
+  });
+
+  it('stops the repeat on the same control once the first tap changed what it says: a close that asks for a second tap', () => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    tapOn(close.el, 1000);
+    expect(tapOn(close.el, 1150), 'its default is prevented').toBe(false);
+    expect(close.clicks(), 'the repeat confirmed what nobody had read yet').toBe(1);
+  });
+
+  it('stops the repeat on the same control once the first tap changed its name: a bin that arms says so in its label', () => {
+    release = stopGhostClicks(document);
+    const bin = control();
+    bin.el.textContent = '';
+    bin.el.setAttribute('aria-label', 'Delete check');
+    bin.el.addEventListener('click', () => bin.el.setAttribute('aria-label', 'Tap again to delete'));
+    tapOn(bin.el, 1000);
+    tapOn(bin.el, 1150);
+    expect(bin.clicks()).toBe(1);
+  });
+
+  it('stops the repeat on a bin whose title alone says it armed: Ionic moves a button’s label inside and leaves its title', () => {
+    release = stopGhostClicks(document);
+    const bin = control();
+    bin.el.textContent = '';
+    bin.el.title = 'Delete check';
+    bin.el.addEventListener('click', () => (bin.el.title = 'Tap again to delete'));
+    tapOn(bin.el, 1000);
+    tapOn(bin.el, 1150);
+    expect(bin.clicks()).toBe(1);
+  });
+
+  it('reads what a button painted in a shadow root says on the element the page wrote, as Ionic paints its buttons', () => {
+    release = stopGhostClicks(document);
+    const host = document.createElement('fake-button');
+    host.textContent = 'Close session';
+    const native = document.createElement('button');
+    native.append(document.createElement('slot'));
+    host.attachShadow({ mode: 'open' }).append(native);
+    document.body.append(host);
+    let clicks = 0;
+    host.addEventListener('click', () => {
+      clicks += 1;
+      host.textContent = 'Close anyway';
+    });
+    tapOn(native, 1000);
+    tapOn(native, 1150);
+    expect(clicks).toBe(1);
+  });
+
+  it('lets through the repeat on a control that still says the same: a stepper whose «+» changes only the figure beside it', () => {
+    release = stopGhostClicks(document);
+    const plus = control();
+    plus.el.textContent = '+';
+    plus.el.setAttribute('aria-label', 'One more');
+    const figure = document.createElement('input');
+    figure.value = '1';
+    document.body.append(figure);
+    plus.el.addEventListener('click', () => {
+      figure.value = String(Number(figure.value) + 1);
+      plus.el.classList.toggle('saving');
+    });
+    tapOn(plus.el, 1000);
+    expect(tapOn(plus.el, 1150)).toBe(true);
+    expect(figure.value).toBe('3');
+  });
+
+  /** An option that repeats, «Cheese», that counts each tap on its own face: «Cheese × 1», «Cheese × 2». */
+  function countingOption(within: HTMLElement = document.body): { el: HTMLElement; clicks: () => number } {
+    const option = control();
+    within.append(option.el);
+    option.el.textContent = 'Cheese';
+    option.el.addEventListener('click', () => (option.el.textContent = `Cheese × ${option.clicks()}`));
+    return option;
+  }
+
+  it('lets through the repeat on a control that counts its taps on its own face and says so with data-counts-taps', () => {
+    release = stopGhostClicks(document);
+    const cheese = countingOption();
+    cheese.el.dataset.countsTaps = '';
+    tapOn(cheese.el, 1000);
+    expect(tapOn(cheese.el, 1150)).toBe(true);
+    expect(cheese.el.textContent).toBe('Cheese × 2');
+  });
+
+  it('takes data-counts-taps on what holds the control too, as a list whose every option counts its taps', () => {
+    release = stopGhostClicks(document);
+    const list = document.createElement('div');
+    list.dataset.countsTaps = '';
+    document.body.append(list);
+    const cheese = countingOption(list);
+    tapOn(cheese.el, 1000);
+    tapOn(cheese.el, 1150);
+    expect(cheese.clicks()).toBe(2);
+  });
+
+  it('still stops the repeat that lands on another option of a list that counts its taps, as when the list moves', () => {
+    release = stopGhostClicks(document);
+    const list = document.createElement('div');
+    list.dataset.countsTaps = '';
+    document.body.append(list);
+    const [cheese, bacon] = [countingOption(list), countingOption(list)];
+    tapOn(cheese.el, 1000);
+    tapOn(bacon.el, 1150);
+    expect(bacon.clicks()).toBe(0);
+  });
+
+  it('lets through the tap on a control that changed once a double tap has passed: whoever reads «Close anyway» taps it', () => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    tapOn(close.el, 1000);
+    expect(tapOn(close.el, 1000 + DOUBLE_TAP_MS)).toBe(true);
+    expect(close.clicks()).toBe(2);
   });
 
   it('takes the control a tap lands on inside a shadow root, as Ionic paints its buttons', () => {
