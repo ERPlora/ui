@@ -8,7 +8,7 @@ import type { TableQueryState } from './routeQuery';
 import { useRouteQuery } from './useRouteQuery';
 
 const START: TableQueryState = { search: '', sort: 'name', dir: 'asc', filters: { status: 'open' }, page: 1, size: 10, columns: {}, expanded: null, open: null, modal: null };
-const CONFIG = { defaults: { sort: 'name', dir: 'asc' as const, size: 10 }, pageSizes: [10, 25], filterNames: ['status', 'kind'], columnKeys: ['name', 'total'] };
+const CONFIG = { defaults: { sort: 'name', dir: 'asc' as const, size: 10 }, pageSizes: [10, 25], filterNames: ['status', 'kind'], columnKeys: ['name', 'total'], sortKeys: ['name', 'total'] };
 
 async function routerAt(address: string, more: RouteRecordRaw[] = []): Promise<Router> {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/list', component: { template: '<div />' } }, ...more] });
