@@ -220,21 +220,12 @@ export function filterRows<T extends object>(
   return rows.filter((row) => filtering.every((column) => matchesFilter(column, row, active)));
 }
 
-/** Server mode on a phone, a query longer than the window the parent can hold: it pages as on a desk. */
-export function phonePages(input: Pick<PagerInput<unknown>, 'serverSide' | 'isMobile' | 'total' | 'maxWindow'>): boolean {
-  return input.serverSide && input.isMobile && input.maxWindow !== undefined && input.total > input.maxWindow;
-}
-
 /** What the page shows and what the footer says, for both modes and both viewports. */
 export function pagerState<T>(input: PagerInput<T>): PagerState<T> {
   const { serverSide, rows, total, page, pageSize: ps, isMobile, mobileShown } = input;
   const count = serverSide ? total : rows.length;
   const pages = Math.max(1, Math.ceil(count / ps));
   const current = Math.min(page, pages - 1);
-  if (phonePages(input)) {
-    // A window grown at the end of the scroll before the query outgrew it: its first page only, as the footer says.
-    return { visible: rows.slice(0, ps), pages, current, count, rangeFrom: current * ps + 1, rangeTo: Math.min((current + 1) * ps, count), canLoadMore: false };
-  }
   if (serverSide && isMobile) {
     // Server mode on a phone: `rows` is the WINDOW the parent keeps live, from the row of
     // `page` (0 when windowed) and grown one page at the end of the scroll (`loadMore`). The footer and the

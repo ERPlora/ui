@@ -30,8 +30,6 @@ export interface PagerInput<T> {
   isMobile: boolean;
   /** Client mode, windowed: rows the end of the scroll has accumulated (0 = one page). */
   mobileShown: number;
-  /** Server mode on a phone: the most rows the parent can hold in one window; a longer query pages. */
-  maxWindow?: number;
 }
 
 export interface PagerState<T> {

@@ -333,97 +333,36 @@ describe('phone: the next rows load at the end of the scroll, instead of the num
   });
 });
 
-// A parent that keeps its rows live can only hold so many in one window (the server's longest page):
-// past it, the end of the scroll would keep asking and bring nothing. With `maxWindow`, a query longer than that
-// pages on a phone too (previous / next, the page out of the pages).
-describe('phone: a query longer than the parent can hold pages instead (`maxWindow`)', () => {
+// The parent keeps one live window per hundred rows, so a server query grows at the end of the scroll however long it
+// is: no phone list turns into pages.
+describe('phone: a server query of any length grows at the end of the scroll', () => {
   beforeEach(() => {
     viewport(true);
   });
 
   const long = (extra: Record<string, unknown> = {}) =>
-    mountTable({ serverSide: true, rows: rowsOf(25), total: 1801, page: 0, pageSize: 25, maxWindow: 100, columns: NAME, testid: 'items', ...extra });
+    mountTable({ serverSide: true, rows: rowsOf(25), total: 1801, page: 0, pageSize: 25, columns: NAME, testid: 'items', ...extra });
 
-  it('no loading at the end: previous and next move one page, and the footer says which page of how many', async () => {
+  it('it keeps loading at the end, with no previous and next', async () => {
     const t = long();
     await settle();
-    expect(ended(t)).toBe(true);
+    expect(ended(t)).toBe(false);
     expect(info(t)).toBe('Showing 1–25 of 1801 records');
-    expect(text(t.element.querySelector('.data-table__page-of'))).toBe('1 / 73');
-    expect((byTestId(t, 'items-page-prev')[0] as HTMLElement & { disabled?: boolean }).disabled).toBe(true);
-    await click(byTestId(t, 'items-page-next')[0]);
-    expect(t.emitted('pageChange')).toEqual([[1]]);
-    expect(t.emitted('loadMore')).toBeUndefined();
-  });
-
-  it('a later page counts from its own first row and goes back', async () => {
-    const t = long({ rows: rowsOf(25, 25), page: 1 });
-    await settle();
-    expect(info(t)).toBe('Showing 26–50 of 1801 records');
-    expect(text(t.element.querySelector('.data-table__page-of'))).toBe('2 / 73');
-    await click(byTestId(t, 'items-page-prev')[0]);
-    expect(t.emitted('pageChange')).toEqual([[0]]);
-  });
-
-  it('the last page cannot go further', async () => {
-    const t = long({ rows: rowsOf(1, 1800), page: 72 });
-    await settle();
-    expect(info(t)).toBe('Showing 1801–1801 of 1801 records');
-    expect((byTestId(t, 'items-page-next')[0] as HTMLElement & { disabled?: boolean }).disabled).toBe(true);
-  });
-
-  it('a new page shows from its first row: the list scrolls back to its top once the page arrives, not on a refresh', async () => {
-    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
-    const t = long();
-    await settle();
-    await click(byTestId(t, 'items-page-next')[0]);
-    expect(scrolled, 'the old rows stay put until the new page comes').not.toHaveBeenCalled();
-    await t.setProps({ rows: rowsOf(25, 25), page: 1 });
-    await settle();
-    expect(scrolled.mock.contexts).toEqual([t.element]);
-    expect(scrolled).toHaveBeenCalledWith({ block: 'start' });
-    await t.setProps({ rows: rowsOf(25, 25).map((r) => ({ ...r, name: `${r.name} (renamed)` })) });
-    await settle();
-    expect(scrolled, 'a live refresh of the same page does not move the screen').toHaveBeenCalledTimes(1);
-  });
-
-  it('a window grown before the query outgrew it shows its first page only, as the footer says', async () => {
-    const t = long({ rows: rowsOf(75), total: 101 });
-    await settle();
-    expect(dataRows(t)).toHaveLength(25);
-    expect(info(t)).toBe('Showing 1–25 of 101 records');
-  });
-
-  it('a query the window holds keeps loading at the end', async () => {
-    const t = long({ total: 100 });
-    await settle();
-    expect(ended(t)).toBe(false);
     expect(t.find('.data-table__pager-nav').exists()).toBe(false);
   });
 
-  it('without `maxWindow` a phone keeps loading at the end, however long the query', async () => {
-    const t = long({ maxWindow: undefined });
+  it('a window grown past a hundred rows shows every row of it', async () => {
+    const t = long({ rows: rowsOf(150), total: 1801 });
+    await settle();
+    expect(dataRows(t)).toHaveLength(150);
+    expect(info(t)).toBe('Showing 1–150 of 1801 records');
+  });
+
+  it('a page that still hands over a longest window does not turn it into pages', async () => {
+    const t = long({ maxWindow: 100 });
     await settle();
     expect(ended(t)).toBe(false);
     expect(t.find('.data-table__pager-nav').exists()).toBe(false);
-  });
-
-  it('a desk keeps its numbered pager', async () => {
-    viewport(false);
-    const t = long();
-    await settle();
-    expect(page(t, 73)).toBeTruthy();
-    expect(t.element.querySelector('.data-table__page-of')).toBeNull();
-  });
-
-  it('previous and next are named in each language', async () => {
-    const t = long();
-    await settle();
-    expect(byTestId(t, 'items-page-next')[0].getAttribute('aria-label')).toBe('Next page');
-    t.unmount();
-    const es = mountTable({ serverSide: true, rows: rowsOf(25), total: 1801, page: 0, pageSize: 25, maxWindow: 100, columns: NAME, testid: 'items' }, { locale: 'es' });
-    await settle();
-    expect(byTestId(es, 'items-page-next')[0].getAttribute('aria-label')).toBe('Página siguiente');
   });
 });
 
