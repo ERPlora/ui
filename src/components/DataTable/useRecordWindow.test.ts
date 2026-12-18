@@ -136,6 +136,13 @@ describe('useRecordWindow', () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it('who may not open a record is told so on a list that only shows its records now too', async () => {
+    const { win } = setup({ allowed: () => false, readOnly: () => true });
+    win.record.value = 'r2';
+    await settle();
+    expect(toastError).toHaveBeenCalledExactlyOnceWith('You do not have permission to open this.');
+  });
+
   it('who may open records is told nothing when the window opens or closes', async () => {
     const { win } = setup();
     win.record.value = 'r1';
