@@ -22,6 +22,7 @@ interface Options {
 function setup(options: Options = {}) {
   const rows = ref(options.rows ?? rowsOf(25));
   const clientRows = ref(options.clientRows);
+  const total = ref(options.total ?? 0);
   const page = ref(options.page);
   const pageSize = ref(options.pageSize);
   const windowed = ref(options.windowed ?? false);
@@ -32,7 +33,7 @@ function setup(options: Options = {}) {
     serverSide: () => options.serverSide ?? false,
     rows: () => rows.value,
     clientRows: () => clientRows.value ?? rows.value,
-    total: () => options.total ?? 0,
+    total: () => total.value,
     page: () => page.value,
     pageSize: () => pageSize.value,
     maxWindow: () => options.maxWindow,
@@ -42,7 +43,7 @@ function setup(options: Options = {}) {
     askPageSize: asked.pageSize,
     askMore: asked.more,
   });
-  return { ...pagination, rows, page, pageSize, windowed, scrollIntoView, asked };
+  return { ...pagination, rows, total, page, pageSize, windowed, scrollIntoView, asked };
 }
 
 describe('usePagination: client mode', () => {
@@ -131,6 +132,32 @@ describe('usePagination: server mode', () => {
     p.loadMore();
     expect([p.asked.page.mock.calls, p.asked.pageSize.mock.calls, p.asked.more.mock.calls]).toEqual([[[2]], [[25]], [[]]]);
     expect([p.pager.value.current, p.pageSizeNow.value, p.mobileShown.value]).toEqual([1, 10, 0]);
+  });
+
+  it('a page emptied by changes elsewhere (its rows deleted on another device) asks for the last page that has rows', async () => {
+    const p = setup({ serverSide: true, rows: rowsOf(10, 20), total: 25, page: 2 });
+    p.rows.value = [];
+    p.total.value = 20;
+    await nextTick();
+    expect(p.asked.page.mock.calls).toEqual([[1]]);
+  });
+
+  it('a page already past the end when the table opens (an old address) asks for the last page that has rows', () => {
+    const p = setup({ serverSide: true, rows: [], total: 30, page: 5, pageSize: 20 });
+    expect(p.asked.page.mock.calls).toEqual([[1]]);
+  });
+
+  it('a page that still has rows, a list emptied entirely and a list the table pages itself stay where they are', async () => {
+    const p = setup({ serverSide: true, rows: rowsOf(10, 20), total: 25, page: 2 });
+    p.rows.value = rowsOf(1, 20);
+    p.total.value = 21;
+    await nextTick();
+    p.rows.value = [];
+    p.total.value = 0;
+    await nextTick();
+    expect(p.asked.page).not.toHaveBeenCalled();
+    const client = setup({ rows: [], total: 30, page: 5 });
+    expect(client.asked.page).not.toHaveBeenCalled();
   });
 
   it('crossing the breakpoint asks for the first page again unless the window already is just that', async () => {

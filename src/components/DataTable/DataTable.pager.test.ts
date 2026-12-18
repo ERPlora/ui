@@ -81,6 +81,14 @@ describe('desk: the numbered pager', () => {
     expect(dataRows(t), 'the rows are the parent’s to change').toHaveLength(4);
   });
 
+  it('server mode: a page emptied by changes elsewhere asks the parent for the last page that has rows', async () => {
+    const t = mountTable({ serverSide: true, rows: rowsOf(4, 10), total: 14, page: 1, columns: NAME });
+    await settle();
+    await t.setProps({ rows: [], total: 8 });
+    await settle();
+    expect(t.emitted('pageChange')).toEqual([[0]]);
+  });
+
   it('one record says «record», and a single page shows only the count', async () => {
     const t = mountTable({ rows: rowsOf(1), columns: NAME }, { locale: 'es' });
     await settle();

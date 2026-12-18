@@ -99,10 +99,28 @@ function pageMoves<T extends object>(source: PaginationSource<T>, shown: ReturnT
   return { goTo, setPageSize, loadMore };
 }
 
-/** The table's pages: the numbered pager of a desk list, and the window of rows that grows at the end of the
- *  scroll on a phone (`maxWindow` makes a long server query page there too). */
+/** Server mode: a page emptied by changes elsewhere (its rows deleted on another device), or already past the end when
+ *  the table opens (an old address), asks for the last page that has rows. A list emptied entirely stays put. */
+function stepBackWhenEmptied<T extends object>(source: PaginationSource<T>, pageSize: () => number): void {
+  const lastWithRows = computed(() => {
+    const total = source.total();
+    const emptied = source.serverSide() && source.rows().length === 0 && total > 0 && (source.page() ?? 0) * pageSize() >= total;
+    return emptied ? Math.ceil(total / pageSize()) - 1 : undefined;
+  });
+  watch(
+    lastWithRows,
+    (last) => {
+      if (last !== undefined) source.askPage(last);
+    },
+    { immediate: true },
+  );
+}
+
+/** The table's pages: the numbered pager of a desk list, the window of rows that grows at the end of the scroll on a
+ *  phone (`maxWindow` makes a long server query page there too), and the way back from a server page left empty. */
 export function usePagination<T extends object>(source: PaginationSource<T>) {
   const shown = pagesShown(source);
   const { clientPage, mobileShown, pageSizeNow, pager, phonePaged } = shown;
+  stepBackWhenEmptied(source, () => pageSizeNow.value);
   return { clientPage, mobileShown, pageSizeNow, pager, phonePaged, ...pageMoves(source, shown) };
 }
