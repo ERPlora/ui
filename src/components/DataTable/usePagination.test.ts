@@ -152,6 +152,9 @@ describe('usePagination: server mode', () => {
     p.rows.value = rowsOf(1, 20);
     p.total.value = 21;
     await nextTick();
+    // Rows on screen win over a total that says the page is past the end.
+    p.total.value = 20;
+    await nextTick();
     p.rows.value = [];
     p.total.value = 0;
     await nextTick();
