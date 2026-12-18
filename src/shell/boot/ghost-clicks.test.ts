@@ -23,6 +23,14 @@ function control(tag = 'button'): { el: HTMLElement; clicks: () => number } {
   return { el, clicks: () => count };
 }
 
+/** «Close session», which its first tap turns into «Close anyway» to ask for a second. */
+function closeThatAsksAgain(): { el: HTMLElement; clicks: () => number } {
+  const close = control();
+  close.el.textContent = 'Close session';
+  close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+  return close;
+}
+
 const SPOT = { x: 600, y: 400 };
 
 /** The click of a tap that landed on `el`, at a spot of the screen, `at` ms by when the finger touched. */
@@ -75,9 +83,7 @@ describe('stopGhostClicks', () => {
 
   it('stops the repeat on the same control once the first tap changed what it says: a close that asks for a second tap', () => {
     release = stopGhostClicks(document);
-    const close = control();
-    close.el.textContent = 'Close session';
-    close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+    const close = closeThatAsksAgain();
     tapOn(close.el, 1000);
     expect(tapOn(close.el, 1150), 'its default is prevented').toBe(false);
     expect(close.clicks(), 'the repeat confirmed what nobody had read yet').toBe(1);
@@ -182,9 +188,7 @@ describe('stopGhostClicks', () => {
 
   it('lets through the tap on a control that changed once a double tap has passed: whoever reads «Close anyway» taps it', () => {
     release = stopGhostClicks(document);
-    const close = control();
-    close.el.textContent = 'Close session';
-    close.el.addEventListener('click', () => (close.el.textContent = 'Close anyway'));
+    const close = closeThatAsksAgain();
     tapOn(close.el, 1000);
     expect(tapOn(close.el, 1000 + DOUBLE_TAP_MS)).toBe(true);
     expect(close.clicks()).toBe(2);
