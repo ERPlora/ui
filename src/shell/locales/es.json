@@ -137,6 +137,10 @@
     "dayPeriod": "Elige a. m. o p. m.",
     "previousMonth": "Mes anterior",
     "nextMonth": "Mes siguiente",
+    "showYearPicker": "Mostrar el selector de año",
+    "hideYearPicker": "Ocultar el selector de año",
+    "showPassword": "Mostrar la contraseña",
+    "hidePassword": "Ocultar la contraseña",
     "moreBreadcrumbs": "Ver más niveles de la ruta",
     "oneTimeCode": "Código de un solo uso",
     "resizeSheet": "Cambiar el tamaño del panel"

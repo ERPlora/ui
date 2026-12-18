@@ -1,9 +1,10 @@
 // Ionic writes some accessible names as English constants, whatever the person's language: the clear button of a text
-// field or a search box is «reset», the arrows of a date picker «Next month», the handle of a sheet «Activate to adjust
-// the size of the dialog overlaying the screen». Ionic has no setting for them, and Stencil only rewrites an attribute
-// when its own value changes (never: they are constants), so the shell renames them after each render of the components
-// that write them, in the language of `<html lang>`, and again when that language changes. A name the screen gave
-// (anything but Ionic's English) stays as it is.
+// field or a search box is «reset», the arrows of a date picker «Next month», its year toggle «Show year picker», the eye
+// of a password «Show password», the handle of a sheet «Activate to adjust the size of the dialog overlaying the screen».
+// Ionic has no setting for them, and Stencil only rewrites an attribute when its own value changes, so the shell renames
+// them after each render of the components that write them, in the language of `<html lang>`, and again when that
+// language changes. A button Ionic draws as `ion-button` keeps its name on the native button inside its own shadow
+// root, so the shell looks there too. A name the screen gave (not one of these) stays as it is.
 import { shellLocale } from '../i18n';
 import en from '../locales/en.json';
 import es from '../locales/es.json';
@@ -24,6 +25,10 @@ export const IONIC_LABELS: Record<string, LabelKey> = {
   'Select a day period': 'dayPeriod',
   'Previous month': 'previousMonth',
   'Next month': 'nextMonth',
+  'Show year picker': 'showYearPicker',
+  'Hide year picker': 'hideYearPicker',
+  'Show password': 'showPassword',
+  'Hide password': 'hidePassword',
   'Show more breadcrumbs': 'moreBreadcrumbs',
   'One-time password input': 'oneTimeCode',
   'Activate to adjust the size of the dialog overlaying the screen': 'resizeSheet',
@@ -35,6 +40,7 @@ export const LABELLED_CONTROLS = [
   'ion-datetime',
   'ion-input',
   'ion-input-otp',
+  'ion-input-password-toggle',
   'ion-modal',
   'ion-searchbar',
 ] as const;
@@ -47,26 +53,33 @@ const PATCHED = Symbol.for('erplora.ionic-labels.patched');
 /** The components whose names follow a change of language. */
 const watched = new Set<string>();
 
-/** Per element, Ionic's name and the one the shell wrote over it last: what it may rename again. */
-const wrote = new WeakMap<Element, { ionic: string; name: string }>();
+/** Each English name Ionic writes and each name of ours for it, in every language, to Ionic's: what the shell renames,
+ *  also after the language changes and after an `ion-button` carried the name to the button inside. */
+const IONIC_NAME_OF = new Map<string, string>(
+  Object.entries(IONIC_LABELS).flatMap(([ionic, key]) => [
+    [ionic, ionic],
+    ...Object.values(NAMES).map((names): [string, string] => [names[key], ionic]),
+  ]),
+);
 
-/** Ionic's English name an element still carries, or had before the shell renamed it. */
-function ionicNameOf(element: Element): string | undefined {
-  const label = element.getAttribute('aria-label') ?? '';
-  if (Object.hasOwn(IONIC_LABELS, label)) return label;
-  const last = wrote.get(element);
-  return last?.name === label ? last.ionic : undefined;
+/** Where `control` draws: its shadow root (or, for a scoped one, itself) and the shadow roots of the components drawn
+ *  there, as each `ion-button`'s. What is slotted into a shadow component is the screen's, not Ionic's. */
+function rootsOf(control: Element): (Element | ShadowRoot)[] {
+  const roots: (Element | ShadowRoot)[] = [control.shadowRoot ?? control];
+  for (const root of roots) {
+    for (const element of root.querySelectorAll('*')) if (element.shadowRoot) roots.push(element.shadowRoot);
+  }
+  return roots;
 }
 
-/** Writes, in today's language, the names Ionic left in English inside `control` and its shadow root. */
+/** Writes, in today's language, the names Ionic left in English where `control` draws. */
 function rename(control: Element): void {
   const names = NAMES[shellLocale(document.documentElement.lang)];
-  for (const root of [control, control.shadowRoot]) {
-    for (const element of root?.querySelectorAll('[aria-label]') ?? []) {
-      const ionic = ionicNameOf(element);
+  for (const root of rootsOf(control)) {
+    for (const element of root.querySelectorAll('[aria-label]')) {
+      const ionic = IONIC_NAME_OF.get(element.getAttribute('aria-label') ?? '');
       if (ionic === undefined) continue;
       const name = names[IONIC_LABELS[ionic]];
-      wrote.set(element, { ionic, name });
       if (element.getAttribute('aria-label') !== name) element.setAttribute('aria-label', name);
     }
   }
