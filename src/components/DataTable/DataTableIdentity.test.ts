@@ -5,6 +5,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import UserAvatar from '../UserAvatar/UserAvatar.vue';
 import DataTableIdentity from './DataTableIdentity.vue';
 import identitySource from './DataTableIdentity.vue?raw';
+import { scopedRule } from './__tests__/scoped-rule';
 
 describe('DataTableIdentity', () => {
   it('paints the tiled icon, name and second line with the existing HubIcon', () => {
@@ -22,6 +23,11 @@ describe('DataTableIdentity', () => {
     const wrapper = mount(DataTableIdentity, { props: { title: 'A longer name' } });
     expect(wrapper.find('.data-table__identity-subtitle').exists()).toBe(false);
     expect(wrapper.find('.data-table__identity-title').text()).toBe('A longer name');
+  });
+
+  it('breaks a word of the name at a syllable, with a hyphen, only while the table says one does not fit', () => {
+    expect(scopedRule(identitySource, ':global(.data-table--name-hyphens .data-table__identity-title)')).toBe('hyphens: auto;');
+    expect(scopedRule(identitySource, '.data-table__identity-title')).not.toContain('hyphens');
   });
 
   it('paints an optional square image without repeating the adjacent name for assistive tech', () => {

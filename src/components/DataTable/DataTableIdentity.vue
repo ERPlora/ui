@@ -65,5 +65,8 @@ watch(
 .data-table__identity-image { display: block; object-fit: cover; border-radius: var(--ep-radius-sm); background: var(--ep-surface-muted); }
 .data-table__identity-text { display: grid; gap: 2px; min-width: 0; }
 .data-table__identity-title { min-width: 0; color: var(--ion-text-color); font-weight: 650; line-height: 1.3; overflow-wrap: break-word; }
+/* A word the table cannot fit beside its last column breaks at a syllable, with a hyphen, in the page's language;
+   only then, since the browser also hyphenates a word that would fit on the next line. */
+:global(.data-table--name-hyphens .data-table__identity-title) { hyphens: auto; }
 .data-table__identity-subtitle { min-width: 0; color: var(--ep-text-muted); font-size: 12px; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
 </style>
