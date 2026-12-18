@@ -90,7 +90,9 @@ describe("eslint config", () => {
   });
 
   it("fails a bound class on an ion-modal, which takes away the classes Ionic keeps on it; a fixed one passes", async () => {
-    expect(await boundClasses('<ion-modal :class="{ wide }" />')).toEqual([expect.stringContaining("overlay-hidden")]);
+    for (const tag of ["ion-modal", "IonModal"]) {
+      expect(await boundClasses(`<${tag} :class="{ wide }" />`), tag).toEqual([expect.stringContaining("overlay-hidden")]);
+    }
     expect(await boundClasses('<ion-modal class="paper" :data-wide="wide"><p :class="{ wide }" /></ion-modal>')).toEqual([]);
   });
 
