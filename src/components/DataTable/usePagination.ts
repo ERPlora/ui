@@ -1,13 +1,11 @@
-import { computed, type Ref, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
-import { pagerState, phonePages, sameRecords } from './model';
+import { pagerState, sameRecords } from './model';
 import { useControlled } from './useControlled';
 
 const DEFAULT_PAGE_SIZE = 10;
 
 export interface PaginationSource<T extends object> {
-  /** The table's root element (`.data-table`): a phone that pages scrolls back to its top. */
-  root: Ref<HTMLElement | null>;
   serverSide: () => boolean;
   /** The `rows` prop. Server mode: the page, or the window, the parent handed over. */
   rows: () => readonly T[];
@@ -19,7 +17,6 @@ export interface PaginationSource<T extends object> {
   page: () => number | undefined;
   /** Likewise, the parent's page size. */
   pageSize: () => number | undefined;
-  maxWindow: () => number | undefined;
   /** Rows grow from the first one at the end of the scroll (a phone) instead of paging. */
   windowed: () => boolean;
   keyOf: (row: T) => string;
@@ -47,28 +44,16 @@ function pagesShown<T extends object>(source: PaginationSource<T>) {
       pageSize: pageSizeNow.value,
       isMobile: source.windowed(),
       mobileShown: mobileShown.value,
-      maxWindow: source.maxWindow(),
     }),
   );
-  /** Windowed in server mode with a query longer than the parent's window: it pages instead of growing. */
-  const phonePaged = computed(() =>
-    phonePages({ serverSide: source.serverSide(), isMobile: source.windowed(), total: source.total(), maxWindow: source.maxWindow() }),
-  );
-  return { clientPage, setClientPage, setClientPageSize, mobileShown, pageSizeNow, pager, phonePaged };
+  return { clientPage, setClientPage, setClientPageSize, mobileShown, pageSizeNow, pager };
 }
 
 /** Another page, another page size and more rows at the end of the scroll, and what new rows or crossing the
  *  phone breakpoint do to the rows on screen. */
 function pageMoves<T extends object>(source: PaginationSource<T>, shown: ReturnType<typeof pagesShown<T>>) {
-  const { clientPage, setClientPage, setClientPageSize, mobileShown, pageSizeNow, pager, phonePaged } = shown;
-  /** A phone paging past `maxWindow` asked for another page: its rows show from the first once they arrive. */
-  let scrollToNewPage = false;
+  const { clientPage, setClientPage, setClientPageSize, mobileShown, pageSizeNow, pager } = shown;
   watch(source.rows, (now, before) => {
-    // A phone that pages scrolls WITH the page: tapped at the foot, the new page would open at its end.
-    if (scrollToNewPage) {
-      scrollToNewPage = false;
-      source.root.value?.scrollIntoView({ block: 'start' });
-    }
     // A new result set starts at one page; the same records refreshed keep the window.
     if (!source.serverSide() && mobileShown.value !== 0 && !sameRecords(before, now, source.keyOf)) mobileShown.value = 0;
   });
@@ -79,7 +64,6 @@ function pageMoves<T extends object>(source: PaginationSource<T>, shown: ReturnT
   });
 
   function goTo(page: number): void {
-    if (phonePaged.value) scrollToNewPage = true;
     if (source.serverSide()) source.askPage(page);
     else setClientPage(page);
   }
@@ -117,10 +101,10 @@ function stepBackWhenEmptied<T extends object>(source: PaginationSource<T>, page
 }
 
 /** The table's pages: the numbered pager of a desk list, the window of rows that grows at the end of the scroll on a
- *  phone (`maxWindow` makes a long server query page there too), and the way back from a server page left empty. */
+ *  phone, and the way back from a server page left empty. */
 export function usePagination<T extends object>(source: PaginationSource<T>) {
   const shown = pagesShown(source);
-  const { clientPage, mobileShown, pageSizeNow, pager, phonePaged } = shown;
+  const { clientPage, mobileShown, pageSizeNow, pager } = shown;
   stepBackWhenEmptied(source, () => pageSizeNow.value);
-  return { clientPage, mobileShown, pageSizeNow, pager, phonePaged, ...pageMoves(source, shown) };
+  return { clientPage, mobileShown, pageSizeNow, pager, ...pageMoves(source, shown) };
 }

@@ -17,7 +17,6 @@ const UNSET = [
   'filterErrors',
   'pageSize',
   'page',
-  'maxWindow',
   'sort',
   'labels',
   'primaryAction',
@@ -87,6 +86,10 @@ describe('what the DataTable declares', () => {
       'import',
       'filesDrop',
     ]);
+  });
+
+  it('a phone never pages a server query: no prop gives it a longest window', () => {
+    expect('maxWindow' in DataTable.props).toBe(false);
   });
 
   it('none of what went with the card view comes back as a prop or an event', () => {

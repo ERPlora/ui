@@ -62,10 +62,6 @@ export interface DataTableProps<T> {
   /** The current page, 0-based. Client mode: applied as it changes, and the person's moves are kept and emitted
    *  (`pageChange`); unset, the table keeps its own. Server mode: the parent's (0 when unset). */
   page?: number;
-  /** Server mode, on a phone: the most rows the parent can keep in its window (the server's longest page). A query
-   *  with more pages there too (previous / next) instead of growing at the end of the scroll; without it, the window
-   *  always grows. */
-  maxWindow?: number;
   /** The sort column. Client mode: applied as it changes, and a header pick is kept and emitted (`sortChange`);
    *  unset, the table keeps its own. Server mode: the parent's. */
   sort?: string;
@@ -148,7 +144,6 @@ export const DATA_TABLE_DEFAULTS = {
   filterFields: undefined,
   total: 0,
   page: undefined,
-  maxWindow: undefined,
   sort: undefined,
   sortDir: 'asc' as const,
   labels: undefined,
