@@ -39,5 +39,6 @@ export * from './Inbox';
 export * from './FileDrop';
 export * from './FilePicker';
 export * from './ViewTabs';
+export * from './ServerTable';
 export * from './PrivacyNotice';
 export { useOnline } from './online';
