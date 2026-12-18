@@ -1,7 +1,7 @@
 // A phone's rows grow at the end of their scroll instead of paging; a desk keeps its numbered pager.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { crossBreakpoint, dataRows, mountTable, settle, text, viewport } from './__tests__/harness';
+import { crossBreakpoint, dataRows, mountTable, settle, text, type, viewport } from './__tests__/harness';
 
 beforeEach(() => {
   viewport(true);
@@ -23,6 +23,41 @@ async function scrollToEnd(t: Table): Promise<void> {
   await settle();
 }
 const phoneList = (extra: Record<string, unknown> = {}) => mountTable({ rows: rowsOf(25), columns: NAME, ...extra });
+
+/** The page around a phone's list: 800 px tall, scrolled where `content()` px of rows leave it. */
+function page(content: () => number): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'ion-content-scroll-host';
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 800 });
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: content });
+  document.body.append(el);
+  return el;
+}
+/** Lets the table patch and its infinite scroll measure the page on the next frame. */
+async function nextFrame(): Promise<void> {
+  await settle();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await settle();
+}
+/** A phone's list in a page whose end is out of view until `reachEnd()`, when the rows left fill less than the page. */
+async function listInPage(props: Record<string, unknown>): Promise<{ t: Table; reachEnd: () => void }> {
+  let content = 2000;
+  const t = mountTable(props, { attachTo: page(() => content) });
+  await settle();
+  return {
+    t,
+    reachEnd: () => {
+      content = 800;
+    },
+  };
+}
+const SERVER = { serverSide: true, searchable: true, rows: rowsOf(10), total: 120, page: 0, pageSize: 10, columns: NAME };
+/** The person's search lands: the parent starts again from the first page, with `answer`. */
+async function searchLands(t: Table, answer: Record<string, unknown>): Promise<void> {
+  await type(t, 'Servicio 9');
+  await t.setProps({ search: 'Servicio 9', ...answer });
+  await nextFrame();
+}
 
 describe('a phone’s rows load the next ones at the end of the scroll', () => {
   it('client: one page of rows, then one more at each end, without a numbered pager', async () => {
@@ -72,6 +107,65 @@ describe('a phone’s rows load the next ones at the end of the scroll', () => {
     await scrollToEnd(t);
     expect(t.emitted('loadMore')).toEqual([[]]);
     expect(t.emitted('pageChange')).toBeUndefined();
+  });
+
+  // The search box waits 250 ms before it searches: a person who reaches the end meanwhile asks for more of the rows
+  // before, an ask the new search drops. The new rows, at the end of the page with nothing left to scroll, ask again.
+  it('server: rows of a new search left at the end of the page grow, though the end asked for more of the rows before', async () => {
+    const { t, reachEnd } = await listInPage(SERVER);
+    await scrollToEnd(t);
+    expect(t.emitted('loadMore')).toHaveLength(1);
+    await t.setProps({ rows: rowsOf(20) });
+    await nextFrame();
+    reachEnd();
+    await searchLands(t, { rows: rowsOf(10, 90), total: 11 });
+    expect(t.emitted('loadMore')).toHaveLength(2);
+  });
+
+  it('server: the same, when the new search lands before the rows the end asked for', async () => {
+    const { t, reachEnd } = await listInPage(SERVER);
+    await scrollToEnd(t);
+    reachEnd();
+    await searchLands(t, { rows: rowsOf(10, 90), total: 11 });
+    expect(t.emitted('loadMore')).toHaveLength(2);
+  });
+
+  it('server: an end reached while a new search loads, answered with as many rows as were on screen, still grows', async () => {
+    const { t, reachEnd } = await listInPage(SERVER);
+    await scrollToEnd(t);
+    await t.setProps({ rows: rowsOf(20) });
+    await nextFrame();
+    await searchLands(t, { loading: true });
+    await scrollToEnd(t);
+    expect(t.emitted('loadMore')).toHaveLength(2);
+    reachEnd();
+    await t.setProps({ loading: false, rows: rowsOf(20, 90), total: 30 });
+    await nextFrame();
+    expect(t.emitted('loadMore')).toHaveLength(3);
+  });
+
+  it.each([
+    ['other filters', { filters: { name: 'Servicio 9' } }],
+    ['another sort', { sort: 'name', sortDir: 'desc' }],
+    ['another page size', { pageSize: 10 }],
+  ])('server: %s left at the end of the page grow too', async (_, restart) => {
+    const columns = [{ key: 'name', label: 'Name', sortable: true, filter: { type: 'text' } }];
+    const { t, reachEnd } = await listInPage({ ...SERVER, rows: rowsOf(20), pageSize: 20, columns });
+    await scrollToEnd(t);
+    reachEnd();
+    await t.setProps({ ...restart, rows: rowsOf(10, 90), total: 11 });
+    await nextFrame();
+    expect(t.emitted('loadMore')).toHaveLength(2);
+  });
+
+  it('client: rows of a new search left at the end of the page grow, though the end grew the rows before', async () => {
+    const { t, reachEnd } = await listInPage({ rows: rowsOf(60), columns: NAME, searchable: true, searchKeys: ['name'] });
+    await scrollToEnd(t);
+    expect(dataRows(t)).toHaveLength(20);
+    reachEnd();
+    await type(t, 'Servicio 1');
+    await nextFrame();
+    expect(dataRows(t)).toHaveLength(11);
   });
 
   it('server: a later page of a desk taken to a phone, or a grown window taken back to a desk, starts from the first page', async () => {
