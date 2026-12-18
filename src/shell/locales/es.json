@@ -124,5 +124,25 @@
     "window": "Lo que has escrito en esta ventana no se ha guardado.",
     "keep": "Seguir editando",
     "discard": "Descartar cambios"
+  },
+  "ionicLabels": {
+    "clear": "Borrar",
+    "search": "Buscar",
+    "date": "Elige la fecha",
+    "day": "Elige el día",
+    "month": "Elige el mes",
+    "year": "Elige el año",
+    "hour": "Elige la hora",
+    "minute": "Elige los minutos",
+    "dayPeriod": "Elige a. m. o p. m.",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "showYearPicker": "Mostrar el selector de año",
+    "hideYearPicker": "Ocultar el selector de año",
+    "showPassword": "Mostrar la contraseña",
+    "hidePassword": "Ocultar la contraseña",
+    "moreBreadcrumbs": "Ver más niveles de la ruta",
+    "oneTimeCode": "Código de un solo uso",
+    "resizeSheet": "Cambiar el tamaño del panel"
   }
 }

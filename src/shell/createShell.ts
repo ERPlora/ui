@@ -5,13 +5,14 @@
 //   await router.isReady();
 //   app.mount('#app');
 //
-// The three boot hooks must be the first imports: they hook
+// The boot hooks must be the first imports: they hook
 // `customElements.define` before `@ionic/vue` registers its `ion-*` on import, and the spec
 // freezes a custom element's callbacks inside `define`. A call in this module's body would run
 // after every import below, too late. Guard: `createShell.test.ts`.
 import './boot/ionic-fill.boot';
 import './boot/ionic-select-text.boot';
 import './boot/ionic-select-interface.boot';
+import './boot/ionic-labels.boot';
 
 import { IonicVue } from '@ionic/vue';
 import { addIcons } from 'ionicons';
