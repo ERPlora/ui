@@ -36,13 +36,32 @@ afterEach(() => {
 describe('FilePickerSheet', () => {
   it('offers each option with its icon and its words, in order, and Cancel last', async () => {
     const wrapper = await mountSheet();
-    expect(words(wrapper)).toEqual(['Take photo', 'Photos', 'Hub files', 'Device files', 'Cancel']);
+    expect(words(wrapper)).toEqual([
+      'Take photo',
+      'Photos',
+      'Hub files',
+      'Device files Opens full screen. Use Back to return without choosing.',
+      'Cancel',
+    ]);
     expect(wrapper.findAll('ion-item').map((item) => item.findAll('ion-icon').length)).toEqual([1, 1, 1, 1, 1]);
   });
 
   it('says them in Spanish', async () => {
     const wrapper = await mountSheet({}, 'es');
-    expect(words(wrapper)).toEqual(['Hacer foto', 'Fotos', 'Hub files', 'Archivos del dispositivo', 'Cancelar']);
+    expect(words(wrapper)).toEqual([
+      'Hacer foto',
+      'Fotos',
+      'Hub files',
+      'Archivos del dispositivo Se abre a pantalla completa. Para volver sin elegir, usa Atrás.',
+      'Cancelar',
+    ]);
+  });
+
+  it('says under the device files, inside its name, how to come back from Android\'s explorer, which has no button for it', async () => {
+    const wrapper = await mountSheet();
+    const hint = part(wrapper, 'option-device').find('.file-picker-sheet__hint');
+    expect(hint.exists() && hint.element.closest('ion-label') !== null).toBe(true);
+    expect(wrapper.findAll('.file-picker-sheet__hint')).toHaveLength(1);
   });
 
   it('is a dialog named by the title of the field', async () => {

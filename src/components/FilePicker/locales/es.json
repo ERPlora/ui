@@ -3,6 +3,7 @@
     "camera": "Hacer foto",
     "photos": "Fotos",
     "device": "Archivos del dispositivo",
+    "deviceHint": "Se abre a pantalla completa. Para volver sin elegir, usa Atrás.",
     "cancel": "Cancelar",
     "unreadable": "No se pudo abrir el archivo. Inténtalo de nuevo."
   }

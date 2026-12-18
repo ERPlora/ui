@@ -63,7 +63,16 @@ const icon = (option: FilePickerOption): string => (option.kind === 'source' ? o
             :name="icon(option)"
             aria-hidden="true"
           />
-          <ion-label>{{ label(option) }}</ion-label>
+          <ion-label>
+            {{ label(option) }}
+            <!-- Android's explorer has no button to come back: with gesture navigation nobody guesses Back. -->
+            <p
+              v-if="option.kind === 'device'"
+              class="file-picker-sheet__hint"
+            >
+              {{ t('filePicker.deviceHint') }}
+            </p>
+          </ion-label>
         </ion-item>
       </ion-list>
       <hr class="file-picker-sheet__rule">
@@ -132,6 +141,17 @@ const icon = (option: FilePickerOption): string => (option.kind === 'source' ? o
   margin-inline-end: 24px;
   color: var(--ep-primary-text, var(--ion-color-primary));
   font-size: 1.5rem;
+}
+
+.file-picker-sheet ion-label {
+  white-space: normal;
+}
+
+.file-picker-sheet__hint {
+  margin: 2px 0 0;
+  color: var(--ep-text-muted);
+  font-size: 0.8125rem;
+  white-space: normal;
 }
 
 .file-picker-sheet__cancel ion-icon {

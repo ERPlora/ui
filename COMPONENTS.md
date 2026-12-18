@@ -346,7 +346,9 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   fotos), «Fotos» (el selector de fotos de Android), los sitios propios del proyecto que la carcasa le presta
   (`chrome.fileSources`; en el Hub, «Archivos del Hub») y «Archivos del dispositivo», que en un campo que admite fotos
   abre el explorador directamente sobre todos los ficheros (`showOpenFilePicker`) en vez del selector del sistema con
-  cámara y fotos. Solo enseña lo que admite el campo: uno sin imágenes (un Excel, un certificado) no lleva cámara ni
+  cámara y fotos. Esa opción lleva debajo, más pequeña y atenuada y dentro de su nombre accesible, una segunda línea
+  que dice cómo volver sin elegir («Se abre a pantalla completa. Para volver sin elegir, usa Atrás.»), porque el
+  explorador de Android no tiene botón para volver; las demás, una sola línea. Solo enseña lo que admite el campo: uno sin imágenes (un Excel, un certificado) no lleva cámara ni
   fotos, y si queda una sola opción se abre sin hoja. Cada opción abre su pantalla en el mismo toque, como pide Chrome
   de Android. La hoja se cierra con «Cancelar», tocando fuera o con Atrás: mientras está abierta (o la ventana de un
   sitio propio) la dirección lleva `?attach=1`, que Atrás quita; al cerrarla de otra forma se vuelve atrás. El foco
