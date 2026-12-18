@@ -34,6 +34,9 @@ async function settle(): Promise<void> {
 const modal = () => document.querySelector('[data-testid="qr-window-modal"]') as HTMLElement;
 const close = () => document.querySelector('[data-testid="qr-window-close"]') as HTMLElement;
 
+/** What the window's own styles ask of it to be as wide as an A4 sheet. */
+const SHEET = /(ion-modal\.ep-paper-modal\S+)\s*\{[^}]*210mm/.exec(source)![1].replace('ion-modal', '');
+
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
@@ -91,19 +94,33 @@ describe('PaperModal', () => {
   });
 
   it('is as wide as a receipt, or as an A4 sheet when it holds one', async () => {
-    paperModal();
+    const wrapper = paperModal();
     await settle();
-    expect(modal().classList.contains('ep-paper-modal--sheet')).toBe(false);
-    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
-    paperModal({ sheet: true });
+    expect(modal().matches(SHEET)).toBe(false);
+    await wrapper.setProps({ sheet: true });
+    expect(modal().matches(SHEET)).toBe(true);
+    await wrapper.setProps({ sheet: false });
+    expect(modal().matches(SHEET)).toBe(false);
+  });
+
+  // Ionic hides a dismissed modal with a class of its own on the element, and Vue writes the whole `class` attribute
+  // again when a bound class changes: a page that changed the paper's width as the window closed left the dismissed
+  // window over the screen, taking every touch.
+  it('stays hidden when its paper changes width after Ionic dismissed it', async () => {
+    const wrapper = paperModal();
     await settle();
-    expect(modal().classList.contains('ep-paper-modal--sheet')).toBe(true);
+    modal().classList.add('overlay-hidden');
+    await wrapper.setProps({ open: false, sheet: true });
+    expect(modal().matches(SHEET)).toBe(true);
+    expect(modal().classList.contains('overlay-hidden')).toBe(true);
+    await wrapper.setProps({ sheet: false });
+    expect(modal().classList.contains('overlay-hidden')).toBe(true);
   });
 
   // In Chrome on a tablet or a phone, `100vh` also counts the screen under the address bar: a window capped by it was
   // taller than the page, with its ✕ and its buttons cut off.
   it('is never taller than the page it opens on', () => {
-    const rules = [...source.matchAll(/ion-modal\.ep-paper-modal(?:--sheet)?\s*\{([^}]*)\}/g)].map((rule) => rule[1]);
+    const rules = [...source.matchAll(/ion-modal\.ep-paper-modal(?:\[data-sheet\])?\s*\{([^}]*)\}/g)].map((rule) => rule[1]);
     expect(rules.map((rule) => /--height:\s*min\((\d+px),\s*100%\);/.exec(rule)?.[1])).toEqual(['720px', '900px']);
     expect(rules.join('')).not.toMatch(/\d+[ds]?vh/);
   });

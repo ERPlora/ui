@@ -89,6 +89,13 @@ describe("eslint config", () => {
     ]);
   });
 
+  it("fails a bound class on an ion-modal, which takes away the classes Ionic keeps on it; a fixed one passes", async () => {
+    for (const tag of ["ion-modal", "IonModal"]) {
+      expect(await boundClasses(`<${tag} :class="{ wide }" />`), tag).toEqual([expect.stringContaining("overlay-hidden")]);
+    }
+    expect(await boundClasses('<ion-modal class="paper" :data-wide="wide"><p :class="{ wide }" /></ion-modal>')).toEqual([]);
+  });
+
   it.each([".githooks/pre-push.test.sh", "scripts/release.spec.sh", "src/theme.test.css"])(
     "does not try to parse %s as JavaScript because its name looks like a test",
     async (file) => {
@@ -96,6 +103,13 @@ describe("eslint config", () => {
     },
   );
 });
+
+/** What the lint says of the classes bound in the Vue template `template`. */
+async function boundClasses(template: string): Promise<string[]> {
+  const code = `<script setup lang="ts">\ndefineProps<{ wide: boolean }>();\n</script>\n<template>\n  ${template}\n</template>\n`;
+  const [result] = await new ESLint({ cwd: REPO_ROOT }).lintText(code, { filePath: "src/components/Probe/Probe.vue" });
+  return result.messages.filter((message) => message.ruleId === "vue/no-restricted-v-bind").map((message) => message.message);
+}
 
 /** The blocks of a Vue component the lint fails as too long, in the order they appear. */
 async function longBlocks(code: string, filePath: string): Promise<string[]> {
