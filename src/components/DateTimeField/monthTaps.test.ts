@@ -134,6 +134,16 @@ describe('countEveryMonthTap', () => {
     expect(c.asked).toEqual(['next', 'next']);
   });
 
+  it('forgets the tap held by a slide that never turned its month once a later tap starts another', async () => {
+    const c = calendar();
+    c.tap('next-button', 0);
+    c.tap('next-button', 150);
+    c.tap('next-button', SLIDE_MS + 200);
+    await c.land();
+    await c.land();
+    expect([c.asked, c.shown()]).toEqual([['next', 'next'], 1]);
+  });
+
   it('leaves alone a tap on anything else of the calendar', () => {
     const c = calendar();
     c.tap('next-button', 0);
