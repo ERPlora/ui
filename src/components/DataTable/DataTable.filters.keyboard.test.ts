@@ -1,21 +1,13 @@
-// On a phone or a tablet, Ionic keeps room for the on-screen keyboard under the page while a box has the cursor, and
-// gives that room back only when the box lets the cursor go. Closing the keyboard with Android's own button leaves the
-// cursor in the box, so the room stayed and the panel's footer, stuck to the bottom of the screen, stayed up over the
-// boxes where the keyboard had been.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+// The filters panel of a table with the on-screen keyboard open: the field with the cursor, and the options found under
+// it, stay in view over the panel's footer. `useFieldInView.test.ts` pins how; this pins that the table's panel does it.
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { base, control } from './__tests__/filter-table';
-import { byTestId, click, mountTable, viewport } from './__tests__/harness';
-
-/** What Ionic sends on the window once the on-screen keyboard has closed. */
-const KEYBOARD_CLOSED = 'ionKeyboardDidHide';
-
-beforeEach(() => {
-  viewport(false);
-});
+import { byTestId, clearPage, click, mountTable, viewport } from './__tests__/harness';
 
 afterEach(() => {
-  document.body.replaceChildren();
+  vi.restoreAllMocks();
+  clearPage();
 });
 
 /** The native box of an Ionic input: Ionic renders it inside the host, in the page's own tree. */
@@ -25,51 +17,44 @@ function nativeBox(host: HTMLElement): HTMLInputElement {
   return box;
 }
 
-function keyboardCloses(): void {
-  window.dispatchEvent(new CustomEvent(KEYBOARD_CLOSED));
-}
-
-async function withPanelOpen(): Promise<ReturnType<typeof mountTable>> {
+/** The table with its filters panel open, the box of «Rate: from» and the keyboard, which says when it opens or closes. */
+async function withPanelOpen() {
+  viewport(false);
+  const keyboard = new EventTarget();
+  vi.stubGlobal('visualViewport', keyboard);
+  const broughtIntoView = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
   const t = mountTable(base, { attachTo: document.body });
   await click(byTestId(t, 'rules-filters-toggle')[0]);
-  expect(byTestId(t, 'rules-filters-panel')).toHaveLength(1);
-  return t;
+  const host = control(t, 'rate_from');
+  return { keyboard, broughtIntoView, host, box: nativeBox(host) };
 }
 
 describe('DataTable filters panel and the on-screen keyboard', () => {
-  it('a box of the panel that keeps the cursor when the keyboard closes lets it go', async () => {
-    const t = await withPanelOpen();
-    const box = nativeBox(control(t, 'rate_from'));
+  it('the keyboard opening over a field of the panel brings the field into view, and then its box', async () => {
+    const { keyboard, broughtIntoView, box } = await withPanelOpen();
     box.focus();
-    expect(document.activeElement).toBe(box);
 
-    keyboardCloses();
+    keyboard.dispatchEvent(new Event('resize'));
 
-    expect(document.activeElement).not.toBe(box);
+    expect(broughtIntoView.mock.contexts.at(0)).toBe(box.closest('.data-table__drawer-field'));
+    expect(broughtIntoView.mock.contexts.at(-1)).toBe(box);
   });
 
-  it.each([
-    ['in the table, beside the panel (its search box)', (t: ReturnType<typeof mountTable>) => t.element.querySelector('.data-table__bar') as HTMLElement],
-    ['elsewhere on the page', () => document.body],
-  ])('a box %s keeps the cursor when the keyboard closes', async (_where, hostOf) => {
-    const t = await withPanelOpen();
-    const outside = nativeBox(hostOf(t));
-    outside.focus();
+  it('once the box lets the cursor go, the keyboard closing moves nothing', async () => {
+    const { keyboard, broughtIntoView, box } = await withPanelOpen();
+    box.focus();
+    box.blur();
 
-    keyboardCloses();
+    keyboard.dispatchEvent(new Event('resize'));
 
-    expect(document.activeElement).toBe(outside);
+    expect(broughtIntoView).not.toHaveBeenCalled();
   });
 
-  it('with the panel closed again, the keyboard closing leaves the cursor where it is', async () => {
-    const t = await withPanelOpen();
-    await click(byTestId(t, 'rules-filters-close')[0]);
-    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
-    const outside = nativeBox(t.element as HTMLElement);
-    outside.focus();
-
-    keyboardCloses();
-
-    expect(document.activeElement).toBe(outside);
+  it('Ionic, which listens on its own input, finds the box already marked to be left where it is', async () => {
+    const { host, box } = await withPanelOpen();
+    const heard: boolean[] = [];
+    host.addEventListener('focusin', () => heard.push(box.hasAttribute('data-ionic-skip-scroll-assist')));
+    box.focus();
+    expect(heard).toEqual([true]);
   });
 });

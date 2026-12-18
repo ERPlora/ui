@@ -1,4 +1,4 @@
-import { computed, nextTick, onBeforeUnmount, type Ref, ref, watch } from 'vue';
+import { computed, nextTick, type Ref, ref, watch } from 'vue';
 
 import { useSystemBack } from '../../shell/system-back';
 import type { DataTableColumn, DataTableFilters } from './types';
@@ -13,26 +13,6 @@ export interface FilterPanelSource<T extends object> {
   setFilters: (filters: DataTableFilters) => void;
 }
 
-/** What Ionic sends on the window once the on-screen keyboard has closed. */
-const KEYBOARD_CLOSED = 'ionKeyboardDidHide';
-
-/** While a box has the cursor on a phone or a tablet, Ionic keeps room for the on-screen keyboard under the page, and
- *  gives it back only when the box lets the cursor go. Android's own button closes the keyboard and leaves the cursor
- *  in the box: while `open`, a box of `panel` lets it go then, or the room stays and the panel's footer, stuck to the
- *  bottom of the screen, stays over the boxes where the keyboard was. */
-function useKeyboardRelease(panel: () => HTMLElement | null | undefined, open: Ref<boolean>): void {
-  function release(): void {
-    const focused = document.activeElement;
-    if (focused instanceof HTMLElement && panel()?.contains(focused)) focused.blur();
-  }
-  const stop = () => window.removeEventListener(KEYBOARD_CLOSED, release);
-  watch(open, (now) => {
-    if (now) window.addEventListener(KEYBOARD_CLOSED, release);
-    else stop();
-  });
-  onBeforeUnmount(stop);
-}
-
 /** The filters panel behind the toolbar's funnel: whether it is open, and the focus going into it and back to the
  *  funnel. */
 export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
@@ -43,7 +23,6 @@ export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
   // Opening or closing it moves the list under the finger: the second tap of a double tap must not land there.
   useDoubleTapShield(() => filterPanelOpen.value);
   const panel = () => source.root.value?.querySelector<HTMLElement>(':scope > .data-table__surface > .data-table__drawer');
-  useKeyboardRelease(panel, filterPanelOpen);
 
   function openFilterPanel(): void {
     filterPanelOpen.value = true;

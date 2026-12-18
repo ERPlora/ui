@@ -39,4 +39,16 @@ describe('beside a list longer than the screen, the filters panel keeps Â«ClearÂ
       expect(rule, selector).not.toMatch(/overflow: (hidden|auto|scroll)/);
     }
   });
+
+  it('whatever is brought into view in the panel stops over the footer and not behind it', () => {
+    expect(ruleWithin(panelSource, '(min-width: 834px)', '.data-table__drawer-body :deep(*)')).toMatch(/scroll-margin-bottom: 6rem;/);
+  });
+
+  it('a box brought to the top of the panel keeps its focus ring in view', () => {
+    expect(scopedRule(panelSource, '.data-table__drawer-body :deep(*)')).toBe('scroll-margin-top: 4px;');
+  });
+
+  it('a field that scrolls under the footer is painted under it: Ionic lifts its fields, and the panel keeps them in', () => {
+    expect(scopedRule(panelSource, '.data-table__drawer-body')).toContain('isolation: isolate;');
+  });
 });
