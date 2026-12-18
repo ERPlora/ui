@@ -137,6 +137,7 @@ import {
 import { HELP_ION_ICONS } from './help-icons';
 import { INBOX_ION_ICONS } from './inbox-icons';
 import { SET_ICONS, svgUrl } from './set-icons';
+import { SHARE_ION_ICONS } from './share-icons';
 
 /** The Ionicons of the shell and its apps, by their bare kebab-case name (what `addIcons` takes). */
 export const ION_ICONS: Readonly<Record<string, string>> = Object.freeze({
@@ -269,6 +270,7 @@ export const ION_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'remove-outline': removeOutline,
   ...HELP_ION_ICONS,
   ...INBOX_ION_ICONS,
+  ...SHARE_ION_ICONS,
 });
 
 const own = (table: Readonly<Record<string, string>>, key: string): string | undefined =>
@@ -285,10 +287,8 @@ export function resolveIcon(name: string): string | undefined {
 }
 
 /**
- * Value for the `icon` PROPERTY of `ion-icon`, so a component paints an icon of any set offline:
- *   - inline SVG (`<svg …>`) → its data URL;
- *   - a registered icon      → its data URL (`resolveIcon`);
- *   - any other name         → as is: ion-icon looks it up in the `addIcons` registry.
+ * Value for the `icon` PROPERTY of `ion-icon`, so a component paints an icon of any set offline: inline SVG
+ * (`<svg …>`) or a registered icon → its data URL (`resolveIcon`); any other name → as is, for the `addIcons` registry.
  * The data URL is the one ionicons emits: `;utf8,` plus the RAW SVG, which ion-icon parses with
  * DOMParser instead of fetching it (percent-encoded, it cannot find the `<svg>` and paints nothing).
  */
