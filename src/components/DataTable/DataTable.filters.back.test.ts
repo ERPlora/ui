@@ -1,0 +1,69 @@
+// Android's Back on the installed app with the filters panel open. The panel is part of the list, not an Ionic
+// overlay the shell can close by itself: it answers the shell's `erplora:back`, so Back closes it, and the entry the
+// panel added to the history (`modal=filters`) goes with it, as with the «Visible columns» window. Unanswered, Back
+// fell through to the topbar's Back and the person left the list.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+
+import { SHELL_BACK_EVENT } from '../../shell/system-back';
+import { base } from './__tests__/filter-table';
+import { byTestId, clearPage, click, mountTable, settle, viewport } from './__tests__/harness';
+
+/** One press of the system Back, as the shell asks: `true` when the page took it. */
+function pressBack(): boolean {
+  const ask = new CustomEvent(SHELL_BACK_EVENT, { cancelable: true });
+  window.dispatchEvent(ask);
+  return ask.defaultPrevented;
+}
+
+async function routerAt(address: string): Promise<Router> {
+  const blank = { template: '<div />' };
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: blank }, { path: '/list', component: blank }] });
+  await router.push(address);
+  await router.isReady();
+  return router;
+}
+
+beforeEach(() => viewport(false));
+afterEach(clearPage);
+
+describe('DataTable filters panel and the system Back', () => {
+  it('Back with the panel open closes it, and the page keeps the press', async () => {
+    const t = mountTable(base, { attachTo: document.body });
+    await click(byTestId(t, 'rules-filters-toggle')[0]);
+    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(1);
+
+    expect(pressBack()).toBe(true);
+    await settle();
+
+    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
+  });
+
+  it('with the panel closed, Back is left to the shell', async () => {
+    const t = mountTable(base, { attachTo: document.body });
+    await click(byTestId(t, 'rules-filters-toggle')[0]);
+    await click(byTestId(t, 'rules-filters-close')[0]);
+    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
+
+    expect(pressBack()).toBe(false);
+  });
+
+  it('on the list, Back takes away only the panel’s own entry of the history', async () => {
+    const router = await routerAt('/');
+    await router.push('/list');
+    const back = vi.spyOn(router, 'back');
+    const t = mountTable({ ...base, routeQuery: true }, { router, attachTo: document.body });
+    await settle();
+    await click(byTestId(t, 'rules-filters-toggle')[0]);
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/list?modal=filters');
+
+    expect(pressBack()).toBe(true);
+    await settle();
+    await settle();
+
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.fullPath).toBe('/list');
+    expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
+  });
+});
