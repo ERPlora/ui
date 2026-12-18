@@ -975,8 +975,7 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
 - Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
   ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
-  más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado desde su
-  primera pestaña, sin dejar ninguna fuera de alcance por la izquierda. Las que
+  más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado. Las que
   caben no se mueven, y una tira solo de iconos (el tema del menú de usuario) conserva sus partes iguales.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.

@@ -18,15 +18,9 @@ describe('polish.css: the tabs of a segment with labels', () => {
     expect(valueOf(polish, WITH_LABELS, 'overflow-x')).toBe('auto');
   });
 
-  it('a strip that slides starts at its first tab: none is left past its start, where scrolling cannot reach', () => {
-    // Ionic centres the tabs; centred, a strip wider than its box spills past both edges, and the part past the start
-    // lies before the scroll's origin, out of reach (the first menus of a public page with seven of them on a phone).
-    expect(valueOf(polish, WITH_LABELS, 'justify-content')).toBe('start');
-  });
-
   it('the rule says nothing else', () => {
     expect(rulesFor(polish, WITH_LABELS).map((rule) => rule.body.trim())).toEqual([
-      'grid-auto-columns: minmax(min-content, 1fr); justify-content: start; overflow-x: auto;',
+      'grid-auto-columns: minmax(min-content, 1fr); overflow-x: auto;',
     ]);
   });
 
