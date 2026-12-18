@@ -155,8 +155,8 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
  *  table, so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
  *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
- *  last column beside it. Each data column is as wide as its content within its limits (`widths`); one that stays
- *  narrower is `tight`. */
+ *  last column beside it: there the word breaks (`nameWordBreaks`). Each data column is as wide as its content within
+ *  its limits (`widths`); one that stays narrower is `tight`. */
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
@@ -193,6 +193,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   );
   const actionsPx = computed(() => (actionsFolded.value ? actionsWidths.value.folded : actionsWidths.value.buttons));
   const fit = computed<ColumnFit>(() => fitAt(actionsPx.value));
+  const nameWordBreaks = computed(() => wordBreaksBeside(actionsPx.value));
   const { widths, tight } = useColumnWidths({
     needs,
     cellNeeds,
@@ -204,5 +205,5 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     identity: () => Boolean(source.columns()[0]?.identity),
   });
 
-  return { fit, actionsPx, actionsFolded, widths, tight };
+  return { fit, actionsPx, actionsFolded, nameWordBreaks, widths, tight };
 }
