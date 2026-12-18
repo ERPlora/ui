@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The table's footer: what it counts and, on a desk or on a phone past its window, the page buttons.
+// The table's footer: what it counts and, on a desk, the page buttons.
 import { IonButton, IonIcon, IonSelect, IonSelectOption } from '@ionic/vue';
 import { computed } from 'vue';
 
@@ -13,8 +13,6 @@ const props = withDefaults(
     pager: PagerState<unknown>;
     /** The rows load at the end of their scroll (a phone's list) instead of paging. */
     windowed: boolean;
-    /** Windowed in server mode with a query longer than the parent's window: previous / next instead. */
-    phonePaged: boolean;
     /** The first rows are loading: nothing to count yet. */
     awaitingRows: boolean;
     /** The rows-per-page select is here, as no toolbar carries it. */
@@ -36,14 +34,14 @@ const onPageSizeSelect = (ev: CustomEvent<{ value?: unknown }>): void => emit('p
 
 const pagerFrom = computed(() => label('showing', { from: props.pager.rangeFrom, to: props.pager.rangeTo }));
 /** «Showing 1–20 of»: a page of several, or a window still growing; once every row is there, only the count. */
-const showRange = computed(() => !props.awaitingRows && (props.windowed && !props.phonePaged ? props.pager.canLoadMore : props.pager.pages > 1));
+const showRange = computed(() => !props.awaitingRows && (props.windowed ? props.pager.canLoadMore : props.pager.pages > 1));
 const recordWord = computed(
   () => entityWord(props.pager.count, props.entityLabel) ?? label(props.pager.count === 1 ? 'recordSingular' : 'recordPlural'),
 );
 </script>
 
 <template>
-  <div :class="['data-table__pager', { 'data-table__pager--phone-pages': phonePaged }]">
+  <div class="data-table__pager">
     <div class="data-table__pager-info">
       <span>
         <template v-if="showRange">{{ `${pagerFrom} ` }}</template>
@@ -67,45 +65,9 @@ const recordWord = computed(
         </ion-select-option>
       </ion-select>
     </div>
-    <!-- Windowed rows load at the end of their scroll; past `maxWindow`, previous / next. -->
+    <!-- Windowed rows load at the end of their scroll. -->
     <div
-      v-if="phonePaged && pager.pages > 1 && !awaitingRows"
-      class="data-table__pager-nav"
-    >
-      <ion-button
-        size="small"
-        fill="clear"
-        :data-testid="tid('page-prev')"
-        :aria-label="label('previousPage')"
-        :title="label('previousPage')"
-        :disabled="pager.current === 0"
-        @click="goTo(pager.current - 1)"
-      >
-        <ion-icon
-          slot="icon-only"
-          :icon="icon(ICONS.previous)"
-          aria-hidden="true"
-        />
-      </ion-button>
-      <span class="data-table__page-of">{{ pager.current + 1 }} / {{ pager.pages }}</span>
-      <ion-button
-        size="small"
-        fill="clear"
-        :data-testid="tid('page-next')"
-        :aria-label="label('nextPage')"
-        :title="label('nextPage')"
-        :disabled="pager.current >= pager.pages - 1"
-        @click="goTo(pager.current + 1)"
-      >
-        <ion-icon
-          slot="icon-only"
-          :icon="icon(ICONS.next)"
-          aria-hidden="true"
-        />
-      </ion-button>
-    </div>
-    <div
-      v-else-if="!windowed && pager.pages > 1 && !awaitingRows"
+      v-if="!windowed && pager.pages > 1 && !awaitingRows"
       class="data-table__pager-nav"
     >
       <ion-button
@@ -174,10 +136,6 @@ const recordWord = computed(
 .data-table__pager-count { font-weight: 600; color: var(--color); }
 .data-table__pager-size { font: inherit; font-size: 12.5px; padding: 0.2rem 0.35rem; border: 1px solid var(--border-color); border-radius: 6px; background: var(--background); color: var(--color); }
 .data-table__pager-nav { display: flex; align-items: center; gap: 0.2rem; }
-/* A phone past `maxWindow`: previous / next and «page / pages»; the nav takes its own line if the count needs it. */
-.data-table__pager--phone-pages { flex-wrap: wrap; row-gap: 0.25rem; }
-.data-table__pager--phone-pages .data-table__pager-nav { margin-inline-start: auto; }
-.data-table__page-of { min-width: 4.5rem; text-align: center; font-weight: 600; color: var(--color); white-space: nowrap; }
 /* A page button matches the 44px of prev/next. */
 .data-table__page { min-width: var(--ep-tap-min, 44px); height: var(--ep-tap-min, 44px); padding: 0 0.4rem; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--color); cursor: pointer; transition: background 0.12s, border-color 0.12s; }
 .data-table__page:hover { background: var(--row-hover); }

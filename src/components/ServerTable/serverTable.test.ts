@@ -293,11 +293,10 @@ describe('useTablePages', () => {
 });
 
 describe('tablePaging: what a server-side DataTable takes from its paging state', () => {
-  it('its page, page size and sort, followed as they change, and never a longest window: a phone grows to the end', () => {
+  it('its page, page size and sort, followed as they change', () => {
     const { table } = setup({ sort: '-name', pageSize: 25 });
     const paging = tablePaging(table);
     expect(paging.value).toMatchObject({ page: 0, pageSize: 25, sort: 'name', sortDir: 'desc' });
-    expect(paging.value).not.toHaveProperty('maxWindow');
     table.setSort({ sort: 'total', dir: 'asc' });
     table.goToPage(2);
     expect(paging.value).toMatchObject({ page: 2, sort: 'total', sortDir: 'asc' });

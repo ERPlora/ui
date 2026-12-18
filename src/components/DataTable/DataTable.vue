@@ -8,8 +8,8 @@
 // leaves, nor do the row actions (two buttons at most and «⋮»). Nothing scrolls sideways.
 //
 // On a phone the rows grow at the end of the scroll instead of paging: `rows` is then a WINDOW from the first row that
-// the parent is asked to grow (`loadMore`, never `pageChange`); past `maxWindow` it pages there too. Only the filter
-// names the columns declare are sent: the server answers 422 `unknown_filter` to any other.
+// the parent is asked to grow (`loadMore`, never `pageChange`), however long the query. Only the filter names the
+// columns declare are sent: the server answers 422 `unknown_filter` to any other.
 //
 // The e2e tests of the apps find the table by its `testid` hooks: `<testid>-search`, `-add`, `-columns`, `-row` (key
 // in `data-id`), `-row-<key>-<action>`, `-row-<key>-expand`, `-row-detail`, `-more-columns`, `-columns-modal`,
@@ -76,15 +76,13 @@ const { contentAfter } = useContentAfter({ root, fill: () => props.fill }, (targ
 
 // ── Pages ─────────────────────────────────────────────────────────────────────────────────────
 // Before the column filters: their watcher starts the rows again from the first page as it is created.
-const { clientPage, mobileShown, pageSizeNow, pager, phonePaged, goTo, setPageSize, loadMore } = usePagination<T>({
-  root,
+const { clientPage, mobileShown, pageSizeNow, pager, goTo, setPageSize, loadMore } = usePagination<T>({
   serverSide: () => props.serverSide,
   rows: () => props.rows,
   clientRows: () => clientRows.value,
   total: () => props.total,
   page: () => props.page,
   pageSize: () => props.pageSize,
-  maxWindow: () => props.maxWindow,
   windowed: () => isMobile.value,
   keyOf,
   askPage: (page) => emit('pageChange', page),
@@ -440,7 +438,6 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
         v-if="showPager"
         :pager="pager"
         :windowed="isMobile"
-        :phone-paged="phonePaged"
         :awaiting-rows="awaitingRows"
         :size-select="!hasToolbar && pageSizeSelectable"
         :page-size="pageSizeNow"
