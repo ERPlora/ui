@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 
 import { mountPiece, unmountAll } from './__tests__/harness';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import InboxComposerFoot from './InboxComposerFoot.vue';
 
 type Control = HTMLElement & { disabled?: boolean };
@@ -42,6 +43,11 @@ describe('InboxComposerFoot', () => {
     await part(wrapper, 'discard').trigger('click');
     await part(wrapper, 'send').trigger('click');
     expect([wrapper.emitted('assist'), wrapper.emitted('discard'), wrapper.emitted('send')]).toEqual([[[]], [[]], [[]]]);
+  });
+
+  it('attaches with the file picker, several files at once, titled «Attach»', () => {
+    const picker = mountFoot({ attachable: true, accept: 'image/*' }).findComponent(FilePicker);
+    expect(picker.exists() && [picker.props('title'), picker.props('accept'), picker.props('multiple')]).toEqual(['Attach', 'image/*', true]);
   });
 
   it('opens the device’s file chooser and hands over the files chosen, ready for the same file again', async () => {

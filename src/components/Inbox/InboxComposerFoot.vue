@@ -4,6 +4,7 @@ import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { InboxDraftState } from './types';
@@ -35,7 +36,7 @@ defineSlots<{
   later?: (props: { sendable: boolean }) => unknown;
 }>();
 
-const picker = useTemplateRef<HTMLInputElement>('picker');
+const picker = useTemplateRef<{ open: () => void }>('picker');
 const locked = computed(() => props.disabled || props.sending);
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const part = (name: string) => (props.testid ? `${props.testid}-${name}` : undefined);
@@ -47,29 +48,19 @@ const status = computed(() => {
   return props.draftState ? t(`inbox.composer.${STATUS[props.draftState]}`, { time: props.savedTime }) : '';
 });
 
-function onPicked(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const files = Array.from(input.files ?? []);
-  // Ready for the next choice, the same file included.
-  input.value = '';
-  if (files.length) emit('files', files);
-}
 </script>
 
 <template>
   <div class="inbox-composer-foot">
     <template v-if="attachable">
-      <input
+      <FilePicker
         ref="picker"
-        type="file"
-        hidden
         multiple
-        tabindex="-1"
-        aria-hidden="true"
+        :title="t('inbox.composer.attach')"
         :accept="accept"
-        :data-testid="part('attach-input')"
-        @change="onPicked"
-      >
+        :testid="part('attach-input')"
+        @files="emit('files', $event)"
+      />
       <ion-button
         fill="clear"
         color="medium"
@@ -77,7 +68,7 @@ function onPicked(event: Event): void {
         :aria-label="t('inbox.composer.attach')"
         :title="t('inbox.composer.attach')"
         :data-testid="part('attach')"
-        @click="picker?.click()"
+        @click="picker?.open()"
       >
         <HubIcon
           slot="icon-only"

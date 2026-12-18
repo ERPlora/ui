@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import ImageUpload from './ImageUpload.vue';
 import source from './ImageUpload.vue?raw';
 
@@ -127,6 +128,16 @@ describe('ImageUpload: what it paints', () => {
 });
 
 describe('ImageUpload: choosing a file', () => {
+  it('asks for the image with the file picker, titled by the field, with the accepted types', async () => {
+    const w = mountUpload();
+    await settle();
+    const picker = w.findComponent(FilePicker);
+    expect(picker.exists() && { title: picker.props('title'), accept: picker.props('accept') }).toEqual({
+      title: 'Logo',
+      accept: 'image/jpeg,image/png,image/webp',
+    });
+  });
+
   it('«Choose image» opens the file picker', async () => {
     const w = mountUpload();
     await settle();

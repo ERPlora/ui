@@ -2,6 +2,7 @@ import { type App, type Component, computed, type ComputedRef, inject, type Inje
 import { useRoute } from 'vue-router';
 
 import type { DataTableExportRequest } from '../components/DataTable/listTools';
+import type { FileSource } from '../components/FilePicker/types';
 import type { ActionNoticeSource } from './action-center/types';
 import { SESSION_KEY } from './session';
 import type { ShellSidebar } from './sidebar';
@@ -62,6 +63,11 @@ export interface ShellChrome {
    * (the hub's «Analyze»). Read inside a `computed`: it may follow the session and return only what the person may use.
    */
   tableTools?: () => readonly Component[];
+  /**
+   * The project's own places of files every `FilePicker` offers on Android (the hub's files). Read inside a `computed`:
+   * it may follow the session and return only what the person may open.
+   */
+  fileSources?: () => readonly FileSource[];
 }
 
 const DEFAULTS: ShellConfig = { homePath: '/' };

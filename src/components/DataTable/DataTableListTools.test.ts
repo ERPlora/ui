@@ -7,6 +7,7 @@ import { ionIconSrc } from '../../shell/icons';
 import { createShellI18n } from '../../shell/i18n';
 import { PopoverStub } from '../../testing/ionic';
 import { click, settle } from './__tests__/harness';
+import FilePicker from '../FilePicker/FilePicker.vue';
 import DataTableListTools from './DataTableListTools.vue';
 import type { DataTableExportRequest } from './listTools';
 import { DATA_TABLE_ICONS } from './model';
@@ -195,6 +196,11 @@ describe('«Import»', () => {
     const picker = vi.spyOn(input, 'click').mockImplementation(() => {});
     await click(button);
     expect(picker).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the file with the file picker, titled «Import», for a CSV or an Excel file', () => {
+    const picker = mountTools({ importable: true }).findComponent(FilePicker);
+    expect(picker.exists() && { title: picker.props('title'), accept: picker.props('accept') }).toEqual({ title: 'Import', accept: '.csv,.xlsx' });
   });
 
   it('hands the page the file picked, and lets the same file be picked again', async () => {
