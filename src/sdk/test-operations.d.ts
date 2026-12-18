@@ -20,9 +20,26 @@ export interface TestItemPage {
   total: number;
 }
 
+export interface TestRow {
+  id: string;
+  name: string;
+}
+
+/** A page of a server-side list, as the list reads answer it. */
+export interface TestRowPage {
+  rows: TestRow[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 declare module "./operations" {
   interface Operations {
     "test.item.list": { input: { search?: string; status?: string[]; done?: boolean; limit?: number }; output: TestItemPage };
+    "test.row.list": {
+      input: { search?: string; sort?: string; status?: string; limit?: number; offset?: number };
+      output: TestRowPage;
+    };
     "test.item.detail": { input: { id: string }; output: TestItem };
     "test.item.add_line": { input: { id: string; text: string; client_line_id: string }; output: TestLine };
     "test.item.delete": { input: { id: string }; output: undefined };
