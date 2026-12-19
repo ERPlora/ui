@@ -96,7 +96,8 @@ function deliverResult(s: StreamState, payload: Payload, id: string | undefined)
 
 function deliverError(s: StreamState, payload: Payload, id: string | undefined): void {
   const error = parseErrorEnvelope(LIVE_ERROR_STATUS, payload);
-  // The stream let it go (permission withdrawn, app off): the next change asks for it again, if it is still followed.
+  // The stream let it go (permission withdrawn, app off): the next change asks for it again, if it is still followed,
+  // as whoever follows it anew does, and the shell when the session changes (`askDropped`).
   if (payload.dropped === true && id) s.current?.subs.delete(id);
   if (payload.id === undefined) s.registry.broadcast({ type: "error", error });
   else if (id) s.registry.emitTo(id, { type: "error", error });
