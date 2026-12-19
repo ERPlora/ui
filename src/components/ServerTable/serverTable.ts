@@ -8,6 +8,7 @@
 // emptied by changes elsewhere is the DataTable's to leave: it asks for the last page that has rows.
 import { computed, type ComputedRef, type Ref, ref, watch, type WritableComputedRef } from 'vue';
 
+import type { DataTableListQuery } from '../DataTable/listTools';
 import type { DataTableSort, DataTableSortDir } from '../DataTable/types';
 
 export const MAX_LIMIT = 100;
@@ -30,6 +31,8 @@ export interface SplitSortQuery<S extends string = string> extends ServerTableQu
 }
 
 export interface ServerTableOptions<S extends string = string, F extends SortForm = SortForm> {
+  /** The list read: with it the table carries its list query, for the DataTable's «Download» and «Analyze». */
+  operation?: string;
   /** The first sort: the column, with a leading «-» when descending. None: the read's own order until a column is picked. */
   sort?: NoInfer<S> | `-${NoInfer<S>}`;
   pageSize?: number;
@@ -56,6 +59,8 @@ export interface ServerTable<Q> extends TablePages {
   filtered: ComputedRef<boolean>;
   query: ComputedRef<Q>;
   params: ComputedRef<Q & ListWindow>;
+  /** The list read and its query now, never the page; none without `operation`. */
+  listQuery: ComputedRef<DataTableListQuery | undefined>;
   setSort: (next: DataTableSort) => void;
   restart: (state: { narrowed: boolean }) => void;
 }
@@ -135,8 +140,10 @@ export function useServerTable(options: ServerTableOptions): ServerTable<Partial
     return { ...own, search, sort: dir.value === 'desc' ? `-${sort.value}` : sort.value };
   });
   const params = computed(() => ({ ...query.value, ...pages.windows.value[0] }));
+  const { operation } = options;
+  const listQuery = computed(() => (operation ? { operation, params: { ...query.value } } : undefined));
 
-  return { ...pages, search, sort, dir, filtered, query, params, setSort, restart };
+  return { ...pages, search, sort, dir, filtered, query, params, listQuery, setSort, restart };
 }
 
 /** The paging state of a server-side list: `useServerTable`'s, or a page's own with the same names. */
