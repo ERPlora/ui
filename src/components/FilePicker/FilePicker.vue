@@ -12,7 +12,6 @@ import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useShellConfig } from '../../shell/shell-config';
-import { useSurface } from '../../shell/surface';
 import { toastError } from '../../shell/toast';
 import { focusedElement } from '../focus';
 import { takesMedia } from './accept';
@@ -48,12 +47,9 @@ const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const tid = (part: string): string | undefined => (props.testid ? `${props.testid}-${part}` : undefined);
 
 const android = isPlatform('android');
-const { surface } = useSurface();
 const chrome = useShellConfig().chrome;
 const sources = computed<readonly FileSource[]>(() => (props.appSources ? (chrome?.fileSources?.() ?? []) : []));
-const options = computed(() =>
-  pickerOptions({ accept: props.accept, capture: props.capture }, { android, installedApp: surface.value === 'mobile' }, sources.value),
-);
+const options = computed(() => pickerOptions({ accept: props.accept, capture: props.capture }, android, sources.value));
 
 const device = useTemplateRef<HTMLInputElement>('device');
 const camera = useTemplateRef<HTMLInputElement>('camera');
