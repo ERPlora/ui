@@ -54,12 +54,12 @@ export interface ShellChrome {
    */
   background?: Component;
   /**
-   * Writes the whole list of a table into a file and saves it («Download» of the toolbar of every table with a
-   * `listQuery`); it resolves once saved. An `ApiError` it rejects with is shown as its message; unset: no «Download».
+   * Writes the whole list of a table into a file and saves it («Download» of the toolbar of every table whose `table`
+   * has a list query); it resolves once saved. An `ApiError` it rejects with is shown as its message; unset: no «Download».
    */
   exportList?: (request: DataTableExportRequest) => Promise<void>;
   /**
-   * The pieces the project mounts in the toolbar of every table with a `listQuery`, each with `DataTableToolProps`
+   * The pieces the project mounts in the toolbar of every table whose `table` has a list query, each with `DataTableToolProps`
    * (the hub's «Analyze»). Read inside a `computed`: it may follow the session and return only what the person may use.
    */
   tableTools?: () => readonly Component[];

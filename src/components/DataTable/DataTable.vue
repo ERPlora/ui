@@ -133,10 +133,11 @@ const clientRows = computed(() =>
 );
 
 // ── The list's tools: «Download», «Import» and the project's pieces ──────────────────────────
-const tools = useListTools({ listQuery: () => props.listQuery });
+const listQuery = computed(() => props.table?.listQuery.value);
+const tools = useListTools({ listQuery: () => listQuery.value });
 const listTools = computed<DataTableListTools | undefined>(() => {
   const offered: DataTableListTools = {
-    listQuery: props.listQuery,
+    listQuery: listQuery.value,
     exportList: tools.download.value ? tools.exportList : undefined,
     pieces: tools.pieces.value,
     title: props.title,
