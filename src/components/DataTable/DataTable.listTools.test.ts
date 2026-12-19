@@ -1,9 +1,10 @@
 // The list tools of the table's toolbar: «Download» with the project's `exportList`, «Import», and the project's pieces,
 // where they sit in the three sizes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, markRaw } from 'vue';
+import { defineComponent, effectScope, h, markRaw, shallowRef } from 'vue';
 
 import { SHELL_CONFIG_KEY, type ShellChrome } from '../../shell/shell-config';
+import { useServerTable } from '../ServerTable/serverTable';
 import { clearLayout, layOutBox } from '../../testing/dataTable';
 import { click, clearPage, mountTable, settle } from './__tests__/harness';
 import { toolbarSource } from './__tests__/part-sources';
@@ -47,7 +48,7 @@ function shell(chrome: ShellChrome) {
 
 function mountList(props: Record<string, unknown> = {}, chrome: ShellChrome = { exportList: vi.fn().mockResolvedValue(undefined) }) {
   return mountTable(
-    { rows: ROWS, columns: COLUMNS, title: 'Sales', listQuery: QUERY, testid: 'sales', ...props },
+    { rows: ROWS, columns: COLUMNS, title: 'Sales', table: { listQuery: shallowRef(QUERY) }, testid: 'sales', ...props },
     { provide: shell(chrome), attachTo: document.body },
   );
 }
@@ -78,8 +79,28 @@ describe('a table with its list query', () => {
     });
   });
 
+  it('downloads what its server table asks now: the search, sort and filters the page changed after it showed', async () => {
+    layOutBox(200);
+    const exportList = vi.fn().mockResolvedValue(undefined);
+    const table = effectScope().run(() => useServerTable({ operation: 'sale.sale.list', sort: 'number', filters: () => ({ status: 'paid' }) }))!;
+    mountList({ table }, { exportList });
+    await settle();
+    table.search.value = 'T-1';
+    table.setSort({ sort: 'number', dir: 'desc' });
+    await settle();
+    await click(hook('download'));
+    await click(hook('download-csv'));
+    expect(exportList).toHaveBeenCalledWith(expect.objectContaining({ operation: 'sale.sale.list', params: { status: 'paid', search: 'T-1', sort: '-number' } }));
+  });
+
   it('offers nothing of its list without its query, nor «Download» without the project’s exportList', async () => {
-    mountTable({ rows: ROWS, columns: COLUMNS, title: 'Sales', testid: 'sales' }, { provide: shell({ exportList: vi.fn(), tableTools: () => [Analyze] }), attachTo: document.body });
+    const chrome = shell({ exportList: vi.fn(), tableTools: () => [Analyze] });
+    mountTable({ rows: ROWS, columns: COLUMNS, title: 'Sales', testid: 'sales' }, { provide: chrome, attachTo: document.body });
+    await settle();
+    expect(hook('download')).toBeNull();
+    expect(document.querySelector('.analyze-piece')).toBeNull();
+    clearPage();
+    mountList({ table: { listQuery: shallowRef(undefined) } }, { exportList: vi.fn(), tableTools: () => [Analyze] });
     await settle();
     expect(hook('download')).toBeNull();
     expect(document.querySelector('.analyze-piece')).toBeNull();

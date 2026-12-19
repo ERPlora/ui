@@ -246,6 +246,31 @@ describe('useServerTable: the page’s own filters', () => {
   });
 });
 
+describe('useServerTable: the list query «Download» and «Analyze» read', () => {
+  it('is its list read with what the page sends it now, filters, search and sort, never the page', () => {
+    const filters = shallowRef<object>({ status: 'open' });
+    const { table } = setup({ operation: 'sale.sale.list', sort: 'number', filters: () => filters.value });
+    expect(table.listQuery.value).toEqual({ operation: 'sale.sale.list', params: { status: 'open', sort: 'number' } });
+    table.search.value = 'T-1';
+    table.setSort({ sort: 'total', dir: 'desc' });
+    table.goToPage(3);
+    table.loadMore();
+    filters.value = { status: 'paid' };
+    expect(table.listQuery.value).toEqual({ operation: 'sale.sale.list', params: { status: 'paid', search: 'T-1', sort: '-total' } });
+  });
+
+  it('takes the sort as its read does: apart, or none while the list keeps the read’s own order', () => {
+    const split = setup({ operation: 'tax.rule.list', sort: '-name', sortForm: 'split' }).table;
+    expect(split.listQuery.value).toEqual({ operation: 'tax.rule.list', params: { sort: 'name', dir: 'desc' } });
+    const own = setup({ operation: 'hubs.business.list' }).table;
+    expect(own.listQuery.value).toEqual({ operation: 'hubs.business.list', params: {} });
+  });
+
+  it('none without its read: the table offers neither «Download» nor «Analyze»', () => {
+    expect(setup({ sort: 'name' }).table.listQuery.value).toBeUndefined();
+  });
+});
+
 describe('windowsOf', () => {
   it('cuts the rows from a start in windows of at most 100, what one list read takes', () => {
     expect(windowsOf(0, 50)).toEqual([{ limit: 50, offset: 0 }]);

@@ -1,6 +1,6 @@
 // What a table with a list query hands the project: the request of a download («Download» of its toolbar), and the
 // props of each piece the project mounts in its toolbar.
-import type { Component } from 'vue';
+import type { Component, Ref } from 'vue';
 
 import type { DataTableColumn, DataTableFilters } from './types';
 
@@ -8,6 +8,11 @@ import type { DataTableColumn, DataTableFilters } from './types';
 export interface DataTableListQuery {
   operation: string;
   params: Record<string, unknown>;
+}
+
+/** The list a table shows, as `useServerTable` gives it: its list query is what «Download» and the project's pieces read. */
+export interface DataTableLink {
+  readonly listQuery: Readonly<Ref<DataTableListQuery | undefined>>;
 }
 
 export type DataTableExportFormat = 'xlsx' | 'pdf' | 'csv';
