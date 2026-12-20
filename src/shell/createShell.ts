@@ -136,14 +136,7 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   addIcons(ION_ICONS);
   // Before the router's first navigation (its web-only gate reads it) and before the first paint.
   bootSurface({ surface: options.surface });
-  // A tap on an ion-button turned off reaches its handler until Ionic paints it: `:disabled="pending"` is enough.
-  stopClicksOnDisabledButtons(document);
-  // A tablet's repeated tap never reaches what the first tap put under the finger (a sheet that shrank, a list that moved).
-  stopGhostClicks(document);
-  // A dialog Ionic is closing still takes taps while it slides away: a tablet's repeated tap never reaches it.
-  stopClicksOnClosingOverlays(document);
-  // A dropdown's long list opens on the side of its field with room for it, never in a strip at the screen's foot.
-  openSelectListsWhereTheyFit(document);
+  bootTapsAndOverlays(document);
 
   const i18n = createShellI18n({
     locale: options.session.value?.language ?? document.documentElement.lang,
@@ -191,6 +184,17 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
 
   bootTheme({ contrast: options.contrast });
   return { app, router };
+}
+
+/** How every tap and every Ionic overlay of the page behaves, before the first paint. */
+function bootTapsAndOverlays(page: Document): void {
+  // A tap on an ion-button turned off reaches its handler until Ionic paints it: `:disabled="pending"` is enough.
+  stopClicksOnDisabledButtons(page);
+  // A tablet's repeated tap never reaches what the first tap put under the finger (a sheet that shrank, a list that moved).
+  stopGhostClicks(page);
+  // A dialog Ionic is closing still takes taps while it slides away: a tablet's repeated tap never reaches it.
+  stopClicksOnClosingOverlays(page);
+  openSelectListsWhereTheyFit(page);
 }
 
 /** The piece of a route that is no screen: its component, loaded on demand when it is a loader (`() => import(…)`). */

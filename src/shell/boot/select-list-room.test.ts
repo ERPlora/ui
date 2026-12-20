@@ -56,6 +56,16 @@ describe('openSelectListsWhereTheyFit', () => {
     expect(highestHeight(popover)).toBe('532px');
   });
 
+  it('measures from the field Ionic names, not from where the click landed (the host of a module, high on the page)', () => {
+    const moduleHost = field(0, 700);
+    const products = field(600, 656);
+    const popover = selectPopover({ target: moduleHost, detail: { ionShadowTarget: products } });
+
+    aboutToPresent(popover);
+
+    expect(highestHeight(popover)).toBe('568px');
+  });
+
   it('measures from the field the click was opened on when Ionic names no other', () => {
     const products = field(600, 656);
     const popover = selectPopover({ target: products });
@@ -72,6 +82,15 @@ describe('openSelectListsWhereTheyFit', () => {
     aboutToPresent(popover);
 
     expect(highestHeight(popover)).toBe('468px');
+  });
+
+  it('writes the room under a field in the page pixels of the interface size too', () => {
+    const name = field(100, 167, 1.2);
+    const popover = selectPopover({ target: name, detail: { ionShadowTarget: name } });
+
+    aboutToPresent(popover);
+
+    expect(highestHeight(popover)).toBe('428px');
   });
 
   it('leaves a popover that is not the list of a select as it is', () => {
