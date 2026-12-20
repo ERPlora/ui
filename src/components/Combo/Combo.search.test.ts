@@ -39,6 +39,34 @@ describe('Combo: asking the server (search)', () => {
     expect(optionLabels(w)).toEqual(['España', 'Francia']);
   });
 
+  it('a text the server finds nothing for says «No matches» when the list had options, not the page’s empty text', async () => {
+    const search = vi.fn((query: string) => Promise.resolve(query ? [] : COUNTRIES));
+    const w = mountCombo({ options: undefined, search, emptyLabel: 'No countries yet. Add them in Settings.' });
+    await settle();
+    await field(w).trigger('click');
+    vi.advanceTimersByTime(150);
+    await settle();
+    expect(optionLabels(w)).toHaveLength(4);
+    await typeIn(w, 'zz');
+    vi.advanceTimersByTime(150);
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No matches');
+  });
+
+  it('when the server has nothing to offer at all, its own empty text stays while typing', async () => {
+    const search = vi.fn(() => Promise.resolve([]));
+    const w = mountCombo({ options: undefined, search, emptyLabel: 'No countries yet. Add them in Settings.' });
+    await settle();
+    await field(w).trigger('click');
+    vi.advanceTimersByTime(150);
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
+    await typeIn(w, 'zz');
+    vi.advanceTimersByTime(150);
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
+  });
+
   it('an older answer that arrives late never replaces a newer one', async () => {
     let answerFirst: (options: ComboOption[]) => void = () => {};
     const search = vi
