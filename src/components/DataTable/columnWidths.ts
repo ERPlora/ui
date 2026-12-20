@@ -99,12 +99,11 @@ function spreadRest({ availablePx, first, widths }: Layout): void {
 }
 
 /** The width of every column in the table but the first, which the table leaves to take the rest: each data column
- *  as wide as its content (between its minimum and its maximum) before the first one grows, and a long text past its
- *  maximum only into the room the first one does not need. When the room runs out, a column whose content is shorter
- *  than its minimum gives what it does not use to one that would be cut, the first one included. Past that, the identity
- *  takes the rest, as a flexible column does; any other first column (a date) shows its content and the rest is spread
- *  over every column in proportion to its width, as a browser's automatic table layout does. Widths round down, so the
- *  table never needs more than its box. PURE. */
+ *  as wide as its content (between its minimum and its maximum) before the first one grows. A column that would still
+ *  be cut, the first one included, takes what the others do not use of their width: first up to its maximum, then a
+ *  long text past it. Past that, the identity takes the rest, as a flexible column does; any other first column (a date)
+ *  shows its content and the rest is spread over every column in proportion to its width, as a browser's automatic
+ *  table layout does. Widths round down, so the table never needs more than its box. PURE. */
 export function columnWidths({ availablePx, columns, firstTakesRest }: ColumnWidthsInput): Record<string, number> {
   const [first, ...data] = columns;
   if (!first || !data.length || !Number.isFinite(availablePx) || availablePx <= 0) return {};
