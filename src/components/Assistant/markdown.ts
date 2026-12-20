@@ -238,12 +238,13 @@ export function linkPaths(blocks: Block[]): string[] {
   return found;
 }
 
-function spokenInlines(inlines: Inline[], nameOf?: (path: string) => string | undefined): string {
+/** The words of `inlines`, without marks; a link by its label. */
+function plainText(inlines: Inline[]): string {
   return inlines
     .map((inline) => {
       if (inline.kind === 'text' || inline.kind === 'code') return inline.text;
-      if (inline.kind === 'link') return inline.label ? spokenInlines(inline.label, nameOf) : (nameOf?.(inline.path) ?? '');
-      return spokenInlines(inline.children, nameOf);
+      if (inline.kind === 'link') return inline.label ? plainText(inline.label) : '';
+      return plainText(inline.children);
     })
     .join('');
 }
@@ -254,27 +255,5 @@ const RUNNING_TEXT_WORDS = 4;
 /** Whether a table cell reads as running text: its long words may break, so its column gives way to the others when the
  *  table is narrow; a label (a name, an amount, a date) keeps its words whole. */
 export function runningText(cell: Inline[]): boolean {
-  return spokenInlines(cell).split(/\s+/).filter(Boolean).length >= RUNNING_TEXT_WORDS;
-}
-
-/** What «Read aloud» says of an answer: its words, sentence by sentence — a screen by its name (`nameOf`), never a
- *  path or a mark; a table row by row, its cells with commas. */
-export function spokenText(blocks: Block[], nameOf?: (path: string) => string | undefined): string {
-  const spoken = (block: Block): string[] => {
-    if (block.kind === 'paragraph' || block.kind === 'heading') return [spokenInlines(block.inlines, nameOf)];
-    if (block.kind === 'list') return block.items.map((item) => spokenInlines(item, nameOf));
-    if (block.kind === 'quote') return block.blocks.flatMap(spoken);
-    if (block.kind === 'rule') return [];
-    const row = (cells: Inline[][]) => cells.map((cell) => spokenInlines(cell, nameOf).trim()).join(', ');
-    return [row(block.head), ...block.rows.map(row)];
-  };
-  return blocks
-    .flatMap(spoken)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => (/[.!?…:]$/.test(line) ? line : `${line}.`))
-    .join(' ')
-    .replace(/\s+([.,;:!?])/g, '$1')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+  return plainText(cell).split(/\s+/).filter(Boolean).length >= RUNNING_TEXT_WORDS;
 }

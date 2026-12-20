@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type Block, type Inline, linkPaths, parseMarkdown, runningText, spokenText } from './markdown';
+import { type Block, type Inline, linkPaths, parseMarkdown, runningText } from './markdown';
 
 const text = (value: string): Inline => ({ kind: 'text', text: value });
 const paragraph = (...inlines: Inline[]): Block => ({ kind: 'paragraph', inlines });
@@ -226,24 +226,5 @@ describe('linkPaths', () => {
       '/settings',
       '/reports',
     ]);
-  });
-});
-
-describe('spokenText («Read aloud»)', () => {
-  it('reads the words of an answer, never its marks, a path or the table’s lines', () => {
-    const text = '## Ventas\n\nHoy **120 €**, ver [Ajustes](/settings) o /customer/customers.\n\n- uno\n- dos\n\n| Día | Total |\n|---|---|\n| Lunes | 80 € |';
-    const nameOf = (path: string) => (path === '/customer/customers' ? 'Clientes' : undefined);
-    expect(spokenText(parseMarkdown(text), nameOf)).toBe('Ventas. Hoy 120 €, ver Ajustes o Clientes. uno. dos. Día, Total. Lunes, 80 €.');
-    expect(spokenText(parseMarkdown('Mira /reports.'), nameOf)).toBe('Mira.');
-  });
-
-  it('says nothing of a rule: never its dashes', () => {
-    expect(spokenText(parseMarkdown('Abre la caja.\n\n---\n\n***\n\nCiérrala'))).toBe('Abre la caja. Ciérrala.');
-  });
-
-  it('reads a quote’s words, never its «>»', () => {
-    expect(spokenText(parseMarkdown('Cierra la caja.\n\n> ⚠️ No se puede **reabrir**\n>\n> - Cuenta el cajón'))).toBe(
-      'Cierra la caja. ⚠️ No se puede reabrir. Cuenta el cajón.',
-    );
   });
 });

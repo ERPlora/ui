@@ -39,8 +39,6 @@ const emit = defineEmits<{ send: []; files: [files: File[]] }>();
 defineSlots<{
   /** Over the row: the notices and the files that go with the message. */
   above?: () => unknown;
-  /** Beside «Attach». */
-  tools?: () => unknown;
   /** Another button in the place of «Send». */
   send?: () => unknown;
 }>();
@@ -99,7 +97,6 @@ defineExpose({ focus });
           :name="attachIcon"
         />
       </ion-button>
-      <slot name="tools" />
       <ion-textarea
         ref="box"
         class="message-composer__box"

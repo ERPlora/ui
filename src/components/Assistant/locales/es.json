@@ -11,13 +11,6 @@
     "stop": "Detener",
     "attach": "Adjuntar archivo",
     "removeFile": "Quitar adjunto",
-    "dictate": "Dictar por voz",
-    "stopRecording": "Detener la grabación",
-    "listen": "Leer en voz alta",
-    "stopListening": "Dejar de leer",
-    "speech": {
-      "failed": "No se ha podido leer la respuesta en voz alta. Inténtalo de nuevo."
-    },
     "noAnswer": "(sin respuesta)",
     "stopped": "Detenido.",
     "writing": "El asistente está escribiendo",
@@ -39,12 +32,6 @@
       "tooMuch": "Los archivos de una pregunta suman 20 MB como mucho.",
       "unsupported": "{name} no se puede adjuntar: imágenes, PDF, Word, Excel, texto o CSV.",
       "unreadable": "No se ha podido leer {name}."
-    },
-    "voice": {
-      "denied": "El acceso al micrófono está denegado. Permítelo en tu navegador para dictar.",
-      "failed": "No se ha podido transcribir el audio. Inténtalo de nuevo.",
-      "empty": "No se ha oído nada. Inténtalo de nuevo más cerca del micrófono.",
-      "offline": "Sin conexión: para dictar hace falta internet."
     },
     "errors": {
       "unreachable": "No se pudo contactar con el asistente. Comprueba la conexión y vuelve a intentarlo.",

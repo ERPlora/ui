@@ -1,17 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { FakeRecognition } from './__tests__/speech';
 import type { AssistantToolFile } from './config';
-import {
-  acceptOf,
-  browserVoice,
-  canDictate,
-  fileProblem,
-  finalWordsOf,
-  MAX_FILE_BYTES,
-  MAX_QUESTION_BYTES,
-  mimeOf,
-} from './input';
+import { acceptOf, fileProblem, MAX_FILE_BYTES, MAX_QUESTION_BYTES, mimeOf } from './input';
 
 const MB = 1024 * 1024;
 const file = (name: string, type: string, size = 10) => ({ name, type, size });
@@ -73,51 +63,5 @@ describe('files', () => {
     });
     // What erplora.com reads keeps its own limit beside it.
     expect(fileProblem(file('big.pdf', 'application/pdf', 8 * MB + 1), 0, [ZIP])?.key).toBe('assistant.files.tooLarge');
-  });
-});
-
-const sentence = (words: string, final: boolean) => ({ isFinal: final, 0: { transcript: words } });
-
-describe('dictation', () => {
-  afterEach(() => {
-    const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    delete scope.SpeechRecognition;
-    delete scope.webkitSpeechRecognition;
-  });
-
-  it('only where the browser recognises speech', () => {
-    expect(canDictate({ SpeechRecognition: FakeRecognition })).toBe(true);
-    expect(canDictate({ SpeechRecognition: undefined })).toBe(false);
-  });
-
-  it('not inside the installed app: its view may have the speech recognition and hear nothing', () => {
-    const win = window as unknown as { __TAURI__?: unknown };
-    win.__TAURI__ = { core: { invoke: () => Promise.resolve(null) } };
-    try {
-      expect(canDictate({ SpeechRecognition: FakeRecognition })).toBe(false);
-    } finally {
-      delete win.__TAURI__;
-    }
-  });
-
-  it("the browser's recognition: Chrome's, under either of its names, or none", () => {
-    expect(browserVoice()).toEqual({ SpeechRecognition: undefined });
-    const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-    scope.webkitSpeechRecognition = FakeRecognition;
-    expect(browserVoice()).toEqual({ SpeechRecognition: FakeRecognition });
-    scope.SpeechRecognition = String;
-    expect(browserVoice()).toEqual({ SpeechRecognition: String });
-  });
-
-  it('the words a recognition finished hearing, from the sentence it was last told of', () => {
-    const event = {
-      resultIndex: 1,
-      results: [sentence('dos cafés', true), sentence('y una', false), sentence('tarta', true)],
-    };
-    expect(finalWordsOf(event)).toBe('tarta');
-  });
-
-  it('no words while it is still making them out', () => {
-    expect(finalWordsOf({ resultIndex: 0, results: [sentence('dos', false)] })).toBe('');
   });
 });
