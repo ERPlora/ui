@@ -6,7 +6,7 @@
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
 import { useUnsavedScreen } from '../../shell/unsaved-screen';
-import { isAbout, useRefusal } from './refusal';
+import { isAbout, otherEndsOf, useRefusal } from './refusal';
 import type { FormModalError } from './types';
 
 /** How the server knows a form field, when not by the same name and value. */
@@ -26,6 +26,9 @@ export interface SettingsFormOptions<Out, Form extends object> {
   server?: { [K in keyof Form]?: SettingsServerField<Form[K]> };
   /** Fields that are one value (a pair of coordinates): one changed sends them all, and lifts all their marks. */
   together?: readonly (readonly (keyof Form)[])[];
+  /** The ends of each range the server judges (`[['calendar_start_hour', 'calendar_end_hour']]`): changing one lifts
+   *  what the server said under the other, as FormModal's `ranges` do. Only the changed end is sent. */
+  ranges?: readonly (readonly (keyof Form)[])[];
   /** What the screen can tell is wrong before sending, by field (`null` or `{}` when nothing is). */
   judge?: (form: Form) => Partial<Record<keyof Form, string>> | null | undefined;
 }
@@ -96,6 +99,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
   const nameOf = (field: Field): string => server[field]?.name ?? String(field);
   /** The field and the ones that are one value with it. */
   const groupOf = (field: Field): readonly Field[] => together.find((group) => group.includes(field)) ?? [field];
+  const ranges = (options.ranges ?? []).map((ends) => ends.map(nameOf));
 
   /** A field's value as the server knows it. */
   function sent(field: Field, value: unknown): unknown {
@@ -154,6 +158,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     const names = group.map(nameOf);
     refusal.changed();
     for (const key of Object.keys(refusal.fieldErrors.value)) if (names.some((name) => isAbout(key, name))) refusal.changed(key);
+    for (const end of names.flatMap((name) => otherEndsOf(name, ranges, refusal.refusedFields.value))) refusal.changed(end);
     if (group.some((key) => key in judged.value)) {
       judged.value = Object.fromEntries(Object.entries(judged.value).filter(([key]) => !group.includes(key as Field))) as Partial<Record<Field, string>>;
     }
