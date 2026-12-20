@@ -35,7 +35,8 @@ export function tightColumns({ availablePx, shown, widths, needs }: TightColumns
 
 /** What a column asks for: its content, between its minimum and its maximum. */
 const desiredPx = (column: WidthColumn): number => Math.max(column.minPx, Math.min(column.needPx, column.maxPx ?? Number.POSITIVE_INFINITY));
-/** What a column asks for to show its content whole, past its maximum: once every other column has its own. */
+/** What a column asks for to show its content whole, past its maximum: from what another column does not use, once
+ *  every column has what it asks for within its maximum. */
 const wholePx = (column: WidthColumn): number => Math.max(column.minPx, column.needPx);
 
 type Wants = (column: WidthColumn) => number;
@@ -97,14 +98,6 @@ function spreadRest({ availablePx, first, widths }: Layout): void {
   widths.forEach((px, index) => (widths[index] = px + (rest * px) / total));
 }
 
-/** Gives a long text the room past its maximum that the first column does not need, once its need is known; returns the
- *  room left, the first column's need included. */
-function growPastMax({ first, data, widths }: Layout, room: number): number {
-  const firstWants = first.needPx > 0 ? Math.max(0, first.needPx - first.minPx) : room;
-  if (room <= firstWants) return room;
-  return firstWants + growToContent({ columns: data, widths }, room - firstWants, wholePx);
-}
-
 /** The width of every column in the table but the first, which the table leaves to take the rest: each data column
  *  as wide as its content (between its minimum and its maximum) before the first one grows, and a long text past its
  *  maximum only into the room the first one does not need. When the room runs out, a column whose content is shorter
@@ -117,7 +110,7 @@ export function columnWidths({ availablePx, columns, firstTakesRest }: ColumnWid
   if (!first || !data.length || !Number.isFinite(availablePx) || availablePx <= 0) return {};
   const layout: Layout = { availablePx, first, data, widths: data.map((column) => column.minPx) };
   const room = availablePx - first.minPx - layout.widths.reduce((sum, px) => sum + px, 0);
-  if (room > 0) growPastMax(layout, growToContent({ columns: data, widths: layout.widths }, room));
+  if (room > 0) growToContent({ columns: data, widths: layout.widths }, room);
   for (const wants of [desiredPx, wholePx]) lendSpare(layout, wants);
   if (!firstTakesRest) spreadRest(layout);
   return Object.fromEntries(data.map((column, index) => [column.key, Math.floor(layout.widths[index])]));
