@@ -10,6 +10,7 @@ import * as testing from './index';
 const variables = readFileSync(new URL('../shell/theme/variables.css', import.meta.url), 'utf8');
 const AA_LIGHT = ":root[data-ep-contrast='aa']:not([data-ep-palette]) {";
 const DARK = ':root.ion-palette-dark {';
+const AA_DARK = ":root.ion-palette-dark[data-ep-contrast='aa']:not([data-ep-palette]) {";
 /** What the block opened by `selector` gives `token`. */
 const themeValue = (token: string, selector = ':root {'): string => {
   const block = variables.slice(variables.indexOf(selector));
@@ -43,33 +44,38 @@ describe('offBrandBlues', () => {
         '.c { color: var(--ion-color-primary-contrast, #fff); }',
         `.d { color: var(--ion-color-primary-shade, ${themeValue('--ion-color-primary-shade')}); }`,
         `.e { color: var(--ion-color-primary, rgb(${r} ${g} ${b})); }`,
+        `.f { color: var(--ion-color-primary, rgb(${r} ${g} ${b} / 100%)); }`,
       ].join('\n'),
     );
 
     expect(await scan(tree.root)).toEqual([]);
   });
 
-  it('takes the accessible primary of the \'aa\' contrast, the panel’s, and the dark one', async () => {
+  it('takes the accessible primary of the \'aa\' contrast, the panel’s, and the values of the dark blocks', async () => {
     tree.put(
       'panel.css',
       `.a { color: var(--ion-color-primary, ${themeValue('--ion-color-primary', AA_LIGHT)}); }\n` +
-        `.b { color: var(--ion-color-primary, ${themeValue('--ion-color-primary', DARK)}); }`,
+        `.b { color: var(--ion-color-primary, ${themeValue('--ion-color-primary', DARK)}); }\n` +
+        `.c { background: var(--ep-primary-tint, ${themeValue('--ep-primary-tint', DARK)}); }\n` +
+        `.d { color: var(--ion-color-primary-contrast, ${themeValue('--ion-color-primary-contrast', AA_DARK)}); }`,
     );
 
     expect(await scan(tree.root)).toEqual([]);
   });
 
-  it('reports an old -rgb triple, an rgb() of another blue and a hand-written tint of the --ep-primary tokens', async () => {
+  it('reports an old -rgb triple, an rgb() of another blue, a see-through brand blue and a hand-written tint of the --ep-primary tokens', async () => {
     tree.put(
       'x.css',
       '.a { color: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.2); background: var(--ep-primary-tint, #e3f2fa); }\n' +
-        '.b { color: var(--ion-color-primary, rgb(56, 128, 255)); }',
+        '.b { color: var(--ion-color-primary, rgb(56, 128, 255)); }\n' +
+        `.c { color: var(--ion-color-primary, rgba(0, 145, 206, 0.5)); }`,
     );
 
     expect(await scan(tree.root)).toEqual([
       { file: 'x.css', line: 1, kind: 'fallback', token: '--ion-color-primary-rgb', value: '56, 128, 255' },
       { file: 'x.css', line: 1, kind: 'fallback', token: '--ep-primary-tint', value: '#e3f2fa' },
       { file: 'x.css', line: 2, kind: 'fallback', token: '--ion-color-primary', value: 'rgb(56, 128, 255)' },
+      { file: 'x.css', line: 3, kind: 'fallback', token: '--ion-color-primary', value: 'rgba(0, 145, 206, 0.5)' },
     ]);
   });
 
