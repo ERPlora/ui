@@ -245,7 +245,7 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
 - **Para qué sirve:** el final del formulario de una página de ajustes: el aviso del rechazo, el aviso de «guardado» y el botón Guardar, apagado sin cambios o mientras guarda. Como en `FormModal`, el aviso rojo no repite el motivo que ya dice un campo de la página debajo de sí; uno que no pinta ningún campo sigue en el aviso.
 - **Úsalo cuando** una página de ajustes se guarda con `useSettingsForm`, que solo envía los campos tocados y no pisa lo que otro guardó.
 - **No lo uses cuando** el formulario va en un diálogo → `FormModal`, que trae sus botones.
-- **API:** props `settings` (lo que devuelve `useSettingsForm`), `testid`, `saveLabel`, `savedLabel`, `errorHeading`, `saveIcon`, `spinner`, `allowUnchanged`, `readonly`. Mientras `useSettingsForm` tiene algo que guardar, salir de la pantalla pregunta antes (`useUnsavedScreen`), sin nada más en la página.
+- **API:** props `settings` (lo que devuelve `useSettingsForm`), `testid`, `saveLabel`, `savedLabel`, `errorHeading`, `saveIcon`, `spinner`, `allowUnchanged`, `readonly`. Mientras `useSettingsForm` tiene algo que guardar, salir de la pantalla pregunta antes (`useUnsavedScreen`), sin nada más en la página. Una página con dos campos que el servidor compara (la hora de inicio y la de fin, el aviso ámbar y el rojo) los da en `ranges` de `useSettingsForm`, con los nombres de su formulario (`ranges: [['calendar_start_hour', 'calendar_end_hour']]`): el motivo que dice bajo un extremo se quita también al cambiar el otro, con la misma regla que `ranges` de `FormModal`, y solo se envía el extremo cambiado.
 - **Ionic:** `ion-button`, `ion-spinner`, con `InlineFeedback` y `HubIcon`.
 
 ### `useUnsavedScreen`, `unsavedOn`

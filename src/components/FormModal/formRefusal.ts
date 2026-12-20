@@ -7,11 +7,10 @@
 import { toValue, watch, type MaybeRefOrGetter } from 'vue';
 
 import { CONTROLS, FIELD_HOSTS, nameOf, shownMessageOf, writerOf } from './formFields';
-import { isAbout, useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
+import { isAbout, otherEndsOf, useRefusal, type Ranges, type Refusal, type UseRefusalOptions } from './refusal';
 import type { FormModalError } from './types';
 
 type Reasons = Readonly<Record<string, string>>;
-type Ranges = readonly (readonly string[])[];
 
 export interface FormRefusalOptions extends UseRefusalOptions {
   /** The names of the ends of each range the server judges (`[['min_choices', 'max_choices']]`). */
@@ -88,13 +87,10 @@ function groupsAround(target: Element, root: Element, reasons: Reasons): string[
   return around.filter(({ depth }) => depth === deepest).map(({ key }) => key);
 }
 
-/** The other ends of the range the changed control is an end of, when the refusal names nothing of this end: what they
- *  say is then about the range (a maximum below the minimum), which this change may have corrected. */
+/** The other ends of the range the changed control is an end of, when the refusal names nothing of this end. */
 function otherEnds(target: Element, ranges: Ranges, refused: Reasons): string[] {
   const name = candidatesOf(target).map(nameOf).find((found) => found !== null);
-  const range = name ? ranges.find((ends) => ends.includes(name)) : undefined;
-  if (!name || !range || Object.keys(refused).some((key) => isAbout(key, name))) return [];
-  return range.filter((end) => end !== name);
+  return name ? otherEndsOf(name, ranges, refused) : [];
 }
 
 export function useFormRefusal(
