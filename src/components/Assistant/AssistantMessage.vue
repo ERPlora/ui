@@ -4,7 +4,7 @@
 // said against what ran, a receipt of each action of the turn, what the open page's tools left (the panel's, in its slot)
 // and a failure with its way out. A receipt says its action by the host's verb (`AssistantConfig.verbKey`) and where it
 // happened by the host's screen (`placeKey`) or the app's menu name.
-import { IonButton, IonIcon } from '@ionic/vue';
+import { IonButton } from '@ionic/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -14,7 +14,6 @@ import AssistantWriting from './AssistantWriting.vue';
 import { assistantConfig, type PlanOffer, spentNoteKeyOf, verbKeyOf } from './config';
 import { errorView } from './guide';
 import type { Bubble, HandedFile } from './history';
-import { ASSISTANT_ICONS } from './icons';
 import { linkPaths, parseMarkdown } from './markdown';
 
 const MAX_GO = 4;
@@ -28,12 +27,8 @@ const props = defineProps<{
   /** «Upgrade plan», which opens the plan's page on erplora.com, the host's line, or nothing (`planOfferOf`). */
   planOffer: PlanOffer;
   planUrl: string;
-  canSpeak: boolean;
   /** The host takes reports of an answer (`AssistantConfig.report`). */
   canReport: boolean;
-  speaking?: boolean;
-  /** Its «Read aloud» failed: neither the server's voice nor the device's could read it. */
-  listenFailed?: boolean;
 }>();
 defineSlots<{
   /** What the panel adds under the receipts of an answer: what the open page's tools left. */
@@ -45,7 +40,6 @@ const emit = defineEmits<{
   newConversation: [];
   signIn: [];
   report: [];
-  listen: [];
   openPlan: [event: Event];
 }>();
 
@@ -60,7 +54,6 @@ const goes = computed(() =>
 );
 
 const handed = computed(() => (config.saveFile ? (props.bubble.handed ?? []) : []));
-const listenLabel = computed(() => (props.speaking ? t('assistant.stopListening') : t('assistant.listen')));
 /** The file whose saving the host has not answered yet, by its place: asked twice, it would be saved twice. */
 const saving = ref<number | null>(null);
 
@@ -323,27 +316,10 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
     </div>
 
     <div
-      v-if="finished"
+      v-if="finished && canReport"
       class="assistant-actions"
     >
       <ion-button
-        v-if="canSpeak"
-        size="small"
-        fill="clear"
-        data-testid="assistant-listen"
-        :aria-pressed="speaking ? 'true' : 'false'"
-        :aria-label="listenLabel"
-        :title="listenLabel"
-        @click="emit('listen')"
-      >
-        <ion-icon
-          slot="icon-only"
-          :src="speaking ? ASSISTANT_ICONS.stop : ASSISTANT_ICONS.listen"
-          aria-hidden="true"
-        />
-      </ion-button>
-      <ion-button
-        v-if="canReport"
         size="small"
         fill="clear"
         color="medium"
@@ -357,14 +333,6 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
         {{ t('assistant.report.action') }}
       </ion-button>
     </div>
-    <p
-      v-if="finished && listenFailed"
-      class="assistant-muted"
-      role="alert"
-      data-testid="assistant-listen-failed"
-    >
-      {{ t('assistant.speech.failed') }}
-    </p>
   </div>
 </template>
 
