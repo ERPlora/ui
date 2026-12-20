@@ -31,7 +31,8 @@ const props = withDefaults(
     /** Names the field and its listbox without a label of its own, when the row around it already shows one. */
     ariaLabel?: string;
     placeholder?: string;
-    /** What an empty result says (default «No matches»). */
+    /** What the list says when it has nothing to offer at all (default «No matches»). A text that only filters
+     *  the options out always says «No matches». */
     emptyLabel?: string;
     /** The form's message for this field (a 422): paints the field invalid. */
     errorText?: string;
@@ -90,7 +91,7 @@ const text = ref(props.modelValue?.label ?? '');
 const open = ref(false);
 /** The text the options are filtered or searched by (`''` = all of them). */
 const query = ref('');
-const { found, loading, failed, ask, cancel } = useOptionSearch(props);
+const { found, loading, failed, nothingToOffer, ask, cancel } = useOptionSearch(props);
 /** The highlighted entry (`-1` = none). */
 const active = ref(-1);
 /** Where the popover anchors: the field itself (Ionic reads `event.target`). */
@@ -115,6 +116,7 @@ const entries = computed<Entry[]>(() => [
   ...matches.value.map((option): Entry => ({ kind: 'option', option })),
   ...(creatable.value ? [{ kind: 'create', text: creatable.value } as Entry] : []),
 ]);
+const offersNothing = computed(() => (props.search ? nothingToOffer.value : !props.options.length));
 const canClear = computed(() => props.clearable && !props.disabled && props.modelValue !== null);
 
 // A new list highlights its first entry, so Enter takes the first match.
@@ -431,7 +433,7 @@ watchEffect(() => {
             role="status"
             :data-testid="tid('empty')"
           >
-            {{ emptyLabel ?? t('combo.empty') }}
+            {{ query.trim() && !offersNothing ? t('combo.empty') : (emptyLabel ?? t('combo.empty')) }}
           </div>
         </div>
       </ion-content>
