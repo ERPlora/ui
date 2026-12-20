@@ -61,6 +61,8 @@ const props = withDefaults(
     canDismiss?: () => boolean | Promise<boolean>;
     /** A record open in its window over the list, at its own address: «Copy link» beside the close button. */
     copyLink?: boolean;
+    /** The field names of the ends of each range the server judges: what it says under one end goes when the other changes. */
+    ranges?: readonly (readonly string[])[];
   }>(),
   {
     submitLabel: undefined,
@@ -79,6 +81,7 @@ const props = withDefaults(
     testid: undefined,
     canDismiss: undefined,
     copyLink: false,
+    ranges: () => [],
   },
 );
 
@@ -104,7 +107,7 @@ const cancelText = computed(() => props.cancelLabel ?? t('formModal.cancel'));
 const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending);
 /** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
  *  new refusal reads again what the form says and brings it into view. */
-const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal });
+const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal, ranges: () => props.ranges });
 function heardTheRefusal(refused: boolean): void {
   messageSaid.value = repeatsAFieldReason(props.error);
   void nextTick(readWhatTheFormSays);
