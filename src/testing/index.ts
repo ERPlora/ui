@@ -6,6 +6,7 @@ export type { BrandBluesResult, OffBrandBlue } from './brandBlues';
 export { nameElementClasses } from './elementNames';
 export { fillHappyDomGaps } from './happyDom';
 export { iconReferences, isRegisteredIcon, registerShellIcons, scanIcons, scanIconsAsync } from './icons';
+export { addressesAsUsted, formalMessages } from './informalSpanish';
 export type { IconKind, IconReference, ScanIconsOptions, ScanIconsResult, UnregisteredIcon } from './icons';
 export {
   MAIL_CODE,

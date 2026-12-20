@@ -6,6 +6,7 @@ import * as elementNames from './elementNames';
 import * as happyDom from './happyDom';
 import * as icons from './icons';
 import * as testing from './index';
+import * as informalSpanish from './informalSpanish';
 import * as mail from './mail';
 
 describe('@erplora/ui/testing (helpers for the tests of this package and of the apps; Node only)', () => {
@@ -38,6 +39,11 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
 
   it('carries what an app’s test setup calls so a failing assertion prints an Ionic element as HTML: nameElementClasses', () => {
     expect(testing.nameElementClasses).toBe(elementNames.nameElementClasses);
+  });
+
+  it('carries the guardrail of the catalogues’ Spanish, which says «tú» and never «usted»: addressesAsUsted and formalMessages', () => {
+    expect(testing.addressesAsUsted).toBe(informalSpanish.addressesAsUsted);
+    expect(testing.formalMessages).toBe(informalSpanish.formalMessages);
   });
 
   it('carries the mails of a Django file backend: readMailCode, readPasswordResetLink, waitForMail, readMails, readMailsSince', () => {
