@@ -102,6 +102,11 @@ ion-item,
 ion-popover.select-popover ion-item.item-checkbox-checked {
   --background-hover: var(--ion-color-step-50);
 }
+/* A dropdown's list that Ionic opens over its field ends 1px into the field's top border, over the floating label
+   drawn there: lifted 9px, it leaves the 8px gap Combo leaves. */
+ion-popover.select-popover.popover-bottom {
+  --offset-y: -9px;
+}
 /* Row icon (lists/settings: icon + title/description): space between icon and text +
    normalized size. PARITY with Cloud (same rule in cloud dashboard-shell.css).
    Exclusions: the sidebar icon (.nav-icon, carries its own 0.7rem and the rail sets it to 0)

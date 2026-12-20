@@ -1023,6 +1023,12 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   pasa a la línea siguiente entre palabras cuando no cabe, también el de una opción de un desplegable: Ionic lo deja en
   una línea con «…», y el tema (`src/shell/theme/polish.css`) lo dice una vez para todos, sin un estilo propio de la
   página. Uno que cabe sigue en su línea.
+- La lista de un desplegable (`ion-select` en popover) nunca sale en una franja de una o dos filas. Ionic la abre bajo
+  su campo y, si no cabe entera, encima solo si allí cabe entera; si no, la encogía a lo que quedaba debajo, y una
+  lista larga en el último campo de una ventana (decenas de productos) salía al pie de la pantalla, sobre sus botones.
+  `createShell` le da el alto del lado del campo con más sitio, como un `<select>` del navegador, y la lista se
+  desplaza dentro (`src/shell/boot/select-list-room.ts`); la que se abre encima del campo deja 8 px con él, como la
+  del `Combo`, para que se lea su etiqueta (`src/shell/theme/polish.css`). La página no pone nada.
 - Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
   ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
