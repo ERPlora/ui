@@ -124,7 +124,7 @@ describe('the brand blue', () => {
     expect(DARK['--ep-primary-tint']).toBe(wash(DARK_PRIMARY, DARK['--ion-card-background'], 14));
   });
 
-  it('is the only blue the library writes by hand as the fallback of a primary token', async () => {
+  it('is the only blue the library writes by hand: no other fallback or declared value of a primary token, no older blue', async () => {
     expect(await offBrandBlues({ root: ROOT, sources: ['src/**/*.vue', 'src/**/*.css'] })).toEqual({ offBrand: [], emptyGlobs: [] });
   });
 });
