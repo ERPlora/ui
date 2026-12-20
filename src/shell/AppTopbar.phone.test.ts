@@ -220,3 +220,48 @@ describe("AppTopbar: the apps' pieces of the bar", () => {
     expect(inBar(await mountBar(PHONE, { actionNotices: bell, topbars: [Chat] }))).toEqual(['app-chat', 'action-bell']);
   });
 });
+
+// Wider than a phone a long title can still have too little room beside actions with words: Tariffs › a tariff, on a
+// tablet held upright (800 px), read «ZZA1…» over «Terra…» beside «Edit», «Make general» and «Deactivate». Then the
+// view's actions alone fold into «⋮»; «My apps», the project's piece and the bell stay where they are.
+describe('AppTopbar wider than a phone: the view’s actions fold into «⋮» while they leave the title cut', () => {
+  const TABLET = 800;
+  /** The bar's width, and whether its title runs past its two lines, as the browser would lay them out. */
+  let toolbarPx = TABLET;
+  let cut = true;
+
+  beforeEach(() => {
+    toolbarPx = TABLET;
+    cut = true;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.localName === 'ion-toolbar' ? toolbarPx : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('topbar-title') && cut ? 61 : 0;
+    });
+  });
+
+  it('a tablet held upright: «⋮» takes the view’s actions, and «My apps», the piece and the bell stay', async () => {
+    const bar = await mountBar(TABLET, HUB, { actions: ['edit', 'done'] });
+    expect(inBar(bar)).toEqual(['topbar-more', 'topbar-apps', 'project-topbar', 'action-bell']);
+    expect((await openMore(bar)).findAll('[data-testid]').map((row) => row.attributes('data-testid'))).toEqual(['edit', 'done']);
+  });
+
+  it('with room for the title, the actions stay in the bar', async () => {
+    cut = false;
+    expect(inBar(await mountBar(TABLET, HUB, { actions: ['edit', 'done'] }))).toEqual(['edit', 'done', 'topbar-apps', 'project-topbar', 'action-bell']);
+  });
+
+  it('turned sideways, wider than where they folded, they come back to the bar once the title has room', async () => {
+    const bar = await mountBar(TABLET, HUB, { actions: ['edit', 'done'] });
+    cut = false;
+    toolbarPx = DESK;
+    barWidth.resize(DESK);
+    await flushPromises();
+    expect(inBar(bar)).toEqual(['edit', 'done', 'topbar-apps', 'project-topbar', 'action-bell']);
+  });
+
+  it('a screen with no actions of its own shows no «⋮», whatever its title', async () => {
+    expect(inBar(await mountBar(TABLET, HUB))).toEqual(['topbar-apps', 'project-topbar', 'action-bell']);
+  });
+});

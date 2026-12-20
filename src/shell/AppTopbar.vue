@@ -7,7 +7,8 @@
 // it, or the view brings two or more actions (three text actions leave the title as «Flo…» at 390 px), they all go into
 // one «⋮» («More actions»). Material's top app bar, Apple's navigation bars and Polaris' page header roll them up the
 // same way. There the bell takes the room of one button, its count a badge on its corner: its pill left
-// «Automatizaci…» at 375 px beside «⋮» and the project's help.
+// «Automatizaci…» at 375 px beside «⋮» and the project's help. At any width, the view's actions alone go into «⋮» while
+// they would leave the title cut (useCrowdedTitle).
 import { IonBackButton, IonButton, IonButtons, IonHeader, IonMenuButton, IonTitle, IonToolbar } from '@ionic/vue';
 import { Comment, type Component, computed, Fragment, inject, ref, Text, useSlots, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -21,6 +22,7 @@ import { vNativeAria } from './native-aria';
 import { useNarrowPage } from './narrow-page';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed } from './sidebar';
+import { useCrowdedTitle } from './title-room';
 import { goBack, type IonicNavigation, landing, parentPath } from './topbar-back';
 import TopbarMore from './TopbarMore.vue';
 
@@ -78,12 +80,21 @@ function countNodes(nodes: VNode[]): number {
     return count + 1;
   }, 0);
 }
-/** Called while rendering, so it follows what the view's slot shows. */
+/** The view's actions in the bar, as the last render counted them. */
+let actionsCount = 0;
+const titleText = ref<HTMLElement | null>(null);
+const crowded = useCrowdedTitle(titleText, () => wholeTitle.value, () => actionsCount);
+/** Whether «My apps» and the pieces of the bar go into «⋮» with the view's actions: on a narrow page, when they do not
+ *  fit beside the bell. Called while rendering, so it follows what the view's slot shows. */
 function folded(): boolean {
+  actionsCount = countNodes(slots.actions?.() ?? []);
   if (!narrow.value) return false;
-  const actions = countNodes(slots.actions?.() ?? []);
   const others = [hubChrome.value, bell.value].filter(Boolean).length + pieces.value.length;
-  return actions > 1 || actions + others > 2;
+  return actionsCount > 1 || actionsCount + others > 2;
+}
+/** Whether the view's actions go into «⋮»: with the rest, or alone while they would leave the title cut. */
+function actionsFolded(): boolean {
+  return folded() || (crowded.value && actionsCount > 0);
 }
 
 // Read once, on the screen the bar opened on: Ionic keeps a page mounted under the next one, and its Back stays its own
@@ -157,7 +168,10 @@ async function back(): Promise<void> {
         :aria-level="titleIsHeading ? '1' : undefined"
         :title="wholeTitle"
       >
-        <span class="topbar-title">
+        <span
+          ref="titleText"
+          class="topbar-title"
+        >
           {{ title }}
           <span
             v-if="section"
@@ -168,26 +182,28 @@ async function back(): Promise<void> {
 
       <ion-buttons slot="end">
         <TopbarMore
-          v-if="folded()"
+          v-if="actionsFolded()"
           v-slot="{ closeThen }"
         >
           <slot name="actions" />
-          <ion-button
-            v-if="hubChrome"
-            data-testid="topbar-more-apps"
-            @click="closeThen(() => (appsOpen = true))"
-          >
-            <HubIcon
-              slot="start"
-              name="ion:apps-outline"
+          <template v-if="folded()">
+            <ion-button
+              v-if="hubChrome"
+              data-testid="topbar-more-apps"
+              @click="closeThen(() => (appsOpen = true))"
+            >
+              <HubIcon
+                slot="start"
+                name="ion:apps-outline"
+              />
+              {{ t('launcher.title') }}
+            </ion-button>
+            <component
+              :is="piece"
+              v-for="(piece, index) in pieces"
+              :key="index"
             />
-            {{ t('launcher.title') }}
-          </ion-button>
-          <component
-            :is="piece"
-            v-for="(piece, index) in pieces"
-            :key="index"
-          />
+          </template>
         </TopbarMore>
         <slot
           v-else
