@@ -1,8 +1,11 @@
 // `call(op, input)` finds the operation's route in the generated map and sends the input the way ninja expects it:
 // the query string for a GET, the JSON body otherwise, `{param}` placeholders filled from the input. A failure
 // rejects with an `ApiError`, and a programming error (unknown operation, missing path parameter) with a plain `Error`.
-// A command a tablet repeats goes through `repeated-command.ts`, so the server's refusal of the repeat says no failure.
+// A command a tablet repeats goes through `repeated-command.ts`, so the server's refusal of the repeat says no failure,
+// and it tells the shell's guard of taps that the tap being attended started an action: its quick repeat on the same
+// button is the same tap, whether or not the page turns the button off while the command goes.
 // Plain `fetch` rather than `openapi-fetch`, whose typing is keyed by path and method while the SDK's is by operation.
+import { tapStartedAnAction } from "../shell/boot/ionic-disabled-click";
 import { ApiError, parseErrorEnvelope } from "./errors";
 import type { HeaderProvider } from "./headers";
 import { sdkMessage } from "./messages";
@@ -120,8 +123,9 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
       }
     }
     const request = () => send(opts, url, { method, headers, body, credentials: "same-origin" });
-    if (route.method !== "get") return repeated.send(`${method} ${url} ${body ?? ""}`, request);
-    return { answer: request(), echo: () => null };
+    if (route.method === "get") return { answer: request(), echo: () => null };
+    tapStartedAnAction();
+    return repeated.send(`${method} ${url} ${body ?? ""}`, request);
   }
 
   async function reported(op: string, input: unknown): Promise<unknown> {

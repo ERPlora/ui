@@ -5,9 +5,11 @@
 // before any handler sees them: a tap on a button that is off, and a tap that repeats one that started an action,
 // touched within a double tap of it with no other click in between. A tap started an action when it turned its button
 // off, when the button is an action of a list row, which some pages leave on while it runs (not the row's «⋮», which
-// opens a menu), or when its page said so (`tapStartedAnAction`): bringing or saving a file leaves the button on. A
-// button that stays on, is no row's action and starts no file (a till tile) takes every repeated tap, and so does a
-// stepper, even when its page turns it off while each figure is saved: whoever taps «+» twice wants two more.
+// opens a menu), or when it was said so (`tapStartedAnAction`): the API client says it of every command it sends, and
+// bringing or saving a file says it too, so a button left on while its action runs is covered all the same. A button
+// whose tap only reads takes every repeated tap, and so does a control tapped again on purpose, even when its tap
+// sends a command or its page turns it off while each figure is saved: a stepper, whoever taps «+» twice wants two
+// more, and what says so with `data-counts-taps` (a till tile, each tap adds the product once more).
 import { DOUBLE_TAP_MS } from '../../components/DataTable/useDoubleTapShield';
 
 type MaybeButton = EventTarget & Partial<Pick<Element, 'tagName' | 'closest' | 'hasAttribute' | 'shadowRoot'>> & { disabled?: boolean };
@@ -15,8 +17,8 @@ type MaybeButton = EventTarget & Partial<Pick<Element, 'tagName' | 'closest' | '
 /** Where `DataTable` puts a row's actions, never a control tapped again on purpose. */
 const ROW_ACTIONS = '.data-table__actions';
 
-/** A `QuantityStepper`, tapped again on purpose. */
-const STEPPER = '.ep-quantity';
+/** A `QuantityStepper`, or a control that says it is tapped again on purpose (or what holds it). */
+const TAPPED_AGAIN = '.ep-quantity, [data-counts-taps]';
 
 /** It opens a menu (a row's «⋮») and starts nothing. Ionic moves the attribute to the button it paints inside. */
 const opensMenu = (button: MaybeButton): boolean =>
@@ -72,7 +74,7 @@ export function stopClicksOnDisabledButtons(target: Document): () => void {
     if (!ionButton && isMadeByCode(event)) return;
     // A click anywhere else ends the double tap: the next tap on the button is one of its own.
     last = null;
-    if (!button || button.closest?.(STEPPER)) return;
+    if (!button || button.closest?.(TAPPED_AGAIN)) return;
     const tap: Tap = { button, at: event.timeStamp, startedAction: isRowAction(button) };
     last = tap;
     if (!ionButton) return;
