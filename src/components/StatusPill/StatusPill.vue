@@ -79,7 +79,7 @@ defineSlots<{ default?: () => unknown }>();
   --status-pill-ink-dark: 70%;
 }
 .status-pill[data-tone='info'] {
-  --status-pill-tone: var(--ep-primary, var(--ion-color-primary, #0054e9));
+  --status-pill-tone: var(--ep-primary, var(--ion-color-primary, #0091ce));
   --status-pill-ink: 70%;
   --status-pill-ink-dark: 65%;
 }

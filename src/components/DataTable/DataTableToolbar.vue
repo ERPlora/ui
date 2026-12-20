@@ -301,7 +301,7 @@ onUpdated(nameSearchBox);
 :where(.data-table__search) ion-searchbar.ion-no-border { --box-shadow: none; }
 /* Focused, the field shows it: the theme's accent ring and a soft halo of the same colour.
    After the rule above, which has the same weight. Ionic's own `--box-shadow: none` is lighter. */
-:where(.data-table__search) ion-searchbar:focus-within, :where(.data-table__search) ion-searchbar.searchbar-has-focus { --box-shadow: var(--ep-ring-accent), 0 0 0 3px color-mix(in srgb, var(--ion-color-primary, #3880ff) 25%, transparent); }
+:where(.data-table__search) ion-searchbar:focus-within, :where(.data-table__search) ion-searchbar.searchbar-has-focus { --box-shadow: var(--ep-ring-accent), 0 0 0 3px color-mix(in srgb, var(--ion-color-primary, #0091ce) 25%, transparent); }
 /* Ionic's inner input and clear button keep the browser's own line height, font and cursor, which
    normalize.css and Tailwind's preflight would change. */
 :where(.data-table__search) .searchbar-input { line-height: normal; }

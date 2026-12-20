@@ -115,7 +115,7 @@ describe('chooseThemeMode (the user menu: light, dark, system)', () => {
   });
 });
 
-// The brand primary #1496d6 is 3.3:1 with white; `aa` switches primary, success, warning and danger to
+// The brand primary is 3.53:1 with white; `aa` switches primary, success, warning and danger to
 // AA solids, which theme-css.test.ts measures.
 describe('contrast (brand colours or AA colours)', () => {
   it('has two settings and the brand colours are the default', () => {

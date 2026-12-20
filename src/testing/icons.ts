@@ -3,12 +3,12 @@
 // must fail a test, not a till.
 // Node only (it reads the disk): import it from tests, never from app code.
 import { globSync, readFileSync } from 'node:fs';
-import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { addIcons } from 'ionicons';
 
 import { ION_ICONS, resolveIcon } from '../shell/icons';
+import { readSources, sourceFiles, type SourceOptions } from './sourceFiles';
 
 /**
  * What `createShell` does at boot, for the tests that mount without it: an `ion-icon` paints by name
@@ -68,12 +68,8 @@ export function isRegisteredIcon({ kind, name }: IconReference): boolean {
   return (kind !== 'HubIcon' || name.includes(':')) && resolveIcon(name) !== undefined;
 }
 
-export interface ScanIconsOptions {
-  /** The folder the globs, and the files reported, are relative to. */
-  readonly root: string;
-  /** Globs of the files that name icons (`src/**\/*.vue`, `apps/*\/apps.py`…). */
-  readonly sources: readonly string[];
-}
+/** Where to look: the folder and the globs of the files that name icons. */
+export type ScanIconsOptions = SourceOptions;
 
 export interface UnregisteredIcon {
   /** Relative to `root`, with `/`. */
@@ -86,22 +82,6 @@ export interface ScanIconsResult {
   readonly unregistered: UnregisteredIcon[];
   /** Globs that matched no file: the guardrail would pass vacuously on them. */
   readonly emptyGlobs: string[];
-}
-
-/** Tests and dependencies are not app code: they may name icons that do not exist on purpose. */
-const SKIPPED = /\.test\.ts$|(?:^|\/)__tests__\/|(?:^|\/)node_modules\//;
-
-/** What each of the `sources` globs matched (`globbed`, in their order), tests and `node_modules` aside: the files,
- *  each once and sorted, and the globs that matched none. */
-function sourceFiles(sources: readonly string[], globbed: readonly string[][]): { files: string[]; emptyGlobs: string[] } {
-  const files = new Set<string>();
-  const emptyGlobs: string[] = [];
-  sources.forEach((pattern, index) => {
-    const matched = globbed[index].map((file) => file.replaceAll('\\', '/')).filter((file) => !SKIPPED.test(file));
-    if (matched.length === 0) emptyGlobs.push(pattern);
-    for (const file of matched) files.add(file);
-  });
-  return { files: [...files].sort(), emptyGlobs };
 }
 
 /** Each icon `files` name that is not registered, by file and name; `texts` are the files', in order. */
@@ -125,21 +105,8 @@ export function scanIcons({ root, sources }: ScanIconsOptions): ScanIconsResult 
   return { unregistered: unregisteredIn(files, files.map((file) => readFileSync(join(root, file), 'utf8'))), emptyGlobs };
 }
 
-/**
- * `scanIcons`, its folders listed and its files read at once by Node's own pool of threads, without
- * holding the thread that waits for it. A Vitest worker answers its run only while its event loop
- * turns, and the run fails once one is held past a minute: an app's whole tree, read
- * file by file on a loaded machine, each first open waiting on its own, can take that long.
- */
+/** `scanIcons` without holding the thread that waits for it (see `readSources`). */
 export async function scanIconsAsync({ root, sources }: ScanIconsOptions): Promise<ScanIconsResult> {
-  const globbed = await Promise.all(
-    sources.map(async (pattern) => {
-      const matched: string[] = [];
-      for await (const file of glob(pattern, { cwd: root })) matched.push(file);
-      return matched;
-    }),
-  );
-  const { files, emptyGlobs } = sourceFiles(sources, globbed);
-  const texts = await Promise.all(files.map((file) => readFile(join(root, file), 'utf8')));
+  const { files, texts, emptyGlobs } = await readSources({ root, sources });
   return { unregistered: unregisteredIn(files, texts), emptyGlobs };
 }
