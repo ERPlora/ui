@@ -119,7 +119,7 @@ describe('tokens of the table (`.data-table`)', () => {
       '--control-border: color-mix(in srgb, var(--color) 22%, transparent)',
       '--header-background: var(--ion-color-step-100, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.04))',
       '--row-hover: var(--ion-color-step-50, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.03))',
-      '--primary: var(--ion-color-primary, #3880ff)',
+      '--primary: var(--ion-color-primary, #0091ce)',
       '--primary-contrast: var(--ion-color-primary-contrast, #ffffff)',
       "--font: var(--ion-font-family, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif)",
       'color: var(--color)',
@@ -242,7 +242,7 @@ describe('the rules that carry the look', () => {
     // A document rule beats an Ionic `:host` rule, even Tailwind's layered preflight: Ionic's ios
     // host values come back, and polish.css's restyling of ion-button/ion-card/ion-card-header goes.
     expect(rule(':where(.data-table) ion-button')).toMatch(/height: auto; margin: 4px 2px; text-transform: inherit; font-weight: 500; --border-radius: 6px/);
-    expect(rule(':where(.data-table) ion-button[fill="clear"]')).toMatch(/font-weight: normal; --color: var\(--ion-color-primary, #0054e9\)/);
+    expect(rule(':where(.data-table) ion-button[fill="clear"]')).toMatch(/font-weight: normal; --color: var\(--ion-color-primary, #0091ce\)/);
     expect(rule(':where(.data-table) ion-button > ion-icon[slot="start"]')).toBe('margin-inline-start: -0.3em;');
     // The table's ion-selects take its --border-radius (16px).
     expect(rule(':where(.data-table) ion-select')).toBe('--border-radius: inherit;');

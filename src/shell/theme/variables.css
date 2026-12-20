@@ -2,13 +2,14 @@
    Dark via .ion-palette-dark; per-component refinements live in polish.css. */
 
 :root {
-  /* ── Brand (primary) ── */
-  --ion-color-primary: #1496d6;
-  --ion-color-primary-rgb: 20, 150, 214;
+  /* ── Brand (primary): the blue of the logo. Every other blue of the theme is derived from it
+     (brand-blue.test.ts): pressed 12 % black and hover 10 % white, as Ionic's colour generator. ── */
+  --ion-color-primary: #0091ce;
+  --ion-color-primary-rgb: 0, 145, 206;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #1284bc;
-  --ion-color-primary-tint: #2ca1da;
+  --ion-color-primary-shade: #0080b5;
+  --ion-color-primary-tint: #1a9cd3;
 
   /* ── Neutral canvas ── */
   --ion-background-color: #f6f7f9;
@@ -145,7 +146,7 @@
      --ep-<colour>-text on --ep-<colour>-tint; both also read ≥ 4.5:1 on the card and the canvas.
      The tints are the brand colours washed over the card (12 %). Secondary text: --ep-text-muted
      (also on the step-100 surface of table headers). Always on, whatever the contrast switch. */
-  --ep-primary-tint: #e3f2fa;
+  --ep-primary-tint: #e0f2f9;
   --ep-primary-text: #0b5f8a;
   --ep-success-tint: #e5f2ea;
   --ep-success-text: #176b38;
@@ -156,9 +157,9 @@
   --ep-text-muted: #646b78;
 
   /* The brand blue (logo, brand accents) and its accessible twin, the primary of the 'aa' contrast
-     below (4.87:1 with white; the brand one is 3.3:1). */
-  --ep-primary-brand: #1496d6;
-  --ep-primary-accessible: #0e78ad;
+     below (5.57:1 with white; the brand one is 3.53:1). */
+  --ep-primary-brand: #0091ce;
+  --ep-primary-accessible: #006f9e;
 
   /* ── Colours of data: six series shared by the figure card (StatCard) and the charts ──
      Series 1 is the business palette's primary; 2 to 6 are fixed per mode, so a measure reads the
@@ -228,10 +229,11 @@
   /* Body text of ion-card in ios: without it Ionic falls back to #666 on #16181c, about 3:1. */
   --ion-color-step-600: #8b919d;
 
-  --ion-color-primary: #2aa6e4;
-  --ion-color-primary-rgb: 42, 166, 228;
-  --ion-color-primary-shade: #2592c9;
-  --ion-color-primary-tint: #3fafe7;
+  /* The brand, lightened to the first step where the dark ink reads 4.5:1 on it, pressed and hover. */
+  --ion-color-primary: #0093d1;
+  --ion-color-primary-rgb: 0, 147, 209;
+  --ion-color-primary-shade: #0081b8;
+  --ion-color-primary-tint: #1a9ed6;
 
   --ep-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
   --ep-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
@@ -244,7 +246,7 @@
   --ep-scrim: rgba(0, 0, 0, 0.6);
 
   /* Accessible text on dark: light text on a dark wash (14 % of the colour over the card). */
-  --ep-primary-tint: #192c38;
+  --ep-primary-tint: #132935;
   --ep-primary-text: #5bb8ea;
   --ep-success-tint: #1c2f27;
   --ep-success-text: #3fbf6e;
@@ -280,12 +282,12 @@
    keep their own colours (`:not([data-ep-palette])`). Specificity: like a palette, the light block
    (0,3,0) beats the base dark one, so its dark block (0,4,0) sets exactly the same tokens. */
 :root[data-ep-contrast='aa']:not([data-ep-palette]) {
-  --ion-color-primary: #0e78ad;
-  --ion-color-primary-rgb: 14, 120, 173;
+  --ion-color-primary: #006f9e;
+  --ion-color-primary-rgb: 0, 111, 158;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #0d6a98;
-  --ion-color-primary-tint: #127db3;
+  --ion-color-primary-shade: #00628b;
+  --ion-color-primary-tint: #1a7da8;
 
   --ion-color-success: #1b7a40;
   --ion-color-success-rgb: 27, 122, 64;
@@ -310,12 +312,12 @@
 }
 
 :root.ion-palette-dark[data-ep-contrast='aa']:not([data-ep-palette]) {
-  --ion-color-primary: #2aa6e4;
-  --ion-color-primary-rgb: 42, 166, 228;
+  --ion-color-primary: #0093d1;
+  --ion-color-primary-rgb: 0, 147, 209;
   --ion-color-primary-contrast: #0b0c0e;
   --ion-color-primary-contrast-rgb: 11, 12, 14;
-  --ion-color-primary-shade: #2592c9;
-  --ion-color-primary-tint: #3fafe7;
+  --ion-color-primary-shade: #0081b8;
+  --ion-color-primary-tint: #1a9ed6;
 
   --ion-color-success: #3fbf6e;
   --ion-color-success-rgb: 63, 191, 110;

@@ -120,7 +120,7 @@ function dismiss(): void {
 .inline-feedback {
   /* Overridable, Ionic style. Each tone sets the theme's pair of tint and AA text; the tint is
      washed over whatever surface holds the notice, so it reads as part of the page, not a box. */
-  --tone-tint: var(--ep-primary-tint, #e3f2fa);
+  --tone-tint: var(--ep-primary-tint, #e0f2f9);
   --tone-text: var(--ep-primary-text, #0b5f8a);
   --background-opacity: 55%;
   --color: var(--ep-text, var(--ion-text-color, #1c1b17));

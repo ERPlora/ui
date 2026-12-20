@@ -1,3 +1,6 @@
+/** The blue of the logo artwork: the ERPlora palette's primary, and the colour every other blue of it comes from. */
+export const BRAND_BLUE = '#0091ce';
+
 export const BRAND_PALETTE_IDS = [
   'erplora',
   'terracotta',
@@ -29,8 +32,8 @@ export const BRAND_PALETTES = [
     id: 'erplora',
     name: 'ERPlora',
     description: 'Azul de plataforma sobre un lienzo neutro.',
-    light: { primary: '#1496d6', canvas: '#f6f7f9', ink: '#1a1c20' },
-    dark: { primary: '#2aa6e4', canvas: '#0b0c0e', ink: '#f4f5f7' },
+    light: { primary: BRAND_BLUE, canvas: '#f6f7f9', ink: '#1a1c20' },
+    dark: { primary: '#0093d1', canvas: '#0b0c0e', ink: '#f4f5f7' },
   },
   {
     id: 'terracotta',

@@ -1,10 +1,11 @@
 /* Logo tokens mapped to the Hub's Ionic theme (Cloud defines them in another sheet).
-   --ink/--brand feed the modules+hub; --font-display the wordmark. Self-contained. */
+   --ink/--brand feed the modules+hub; --font-display the wordmark. Self-contained. The hub is the
+   brand blue in every palette and mode, like the logo artwork: the mark is not themed. */
 .erp-logo,
 .erp-lockup,
 .erp-wordmark {
   --ink: var(--ion-text-color);
-  --brand: var(--ion-color-primary);
+  --brand: var(--ep-primary-brand);
   --font-display: var(--ion-font-family);
 }
 

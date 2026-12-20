@@ -504,7 +504,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
   --control-border: color-mix(in srgb, var(--color) 22%, transparent);
   --header-background: var(--ion-color-step-100, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.04));
   --row-hover: var(--ion-color-step-50, rgba(var(--ion-text-color-rgb, 24, 24, 27), 0.03));
-  --primary: var(--ion-color-primary, #3880ff);
+  --primary: var(--ion-color-primary, #0091ce);
   --primary-contrast: var(--ion-color-primary-contrast, #ffffff);
   --border-radius: 16px;
   --font: var(--ion-font-family, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
