@@ -123,6 +123,14 @@ describe('Combo: static options', () => {
     expect(popover(own).get('[data-testid="country-empty"]').text()).toBe('No matches');
   });
 
+  it('with nothing to offer and no text of the page’s own, the list says «No matches»', async () => {
+    const w = mountCombo({ options: [] });
+    await settle();
+    await field(w).trigger('click');
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No matches');
+  });
+
   it('with nothing to offer, the page’s own empty text says why, before and after typing', async () => {
     const w = mountCombo({ options: [], emptyLabel: 'No countries yet. Add them in Settings.' });
     await settle();
