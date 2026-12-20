@@ -93,6 +93,19 @@ describe('createShell', () => {
     expect(reached).toBe(0);
   });
 
+  it('stops a tap inside a dialog Ionic is closing, which still takes taps while it slides away', async () => {
+    await boot();
+    const dialog = document.createElement('ion-modal');
+    const add = dialog.appendChild(document.createElement('button'));
+    document.body.append(dialog);
+    let taps = 0;
+    add.addEventListener('click', () => (taps += 1));
+    dialog.dispatchEvent(new CustomEvent('willDismiss', { bubbles: true, composed: true }));
+    add.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1 }));
+    dialog.remove();
+    expect(taps).toBe(0);
+  });
+
   it('hands the Trusted Types policy the script origins the project trusts; none by default', async () => {
     const scriptOrigins = () => (calls.find(([name]) => name === 'installTrustedTypesPolicy')?.[1] as unknown[])[2];
     await boot();
