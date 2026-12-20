@@ -61,6 +61,17 @@ describe('offBrandFallbacks', () => {
     ]);
   });
 
+  it('takes for an --ep-primary alias the theme does not declare the value of the Ionic token it stands for', async () => {
+    tree.put(
+      'alias.css',
+      `.a { color: var(--ep-primary, ${BRAND_BLUE}); background: var(--ep-primary-contrast, #fff); }\n.b { color: var(--ep-primary, #1496d6); }`,
+    );
+
+    expect((await offBrandFallbacks({ root: tree.root, sources: ['*.css'] })).offBrand).toEqual([
+      { file: 'alias.css', line: 2, token: '--ep-primary', fallback: '#1496d6' },
+    ]);
+  });
+
   it('leaves a fallback that is another token, and the tokens of other colours', async () => {
     tree.put('y.css', '.a { color: var(--ion-color-primary-shade, var(--ion-color-primary)); border-color: var(--ion-color-success, #3880ff); }');
 

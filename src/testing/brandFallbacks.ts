@@ -51,9 +51,14 @@ function themeValues(): Map<string, Set<string>> {
   return values;
 }
 
+/** What `token` may fall back to: the theme's value, or for an `--ep-primary` alias the theme does not declare (the
+ *  public web's `--ep-primary-contrast`), the value of the Ionic token it stands for. */
+const acceptedFor = (token: string, values: Map<string, Set<string>>): Set<string> | undefined =>
+  values.get(token) ?? values.get(token.replace(/^--ep-primary/, '--ion-color-primary'));
+
 function offBrandIn(file: string, text: string, values: Map<string, Set<string>>): OffBrandFallback[] {
   return [...text.matchAll(FALLBACK)]
-    .filter(([, token, fallback]) => !values.get(token)?.has(normal(fallback)))
+    .filter(([, token, fallback]) => !acceptedFor(token, values)?.has(normal(fallback)))
     .map((match) => ({
       file,
       line: text.slice(0, match.index).split('\n').length,
