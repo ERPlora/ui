@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { BLACK, WHITE, colour, contrast, plain, themes, vars, type Rgb } from '../../components/__tests__/themeContrast';
-import { offBrandFallbacks } from '../../testing/brandFallbacks';
+import { offBrandBlues } from '../../testing/brandBlues';
 import { BRAND_BLUE, BRAND_PALETTES } from '../brandbook';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -125,6 +125,6 @@ describe('the brand blue', () => {
   });
 
   it('is the only blue the library writes by hand as the fallback of a primary token', async () => {
-    expect(await offBrandFallbacks({ root: ROOT, sources: ['src/**/*.vue', 'src/**/*.css'] })).toEqual({ offBrand: [], emptyGlobs: [] });
+    expect(await offBrandBlues({ root: ROOT, sources: ['src/**/*.vue', 'src/**/*.css'] })).toEqual({ offBrand: [], emptyGlobs: [] });
   });
 });

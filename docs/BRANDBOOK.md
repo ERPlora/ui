@@ -48,11 +48,12 @@ vez en `src/shell/theme/erplora-logo.css` mediante `.erp-logo`; el lockup añade
   superficies: `--ion-card-background`; separadores: `--ep-border`.
 - Sobre tintes usar los pares `--ep-<estado>-tint` y `--ep-<estado>-text`. En una paleta opcional el
   tinte y el texto de primario se derivan de su propio color, nunca vuelven al azul ERPlora.
-- Los valores hexadecimales viven en el catálogo y en las hojas de tema. El fallback literal de un
-  token primario (`var(--ion-color-primary, …)`, `var(--ep-primary-tint, …)`) repite el valor del tema y
-  nunca es otro azul: `offBrandFallbacks` de `@erplora/ui/testing` lo comprueba en la librería, el Hub y
-  el SaaS. Logos, imágenes, gráficos categóricos y documentos
-  impresos conservan sus colores funcionales documentados.
+- Los valores hexadecimales viven en el catálogo y en las hojas de tema. Fuera de ellas, un token
+  primario escrito a mano, como respaldo (`var(--ion-color-primary, …)`) o declarado
+  (`--ep-primary: …` en una hoja propia), repite un valor del tema en claro, en oscuro o con el contraste
+  `aa`, y nunca es otro azul; tampoco se escribe en ningún sitio un azul que el tema ya no usa.
+  `offBrandBlues` de `@erplora/ui/testing` lo comprueba en la librería, el Hub y el SaaS. Logos, imágenes,
+  gráficos categóricos y documentos impresos conservan sus colores funcionales documentados.
 
 ### Azul de marca
 
