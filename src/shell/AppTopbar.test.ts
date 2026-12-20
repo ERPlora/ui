@@ -459,7 +459,8 @@ describe('AppTopbar: on a narrow page, two or more actions fold into «More acti
 
   it('stops measuring itself when it leaves: a bar that is gone never folds or unfolds again', async () => {
     const wrapper = await mountBar(actions('edit', 'done'), DESK);
-    expect(barWidth.observed()).toBe(1);
+    // Its page, and its title with its toolbar.
+    expect(barWidth.observed()).toBe(3);
     wrapper.unmount();
     expect(barWidth.observed()).toBe(0);
   });
