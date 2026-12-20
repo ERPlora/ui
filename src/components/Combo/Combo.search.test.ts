@@ -39,32 +39,29 @@ describe('Combo: asking the server (search)', () => {
     expect(optionLabels(w)).toEqual(['España', 'Francia']);
   });
 
-  it('a text the server finds nothing for says «No matches» when the list had options, not the page’s empty text', async () => {
-    const search = vi.fn((query: string) => Promise.resolve(query ? [] : COUNTRIES));
+  /** A combo asking `search`, opened and then given `text`, each answered: what its empty list says at each step. */
+  async function emptyAfterOpeningAndTyping(search: (query: string) => Promise<ComboOption[]>, text: string): Promise<string[]> {
     const w = mountCombo({ options: undefined, search, emptyLabel: 'No countries yet. Add them in Settings.' });
     await settle();
-    await field(w).trigger('click');
-    vi.advanceTimersByTime(150);
-    await settle();
-    expect(optionLabels(w)).toHaveLength(4);
-    await typeIn(w, 'zz');
-    vi.advanceTimersByTime(150);
-    await settle();
-    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No matches');
+    const said: string[] = [];
+    for (const step of [() => field(w).trigger('click'), () => typeIn(w, text)]) {
+      await step();
+      vi.advanceTimersByTime(150);
+      await settle();
+      const empty = popover(w).find('[data-testid="country-empty"]');
+      said.push(empty.exists() ? empty.text() : '');
+    }
+    return said;
+  }
+
+  it('a text the server finds nothing for says «No matches» when the list had options, not the page’s empty text', async () => {
+    const said = await emptyAfterOpeningAndTyping((query) => Promise.resolve(query ? [] : COUNTRIES), 'zz');
+    expect(said).toEqual(['', 'No matches']);
   });
 
   it('when the server has nothing to offer at all, its own empty text stays while typing', async () => {
-    const search = vi.fn(() => Promise.resolve([]));
-    const w = mountCombo({ options: undefined, search, emptyLabel: 'No countries yet. Add them in Settings.' });
-    await settle();
-    await field(w).trigger('click');
-    vi.advanceTimersByTime(150);
-    await settle();
-    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
-    await typeIn(w, 'zz');
-    vi.advanceTimersByTime(150);
-    await settle();
-    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
+    const said = await emptyAfterOpeningAndTyping(() => Promise.resolve([]), 'zz');
+    expect(said).toEqual(['No countries yet. Add them in Settings.', 'No countries yet. Add them in Settings.']);
   });
 
   it('an older answer that arrives late never replaces a newer one', async () => {
