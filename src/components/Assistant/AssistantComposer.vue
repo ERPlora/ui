@@ -1,23 +1,19 @@
 <script setup lang="ts">
-// The assistant's box (`MessageComposer`), with its microphone, the files it reads and «Stop» while it answers. A
-// refusal (type, size, microphone, an empty or offline dictation) is one line above the box until the next try. A dictation is heard
-// by the browser itself and lands in the box after what was written; it is never sent by itself. What is written outlives
-// the panel (it is the assistant's `draft`).
+// The assistant's box (`MessageComposer`), with the files it reads and «Stop» while it answers. A refused file (type or
+// size) is one line above the box until the next try. What is written outlives the panel (it is the assistant's `draft`).
 import { IonButton, IonIcon } from '@ionic/vue';
 import { computed, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { base64Of, MessageComposer } from '../MessageComposer';
-import type { DictationProblem } from './dictation';
-import DictateButton from './DictateButton.vue';
 import { ASSISTANT_ICONS } from './icons';
 import { assistantConfig } from './config';
-import { acceptOf, browserVoice, bytesOf, fileProblem, mimeOf, type Problem, type VoiceEnv } from './input';
+import { acceptOf, bytesOf, fileProblem, mimeOf, type Problem } from './input';
 import { useAssistant } from './state';
 import { openPageContext } from './useAssistantPageContext';
 
-const props = withDefaults(defineProps<{ offline: boolean; voice?: VoiceEnv }>(), { voice: () => browserVoice() });
+const props = defineProps<{ offline: boolean }>();
 
 const { t } = useI18n({ useScope: 'global' });
 const assistant = useAssistant();
@@ -59,10 +55,6 @@ async function attach(picked: File[]): Promise<void> {
 
 function remove(index: number): void {
   state.files.splice(index, 1);
-}
-
-function sayVoice(reason: DictationProblem | null): void {
-  problem.value = reason ? { key: `assistant.voice.${reason}`, values: {} } : null;
 }
 </script>
 
@@ -122,14 +114,6 @@ function sayVoice(reason: DictationProblem | null): void {
           </button>
         </li>
       </ul>
-    </template>
-    <template #tools>
-      <DictateButton
-        testid="assistant-mic"
-        :voice="voice"
-        :disabled="state.busy"
-        @problem="sayVoice"
-      />
     </template>
     <template
       v-if="state.busy"

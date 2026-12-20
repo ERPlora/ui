@@ -39,12 +39,9 @@ describe("@erplora/ui/components", () => {
       "createAssistant",
       "installAssistant",
       "forgetAssistant",
-      "useDictation",
       "assistantMessages",
       "fieldText",
       "fieldLines",
-      "ASSISTANT_ICONS",
-      "browserVoice",
       "formatMoney",
       "formatQuantity",
     ]) {

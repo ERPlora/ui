@@ -1,5 +1,5 @@
 // The assistant's chat, the same for the Hub and the SaaS (each with its own tools): the panel, its topbar button, the
-// conversation's state, dictation and the card's words. The host configures it once when it boots
+// conversation's state and the card's words. The host configures it once when it boots
 // (`configureAssistant`) and merges its words (`assistantMessages`) into its catalogues.
 export { default as AssistantButton } from './AssistantButton.vue';
 export { default as AssistantEmpty } from './AssistantEmpty.vue';
@@ -15,13 +15,7 @@ export type {
   AssistantToolFile,
   AssistantUsage,
 } from './config';
-export { default as DictateButton } from './DictateButton.vue';
-export { useDictation } from './dictation';
-export type { Dictation, DictationOptions, DictationProblem } from './dictation';
 export type { Bubble, ChatMessage } from './history';
-export { ASSISTANT_ICONS } from './icons';
-export { browserVoice } from './input';
-export type { VoiceEnv } from './input';
 export { assistantMessages } from './messages';
 export { pageReply } from './pageReply';
 export type { AssistantPageReceipt, AssistantReceiptLink, PageReplyParts } from './pageReply';
@@ -33,6 +27,4 @@ export { useAssistantPageContext } from './useAssistantPageContext';
 export type { AssistantPageContext } from './useAssistantPageContext';
 export { useAssistantPageTools } from './useAssistantPageTools';
 export { usePageAssistant } from './usePageAssistant';
-export { languageOf } from './voices';
-export type { AssistantLanguage } from './voices';
 export { default as AssistantWriting } from './AssistantWriting.vue';

@@ -26,7 +26,6 @@ import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
 import { useAssistant } from './state';
 import { openPageContext } from './useAssistantPageContext';
-import { useReadAloud } from './useReadAloud';
 
 defineSlots<{
   /** The host's empty conversation: `setup` when the panel was opened for the setup; `ask` sends a question. */
@@ -237,11 +236,6 @@ function signIn(): void {
   window.location.reload();
 }
 
-const { canSpeak, speaking, failedRead, listen } = useReadAloud({
-  open: () => state.open,
-  nameOf,
-});
-
 onBeforeUnmount(() => {
   wideQuery?.removeEventListener?.('change', onWide);
   window.removeEventListener('online', onConnection);
@@ -345,16 +339,12 @@ onBeforeUnmount(() => {
           :app-name-of="appNameOf"
           :plan-offer="planOffer"
           :plan-url="planUrl"
-          :can-speak="canSpeak"
           :can-report="canReport"
-          :speaking="speaking === bubble.id"
-          :listen-failed="failedRead === bubble.id"
           @go="go"
           @retry="assistant.retry()"
           @new-conversation="assistant.newConversation()"
           @sign-in="signIn"
           @report="reporting = bubble"
-          @listen="listen(bubble)"
           @open-plan="openPlan"
         >
           <AssistantPageReceipt
