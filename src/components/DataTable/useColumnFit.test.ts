@@ -476,7 +476,6 @@ describe('useColumnFit: how wide each column in the table is', () => {
   it('tells the columns in the table whose cells do not show whole, and none while the box is not laid out', async () => {
     const tightOf = async (px: number) => {
       width = px;
-      // A price as wide as its column: a shorter one would lend the SKU the room it does not use.
       const wrapper = await mounted({ columns: IDENTITY, values: [{ sku: 'SKU-100045-A', price: '1.234,00 €' }] });
       return JSON.parse(wrapper.attributes('data-tight') ?? '[]');
     };
