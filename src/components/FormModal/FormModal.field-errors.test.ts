@@ -65,6 +65,23 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(byTestId('name')?.classList.contains('ion-invalid')).toBe(true);
   });
 
+  it('`ranges`: the reason under one end goes when the person types in the other end (a maximum below the minimum)', async () => {
+    const below = 'The maximum cannot be below the minimum.';
+    mountModal({ error: { ...REFUSED, fields: { max: below } }, ranges: [['min', 'max']] } as Partial<Props>, {
+      default: (props) => {
+        const errors = props.fieldErrors as FieldErrors;
+        return [ionField(IonInput, 'min', errors.min, { name: 'min' }), ionField(IonInput, 'max', errors.max, { name: 'max' })];
+      },
+    });
+    await settle();
+    expect(errorTextOf('max')).toBe(below);
+
+    await fire(nativeInput('min'), typed());
+
+    expect(errorTextOf('max')).toBeFalsy();
+    expect(byTestId('max')?.classList.contains('ion-invalid')).toBe(false);
+  });
+
   it('goes away as soon as the person types in a textarea (its keystroke lands on the native textarea)', async () => {
     const { seen } = mountFields({ ...REFUSED, fields: { message: 'Too long.', email: 'Not a valid email.' } }, (errors) => [
       ionField(IonTextarea, 'message', errors.message),
