@@ -71,7 +71,7 @@ describe('columnWidths: a column whose content is shorter than its minimum gives
     // A phone 10 px short: the time has 26 px spare and the party 32.
     const widths = columnWidths({
       availablePx: 128 + 88 * 3,
-      columns: [name(160, 128), data('time', 88, 62), data('phone', 88, 98), data('party', 88, 56)],
+      columns: [name(128, 128), data('time', 88, 62), data('phone', 88, 98), data('party', 88, 56)],
       firstTakesRest: true,
     });
     expect(widths).toEqual({ time: 83, phone: 98, party: 82 });
@@ -81,6 +81,30 @@ describe('columnWidths: a column whose content is shorter than its minimum gives
     const widths = columnWidths({ availablePx: 128 + 88, columns: [name(70, 128), data('phone', 88, 121)], firstTakesRest: true });
     expect(widths).toEqual({ phone: 121 });
     expect(firstOf(128 + 88, widths)).toBe(95);
+  });
+
+  // Online bookings beside the assistant: «Carmen Olmedo Villa…» while the time kept 88 px for «10:45».
+  it('a name that would be cut takes what the others do not use', () => {
+    const widths = columnWidths({ availablePx: 184 + 88 + 88, columns: [name(210), data('date', 88, 91), data('time', 88, 60)], firstTakesRest: true });
+    expect(widths).toEqual({ date: 91, time: 60 });
+    expect(firstOf(184 + 88 + 88, widths)).toBe(209);
+  });
+
+  // Taxes › Categories on a desk: a description stopped at 20rem with «…» while the name had room to spare.
+  it('a long text grows past its maximum into the room the name does not need, and the name keeps the rest', () => {
+    const widths = columnWidths({ availablePx: 1000, columns: [name(300), data('notes', 88, 600, 320)], firstTakesRest: true });
+    expect(widths).toEqual({ notes: 600 });
+    expect(firstOf(1000, widths)).toBe(400);
+    expect(columnWidths({ availablePx: 800, columns: [name(300), data('notes', 88, 600, 320)], firstTakesRest: true })).toEqual({ notes: 500 });
+  });
+
+  it('lends a long text past its maximum what the others do not use, once they all show whole', () => {
+    const widths = columnWidths({
+      availablePx: 184 + 88 + 320,
+      columns: [name(150), data('time', 88, 60), data('notes', 88, 600, 320)],
+      firstTakesRest: true,
+    });
+    expect(widths).toEqual({ time: 60, notes: 382 });
   });
 
   it('keeps every column as it was while nothing would be cut', () => {
@@ -104,8 +128,9 @@ describe('columnWidths: a column whose content is shorter than its minimum gives
       const firstTakesRest = next(2) === 0;
       const widths = columnWidths({ availablePx, columns, firstTakesRest });
       const width = (column: WidthColumn): number => (column === first ? firstOf(availablePx, widths) : widths[column.key]);
-      const wants = (column: WidthColumn): number => Math.min(column.needPx, column.maxPx ?? Number.POSITIVE_INFINITY);
-      const cut = columns.slice(1).filter((column) => column.needPx > 0 && width(column) < wants(column) - 1);
+      // A column past its maximum is cut too, while the name's need is known: unknown, the name takes the rest.
+      const wants = (column: WidthColumn): number => (first.needPx > 0 ? column.needPx : Math.min(column.needPx, column.maxPx ?? Number.POSITIVE_INFINITY));
+      const cut = columns.filter((column) => column.needPx > 0 && width(column) < wants(column) - columns.length);
       if (!cut.length) continue;
       const spare = columns.filter((column) => column.needPx > 0 && width(column) > column.needPx + columns.length);
       expect(spare.map((column) => column.key), `run ${run}: ${cut.map((column) => column.key).join(', ')} cut`).toEqual([]);
