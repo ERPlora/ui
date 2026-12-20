@@ -43,6 +43,20 @@ describe('TopbarButton (an action of the bar whose icon says it)', () => {
     expect(pressed).toBe(1);
   });
 
+  // «Make general» and «Deactivate» of a tariff: their icons do not say them alone, and they open a dialog.
+  it('with `showLabel` its label shows beside its icon in the bar too, and in «⋮» it still acts once the menu has gone', async () => {
+    const MAKE = { icon: 'ion:star-outline', label: 'Make general', 'data-testid': 'default', showLabel: true };
+    const button = mount(TopbarButton, { props: MAKE }).get('[data-testid="default"]');
+    expect([button.text(), button.getComponent(HubIcon).attributes('slot'), button.attributes('title')]).toEqual(['Make general', 'start', undefined]);
+    let pressed = 0;
+    const { wrapper, menuGone } = inTheMenu(MAKE as unknown as typeof BIN, () => (pressed += 1));
+    const row = wrapper.get('[data-testid="default"]');
+    expect([row.text(), row.getComponent(HubIcon).attributes('slot')]).toEqual(['Make general', 'start']);
+    await row.trigger('click');
+    menuGone();
+    expect(pressed).toBe(1);
+  });
+
   it('a toggle says whether it is on, and takes its colour', () => {
     const on = mount(TopbarButton, { props: { ...BIN, pressed: true, color: 'primary' } }).get('[data-testid="bin"]');
     // Ionic takes its colour as a property of the element, not as an attribute.

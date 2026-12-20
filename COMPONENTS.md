@@ -633,8 +633,8 @@ habla de un sitio concreto de la pantalla → en línea.
 `import { TopbarButton } from '@erplora/ui/shell'`
 - **Para qué sirve:** una acción de la barra cuyo icono se entiende solo (la papelera de un detalle, el asistente): en la barra, el icono solo, con su etiqueta como nombre accesible y como título; dentro del «⋮» de la barra en una pantalla estrecha, una fila con su icono y su texto, como las demás opciones de un menú, que actúa cuando el menú ya se ha ido (un diálogo abierto mientras el menú se va pierde el teclado).
 - **Úsalo cuando** una acción va en el slot `actions` de `AppPage` (o de `AppTopbar`), o es la pieza de barra del proyecto, y su icono dice lo que hace.
-- **No lo uses cuando** el icono no lo dice solo («Guardar», «Ver planes») → un `ion-button` con su texto; es una acción de una fila de lista → las acciones de `DataTable`.
-- **API:** props `icon` (`juego:nombre` registrado), `label`, `color`, `pressed` (lo hace un interruptor que dice si está encendido con `aria-pressed`; sin él no lo dice); evento `press`; sus demás atributos (`data-testid`, una clase) van al botón.
+- **No lo uses cuando** el icono no lo dice solo y no hay icono que la acompañe («Guardar», «Ver planes») → un `ion-button` con su texto (con un icono que la acompaña, `showLabel`); es una acción de una fila de lista → las acciones de `DataTable`.
+- **API:** props `icon` (`juego:nombre` registrado), `label`, `color`, `pressed` (lo hace un interruptor que dice si está encendido con `aria-pressed`; sin él no lo dice), `showLabel` (para la acción cuyo icono no se entiende solo, como «Hacer general» de una tarifa: en la barra pinta también su texto junto al icono, sin título; en el «⋮» es la misma fila de siempre); evento `press`; sus demás atributos (`data-testid`, una clase) van al botón.
 - **Ionic:** `ion-button`, con `HubIcon`.
 
 ### `ViewTabs`, `useViewQuery`
