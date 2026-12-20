@@ -106,6 +106,21 @@ describe('createShell', () => {
     expect(taps).toBe(0);
   });
 
+  it('opens the long list of a field low on the screen over the field, never squeezed into a strip at its foot', async () => {
+    await boot();
+    const screen = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(720);
+    const products = document.body.appendChild(document.createElement('ion-select'));
+    vi.spyOn(products, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 600, 400, 56));
+    const list = document.body.appendChild(document.createElement('ion-popover'));
+    list.className = 'select-popover';
+    Object.assign(list, { event: { target: products, detail: { ionShadowTarget: products } } });
+    list.dispatchEvent(new CustomEvent('ionPopoverWillPresent', { bubbles: true, composed: true }));
+    products.remove();
+    list.remove();
+    screen.mockRestore();
+    expect(list.style.getPropertyValue('--max-height')).toBe('568px');
+  });
+
   it('hands the Trusted Types policy the script origins the project trusts; none by default', async () => {
     const scriptOrigins = () => (calls.find(([name]) => name === 'installTrustedTypesPolicy')?.[1] as unknown[])[2];
     await boot();
