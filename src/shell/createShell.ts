@@ -49,6 +49,7 @@ import './theme/global.css';
 
 import type { ActionNoticeSource } from './action-center/types';
 import AppRoot from './App.vue';
+import { stopClicksOnClosingOverlays } from './boot/closing-overlays';
 import { stopGhostClicks } from './boot/ghost-clicks';
 import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
 import { installTrustedTypesPolicy } from './boot/trusted-types.boot';
@@ -138,6 +139,8 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   stopClicksOnDisabledButtons(document);
   // A tablet's repeated tap never reaches what the first tap put under the finger (a sheet that shrank, a list that moved).
   stopGhostClicks(document);
+  // A dialog Ionic is closing still takes taps while it slides away: a tablet's repeated tap never reaches it.
+  stopClicksOnClosingOverlays(document);
 
   const i18n = createShellI18n({
     locale: options.session.value?.language ?? document.documentElement.lang,

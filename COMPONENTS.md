@@ -156,6 +156,13 @@ del TPV no lleva «Hablar» y cobrar no lleva «Cobrar».
   control sigue sin llegar.
   El clic que un `<label>` pasa a su campo (una casilla, un selector de archivo) llega con la hora del toque que lo
   hizo: es el mismo toque y pasa.
+- **Una ventana que se está cerrando no recibe toques.** Ionic deja en pantalla la ventana, el menú o el aviso que
+  cierra mientras se desliza, y su contenido sigue recibiendo toques; una tableta ocupada con lo que hizo el primer
+  toque atiende el segundo antes de que la ventana se mueva, y llegaba al mismo botón: «Añadir» de una ficha que la
+  cierra sin mandar nada (un plato en la página de la mesa) lo añadía dos veces. Desde que Ionic empieza a cerrarla
+  (`willDismiss`) hasta que se va (`didDismiss`) o se vuelve a abrir (`willPresent`), `createShell` para todo toque
+  dentro de ella antes de que lo vea nadie (`src/shell/boot/closing-overlays.ts`), en cualquier pantalla, también en
+  las que el negocio da a sus clientes sin sesión.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
