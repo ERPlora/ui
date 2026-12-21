@@ -158,12 +158,13 @@ describe('useFormRefusal', () => {
     expect(seen.at(-1)).toEqual({ opens: 'Required.', closes: 'Required.' });
   });
 
-  it('the reason of the whole form (`__all__`) is no field: no change takes it away', async () => {
+  it('the reason of the whole form (`__all__`) goes with any change: nothing tells which one corrects it', async () => {
     const { seen } = mountForm(refusal({ __all__: 'The end cannot be before the start.' }), (errors) => [
       h('div', [h('input', { 'data-testid': 'end' }), errors.__all__ ? h('p', errors.__all__) : null]),
     ]);
-    await fire(byTestId('end'));
     expect(seen.at(-1)).toEqual({ __all__: 'The end cannot be before the start.' });
+    await fire(byTestId('end'));
+    expect(seen.at(-1)).toEqual({});
   });
 
   it("a search in a field's own popover is no change of the form", async () => {

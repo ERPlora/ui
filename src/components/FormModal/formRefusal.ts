@@ -6,7 +6,7 @@
 // the other end can correct it too.
 import { toValue, watch, type MaybeRefOrGetter } from 'vue';
 
-import { CONTROLS, FIELD_HOSTS, nameOf, shownMessageOf, writerOf } from './formFields';
+import { CONTROLS, FIELD_HOSTS, nameOf, namesIn, shownMessageOf, writerOf } from './formFields';
 import { isAbout, otherEndsOf, useRefusal, type Ranges, type Refusal, type UseRefusalOptions } from './refusal';
 import type { FormModalError } from './types';
 
@@ -16,9 +16,6 @@ export interface FormRefusalOptions extends UseRefusalOptions {
   /** The names of the ends of each range the server judges (`[['min_choices', 'max_choices']]`). */
   ranges?: MaybeRefOrGetter<Ranges | undefined>;
 }
-
-/** The controls whose `name` says which refused field a change is about; a group says it by `useGroupChange`. */
-const NAMED = `${CONTROLS}, fieldset, output`;
 
 /** A text field says on blur, by `ionChange`, what its `input` already told: after Enter sent the form, leaving the
  *  field corrects nothing. */
@@ -30,9 +27,6 @@ function candidatesOf(target: Element): Element[] {
   const inside = target.querySelectorAll(FIELD_HOSTS);
   return [target.closest(FIELD_HOSTS), target, inside.length === 1 ? inside[0] : null].filter((el): el is Element => !!el);
 }
-
-/** The names the controls of the form carry. */
-const namesIn = (root: Element): Set<string | null> => new Set([...root.querySelectorAll(NAMED)].map(nameOf));
 
 /** The refused fields the changed control is: by its own `name`, with the items of the list typed in it that have no
  *  control of their own; else by the reason it shows, when no other refused field has those words (two fields saying
