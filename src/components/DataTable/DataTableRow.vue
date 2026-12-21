@@ -5,7 +5,7 @@
 import { IonCheckbox, IonIcon } from '@ionic/vue';
 import { computed } from 'vue';
 
-import { keepsTextWhole, stopsRowOpen } from './cellTypes';
+import { isPlainText, keepsTextWhole, stopsRowOpen } from './cellTypes';
 import DataTableCell from './DataTableCell.vue';
 import DataTableRowActions from './DataTableRowActions.vue';
 import type { DataTableCellSlot } from './props';
@@ -45,6 +45,10 @@ const expandName = computed(() => {
   return props.title ? label('rowAction', { action, name: props.title }) : action;
 });
 const alignClass = (column: DataTableColumn<T>) => (column.align ? `data-table__cell--${column.align}` : undefined);
+/** The last column beside the name stays when its text does not fit (`useColumnFit`): it breaks between words, as the
+ *  name does, rather than end in «…», which a tablet gives no title to read whole. */
+const wraps = (column: DataTableColumn<T>, index: number): boolean =>
+  index === 1 && props.shown.length === 2 && props.tight.has(column.key) && isPlainText(column);
 
 function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
   if (stopsRowOpen(column)) event.stopPropagation();
@@ -86,7 +90,7 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
       :key="column.key"
       :scope="index === 0 ? 'row' : undefined"
       :data-column="column.key"
-      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0, 'data-table__cell--whole': keepsTextWhole(column), 'data-table__cell--date': column.cellType === 'date' }]"
+      :class="['data-table__cell', alignClass(column), { 'data-table__cell--identity': index === 0, 'data-table__cell--whole': keepsTextWhole(column), 'data-table__cell--date': column.cellType === 'date', 'data-table__cell--wraps': wraps(column, index) }]"
       @click="onCellClick($event, column)"
     >
       <DataTableCell
@@ -169,6 +173,8 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 .data-table__row > .data-table__cell--actions { padding-inline-start: 8px; padding-inline-end: 0; text-align: right; }
 .data-table__row > .data-table__cell--identity { padding-inline: 4px; }
 .data-table__cell--identity :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+.data-table__cell--wraps :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+[data-measuring] .data-table__cell--wraps :deep(.data-table__text) { white-space: nowrap; }
 .data-table__row--expanded { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 @media (hover: hover) {
   .data-table__row:hover { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
