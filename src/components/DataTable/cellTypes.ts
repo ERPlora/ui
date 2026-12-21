@@ -52,9 +52,9 @@ export function isPlainText<T>(column: DataTableColumn<T>): boolean {
 }
 
 /** A column whose text is never cut, by «…» or not, since a tablet shows no title to read it whole: a figure, a day with
- *  its time or a plain text. It keeps the width of its widest text, and a less important column leaves first; a text
- *  that does not fit even beside the name alone waits under the row, where it shows whole. Only a text longer than a
- *  column grows (a description, a message) is shortened, as a mail list shortens its preview. */
+ *  its time or a plain text. It keeps the width of its widest text, and a less important column leaves first, to be
+ *  read whole under the row. Only a text longer than a column grows (a description, a message) is shortened, as a mail
+ *  list shortens its preview, and one beside the name with no room left even so, as on a phone. */
 export function keepsTextWhole<T>(column: DataTableColumn<T>): boolean {
   return isFigure(column) || isPlainText(column);
 }

@@ -448,13 +448,19 @@ describe('useColumnFit: a text shows whole in the table or waits under the row',
     wrapper.unmount();
   });
 
-  it('a text that does not fit beside the name, even alone, waits under the row, where it reads whole', async () => {
+  it('beside the name, the last column stays: a text takes what the name leaves at its minimum and what its names do not use', async () => {
     const columns = [COLUMNS[0], COLUMNS[1]];
-    // A phone's row: the name, the arrow and 80px the text would need 208 of.
-    box.width = 128 + 80 + 52 + EXPAND_CELL_PX;
-    const wrapper = await mounted({ columns, values: [{ sku: TABLE }] }, { onPage: true });
-    expect(fitOf(wrapper)).toEqual({ shown: ['name'], hidden: ['sku'] });
-    wrapper.unmount();
+    // A phone's row: 236px for the name's 128 and the table's 208. The name «Té» uses 16 of its 128, so the table
+    // shows whole; «Hamburguesa» uses 88, and the table keeps 148 of its 208, cut, but in the table.
+    box.width = 52 + 236;
+    const short = await mounted({ columns, names: ['Té'], values: [{ sku: TABLE }] }, { onPage: true });
+    expect(fitOf(short)).toEqual({ shown: ['name', 'sku'], hidden: [] });
+    expect([widthsOf(short), tightOf(short)]).toEqual([{ sku: 208 }, []]);
+    short.unmount();
+    const long = await mounted({ columns, names: ['Hamburguesa'], values: [{ sku: TABLE }] }, { onPage: true });
+    expect(fitOf(long)).toEqual({ shown: ['name', 'sku'], hidden: [] });
+    expect([widthsOf(long), tightOf(long)]).toEqual([{ sku: 148 }, ['sku']]);
+    long.unmount();
   });
 
   it('a text longer than a column grows, a description, keeps 20rem and the table shortens the rest with «…»', async () => {
