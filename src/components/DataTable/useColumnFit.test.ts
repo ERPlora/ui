@@ -4,15 +4,13 @@ import { nextTick } from 'vue';
 
 import type { DataTableColumn } from './types';
 import { EXPAND_CELL_PX } from './useColumnFit';
-import { mockResizeObserver } from '../../testing/dataTable';
-import { ALL, box, COLUMNS, fitOf, Host, mounted, resize } from './__tests__/column-fit-host';
+import { ALL, box, COLUMNS, fitOf, Host, layOut, measureText, mounted, resize } from './__tests__/column-fit-host';
 
 
 describe('useColumnFit: which columns fit the box the rows have', () => {
   beforeEach(() => {
     box.width = 0;
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    layOut();
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -109,8 +107,7 @@ const TWO_ICONS_ESTIMATE = { buttons: cellPx([44, 44]), folded: cellPx([44]) };
 
 describe('useColumnFit: the name on a phone', () => {
   beforeEach(() => {
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    layOut();
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -129,8 +126,7 @@ describe('useColumnFit: the name on a phone', () => {
 
 describe('useColumnFit: no column breaks inside a word', () => {
   beforeEach(() => {
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    layOut();
     vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
       return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
     });
@@ -170,8 +166,7 @@ describe('useColumnFit: no column breaks inside a word', () => {
 describe('useColumnFit: the row actions', () => {
   beforeEach(() => {
     box.width = 0;
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    layOut();
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
       return Number(this.dataset.w ?? 0);
     });
@@ -282,8 +277,7 @@ describe('useColumnFit: how wide each column in the table is', () => {
   const widthsOf = (wrapper: ReturnType<typeof mount>): Record<string, number> => JSON.parse(wrapper.attributes('data-widths') ?? '{}');
 
   beforeEach(() => {
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    layOut();
     // Each cell's content laid out whole: 8px a character.
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       return { width: (this.textContent ?? '').length * 8 } as DOMRect;
@@ -293,17 +287,6 @@ describe('useColumnFit: how wide each column in the table is', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-
-  /** Every word and every box measure 8px a character; each box starts at its cell's left edge, so nothing stands
-   *  beside the name's lines. */
-  function measureText(): void {
-    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
-      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
-    });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      return { width: (this.textContent ?? '').length * 8, left: 0 } as DOMRect;
-    });
-  }
 
   it('says nothing while the box is not laid out, so each column keeps its declared minimum', async () => {
     box.width = 0;
@@ -414,14 +397,8 @@ describe('useColumnFit: a text shows whole in the table or waits under the row',
 
   beforeEach(() => {
     box.width = 0;
-    box.observers = mockResizeObserver();
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
-    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
-      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
-    });
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      return { width: (this.textContent ?? '').length * 8, left: 0 } as DOMRect;
-    });
+    layOut();
+    measureText();
   });
   afterEach(() => {
     vi.restoreAllMocks();

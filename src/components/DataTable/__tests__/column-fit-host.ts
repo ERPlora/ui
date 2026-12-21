@@ -1,7 +1,10 @@
 // A component that fits the table's columns to its box with `useColumnFit` and paints what it decided in attributes of
 // its root, for the tests of the fit to read. happy-dom lays nothing out: a test says how wide the box is (`box.width`).
 import { mount } from '@vue/test-utils';
+import { vi } from 'vitest';
 import { defineComponent, h, nextTick, type PropType, ref } from 'vue';
+
+import { mockResizeObserver } from '../../../testing/dataTable';
 
 import { keepsTextWhole } from '../cellTypes';
 import type { ColumnPlacement } from '../columnFit';
@@ -20,6 +23,23 @@ export const ALL = 128 + 3 * 80 + 52;
 
 /** The box the rows have, as wide as the test says, and what tells the fit it changed. */
 export const box: { width: number; observers: { fire: () => void } } = { width: 0, observers: { fire: () => {} } };
+
+/** Lays the box out at `box.width` from now on, and reports when the test resizes it. */
+export function layOut(): void {
+  box.observers = mockResizeObserver();
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+}
+
+/** Every word and every box measure 8px a character; each box starts at its cell's left edge, so nothing stands
+ *  beside the lines of its text. */
+export function measureText(): void {
+  vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+    return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+  });
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return { width: (this.textContent ?? '').length * 8, left: 0 } as DOMRect;
+  });
+}
 
 /** The controls of the row actions cell, side by side, in px: with the row's buttons, and folded into «⋮». */
 export type Cells = { buttons: number[]; folded: number[] };
