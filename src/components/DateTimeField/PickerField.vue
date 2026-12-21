@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { tellTheForm } from '../tell-the-form';
 import { useComponentLocale } from '../locale';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -73,7 +74,7 @@ function onTap(event: MouseEvent): void {
 function onChange(event: CustomEvent<{ value?: string | string[] | null }>): void {
   const value = typeof event.detail.value === 'string' && event.detail.value ? event.detail.value : null;
   emit('pick', value);
-  field.value?.$el.dispatchEvent(new Event('input', { bubbles: true }));
+  tellTheForm(field.value?.$el);
   open.value = false;
 }
 </script>

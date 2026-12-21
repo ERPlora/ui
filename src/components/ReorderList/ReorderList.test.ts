@@ -108,4 +108,15 @@ describe('ReorderList', () => {
     expect(m.labels()).toEqual(['Wines', 'Drinks', 'Food']);
     expect([disabled(m.find('up-b').element), disabled(m.find('down-c').element)]).toEqual([true, true]);
   });
+
+  it('a row moved tells the form around it that something changed, as a typed field does', async () => {
+    const s = await setup();
+    let heard = 0;
+    s.wrapper.element.parentElement!.addEventListener('input', () => (heard += 1));
+    await s.click('down-a');
+    await s.drag(0, 2);
+    expect(heard).toBe(2);
+    await s.drag(1, 1);
+    expect(heard).toBe(2);
+  });
 });

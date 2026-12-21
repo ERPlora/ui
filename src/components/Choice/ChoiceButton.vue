@@ -2,6 +2,8 @@
 // One option of a few, chosen with a tap (a length, a free time, a tip): a big button that says whether it is the one
 // chosen (`aria-pressed`), never sends a form, and can carry a mark in its corner (a time inside the minimum notice;
 // the page says what it means). A set of them goes in a `ChoiceGroup`.
+import { tellTheForm } from '../tell-the-form';
+
 defineProps<{
   pressed: boolean;
   /** A dot in its corner (a time inside the minimum notice); the page says what it means. */
@@ -15,6 +17,7 @@ defineProps<{
     class="choice-button"
     :class="{ 'choice-button--marked': marked }"
     :aria-pressed="pressed ? 'true' : 'false'"
+    @click="tellTheForm($event.currentTarget as Element)"
   >
     <slot />
   </button>

@@ -227,4 +227,14 @@ describe('QuantityStepper', () => {
       true,
     ]);
   });
+
+  it('one more and one less tell the form around it that something changed, as a typed figure does', async () => {
+    const s = await setup({ quantity: 1, min: 1 });
+    let heard = 0;
+    s.wrapper.element.parentElement!.addEventListener('input', () => (heard += 1));
+    await s.click('plus');
+    expect(heard).toBe(1);
+    await s.click('minus');
+    expect(heard).toBe(1); // At its floor: nothing changed.
+  });
 });
