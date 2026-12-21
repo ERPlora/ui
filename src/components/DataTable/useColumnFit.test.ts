@@ -463,6 +463,18 @@ describe('useColumnFit: a text shows whole in the table or waits under the row',
     long.unmount();
   });
 
+  it('beside the name, the last column’s text leaves the name its widest word, and takes the rest', async () => {
+    const columns = [{ key: 'name', label: 'Name' }, COLUMNS[1]];
+    // On a phone the name keeps 6rem (96px); its word «restaurant.food» is 120. With the table's own 5rem beside it the
+    // word fits, so the name keeps 120 and the table the 116 left of the row's 236.
+    onPhone(true);
+    box.width = 52 + 236;
+    const wrapper = await mounted({ columns, names: ['restaurant.food'], values: [{ sku: TABLE }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku'], hidden: [] });
+    expect(widthsOf(wrapper)).toEqual({ sku: 116 });
+    wrapper.unmount();
+  });
+
   it('a text longer than a column grows, a description, keeps 20rem and the table shortens the rest with «…»', async () => {
     // 45 characters, 360px: past the 320px of 20rem, so the notes keep 320 and the price, less important, leaves.
     const note = 'Reservas de la terraza cubierta para grupos.';

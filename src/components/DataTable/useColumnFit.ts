@@ -119,18 +119,19 @@ interface WidthsSource {
 
 /** Each column's minimum in the table: the fit's, the name's with room for its widest word while the columns in the
  *  table leave it (a word that does not fit beside them breaks anyway, so it keeps nothing from them). The last column
- *  beside the name stays with its own minimum (`fitColumns`): a text there asks for no more than the name leaves at its
- *  minimum, and takes from the name what its content does not use, as any column does (`columnWidths`); a figure, short,
- *  takes its whole width and the name gives up the rest. */
+ *  beside the name stays with its own minimum (`fitColumns`): a text there, which breaks between words, leaves the name
+ *  its word and asks for no more than the name leaves, and takes from the name what its content does not use, as any
+ *  column does (`columnWidths`); a figure, short, takes its whole width and the name gives up the rest. */
 function minimumsOf(source: WidthsSource, availablePx: number): Map<string, number> {
   const { columns, identityWordPx = 0 } = source.fitInput.value;
   const minimums = new Map(columns.map((column) => [column.key, column.minWidthPx]));
   const [name, ...shown] = source.fit.value.shown;
-  const shownPx = shown.reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
+  const last = columns.find((column) => shown.length === 1 && column.key === shown[0] && source.texts().has(column.key));
+  const lastOwnPx = last?.ownMinPx ?? 0;
+  const shownPx = last ? lastOwnPx : shown.reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
   const nameMin = minimums.get(name) ?? 0;
   if (identityWordPx + shownPx <= availablePx) minimums.set(name, Math.max(nameMin, identityWordPx));
-  const last = columns.find((column) => shown.length === 1 && column.key === shown[0] && source.texts().has(column.key));
-  if (last) minimums.set(last.key, Math.max(last.ownMinPx ?? 0, Math.min(last.minWidthPx, availablePx - (minimums.get(name) ?? 0))));
+  if (last) minimums.set(last.key, Math.max(lastOwnPx, Math.min(last.minWidthPx, availablePx - (minimums.get(name) ?? 0))));
   return minimums;
 }
 
