@@ -405,3 +405,75 @@ describe('useColumnFit: how wide each column in the table is', () => {
     expect(first.widths).toEqual({ sku: 96, price: 80, notes: 320 });
   });
 });
+
+describe('useColumnFit: a text shows whole in the table or waits under the row', () => {
+  const widthsOf = (wrapper: ReturnType<typeof mount>): Record<string, number> => JSON.parse(wrapper.attributes('data-widths') ?? '{}');
+  const tightOf = (wrapper: ReturnType<typeof mount>): string[] => JSON.parse(wrapper.attributes('data-tight') ?? '[]');
+  // «T3 (ZZA4-Terraza cubierta)», a table and its zone: 26 characters, 208px on one line.
+  const TABLE = 'T3 (ZZA4-Terraza cubierta)';
+
+  beforeEach(() => {
+    box.width = 0;
+    box.observers = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => box.width);
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { width: (this.textContent ?? '').length * 8, left: 0 } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('the least important column goes under the row before a text in the table is cut', async () => {
+    // At their 5rem every column fits; the table's 208px do not beside the price and the notes, with the arrow.
+    box.width = 128 + 208 + 80 + 52 + EXPAND_CELL_PX;
+    const wrapper = await mounted({ values: [{ sku: TABLE, price: '2 €', notes: 'Soon' }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku', 'price'], hidden: ['notes'] });
+    expect(widthsOf(wrapper)).toEqual({ sku: 208, price: 80 });
+    expect(tightOf(wrapper)).toEqual([]);
+    wrapper.unmount();
+  });
+
+  it('the column that left comes back once the box shows every text whole', async () => {
+    box.width = 128 + 208 + 80 + 52 + EXPAND_CELL_PX;
+    const wrapper = await mounted({ values: [{ sku: TABLE, price: '2 €', notes: 'Soon' }] }, { onPage: true });
+    await resize(128 + 208 + 2 * 80 + 52);
+    expect(fitOf(wrapper).hidden).toEqual([]);
+    await resize(128 + 208 + 2 * 80 + 51);
+    expect(fitOf(wrapper).hidden).toEqual(['notes']);
+    wrapper.unmount();
+  });
+
+  it('a text that does not fit beside the name, even alone, waits under the row, where it reads whole', async () => {
+    const columns = [COLUMNS[0], COLUMNS[1]];
+    // A phone's row: the name, the arrow and 80px the text would need 208 of.
+    box.width = 128 + 80 + 52 + EXPAND_CELL_PX;
+    const wrapper = await mounted({ columns, values: [{ sku: TABLE }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name'], hidden: ['sku'] });
+    wrapper.unmount();
+  });
+
+  it('a text longer than a column grows, a description, keeps 20rem and the table shortens the rest with «…»', async () => {
+    // 45 characters, 360px: past the 320px of 20rem, so the notes keep 320 and the price, less important, leaves.
+    const note = 'Reservas de la terraza cubierta para grupos.';
+    const columns = COLUMNS.map((column) => (column.key === 'notes' ? { ...column, priority: 1 } : column));
+    box.width = 128 + 2 * 80 + 320 + 52;
+    const wrapper = await mounted({ columns, values: [{ sku: 'T3', price: '2 €', notes: note }] }, { onPage: true });
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku', 'price', 'notes'], hidden: [] });
+    await resize(128 + 2 * 80 + 320 + 51);
+    expect(fitOf(wrapper)).toEqual({ shown: ['name', 'sku', 'notes'], hidden: ['price'] });
+    wrapper.unmount();
+  });
+
+  it('a slot that lays out its own content keeps the room of its widest word, not of its whole text', async () => {
+    const columns = COLUMNS.map((column) => (column.key === 'sku' ? { ...column, cell: 'table' } : column));
+    box.width = 128 + 208 + 80 + 52 + EXPAND_CELL_PX;
+    const wrapper = await mounted({ columns, values: [{ sku: TABLE, price: '2 €', notes: 'Soon' }] }, { onPage: true });
+    expect(fitOf(wrapper).hidden).toEqual([]);
+    wrapper.unmount();
+  });
+});

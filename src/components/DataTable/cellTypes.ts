@@ -39,10 +39,24 @@ export function identityMinWidthPx<T>(column: DataTableColumn<T>, phone: boolean
   return name + (column.identity ? IDENTITY_ICON_PX + IDENTITY_ICON_GAP_REM * remPx : 0);
 }
 
-/** A column whose text is never cut, by «…» or not: a figure, in a column aligned to the right, or a day with its time.
- *  It keeps the width of its widest text, and a less important column leaves first. */
-export function keepsTextWhole<T>(column: DataTableColumn<T>): boolean {
+/** A figure, in a column aligned to the right, or a day with its time: short, so beside the name it keeps its place and
+ *  the name gives up the room it asks for. */
+export function isFigure<T>(column: DataTableColumn<T>): boolean {
   return column.align === 'right' || column.cellType === 'dateTime';
+}
+
+/** A column that paints its value as one line of text: not a figure, and no slot, tags, switch or identity of its own,
+ *  nor a type that shortens it instead (a day, an amount). */
+export function isPlainText<T>(column: DataTableColumn<T>): boolean {
+  return !isFigure(column) && !column.cell && !column.identity && !column.toggle && (column.cellType ?? 'text') === 'text';
+}
+
+/** A column whose text is never cut, by «…» or not, since a tablet shows no title to read it whole: a figure, a day with
+ *  its time or a plain text. It keeps the width of its widest text, and a less important column leaves first; a text
+ *  that does not fit even beside the name alone waits under the row, where it shows whole. Only a text longer than a
+ *  column grows (a description, a message) is shortened, as a mail list shortens its preview. */
+export function keepsTextWhole<T>(column: DataTableColumn<T>): boolean {
+  return isFigure(column) || isPlainText(column);
 }
 
 export function stopsRowOpen<T>(column: DataTableColumn<T>): boolean {

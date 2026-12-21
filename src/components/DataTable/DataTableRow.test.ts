@@ -37,11 +37,12 @@ describe('DataTableRow: one record as a row of the table', () => {
     expect(tr.findAll('td')[0].classes()).toContain('data-table__cell--right');
   });
 
-  it('marks the cells whose text is never cut, which the table measures whole: a figure and a day with its time', () => {
+  it('marks the cells whose text is never cut, which the table measures whole: a figure, a day with its time and a text', () => {
     const marked = (shown: DataTableColumn<App>[]) => mountRow({ shown }).findAll('td').map((cell) => cell.classes().includes('data-table__cell--whole'));
     expect(marked(COLUMNS)).toEqual([true]);
     const booked: DataTableColumn<App> = { key: 'total', label: 'Booked', cellType: 'dateTime', format: () => '27 nov 2026 · 6:39' };
-    expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([false, true]);
+    expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([true, true]);
+    expect(marked([COLUMNS[0], { key: 'id', label: 'No.', cell: 'code' }, { key: 'total', label: 'Day', cellType: 'date' }])).toEqual([false, false]);
   });
 
   it('marks the cells of a day, which goes short rather than be cut: a check of the page reads them as it reads a figure', () => {
