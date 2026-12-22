@@ -122,11 +122,11 @@ async function back(): Promise<void> {
              is never stacked twice. -->
         <ion-back-button
           v-if="backTarget"
+          v-native-aria="{ 'aria-label': t('topbar.back') }"
           data-testid="topbar-back"
           text=""
           icon="arrow-back-outline"
           :default-href="backTarget"
-          :aria-label="t('topbar.back')"
           :title="t('topbar.back')"
           @click="back"
         />
@@ -137,9 +137,9 @@ async function back(): Promise<void> {
              is the stylesheet's job: `polish.css`. -->
         <ion-menu-button
           v-show="chromeVisible"
+          v-native-aria="{ 'aria-label': t('topbar.menu') }"
           class="menu-toggle"
           :auto-hide="false"
-          :aria-label="t('topbar.menu')"
           :title="t('topbar.menu')"
         />
         <!-- Folds the pinned menu to a rail of icons and opens it
