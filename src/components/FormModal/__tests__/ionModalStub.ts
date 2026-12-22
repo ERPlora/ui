@@ -3,7 +3,7 @@
 //   - the `ion-modal` element is always there (attributes on it); its content exists only while
 //     presented, inside `div.ion-delegate-host.ion-page`, as Ionic Vue renders it;
 //   - `isOpen` true → `willPresent`, then `didPresent` on the next tick; false → `willDismiss` and
-//     `didDismiss` (detail `{ role }`);
+//     `didDismiss` (detail `{ role }`), which `holdLeaveAnimations()` holds back as Ionic's leave animation does;
 //   - like Ionic's overlay manager, Escape on the document and a tap on the backdrop dismiss it with
 //     role `backdrop` only when `backdropDismiss` is not false (`tapBackdrop()` is that tap);
 //   - like Ionic's `canDismiss`: a function is asked on every dismissal but role `handler` (who calls
@@ -36,6 +36,19 @@ export function ionModalStubOf(el: Element | null): IonModalStubApi {
 const dismissEvent = (type: string, role: string | undefined): CustomEvent =>
   new CustomEvent(type, { detail: { data: undefined, role } });
 
+let heldLeaves: (() => void)[] | null = null;
+
+/** From now on a closing modal stays mid-leave, as while Ionic plays its leave animation: `willDismiss` at once,
+ *  `didDismiss` only when the function it gives back ends every held leave, which also stops holding them. */
+export function holdLeaveAnimations(): () => void {
+  heldLeaves = [];
+  return () => {
+    const held = heldLeaves ?? [];
+    heldLeaves = null;
+    for (const end of held) end();
+  };
+}
+
 export const IonModalStub = defineComponent({
   name: 'IonModal',
   inheritAttrs: false,
@@ -59,7 +72,9 @@ export const IonModalStub = defineComponent({
       if (!presented.value) return false;
       presented.value = false;
       emit('willDismiss', dismissEvent('willDismiss', role));
-      emit('didDismiss', dismissEvent('didDismiss', role));
+      const leave = () => emit('didDismiss', dismissEvent('didDismiss', role));
+      if (heldLeaves) heldLeaves.push(leave);
+      else leave();
       return true;
     }
 
