@@ -14,6 +14,7 @@ import { NOT_FOUND_ROUTE } from '../../shell/router';
 import { useSession } from '../../shell/session';
 import { useSurface } from '../../shell/surface';
 import { focusedElement } from '../focus';
+import { formatQuantity } from '../format/quantity';
 import AssistantComposer from './AssistantComposer.vue';
 import AssistantConfirm from './AssistantConfirm.vue';
 import AssistantEmpty from './AssistantEmpty.vue';
@@ -126,13 +127,14 @@ const renews = computed(() => {
     date: new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date),
   });
 });
+const count = (value: number) => formatQuantity(value, locale.value);
 const usageText = computed(() =>
   note.value
     ? [
         note.value.left > 0
           ? // The third argument picks the singular or the plural of the sentence by what is left.
-            t('assistant.usage', { left: note.value.left, limit: note.value.limit }, note.value.left)
-          : t('assistant.usageSpent', { limit: note.value.limit }),
+            t('assistant.usage', { left: count(note.value.left), limit: count(note.value.limit) }, note.value.left)
+          : t('assistant.usageSpent', { limit: count(note.value.limit) }),
         renews.value,
       ]
         .filter(Boolean)
