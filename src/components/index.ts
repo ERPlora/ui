@@ -23,6 +23,7 @@ export * from './QuantityStepper';
 export * from './ReorderList';
 export * from './Choice';
 export * from './DateTimeField';
+export * from './OpenHours';
 export * from './ImageUpload';
 export * from './Assistant';
 export * from './CollapsibleChecklist';
