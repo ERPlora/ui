@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n';
 
 import { decimalMark } from '../format';
 import { useComponentLocale } from '../locale';
+import { tellTheForm } from '../tell-the-form';
 import en from './locales/en.json';
 import es from './locales/es.json';
 
@@ -90,6 +91,7 @@ function step(by: number): void {
   if (next === base.value) return;
   if (saving.value) counted.value = next;
   else ask(next);
+  tellTheForm(field.value);
 }
 
 watch(
