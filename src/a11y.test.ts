@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ionicButtons, staleAriaStates } from './__tests__/ionic-aria';
 import { bareIonIcons, untitledIconButtons } from './testing/a11y';
+import { staleIonicAria } from './testing/ionicAria';
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -31,9 +31,8 @@ describe('accessible names in the templates of @erplora/ui', () => {
   });
 });
 
-describe('accessible states in the templates of @erplora/ui', () => {
-  it('no Ionic button binds a state Ionic only hands to its inner button once: it goes through v-native-aria', () => {
-    const buttons = ionicButtons();
-    expect(reported((source) => staleAriaStates(source, buttons))).toEqual([]);
+describe('accessible names and states in the templates of @erplora/ui', () => {
+  it('no Ionic button binds an aria-* Ionic only hands to its inner button once: it goes through v-native-aria', () => {
+    expect(reported((source) => staleIonicAria(source).map(({ line, tag, aria }) => `${line}: <${tag} :${aria}>`))).toEqual([]);
   });
 });

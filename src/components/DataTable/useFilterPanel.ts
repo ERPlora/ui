@@ -11,6 +11,8 @@ export interface FilterPanelSource<T extends object> {
   /** Every filter, as a column (`useColumnFilters`). */
   filterColumns: () => DataTableColumn<T>[];
   setFilters: (filters: DataTableFilters) => void;
+  /** The open panel has its own step in the address (`modal=filters`), which the browser's Back undoes. */
+  inAddress: () => boolean;
 }
 
 /** The filters panel behind the toolbar's funnel: whether it is open, and the focus going into it and back to the
@@ -39,7 +41,7 @@ export function useFilterPanel<T extends object>(source: FilterPanelSource<T>) {
     });
   }
   // Android's Back closes it as it closes the «Visible columns» window: the address then loses only its `modal=filters`.
-  useSystemBack(filterPanelOpen, closeFilterPanel);
+  useSystemBack(filterPanelOpen, closeFilterPanel, { browser: () => !source.inAddress() });
   function toggleFilterPanel(): void {
     if (filterPanelOpen.value) closeFilterPanel();
     else openFilterPanel();

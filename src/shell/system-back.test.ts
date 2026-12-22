@@ -6,7 +6,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, effectScope, type EffectScope, h, nextTick, shallowRef } from 'vue';
 
-import { SHELL_BACK_EVENT, useSystemBack } from './system-back';
+import { askSystemBack, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
 
 const scopes: EffectScope[] = [];
 const wrappers: VueWrapper[] = [];
@@ -18,10 +18,10 @@ afterEach(() => {
 });
 
 /** A layer of a screen: open or not, closed by `useSystemBack` the way its own ✕ would. */
-function layer(open = false) {
+function layer(open = false, options?: SystemBackOptions) {
   const shown = shallowRef(open);
   const scope = effectScope();
-  scope.run(() => useSystemBack(shown, () => (shown.value = false)));
+  scope.run(() => useSystemBack(shown, () => (shown.value = false), options));
   scopes.push(scope);
   return { shown, scope };
 }
@@ -136,5 +136,40 @@ describe('useSystemBack', () => {
     expect(pressBack()).toBe(true);
     expect([menu.shown.value, drawer.shown.value]).toEqual([false, true]);
     expect(pressBack()).toBe(false);
+  });
+});
+
+describe('the browser’s own Back', () => {
+  const browserBack = () => askSystemBack({ from: 'browser' });
+
+  it('closes an open layer, as Android’s does', () => {
+    const drawer = layer(true);
+    expect(browserBack()).toBe(true);
+    expect(drawer.shown.value).toBe(false);
+    expect(browserBack()).toBe(false);
+  });
+
+  it('leaves alone a layer the browser’s Back is not for, which Android’s still closes', () => {
+    const panel = layer(true, { browser: false });
+    expect(browserBack()).toBe(false);
+    expect(panel.shown.value).toBe(true);
+    expect(askSystemBack()).toBe(true);
+    expect(panel.shown.value).toBe(false);
+  });
+
+  it('passes over it to the layer under it', () => {
+    const drawer = layer(true);
+    const panel = layer(true, { browser: false });
+    expect(browserBack()).toBe(true);
+    expect([drawer.shown.value, panel.shown.value]).toEqual([false, true]);
+  });
+
+  it('reads whether it is for the layer on each press', () => {
+    const inAddress = shallowRef(true);
+    const panel = layer(true, { browser: () => !inAddress.value });
+    expect(browserBack()).toBe(false);
+    inAddress.value = false;
+    expect(browserBack()).toBe(true);
+    expect(panel.shown.value).toBe(false);
   });
 });

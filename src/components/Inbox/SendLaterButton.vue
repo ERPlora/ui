@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { vNativeAria } from '../../shell/native-aria';
 import { formatTimeOfDay } from '../format/timeOfDay';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -84,9 +85,9 @@ function onMenuGone(): void {
 
 <template>
   <ion-button
+    v-native-aria="{ 'aria-haspopup': pickOnly ? 'dialog' : 'menu' }"
     fill="clear"
     class="send-later"
-    :aria-haspopup="pickOnly ? 'dialog' : 'menu'"
     :disabled="disabled"
     :aria-label="t('inbox.sendLater.label')"
     :title="t('inbox.sendLater.label')"
