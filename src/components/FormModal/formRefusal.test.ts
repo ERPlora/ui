@@ -241,8 +241,11 @@ describe('useFormRefusal: the ends of a range', () => {
     expect(seen.at(-1)).toEqual({ max: 'Whole numbers only.' });
   });
 
-  it('a field outside the range leaves its reason', async () => {
-    const { seen } = mountForm(refusal({ max: BELOW, name: 'Taken.' }), range, { ranges: [['min', 'max']] });
+  it.each([
+    ['refused for its own reason', { max: BELOW, name: 'Taken.' }],
+    ['that the refusal does not name', { max: BELOW }],
+  ])('a field outside the range, %s, leaves the reason of the range', async (_, fields) => {
+    const { seen } = mountForm(refusal(fields), range, { ranges: [['min', 'max']] });
     await fire(byTestId('name'));
     expect(seen.at(-1)).toEqual({ max: BELOW });
   });
@@ -251,12 +254,6 @@ describe('useFormRefusal: the ends of a range', () => {
     const { seen } = mountForm(refusal({ max: BELOW, name: 'Taken.' }), range, { ranges: [['min', 'max'], ['min', 'name']] });
     await fire(byTestId('min'));
     expect(seen.at(-1)).toEqual({});
-  });
-
-  it('a field outside the range that the refusal does not name leaves the reason too', async () => {
-    const { seen } = mountForm(refusal({ max: BELOW }), range, { ranges: [['min', 'max']] });
-    await fire(byTestId('name'));
-    expect(seen.at(-1)).toEqual({ max: BELOW });
   });
 
   it('without the range said, the other end changing leaves the reason (two fields are not tied by guess)', async () => {
