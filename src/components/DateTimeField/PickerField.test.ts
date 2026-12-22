@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { SKIP_SCROLL_ASSIST } from '../scroll-assist';
 import { type Control, mountPicker, settle } from './__tests__/pickers';
 import PickerField from './PickerField.vue';
 
@@ -138,6 +139,23 @@ describe('PickerField: opening the picker', () => {
     const s = await setup({ value: '' });
     await s.tap();
     expect((s.picker().element as Control).value).toBeUndefined();
+  });
+});
+
+describe('PickerField: tapped with a finger', () => {
+  it('asks Ionic, each time it takes the focus and before Ionic hears of it, to leave the field where it is', async () => {
+    const s = await setup();
+    const input = s.control().querySelector('input')!;
+    const left: boolean[] = [];
+    // Ionic's scroll assist listens on the ion-input, and takes the mark away once read.
+    s.control().addEventListener('focusin', () => {
+      left.push(input.hasAttribute(SKIP_SCROLL_ASSIST));
+      input.removeAttribute(SKIP_SCROLL_ASSIST);
+    });
+    input.focus();
+    input.blur();
+    input.focus();
+    expect(left).toEqual([true, true]);
   });
 });
 
