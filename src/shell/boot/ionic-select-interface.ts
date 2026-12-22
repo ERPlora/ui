@@ -83,10 +83,7 @@ function anchoredTo(el: SelectControl, ev?: Event): Event | undefined {
   });
 }
 
-/**
- * Unlike the other boot hooks, this one also works on a tag that is already registered: it wraps a method, not a
- * lifecycle callback.
- */
+/** Works on a tag that is already registered too: it wraps a method, not a lifecycle callback. */
 export function bootIonicSelectInterface(tags: readonly string[] = SELECT_INTERFACE_CONTROLS): void {
   const registered = patchIonicOnDefine(tags, patchConstructor);
   for (const tag of registered) {

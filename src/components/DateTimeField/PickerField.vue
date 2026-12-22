@@ -8,7 +8,9 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { tellTheForm } from '../tell-the-form';
 import { useComponentLocale } from '../locale';
+import { SKIP_SCROLL_ASSIST } from '../scroll-assist';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import { countEveryMonthTap } from './monthTaps';
@@ -62,6 +64,12 @@ function onKeydown(event: KeyboardEvent): void {
   show();
 }
 
+/** The field opens no keyboard, so Ionic is asked not to move the page for one as it takes the focus: it does so with the
+ *  finger still on the field, which it leaves deaf meanwhile, and the tap never becomes the click that opens the picker. */
+function onFocusIn(event: FocusEvent): void {
+  if (event.target instanceof HTMLInputElement) event.target.setAttribute(SKIP_SCROLL_ASSIST, 'true');
+}
+
 /** A tapped day (Ionic's `calendar-day` part) is the answer, with no Done to press after it. */
 function onTap(event: MouseEvent): void {
   const [tapped] = event.composedPath();
@@ -73,13 +81,16 @@ function onTap(event: MouseEvent): void {
 function onChange(event: CustomEvent<{ value?: string | string[] | null }>): void {
   const value = typeof event.detail.value === 'string' && event.detail.value ? event.detail.value : null;
   emit('pick', value);
-  field.value?.$el.dispatchEvent(new Event('input', { bubbles: true }));
+  tellTheForm(field.value?.$el);
   open.value = false;
 }
 </script>
 
 <template>
-  <div class="ep-picker-field">
+  <div
+    class="ep-picker-field"
+    @focusin.capture="onFocusIn"
+  >
     <ion-input
       ref="field"
       :data-testid="testid"

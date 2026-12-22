@@ -109,6 +109,7 @@ const { filterPanelOpen, showFunnel, panelIsSheet, openFilterPanel, closeFilterP
   root,
   filterColumns: () => filterColumns.value,
   setFilters,
+  inAddress: () => !!props.routeQuery,
 });
 const filterControls = useFilterControls<T>({ filterErrors: () => props.filterErrors, applied: () => filterValues.value, label });
 const { refused } = filterControls;

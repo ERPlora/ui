@@ -1,14 +1,11 @@
-// The `boot/*.boot.ts` side-effect modules come first: an entry that imports this barrel must hook
-// `customElements.define` before `./createShell` or the pages load `@ionic/vue`, which registers its
-// elements on import. `index.test.ts` guards the order.
-import './boot/ionic-fill.boot';
+// The `boot/*.boot.ts` side-effect modules hook Ionic's elements, before or after `@ionic/vue` registers them: a bundle
+// with several entries may run Ionic first, whatever the order here.
 import './boot/ionic-select-text.boot';
 import './boot/ionic-select-interface.boot';
 import './boot/ionic-labels.boot';
 
 export { patchIonicOnDefine } from './boot/ionic-registry-hook';
 export type { CustomElementPatch } from './boot/ionic-registry-hook';
-export { bootIonicFillMode, FILL_MODE_CONTROLS } from './boot/ionic-fill';
 export { bootIonicSelectInterface, SELECT_INTERFACE_CONTROLS } from './boot/ionic-select-interface';
 export { tapStartedAnAction } from './boot/ionic-disabled-click';
 export {
@@ -123,7 +120,7 @@ export { useNarrowPage } from './narrow-page';
 export { useTopbarMenu } from './topbar-menu';
 export type { TopbarMenu } from './topbar-menu';
 export { unsavedOn, useUnsavedScreen } from './unsaved-screen';
-export { SHELL_BACK_EVENT, useSystemBack } from './system-back';
+export { askSystemBack, type BackFrom, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
 export { provideUserMenu, USER_MENU_KEY, useUserMenu } from './user-menu';
 export type { ShellUserMenu, ShellUserMenuItem } from './user-menu';
 export { createShellI18n, SHELL_LOCALES, shellLocale } from './i18n';

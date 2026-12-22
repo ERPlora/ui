@@ -77,6 +77,18 @@ describe('UserMenuPopover (the user menu, under the person at the top of the sid
     close.mockRestore();
   });
 
+  it('an entry of this app waits for the drawer to finish closing: a screen without the side menu takes it away', async () => {
+    let closed: (value: boolean) => void = () => {};
+    const close = vi.spyOn(menuController, 'close').mockReturnValue(new Promise((resolve) => (closed = resolve)));
+    await mountPopover().get('[data-testid="user-menu-account"]').trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/');
+    closed(true);
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/account');
+    close.mockRestore();
+  });
+
   it("lists the project's entries, the theme and Sign out; nothing while closed", () => {
     expect(rows(mountPopover())).toEqual([
       'user-menu-account',

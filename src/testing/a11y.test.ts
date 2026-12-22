@@ -131,6 +131,15 @@ describe('untitledIconButtons (a button that is only its icon, in a template)', 
     ).toEqual([`<ion-menu-button :aria-label="t('menu')" />`, `<ion-back-button text="" :aria-label="t('back')">`]);
   });
 
+  it('takes the name a button gets through v-native-aria, which keeps it up to date on the button Ionic draws inside', () => {
+    expect(
+      found(`
+        <ion-back-button v-native-aria="{ 'aria-label': t('back') }" :title="t('back')" />
+        <ion-fab-button v-native-aria="{ 'aria-label': label, 'aria-expanded': String(open) }" :title="label"><HubIcon name="cart" /></ion-fab-button>
+        <ion-menu-button v-native-aria="{ 'aria-expanded': String(open) }" :title="t('menu')" />`),
+    ).toEqual([`<ion-menu-button v-native-aria="{ 'aria-expanded': String(open) }" :title="t('menu')" />`]);
+  });
+
   it('returns one with a datum beside an icon of the `icon-only` slot, or named by a text nobody sees', () => {
     expect(
       found(`

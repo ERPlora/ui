@@ -72,17 +72,20 @@ describe('useRefusal', () => {
     expect(refusal.fieldErrors.value).toEqual(BY_FIELDS.fields);
   });
 
-  it('a refusal of the whole form stays: no field is it', () => {
+  it('the reason of the whole form stays until something changes, though no field is it', () => {
     const { refusal } = setup({ ...BY_FIELDS, fields: { __all__: 'The dates overlap.', email: 'Enter a valid email address.' } });
-    refusal.changed('email');
-    refusal.changed('__all__');
-    expect(refusal.showsError.value).toBe(true);
-    expect(refusal.fieldErrors.value).toEqual({ __all__: 'The dates overlap.' });
+    expect([refusal.showsError.value, refusal.fieldErrors.value.__all__]).toEqual([true, 'The dates overlap.']);
+    refusal.changed('phone');
+    expect(refusal.showsError.value).toBe(false);
+    expect(refusal.fieldErrors.value).toEqual({ email: 'Enter a valid email address.' });
   });
 
-  it('a refusal without fields stays until the next try: nothing else says it', () => {
-    const { refusal } = setup({ code: 'conflict', message: 'Someone else changed it.', status: 409 });
+  it('a refusal without fields goes as soon as something changes, and a new try says it again', () => {
+    const { refusal } = setup({ code: 'conflict', message: 'More than what is left.', status: 409 });
+    expect(refusal.showsError.value).toBe(true);
     refusal.changed();
+    expect(refusal.showsError.value).toBe(false);
+    refusal.sayItAllAgain();
     expect(refusal.showsError.value).toBe(true);
   });
 
