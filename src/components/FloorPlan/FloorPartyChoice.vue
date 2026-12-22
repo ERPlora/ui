@@ -62,8 +62,10 @@ const questionId = useId();
 .floor-party-choice__question {
   margin: 0;
 }
+/* A long name breaks into even lines, never leaving «4 pax» alone on the last one. */
 .floor-party-choice ion-button {
   min-height: 44px;
   margin: 0;
+  text-wrap: balance;
 }
 </style>
