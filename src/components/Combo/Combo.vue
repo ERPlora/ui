@@ -442,6 +442,10 @@ watchEffect(() => {
 </template>
 
 <style scoped>
+/* A chosen name longer than the field says so, instead of ending in the middle of a word. */
+.combo :deep(input) {
+  text-overflow: ellipsis;
+}
 /* The list's place is the combo's (`place()`), not the one Ionic measured once, as it presented the
    popover: it beats Ionic's inline top/bottom of the content. Its height is `--max-height`. */
 .combo__popover::part(content) {
