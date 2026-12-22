@@ -137,6 +137,30 @@ describe('useConfirm', () => {
     await expect(answer).resolves.toBe(true);
   });
 
+  it('keeps what the person answered when another question replaces its dialog while it is still closing', async () => {
+    const app = mountApp();
+    const confirm = confirmOf(app);
+    endLeaves = holdLeaveAnimations();
+    const first = confirm(REMOVE);
+    await settle();
+    await click(button('ep-form-modal__submit'));
+    void confirm({ title: 'Transfer the ownership?' });
+    await expect(first).resolves.toBe(true);
+  });
+
+  it('keeps what the person answered when the component that asked goes away while its dialog is still closing', async () => {
+    const show = shallowRef(true);
+    const Parent = defineComponent({ render: () => (show.value ? h(Caller) : h('p', 'elsewhere')) });
+    const app = mountApp(Parent);
+    endLeaves = holdLeaveAnimations();
+    const answer = (app.findComponent(Caller).vm as unknown as { confirm: Confirm }).confirm(REMOVE);
+    await settle();
+    await click(button('ep-form-modal__submit'));
+    show.value = false;
+    await settle();
+    await expect(answer).resolves.toBe(true);
+  });
+
   it('uses the app\'s language (it is mounted with the app\'s context)', async () => {
     const app = mountApp(Caller, 'es');
     void confirmOf(app)({ title: '¿Quitar a Marta Gil?' });

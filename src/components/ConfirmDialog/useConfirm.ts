@@ -13,7 +13,7 @@
 // closes, and a window the answer closes while the dialog is still closing would leave the screen hidden
 // (ionic-framework#29396). A new question while one is open replaces it (the open
 // one resolves `false`); when the component that asked goes away, its open question resolves `false`
-// and the dialog closes; the dialog goes away with the app. When the action needs the dialog to stay
+// and the dialog closes; in both cases an answer the person already gave stands. The dialog goes away with the app. When the action needs the dialog to stay
 // open while it runs (pending, an error to show, a text to type and then wait), use <ConfirmDialog>.
 import {
   type App,
@@ -74,6 +74,11 @@ function closed(host: Host, question: Question): void {
   settle(host, question);
 }
 
+/** The question ends without its dialog having closed: what the person already answered stands, otherwise «no». */
+function giveUp(host: Host, question: Question): void {
+  answer(host, question, question.given ?? false);
+}
+
 function hostOf(context: AppContext): Host {
   const known = HOSTS.get(context.app);
   if (known) return known;
@@ -127,7 +132,7 @@ export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<bo
 
   onScopeDispose(() => {
     const host = HOSTS.get(context.app);
-    for (const question of asked) if (host) answer(host, question, false);
+    for (const question of asked) if (host) giveUp(host, question);
     asked.clear();
   });
 
@@ -135,7 +140,7 @@ export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<bo
     const host = hostOf(context);
     return new Promise<boolean>((resolve) => {
       const previous = host.question.value;
-      if (previous) answer(host, previous, false);
+      if (previous) giveUp(host, previous);
       const question: Question = {
         id: ++lastId,
         options,
