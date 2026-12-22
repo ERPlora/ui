@@ -20,6 +20,14 @@ describe('a ticked row that leaves the list', () => {
     expect(count(t)).toBe('1 selected');
   });
 
+  it('leaves the selection of a full page too, where the next row of the list takes its place', async () => {
+    const t = mountTable({ ...SERVER, selected: ['1', '2'], 'onUpdate:selected': (selected: string[]) => t.setProps({ selected }) });
+    await settle();
+    await t.setProps({ rows: [PEOPLE[1], { id: '3', name: 'Eva' }], total: 11 });
+    await settle();
+    expect(ticked(t)).toEqual(['2']);
+  });
+
   it('takes the bar away when it was the only one, also in a table that holds every row', async () => {
     const t = mountTable({ rows: PEOPLE, columns: NAME, selectable: true, selected: ['1'], 'onUpdate:selected': (selected: string[]) => t.setProps({ selected }) });
     await settle();
