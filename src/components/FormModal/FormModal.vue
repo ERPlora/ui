@@ -62,7 +62,7 @@ const props = withDefaults(
     canDismiss?: () => boolean | Promise<boolean>;
     /** A record open in its window over the list, at its own address: «Copy link» beside the close button. */
     copyLink?: boolean;
-    /** The field names of the ends of each range the server judges: what it says under one end goes when the other changes. */
+    /** The names of the fields the server judges together (a range, a product and its quantity): what it says under one goes when another changes. */
     ranges?: readonly (readonly string[])[];
   }>(),
   {

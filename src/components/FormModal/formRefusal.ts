@@ -13,7 +13,7 @@ import type { FormModalError } from './types';
 type Reasons = Readonly<Record<string, string>>;
 
 export interface FormRefusalOptions extends UseRefusalOptions {
-  /** The names of the ends of each range the server judges (`[['min_choices', 'max_choices']]`). */
+  /** The names of the fields the server judges together (`[['min_choices', 'max_choices']]`). */
   ranges?: MaybeRefOrGetter<Ranges | undefined>;
 }
 

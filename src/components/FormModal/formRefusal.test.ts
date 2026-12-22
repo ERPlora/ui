@@ -247,6 +247,12 @@ describe('useFormRefusal: the ends of a range', () => {
     expect(seen.at(-1)).toEqual({ max: BELOW });
   });
 
+  it('a field in two of the ranges takes the reason of the ends of both away', async () => {
+    const { seen } = mountForm(refusal({ max: BELOW, name: 'Taken.' }), range, { ranges: [['min', 'max'], ['min', 'name']] });
+    await fire(byTestId('min'));
+    expect(seen.at(-1)).toEqual({});
+  });
+
   it('without the range said, the other end changing leaves the reason (two fields are not tied by guess)', async () => {
     const { seen } = mountForm(refusal({ max: BELOW }), range);
     await fire(byTestId('min'));

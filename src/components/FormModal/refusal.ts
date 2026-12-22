@@ -15,15 +15,15 @@ export const NON_FIELD_ERRORS = '__all__';
  *  is for whoever knows the form: one with a control of its own (a week's days) goes alone. */
 export const isAbout = (key: string, field: string): boolean => key === field || key.replace(/\.\d+$/, '') === field;
 
-/** The names of the ends of each range the server judges (`[['min_choices', 'max_choices']]`). */
+/** The names of the fields the server judges together: the ends of a range (`[['min_choices', 'max_choices']]`) or what
+ *  tells a record apart from another (`[['product_id', 'min_quantity']]`). A field may be in several. */
 export type Ranges = readonly (readonly string[])[];
 
-/** The other ends of the range `name` is an end of, when the refusal names nothing of `name`: what they say is then
- *  about the range (a maximum below the minimum), which changing `name` may have corrected. */
+/** The fields judged together with `name`, when the refusal names nothing of `name`: what they say is then about them
+ *  all (a maximum below the minimum), which changing `name` may have corrected. */
 export function otherEndsOf(name: string, ranges: Ranges, refused: Readonly<Record<string, string>>): string[] {
-  const range = ranges.find((ends) => ends.includes(name));
-  if (!range || Object.keys(refused).some((key) => isAbout(key, name))) return [];
-  return range.filter((end) => end !== name);
+  if (Object.keys(refused).some((key) => isAbout(key, name))) return [];
+  return ranges.filter((ends) => ends.includes(name)).flatMap((ends) => ends.filter((end) => end !== name));
 }
 
 export interface Refusal {
