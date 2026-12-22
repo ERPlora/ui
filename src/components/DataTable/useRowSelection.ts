@@ -34,6 +34,12 @@ export function useRowSelection<T>(source: {
     else keys.forEach((key) => next.add(key));
     setSelection(next);
   }
+  /** Unticks these rows; nothing is said when none was ticked. */
+  function letGo(keys: readonly string[]): void {
+    const next = new Set(selection.value);
+    for (const key of keys) next.delete(key);
+    if (next.size < selection.value.size) setSelection(next);
+  }
 
-  return { selection, allSelected, setSelection, toggleRow, toggleAll };
+  return { selection, allSelected, setSelection, toggleRow, toggleAll, letGo };
 }
