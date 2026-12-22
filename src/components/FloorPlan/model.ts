@@ -69,6 +69,16 @@ export interface FloorZoneTab {
   testid?: string;
 }
 
+/** A reservation whose hold paints a table Reserved right now, as the page words it («Ana · 19:00 · 2 pax»). */
+export interface FloorParty {
+  /** The reservation's id. */
+  id: string;
+  text: string;
+}
+
+/** The choice of `FloorPartyChoice` that says the party has no reservation. */
+export const FLOOR_WALK_IN = 'walk-in';
+
 export type FloorStatKey = 'available' | 'occupied' | 'reserved' | 'guests';
 
 export interface FloorStat {
