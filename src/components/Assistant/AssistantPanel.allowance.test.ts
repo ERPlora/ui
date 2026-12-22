@@ -35,6 +35,17 @@ describe('AssistantPanel', () => {
     expect(m.wrapper.get('[data-testid="assistant-usage"]').text()).toBe('You have 1 of 30 messages left this month. They renew on November 1.');
   });
 
+  it('a big plan: the foot writes what is left and the month\'s messages as the language does', async () => {
+    const m = await panel({ usage: { ...USAGE, used: 6400, limit: 8000 } });
+    expect(m.wrapper.get('[data-testid="assistant-usage"]').text()).toBe('Te quedan 1.600 de 8.000 mensajes este mes. Se renuevan el 1 de noviembre.');
+    (m.wrapper.vm as unknown as { $i18n: { locale: string } }).$i18n.locale = 'en';
+    await flush();
+    expect(m.wrapper.get('[data-testid="assistant-usage"]').text()).toBe('You have 1,600 of 8,000 messages left this month. They renew on November 1.');
+    m.wrapper.unmount();
+    const spent = await panel({ usage: { ...USAGE, used: 8000, limit: 8000 } });
+    expect(spent.wrapper.get('[data-testid="assistant-usage"]').text()).toBe('Has usado los 8.000 mensajes de este mes. Se renuevan el 1 de noviembre.');
+  });
+
   it('after each turn the foot counts what is left now, with no other reading', async () => {
     script.push([
       { type: 'text', text: 'Hola.' },

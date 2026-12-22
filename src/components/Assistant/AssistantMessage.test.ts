@@ -235,6 +235,16 @@ describe('AssistantMessage', () => {
     en.wrapper.unmount();
   });
 
+  it.each([
+    ['es', 'Has usado todos los mensajes del asistente de este mes (8.000 de 8.000). Se renuevan el 1 de noviembre.'],
+    ['en', "You have used all the assistant's messages of this month (8,000 of 8,000). They renew on November 1."],
+  ] as const)('in %s, a spent allowance of a big plan writes its numbers as the language does', async (locale, said) => {
+    const spent = answer({ error: 'assistant.quota_exceeded', details: { used: 8000, limit: 8000, resets_at: '2026-11-01T00:00:00Z' } });
+    const { wrapper } = await mountBubble(spent, {}, locale);
+    expect(wrapper.get('[data-testid="assistant-failure"] p').text()).toBe(said);
+    wrapper.unmount();
+  });
+
   it('a spent allowance: the numbers, when they come back, and the plan for who may upgrade it', async () => {
     const spent = answer({ error: 'assistant.quota_exceeded', details: { used: 30, limit: 30, resets_at: '2026-11-01T00:00:00Z' } });
     const owner = await mountBubble(spent, { planOffer: 'link', planUrl: 'https://erplora.com/hubs/a/plan' });
