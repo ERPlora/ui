@@ -57,7 +57,8 @@ const PAINTED_BY_IONIC = ['ion-menu-button', 'ion-back-button'];
 const LINKS = /^(?:a|router-link)$/;
 const ICON = /<(?:HubIcon|hub-icon|ion-icon|IonIcon|svg)(?=[\s/>])/;
 const ICON_ONLY_SLOT = /\sslot="icon-only"/;
-const NAME = /\s(?::|v-bind:)?aria-label(?:ledby)?="[^"]/;
+/** Written, bound or kept up to date through `v-native-aria`. */
+const NAME = /\s(?::|v-bind:)?aria-label(?:ledby)?="[^"]|\sv-native-aria="[^"]*'aria-label(?:ledby)?'/;
 const TITLE = /\s(?::|v-bind:)?title="[^"]/;
 const BACK_TEXT = /\s(?::|v-bind:)?text="[^"]/;
 const PAINTS_ITSELF = /\sv-(?:text|html)="/;
