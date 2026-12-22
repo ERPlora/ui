@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { ionicButtons, staleAriaStates } from './__tests__/ionic-aria';
+import { ionicButtons, staleAriaStates } from './testing/ionicAria';
 import { bareIonIcons, untitledIconButtons } from './testing/a11y';
 
 const SRC = dirname(fileURLToPath(import.meta.url));

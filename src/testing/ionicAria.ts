@@ -4,7 +4,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-import { ATTR } from '../testing/a11y';
+import { ATTR } from './a11y';
 
 /** The ARIA states (WAI-ARIA 1.2): what changes while a screen is open. */
 const STATES = new Set([
