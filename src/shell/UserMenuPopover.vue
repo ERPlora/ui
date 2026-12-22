@@ -38,11 +38,15 @@ const THEME_CHOICES: Array<{ mode: ThemeMode; icon: string; labelKey: string }> 
   { mode: 'system', icon: 'ion:contrast-outline', labelKey: 'userMenu.themeSystem' },
 ];
 
-/** Below the pinned menu, the person's card is in the drawer, which would stay over the screen it opens. */
-function go(path: string): void {
+/**
+ * Below the pinned menu, the person's card is in the drawer, which would stay over the screen it opens. The screen
+ * waits for it to close: one without the side menu unmounts the drawer, and Ionic leaves the content of a drawer
+ * unmounted mid-slide not answering a single tap.
+ */
+async function go(path: string): Promise<void> {
   emit('dismiss');
-  void menuController.close();
-  void router.push(path);
+  await menuController.close();
+  await router.push(path);
 }
 
 /**
@@ -52,7 +56,7 @@ function go(path: string): void {
  */
 function pick(item: ShellUserMenuItem, event: Event): void {
   if (item.to !== undefined) {
-    go(item.to);
+    void go(item.to);
     return;
   }
   emit('dismiss');
