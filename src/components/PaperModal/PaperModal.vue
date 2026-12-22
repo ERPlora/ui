@@ -5,8 +5,8 @@
 //     <template #footer>…its buttons…</template>
 //   </PaperModal>
 // No header: the paper on a light background (centred when short, scrolling when long), a floating ✕ that is its icon
-// alone, and the page's buttons in the footer; `ep-paper-modal__actions` lays several of them side by side, in
-// more than one row where they have no room. As wide as a receipt, or as an A4 sheet with `sheet`. The paper is only there while the window is open. A paper open at an
+// alone, and the page's buttons in the footer; `ep-paper-modal__actions` lays several of them side by side, three
+// to a row on a phone too narrow for six. As wide as a receipt, or as an A4 sheet with `sheet`. The paper is only there while the window is open. A paper open at an
 // address of its own (`copyLink`) carries «Copy link» beside its ✕.
 import { IonButton, IonButtons, IonContent, IonFooter, IonModal, IonToolbar } from '@ionic/vue';
 import { computed } from 'vue';
@@ -128,7 +128,15 @@ ion-modal.ep-paper-modal .ep-paper-modal__footer ion-toolbar {
 }
 ion-modal.ep-paper-modal .ep-paper-modal__actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 8px;
+}
+/* A row of six buttons needs 350px between the window's margins: a narrower phone puts three to a row. */
+@media (max-width: 389px) {
+  ion-modal.ep-paper-modal .ep-paper-modal__actions {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  }
 }
 </style>
