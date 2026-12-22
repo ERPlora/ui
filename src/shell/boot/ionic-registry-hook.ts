@@ -1,4 +1,4 @@
-// Shared by the Ionic boot hooks (`ionic-fill`, `ionic-select-interface`, `ionic-select-text`).
+// Shared by the Ionic boot hooks (`ionic-labels`, `ionic-select-interface`, `ionic-select-text`).
 // Ported from ERPlora hub `apps/web/src/lib/ionic-registry-hook.ts`.
 
 /** Runs on the element class the instant before it is registered, never after. */
@@ -14,11 +14,9 @@ type PatchesByTag = Map<string, CustomElementPatch[]>;
 /**
  * Applies `patch` to `tags` the moment each of them is registered.
  *
- * Returns the tags that were **already** registered when this was called: for those the patch can
- * no longer be installed, and the failure is invisible by nature (the control simply renders
- * wrong), so every caller reports it. Ordering is the whole fix: this has to run before
- * `@ionic/vue` is imported, which is why the callers are side-effect `*.boot` modules imported at
- * the very top of the entry point.
+ * Returns the tags that were **already** registered when this was called, for the caller to patch itself: a bundle with
+ * several entries may run `@ionic/vue` before the shell. A patch must therefore wrap a method Ionic looks up when it
+ * calls it, never a lifecycle callback, which `customElements.define` captures.
  */
 export function patchIonicOnDefine(
   tags: readonly string[],

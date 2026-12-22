@@ -36,6 +36,21 @@ export default [
     },
   },
   {
+    // Ionic draws the box of `fill` only in its `md` mode, and the shell runs in `ios`: without the mode, the field shows
+    // as loose text.
+    files: ["**/*.vue"],
+    rules: {
+      "vue/no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            'VElement[name=/^ion-?(input|select|textarea)$/] > VStartTag:has(VAttribute[key.name="fill"], VAttribute[key.argument.name="fill"]):not(:has(VAttribute[key.name="mode"][value.value="md"]))',
+          message: 'A field with `fill` carries mode="md": in the ios mode of the shell Ionic draws no box.',
+        },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.ts", "src/**/*.vue"],
     ignores: ["src/sdk/**"],
     rules: { "no-restricted-globals": ["error", ...restricted] },

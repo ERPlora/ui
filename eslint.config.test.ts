@@ -96,6 +96,17 @@ describe("eslint config", () => {
     expect(await boundClasses('<ion-modal class="paper" :data-wide="wide"><p :class="{ wide }" /></ion-modal>')).toEqual([]);
   });
 
+  it("fails a field that asks for a box outside Ionic's md mode, the only one that draws it", async () => {
+    for (const tag of ["ion-input", "ion-select", "ion-textarea", "IonInput", "IonSelect", "IonTextarea"]) {
+      expect(await boxlessFields(`<${tag} fill="outline" />`), tag).toEqual([expect.stringContaining('mode="md"')]);
+      expect(await boxlessFields(`<${tag} fill="outline" mode="md" />`), tag).toEqual([]);
+    }
+    expect(await boxlessFields('<ion-input :fill="wide ? \'outline\' : undefined" />')).toHaveLength(1);
+    expect(await boxlessFields('<ion-input fill="outline" mode="ios" />')).toHaveLength(1);
+    // Without `fill` there is no box to lose, and a button draws its own in every mode.
+    expect(await boxlessFields('<ion-input /><ion-button fill="outline" /><ion-select-option />')).toEqual([]);
+  });
+
   it.each([".githooks/pre-push.test.sh", "scripts/release.spec.sh", "src/theme.test.css"])(
     "does not try to parse %s as JavaScript because its name looks like a test",
     async (file) => {
@@ -104,12 +115,18 @@ describe("eslint config", () => {
   );
 });
 
-/** What the lint says of the classes bound in the Vue template `template`. */
-async function boundClasses(template: string): Promise<string[]> {
+/** What the lint says, by `rule`, of the Vue template `template`. */
+async function saidOfTemplate(template: string, rule: string): Promise<string[]> {
   const code = `<script setup lang="ts">\ndefineProps<{ wide: boolean }>();\n</script>\n<template>\n  ${template}\n</template>\n`;
   const [result] = await new ESLint({ cwd: REPO_ROOT }).lintText(code, { filePath: "src/components/Probe/Probe.vue" });
-  return result.messages.filter((message) => message.ruleId === "vue/no-restricted-v-bind").map((message) => message.message);
+  return result.messages.filter((message) => message.ruleId === rule).map((message) => message.message);
 }
+
+/** What the lint says of the classes bound in `template`. */
+const boundClasses = (template: string) => saidOfTemplate(template, "vue/no-restricted-v-bind");
+
+/** What the lint says of the fields of `template` that would draw no box. */
+const boxlessFields = (template: string) => saidOfTemplate(template, "vue/no-restricted-syntax");
 
 /** The blocks of a Vue component the lint fails as too long, in the order they appear. */
 async function longBlocks(code: string, filePath: string): Promise<string[]> {
