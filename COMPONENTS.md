@@ -44,6 +44,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - elegir de un toque una entre unas pocas opciones (una duración, una hora libre, una propina) → `ChoiceGroup` con sus
   `ChoiceButton`
 - elegir un día / una hora / un día y una hora juntos → `DateField` / `TimeField` / `DateTimeField`
+- decir cuándo abre y cuándo cierra un negocio, un tramo tras otro → `OpenHours`
 - enseñar un importe, una fecha, una hora del reloj o una cantidad (con su unidad) → `formatMoney`, `formatDateTime`,
   `formatTimeOfDay`, `formatQuantity` (`quantityWithUnit`)
 - decir que no hay datos → `EmptyState`
@@ -344,6 +345,14 @@ TPV, no lleva «Cobrar».
 - **API:** `v-model` (`DateField`: `AAAA-MM-DD`; `TimeField`: `HH:MM`; `''` o `null` es sin valor, y Borrar deja `''`), `label`, `testid` (el del `ion-input`), `min` y `max` (en el mismo formato; sin `max`, el calendario de `DateField` llega hasta el 31/12/2100, como el de Android, y su lista de años ofrece también los que vienen), `minuteStep` (solo `TimeField`: los minutos cada tantos desde la hora en punto), `required` (sin Borrar), `disabled`, `errorText`, `helperText`, `name` (su nombre en el formulario y en un rechazo del servidor). Una hora del servidor (`09:00:00`) entra en un `TimeField` con `isoTime(value)` de `@erplora/ui/components` (`09:00`; `''` si no es una hora), nunca recortada a mano. Al elegir, el formulario que lo rodea oye un `input` nativo, como de un campo escrito: así `FormModal` quita la marca de un rechazo. Solo `DateField`: `compact` (control de una fila de filtros, que le da su estilo: sin contorno ni etiqueta pintada, que queda como su nombre accesible) y `placeholder` (lo que se lee mientras está vacío). `DateTimeField`: `v-model` `AAAA-MM-DDTHH:MM` (los segundos se ignoran; `''` mientras falte el día o la hora, y lo ya elegido sigue a la vista, con `data-incomplete` en el grupo: así la ventana que lo rodea sabe que hay algo elegido y pregunta «¿Descartar los cambios?» antes de cerrarse; el evento `incomplete(half)` avisa a la página cuando empieza y cuando deja de haber solo una mitad, para que un formulario cuyo instante es opcional no envíe una mitad como si estuviera vacío y diga bajo el campo qué falta), `label` (la del día y el nombre del grupo), `testid` (el del grupo; sus campos llevan `<testid>-date` y `<testid>-time`), `minuteStep`, `required`, `disabled`, `errorText` y `helperText` (bajo el día), `name` (en los dos campos) y `min` y `max` (`AAAA-MM-DDTHH:MM`: el calendario ofrece los días entre los dos, y la hora solo se limita el primero y el último de ellos).
 - **Ionic:** `ion-input`, `ion-popover`, `ion-datetime`, con `HubIcon`.
 
+### `OpenHours`
+`import { OpenHours } from '@erplora/ui/components'`
+- **Para qué sirve:** un tramo del horario de un negocio en una fila: cuándo abre, cuándo cierra y la ✕ que lo quita, de solo icono. Donde las dos horas no caben enteras una junto a otra (un teléfono, «12:00 PM»), la de cierre baja debajo de la de apertura.
+- **Úsalo cuando** se edita el horario de apertura de un día, un `OpenHours` por tramo: el horario semanal y los días especiales (Horarios), el horario que enseña la página web.
+- **No lo uses cuando** se elige una hora suelta → `TimeField`; un día y una hora → `DateTimeField`.
+- **API:** `opens` y `closes` (`HH:MM`; las dos son obligatorias, sin Borrar), `opensLabel`, `closesLabel` y `removeLabel` (las palabras las pone la página), `opensTestid`, `closesTestid` y `removeTestid`, `keep` (el tramo no se puede quitar: el único del día), `disabled`; eventos `opens(hora)`, `closes(hora)` y `remove`.
+- **Ionic:** `ion-button`, con `TimeField` y `HubIcon`.
+
 ### `ColorInput`
 `import { ColorInput } from '@erplora/ui/components'`
 - **Para qué sirve:** un color de un formulario: una muestra que abre la paleta del sistema y el texto hexadecimal al lado.
@@ -410,7 +419,7 @@ TPV, no lleva «Cobrar».
 - **Para qué sirve:** la ventana de un papel antes de imprimirlo o descargarlo: sin cabecera, el papel sobre fondo claro (centrado si es corto, con desplazamiento si es largo), la ✕ flotante de solo icono («Cerrar» como nombre accesible y título) y al pie los botones que pone la página. Mide lo que un tique (440 × 720 como mucho) o, con `sheet`, lo que una hoja A4. El papel solo existe mientras la ventana está abierta.
 - **Úsalo cuando** la persona tiene que ver un papel antes de sacarlo: el tique de una venta (Ventas), la tarjeta de un QR o la hoja de las mesas (Pedidos online).
 - **No lo uses cuando** la ventana es un formulario → `FormModal`.
-- **API:** `v-model:open`, `label` (el nombre de la ventana para un lector de pantalla), `testid` (prefijo de `-modal`, `-close` y `-copy-link`), `sheet` (ancho de A4), `copyLink` (el papel está abierto con su dirección, como el tique de una venta en Ventas: «Copiar enlace», también de solo icono, junto a la ✕); slot por defecto (el papel) y slot `footer` (sus botones; varios en fila dentro de un `div.ep-paper-modal__actions`). Sus clases (`class`) van al `ion-modal` y son fijas: si una cambia, Vue escribe de nuevo el atributo entero y borra las de Ionic, y la ventana cerrada se queda encima de la pantalla.
+- **API:** `v-model:open`, `label` (el nombre de la ventana para un lector de pantalla), `testid` (prefijo de `-modal`, `-close` y `-copy-link`), `sheet` (ancho de A4), `copyLink` (el papel está abierto con su dirección, como el tique de una venta en Ventas: «Copiar enlace», también de solo icono, junto a la ✕); slot por defecto (el papel) y slot `footer` (sus botones; varios en fila dentro de un `div.ep-paper-modal__actions`, que los hace iguales de anchos y pasa a otra fila los que no caben). Sus clases (`class`) van al `ion-modal` y son fijas: si una cambia, Vue escribe de nuevo el atributo entero y borra las de Ionic, y la ventana cerrada se queda encima de la pantalla.
 - **Ionic:** `ion-modal`, `ion-content`, `ion-button`, `ion-footer`, `ion-toolbar`.
 
 ### `PrivacyNotice`
