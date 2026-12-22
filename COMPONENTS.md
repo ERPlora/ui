@@ -365,8 +365,9 @@ TPV, no lleva «Cobrar».
 - **Para qué sirve:** el campo de fichero detrás de un botón que adjunta, sube o importa. La pantalla pone su propio botón,
   llama a `open()` y oye los ficheros con `files`. En un ordenador o en un iPhone es el campo de siempre: `open()` abre el
   selector del sistema. En Android (en Chrome y en la app) abre antes una hoja de la app que pregunta de dónde viene el
-  fichero, cada opción con su icono y su texto: «Hacer foto» (la cámara, solo en Chrome: en la app su vista web abre las
-  fotos), «Fotos» (el selector de fotos de Android), los sitios propios del proyecto que la carcasa le presta
+  fichero, cada opción con su icono y su texto: «Hacer foto» (la cámara del aparato, en Chrome y en la app; su campo es
+  siempre `accept="image/*"` con `capture`, porque la vista web de la app solo abre la cámara con ese tipo exacto y con
+  otro abre las fotos), «Fotos» (el selector de fotos de Android), los sitios propios del proyecto que la carcasa le presta
   (`chrome.fileSources`; en el Hub, «Archivos del Hub») y «Archivos del dispositivo», que en un campo que admite fotos
   abre el explorador directamente sobre todos los ficheros (`showOpenFilePicker`) en vez del selector del sistema con
   cámara y fotos. Esa opción lleva debajo, más pequeña y atenuada y dentro de su nombre accesible, una segunda línea
