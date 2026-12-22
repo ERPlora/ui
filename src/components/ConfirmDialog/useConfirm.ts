@@ -8,7 +8,10 @@
 // Pattern: ONE ConfirmDialog per app, mounted on first use in a `div.ep-confirm-host` of the body
 // (Ionic moves the modal to ion-app when it presents) and rendered with the app's context, so it has
 // its i18n and plugins. `confirm()` resolves `true` on confirm and `false` on cancel, Escape or the
-// backdrop, and closes the dialog either way. A new question while one is open replaces it (the open
+// backdrop, and closes the dialog either way; the answer arrives once the dialog has finished closing, as
+// Ionic's own `onDidDismiss()`: Ionic gives the screen back to a screen reader only when the last window
+// closes, and a window the answer closes while the dialog is still closing would leave the screen hidden
+// (ionic-framework#29396). A new question while one is open replaces it (the open
 // one resolves `false`); when the component that asked goes away, its open question resolves `false`
 // and the dialog closes; the dialog goes away with the app. When the action needs the dialog to stay
 // open while it runs (pending, an error to show, a text to type and then wait), use <ConfirmDialog>.
@@ -32,6 +35,10 @@ interface Question {
   readonly options: ConfirmOptions;
   readonly resolve: (answer: boolean) => void;
   answered: boolean;
+  /** What the person answered, given once the dialog has closed. */
+  given?: boolean;
+  /** Its dialog has finished closing, or went away. */
+  closed: boolean;
 }
 
 interface Host {
@@ -48,6 +55,23 @@ function answer(host: Host, question: Question, value: boolean): void {
   question.answered = true;
   question.resolve(value);
   if (host.question.value === question) host.open.value = false;
+}
+
+/** The person's answer is given once the dialog has closed, whichever of the two comes first. */
+function settle(host: Host, question: Question): void {
+  if (question.closed && question.given !== undefined) answer(host, question, question.given);
+}
+
+function answerOnClose(host: Host, question: Question, value: boolean): void {
+  if (question.answered) return;
+  question.given = value;
+  host.open.value = false;
+  settle(host, question);
+}
+
+function closed(host: Host, question: Question): void {
+  question.closed = true;
+  settle(host, question);
 }
 
 function hostOf(context: AppContext): Host {
@@ -69,8 +93,11 @@ function hostOf(context: AppContext): Host {
           'onUpdate:open': (value: boolean) => {
             host.open.value = value;
           },
-          onConfirm: () => answer(host, question, true),
-          onCancel: () => answer(host, question, false),
+          onConfirm: () => answerOnClose(host, question, true),
+          onCancel: () => answerOnClose(host, question, false),
+          // Ionic's `didDismiss` of the dialog's `ion-modal`, which falls through ConfirmDialog and FormModal.
+          onDidDismiss: () => closed(host, question),
+          onVnodeUnmounted: () => closed(host, question),
         });
       };
     },
@@ -117,6 +144,7 @@ export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<bo
           resolve(value);
         },
         answered: false,
+        closed: false,
       };
       asked.add(question);
       host.question.value = question;
