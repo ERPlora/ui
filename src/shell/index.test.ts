@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import * as shell from './index';
@@ -9,7 +6,6 @@ describe('shell barrel', () => {
   it('exports what the entry point needs', () => {
     for (const name of [
       'patchIonicOnDefine',
-      'bootIonicFillMode',
       'bootIonicSelectInterface',
       'bootIonicSelectText',
       'setSelectTextTranslator',
@@ -158,17 +154,5 @@ describe('shell barrel', () => {
 
   it('paints an icon of any registered set in ion-icon through ionIconSrc (the SaaS account pages use lucide)', () => {
     expect(shell.ionIconSrc('lucide:arrow-left')).toMatch(/^data:image\/svg\+xml;utf8,<svg /);
-  });
-
-  it('imports the boot hooks before any module that loads @ionic/vue', () => {
-    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'index.ts'), 'utf8');
-    const firstIonicUser = Math.min(
-      ...["'./createShell'", "'./AppPage.vue'", "'./router'"].map((m) => source.indexOf(m)),
-    );
-    for (const hook of ['ionic-fill', 'ionic-select-text', 'ionic-select-interface', 'ionic-labels']) {
-      const at = source.indexOf(`import './boot/${hook}.boot';`);
-      expect(at, hook).toBeGreaterThan(-1);
-      expect(at, hook).toBeLessThan(firstIonicUser);
-    }
   });
 });

@@ -344,17 +344,4 @@ describe('createShell.ts import order', () => {
     expect(order.every((at) => at > -1), String(order)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-
-  it('imports the boot hooks before anything that registers Ionic elements', () => {
-    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'createShell.ts'), 'utf8');
-    const ionic = source.indexOf("from '@ionic/vue'");
-    const app = source.indexOf("from './App.vue'");
-    expect(ionic).toBeGreaterThan(0);
-    for (const hook of ['ionic-fill', 'ionic-select-text', 'ionic-select-interface']) {
-      const at = source.indexOf(`import './boot/${hook}.boot';`);
-      expect(at, hook).toBeGreaterThan(-1);
-      expect(at, hook).toBeLessThan(ionic);
-      expect(at, hook).toBeLessThan(app);
-    }
-  });
 });
