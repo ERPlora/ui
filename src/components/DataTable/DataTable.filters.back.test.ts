@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
-import { SHELL_BACK_EVENT } from '../../shell/system-back';
+import { askSystemBack, SHELL_BACK_EVENT } from '../../shell/system-back';
 import { base } from './__tests__/filter-table';
 import { byTestId, clearPage, click, mountTable, settle, viewport } from './__tests__/harness';
 
@@ -22,6 +22,26 @@ async function routerAt(address: string): Promise<Router> {
   await router.push(address);
   await router.isReady();
   return router;
+}
+
+/** The list opened from another screen, with its filters panel open as a step of the history. */
+async function listWithItsPanelInTheAddress() {
+  const router = await routerAt('/');
+  await router.push('/list');
+  const t = mountTable({ ...base, routeQuery: true }, { router, attachTo: document.body });
+  await settle();
+  await click(byTestId(t, 'rules-filters-toggle')[0]);
+  await settle();
+  expect(router.currentRoute.value.fullPath).toBe('/list?modal=filters');
+  return { router, t };
+}
+
+/** Once the history settled, the panel is closed and the list is still the screen on view. */
+async function expectOnlyThePanelGone(router: Router, t: ReturnType<typeof mountTable>): Promise<void> {
+  await settle();
+  await settle();
+  expect(router.currentRoute.value.fullPath).toBe('/list');
+  expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
 }
 
 beforeEach(() => viewport(false));
@@ -51,21 +71,29 @@ describe('DataTable filters panel and the system Back', () => {
   });
 
   it('on the list, Back takes away only the panel’s own entry of the history', async () => {
-    const router = await routerAt('/');
-    await router.push('/list');
+    const { router, t } = await listWithItsPanelInTheAddress();
     const back = vi.spyOn(router, 'back');
-    const t = mountTable({ ...base, routeQuery: true }, { router, attachTo: document.body });
-    await settle();
-    await click(byTestId(t, 'rules-filters-toggle')[0]);
-    await settle();
-    expect(router.currentRoute.value.fullPath).toBe('/list?modal=filters');
 
     expect(pressBack()).toBe(true);
-    await settle();
+    await expectOnlyThePanelGone(router, t);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('the browser’s Back closes a panel that is not in the address', async () => {
+    const t = mountTable(base, { attachTo: document.body });
+    await click(byTestId(t, 'rules-filters-toggle')[0]);
+
+    expect(askSystemBack({ from: 'browser' })).toBe(true);
     await settle();
 
-    expect(back).toHaveBeenCalledTimes(1);
-    expect(router.currentRoute.value.fullPath).toBe('/list');
     expect(byTestId(t, 'rules-filters-panel')).toHaveLength(0);
+  });
+
+  it('the browser’s Back on a panel in the address is left to its own step, which closes it', async () => {
+    const { router, t } = await listWithItsPanelInTheAddress();
+
+    expect(askSystemBack({ from: 'browser' })).toBe(false);
+    router.back();
+    await expectOnlyThePanelGone(router, t);
   });
 });
