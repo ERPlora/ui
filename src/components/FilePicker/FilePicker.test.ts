@@ -145,6 +145,16 @@ describe('FilePicker on Android', () => {
     expect(input(wrapper, 'photos').accept).toBe('image/*');
   });
 
+  it('offers the camera inside the installed app too, on a field that the app web view opens as the camera', async () => {
+    applySurface('mobile');
+    const { wrapper } = await mountPicker({ accept: 'image/jpeg,image/png' });
+    await open(wrapper);
+    expect(['camera', 'photos', 'hub', 'device'].map((key) => part(wrapper, `option-${key}`).exists())).toEqual([true, true, true, true]);
+    await part(wrapper, 'option-camera').trigger('click');
+    expect(clicked).toEqual(['mail-file-camera']);
+    expect([input(wrapper, 'camera').accept, input(wrapper, 'camera').getAttribute('capture')]).toEqual(['image/*', 'environment']);
+  });
+
   it('opens the explorer on every file for the device files of a field that takes photos', async () => {
     const showOpenFilePicker = vi.fn(() => Promise.resolve([{ getFile: () => Promise.resolve(PDF) }]));
     Object.assign(window, { showOpenFilePicker });
@@ -196,14 +206,6 @@ describe('FilePicker on Android', () => {
     const { wrapper } = await mountPicker({ appSources: false });
     await open(wrapper);
     expect(part(wrapper, 'option-hub').exists()).toBe(false);
-  });
-
-  it('offers no camera inside the installed app', async () => {
-    applySurface('mobile');
-    const { wrapper } = await mountPicker();
-    await open(wrapper);
-    expect(part(wrapper, 'option-camera').exists()).toBe(false);
-    expect(part(wrapper, 'option-photos').exists()).toBe(true);
   });
 
   it('opens the project window with what the field takes and hands over what is chosen there', async () => {
