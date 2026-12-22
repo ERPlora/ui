@@ -125,6 +125,14 @@ describe('PaperModal', () => {
     expect(rules.join('')).not.toMatch(/\d+[ds]?vh/);
   });
 
+  // The six buttons of a QR card asked for 350px in one row that never broke: on a phone the last one left the screen.
+  it('lays its buttons in one row, each as wide as the others, and three to a row on a phone with no room for six', () => {
+    const [row, phone] = [...source.matchAll(/ion-modal\.ep-paper-modal \.ep-paper-modal__actions\s*\{([^}]*)\}/g)].map((rule) => rule[1]);
+    expect(row).toMatch(/grid-auto-columns:\s*1fr;\s*grid-auto-flow:\s*column;/);
+    expect(source).toMatch(/@media \(max-width: 389px\) \{\s*ion-modal\.ep-paper-modal \.ep-paper-modal__actions/);
+    expect(phone).toMatch(/grid-auto-flow:\s*row;\s*grid-template-columns:\s*repeat\(auto-fit, minmax\(88px, 1fr\)\);/);
+  });
+
   it('holds nothing while it is closed', async () => {
     paperModal({ open: false });
     await settle();
