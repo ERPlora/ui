@@ -45,4 +45,15 @@ describe('useRowSelection', () => {
     s.setSelection(new Set());
     expect(s.selection.value.size).toBe(0);
   });
+
+  it('lets go of the rows it is told, and says so only when one was ticked', () => {
+    const s = setup();
+    s.toggleAll();
+    s.letGo(['b', 'z']);
+    expect([...s.selection.value]).toEqual(['a']);
+    expect(s.emit).toHaveBeenLastCalledWith(['a']);
+    s.emit.mockClear();
+    s.letGo(['b']);
+    expect(s.emit).not.toHaveBeenCalled();
+  });
 });
