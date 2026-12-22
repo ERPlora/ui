@@ -78,7 +78,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - una comanda, en la cocina o en el TPV → las clases `ep-order-ticket` y `ep-order-board` (ver «Clases de la comanda»); el
   componente es de cada app
 - el plano de mesas: el plano / el teléfono / la carga / el resumen de la zona / las zonas → `FloorTile` /
-  `FloorCards` / `FloorSkeleton` / `FloorSummary` / `FloorZoneTabs`; una mesa dibujada fuera del plano → `TableGlyph`
+  `FloorCards` / `FloorSkeleton` / `FloorSummary` / `FloorZoneTabs`; una mesa dibujada fuera del plano → `TableGlyph`;
+  de quién es el grupo que se sienta en una mesa Reservada → `FloorPartyChoice`
 - un código QR en un papel que se imprime (el de VeriFactu de un tique o de una factura) → `PaperQrImage`
 - un vídeo de YouTube que no pide nada a Google hasta pulsarlo → `YouTubeEmbed`
 - el chat del asistente → `AssistantPanel`, `AssistantButton`, `AssistantEmpty`; lo que una pantalla abierta ofrece hacer
@@ -725,6 +726,14 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 - **No lo uses cuando** son las secciones de la app → `tabs` de `AppPage`; son dos listas hermanas de una pantalla → `ViewTabs`.
 - **API:** props `zones` (`FloorZoneTab[]`: `id`, `name`, `color`, `testid` y, juntas o ninguna, las cifras `occupied`, `total` y `said`; sin ellas la pestaña solo nombra la zona), `active` (el id o `null`, que no marca ninguna), `label` (el nombre de la tira para el lector de pantalla); evento `change(zoneId)`. `useScrollEdges(element)` dice qué bordes de una caja con desplazamiento tienen más contenido detrás, para el mismo difuminado, y los vuelve a medir por sí mismo cuando la caja se desplaza, cambia de tamaño o cambia lo que lleva dentro (pestañas que llegan después de pintarla o que crecen al dibujarse).
 - **Ionic:** `ion-segment` desplazable, `ion-segment-button`, `ion-label`.
+
+### `FloorPartyChoice`
+`import { FloorPartyChoice, FLOOR_WALK_IN } from '@erplora/ui/components'`
+- **Para qué sirve:** al sentar a un grupo en una mesa que sus reservas pintan Reservada, preguntar de quién es: la pregunta, un botón por reserva (en el orden que le da la página, la más temprana primero) y uno último «Sin reserva». Así se gasta solo la retención de la reserva elegida, y esa reserva queda Sentada con la cuenta; con «Sin reserva», ninguna.
+- **Úsalo cuando** se sienta a un grupo en una mesa Reservada, desde la ventana de la mesa del plano o desde «Elegir mesa» del TPV.
+- **No lo uses cuando** se elige un valor (una duración, una propina) → `ChoiceGroup`; la mesa no tiene reservas que la pinten (una apartada a mano no pregunta nada).
+- **API:** props `question` (la pregunta), `parties` (`FloorParty[]`: `id`, el de la reserva, y `text`, la reserva escrita por la página: «Ana · 19:00 · 2 pax»), `walkIn` (las palabras del último botón), `testid` (ganchos `<testid>-question`, `<testid>-<id de la reserva>` y `<testid>-walk-in`) y `pending` (la elección cuyo asiento va en camino: todas se apagan y esa lleva la rueda); evento `pick(choice)`, con el id de la reserva o `FLOOR_WALK_IN`. Es un grupo con nombre para el lector de pantalla: su pregunta.
+- **Ionic:** `ion-button` (bloque, contorno), `ion-spinner`.
 
 ## Papel impreso
 
