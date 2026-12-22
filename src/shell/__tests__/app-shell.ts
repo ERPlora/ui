@@ -56,7 +56,11 @@ export async function openApp(): Promise<void> {
 
 export function mountApp(
   userMenu?: ShellUserMenu,
-  { locale = 'en', config = { homePath: '/demo/items' } }: { locale?: string; config?: ShellConfig } = {},
+  {
+    locale = 'en',
+    config = { homePath: '/demo/items' },
+    provide = {},
+  }: { locale?: string; config?: ShellConfig; provide?: Record<symbol, unknown> } = {},
 ) {
   const shellSession = createShellSession(session, ref<SessionStatus>('live'));
   return mount(App, {
@@ -69,6 +73,7 @@ export function mountApp(
         [SESSION_KEY as symbol]: shellSession,
         [SHELL_CONFIG_KEY as symbol]: config,
         ...(userMenu ? { [USER_MENU_KEY as symbol]: userMenu } : {}),
+        ...provide,
       },
       stubs: { IonRouterOutlet: { template: '<div class="router-outlet-stub" />' }, IonPopover: PopoverStub },
     },

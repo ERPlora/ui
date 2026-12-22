@@ -148,7 +148,7 @@ async function play(): Promise<void> {
   --youtube-embed-radius: var(--ep-radius-lg, 16px);
   --youtube-embed-from: #153449;
   --youtube-embed-to: #0b1c29;
-  --youtube-embed-glow: color-mix(in srgb, var(--ion-color-primary, #1496d6) 20%, transparent);
+  --youtube-embed-glow: color-mix(in srgb, var(--ion-color-primary, #0091ce) 20%, transparent);
   --youtube-embed-ink: #f5fbff;
   --youtube-embed-ink-muted: #c3d6e2;
   --youtube-embed-accent: #9cddfa;
@@ -193,7 +193,7 @@ async function play(): Promise<void> {
   transform: scale(var(--ep-press-scale, 0.97));
 }
 .youtube-embed__poster:focus-visible {
-  outline: 2px solid var(--ion-color-primary, #1496d6);
+  outline: 2px solid var(--ion-color-primary, #0091ce);
   outline-offset: 3px;
 }
 
@@ -255,7 +255,7 @@ async function play(): Promise<void> {
   color: var(--ep-text-muted, #646b78);
 }
 .youtube-embed__offline:focus-visible {
-  outline: 2px solid var(--ion-color-primary, #1496d6);
+  outline: 2px solid var(--ion-color-primary, #0091ce);
   outline-offset: 3px;
 }
 .youtube-embed__offline-icon {

@@ -24,7 +24,7 @@ const UNSET = [
   'expanded',
   'selected',
   'entityLabel',
-  'listQuery',
+  'table',
   'testid',
 ];
 const propsOf = (t: Mounted) => t.props() as Record<string, unknown>;
@@ -95,5 +95,9 @@ describe('what the DataTable declares', () => {
   it('none of what went with the card view comes back as a prop or an event', () => {
     expect(GONE_PROPS.filter((name) => name in DataTable.props)).toEqual([]);
     expect(GONE_EVENTS.filter((name) => DataTable.emits.includes(name))).toEqual([]);
+  });
+
+  it('takes the list query from the table it shows, never as a query of its own', () => {
+    expect(['table' in DataTable.props, 'listQuery' in DataTable.props]).toEqual([true, false]);
   });
 });

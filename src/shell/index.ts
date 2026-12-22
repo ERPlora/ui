@@ -20,7 +20,7 @@ export {
 export type { SelectTextProp, SelectTextResolver } from './boot/ionic-select-text';
 export { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 export { ION_ICONS, ionIconSrc, resolveIcon } from './icons';
-export { BRAND_PALETTES, BRAND_PALETTE_IDS } from './brandbook';
+export { BRAND_BLUE, BRAND_PALETTES, BRAND_PALETTE_IDS } from './brandbook';
 export type { BrandPalette, BrandPaletteId, BrandPaletteMode } from './brandbook';
 export { readDeviceSetting, writeDeviceSetting } from './device-settings';
 export {
@@ -123,7 +123,7 @@ export { useNarrowPage } from './narrow-page';
 export { useTopbarMenu } from './topbar-menu';
 export type { TopbarMenu } from './topbar-menu';
 export { unsavedOn, useUnsavedScreen } from './unsaved-screen';
-export { SHELL_BACK_EVENT, useSystemBack } from './system-back';
+export { askSystemBack, type BackFrom, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
 export { provideUserMenu, USER_MENU_KEY, useUserMenu } from './user-menu';
 export type { ShellUserMenu, ShellUserMenuItem } from './user-menu';
 export { createShellI18n, SHELL_LOCALES, shellLocale } from './i18n';

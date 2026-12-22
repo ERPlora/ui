@@ -207,14 +207,21 @@ describe("AppTopbar with the hub's sidebar", () => {
 
   function mountHubTopbar(
     props: Record<string, unknown> = {},
-    { locale = 'en', me = ME as SessionMe | null, config = HUB, slots = {}, attachTo = undefined as HTMLElement | undefined } = {},
+    {
+      locale = 'en',
+      me = ME as SessionMe | null,
+      config = HUB,
+      slots = {},
+      attachTo = undefined as HTMLElement | undefined,
+      i18n = createShellI18n({ locale }),
+    } = {},
   ) {
     return mount(AppTopbar, {
       props: { title: 'Items', ...props },
       slots,
       attachTo,
       global: {
-        plugins: [hubRouter, createShellI18n({ locale })],
+        plugins: [hubRouter, i18n],
         provide: {
           [SHELL_CONFIG_KEY as symbol]: { homePath: '/', ...config },
           [SESSION_KEY as symbol]: createShellSession(ref(me ?? undefined), ref('live')),
@@ -274,6 +281,18 @@ describe("AppTopbar with the hub's sidebar", () => {
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('false'));
     await rail.trigger('click');
     await vi.waitFor(() => expect(native()?.getAttribute('aria-expanded')).toBe('true'));
+    wrapper.unmount();
+  });
+
+  it('a screen reader hears Back and the menu button in the language of now, also when it arrives after Ionic drew them', async () => {
+    const i18n = createShellI18n({ locale: 'en' });
+    const wrapper = mountHubTopbar({}, { attachTo: document.body, i18n });
+    const native = (selector: string) => wrapper.get(selector).element.shadowRoot?.querySelector('button');
+    const heard = () => ['[data-testid="topbar-back"]', 'ion-menu-button'].map((selector) => native(selector)?.getAttribute('aria-label'));
+    await vi.waitFor(() => expect(heard()).toEqual(['Back', 'Open menu']));
+
+    i18n.global.locale.value = 'es';
+    await vi.waitFor(() => expect(heard()).toEqual(['Atrás', 'Abrir menú']));
     wrapper.unmount();
   });
 
@@ -459,7 +478,8 @@ describe('AppTopbar: on a narrow page, two or more actions fold into «More acti
 
   it('stops measuring itself when it leaves: a bar that is gone never folds or unfolds again', async () => {
     const wrapper = await mountBar(actions('edit', 'done'), DESK);
-    expect(barWidth.observed()).toBe(1);
+    // Its page, and its title with its toolbar.
+    expect(barWidth.observed()).toBe(3);
     wrapper.unmount();
     expect(barWidth.observed()).toBe(0);
   });

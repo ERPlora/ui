@@ -11,6 +11,10 @@ import {
   setup,
 } from "./__tests__/stream-manager-harness";
 
+/** The refusal of a subscription the stream lets go: a permission withdrawn, an app turned off. */
+const droppedFrame = (id: string): string =>
+  `event: error\ndata: ${JSON.stringify({ id, error: { code: "permission_denied", message: "no" }, dropped: true })}\n\n`;
+
 describe("createStreamManager: changing the subscriptions of the open stream", () => {
   it("sends one added subscription alone to the open stream, with its token, and opens no other", async () => {
     const h = setup();
@@ -161,13 +165,44 @@ describe("createStreamManager: changing the subscriptions of the open stream", (
     const h = setup();
     const app = h.manager.subscribe("demo.item.list", {}, () => {});
     const call = await goLive(h);
-    call.push(`event: error\ndata: ${JSON.stringify({ id: app.id, error: { code: "app_inactive", message: "off" }, dropped: true })}\n\n`);
+    call.push(droppedFrame(app.id));
     await settle();
 
     h.manager.subscribe("demo.item.stats", {}, () => {});
     await h.clock.advance(150);
 
     expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op).sort())).toEqual([["demo.item.list", "demo.item.stats"]]);
+  });
+
+  it("asks again for a subscription the stream let go as soon as someone else follows it", async () => {
+    const h = setup();
+    const window = h.manager.subscribe("demo.item.list", {}, () => {});
+    const call = await goLive(h);
+    call.push(droppedFrame(window.id));
+    await settle();
+    expect(h.net.posts).toEqual([]);
+
+    const reopened = h.manager.subscribe("demo.item.list", {}, () => {});
+    await h.clock.advance(150);
+
+    expect(reopened.id).toBe(window.id);
+    expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op))).toEqual([["demo.item.list"]]);
+  });
+
+  it("askDropped() asks at once for what the stream let go, alone, and for nothing when it let go of nothing", async () => {
+    const h = setup();
+    const list = h.manager.subscribe("demo.item.list", {}, () => {});
+    h.manager.subscribe("demo.item.stats", {}, () => {});
+    const call = await goLive(h);
+    h.manager.askDropped();
+    expect(h.net.posts).toEqual([]);
+
+    call.push(droppedFrame(list.id));
+    await settle();
+    h.manager.askDropped();
+
+    expect(h.net.posts.map((post) => post.body.add.map((sub) => sub.op))).toEqual([["demo.item.list"]]);
+    expect(h.net.calls).toHaveLength(1);
   });
 
   it("does not ask again for a subscription whose error the stream kept", async () => {

@@ -70,18 +70,29 @@ describe('useSettingsForm', () => {
       expect(form.fieldErrors.value).toEqual(BY_FIELDS.fields);
     });
 
-    it('a refusal that names no field stays until the next try: nothing else says it', async () => {
+    it('a refusal that names no field goes as soon as a field changes', async () => {
       const { form, error } = service();
       error.value = { code: 'conflict', message: 'Someone else changed it.', status: 409 };
       await nextTick();
-      form.set('page_title', 'Other');
       expect(form.showsError.value).toBe(true);
+      form.set('page_title', 'Other');
+      expect(form.showsError.value).toBe(false);
     });
 
     // After a failed save, the field typed back to what is saved and «Save» again: nothing is sent and it
     // says saved, so the failed save's notice saying otherwise next to it would be a lie.
     describe('a save with nothing to send is a try', () => {
       const NO_CONNECTION: FormModalError = { code: 'client_error', message: 'No connection.', status: 0 };
+
+      /** The field typed back while the save was on its way, so nothing changed since the refusal. */
+      async function typedBackThenRefused(refusal: FormModalError) {
+        const s = service();
+        s.form.set('page_title', 'Other');
+        s.form.set('page_title', SAVED.page_title);
+        s.error.value = refusal;
+        await nextTick();
+        return s;
+      }
 
       async function refusedThenTypedBack(refusal: FormModalError) {
         const s = service();
@@ -93,14 +104,14 @@ describe('useSettingsForm', () => {
       }
 
       it('a refusal that names no field goes, and it says saved', async () => {
-        const { form, command } = await refusedThenTypedBack(NO_CONNECTION);
+        const { form, command } = await typedBackThenRefused(NO_CONNECTION);
         expect(form.showsError.value).toBe(true);
         await form.save();
         expect([command.run.mock.calls.length, form.saved.value, form.showsError.value]).toEqual([0, true, false]);
       });
 
       it('a refusal of the whole form goes too', async () => {
-        const { form } = await refusedThenTypedBack({ code: 'invalid_payload', message: 'Not now.', status: 422, fields: { __all__: 'Not now.' } });
+        const { form } = await typedBackThenRefused({ code: 'invalid_payload', message: 'Not now.', status: 422, fields: { __all__: 'Not now.' } });
         expect(form.showsError.value).toBe(true);
         await form.save();
         expect([form.showsError.value, form.fieldErrors.value]).toEqual([false, {}]);

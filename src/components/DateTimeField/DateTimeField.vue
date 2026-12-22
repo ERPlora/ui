@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // A day and a time of a form as one value: `v-model` is `YYYY-MM-DDTHH:MM` ('' or null for none), picked in a
 // DateField (under the field's label) and a TimeField side by side. Until both hold something the value is '', as a
-// half-typed native field; the half already picked stays on screen.
+// half-typed native field; the half already picked stays on screen, and the group says so with `data-incomplete`, so
+// the window around it knows something was picked and asks before it closes. `incomplete` tells the page when a half
+// starts or stops showing, so a form whose instant is optional does not send a half as an empty one.
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -32,13 +34,15 @@ const props = defineProps<{
   min?: string;
   max?: string;
 }>();
-const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: string]; incomplete: [half: boolean] }>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 
 const day = ref('');
 const time = ref('');
 const joined = (): string => (day.value && time.value ? `${day.value}T${time.value}` : '');
+const half = computed(() => !!day.value !== !!time.value);
+watch(half, (value) => emit('incomplete', value));
 const dayOf = (instant?: string): string | undefined => instant?.split('T')[0] || undefined;
 /** The time of `instant` when the day picked is its day: on any other day every time can be picked. */
 const timeOn = (instant?: string): string | undefined =>
@@ -74,6 +78,7 @@ function pickTime(value: string): void {
     role="group"
     :aria-label="label"
     :data-testid="testid"
+    :data-incomplete="half || undefined"
   >
     <DateField
       :model-value="day"

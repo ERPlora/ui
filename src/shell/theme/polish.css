@@ -102,6 +102,11 @@ ion-item,
 ion-popover.select-popover ion-item.item-checkbox-checked {
   --background-hover: var(--ion-color-step-50);
 }
+/* A dropdown's list that Ionic opens over its field ends 1px into the field's top border, over the floating label
+   drawn there: lifted 9px, it leaves the 8px gap Combo leaves. */
+ion-popover.select-popover.popover-bottom {
+  --offset-y: -9px;
+}
 /* Row icon (lists/settings: icon + title/description): space between icon and text +
    normalized size. PARITY with Cloud (same rule in cloud dashboard-shell.css).
    Exclusions: the sidebar icon (.nav-icon, carries its own 0.7rem and the rail sets it to 0)
@@ -150,8 +155,8 @@ ion-radio::part(label) {
 /* ── Dropdowns: what an outlined field has chosen reads whole with the field closed ───────────── */
 /* Ionic keeps it on one line ending in «…», and a person cannot read what is set: «Madrid (Central European …» in a
    business's settings at 320, a long name in the store at any phone width. The outlined field of a form has
-   room to take more lines; a select without `fill` is a compact control of a bar (a table's filter, the assistant's
-   voice), with one line to live in, so it keeps its «…», outside a dialog (FormModal wraps those too).
+   room to take more lines; a select without `fill` is a compact control of a bar (a table's filter), with one line to
+   live in, so it keeps its «…», outside a dialog (FormModal wraps those too).
    Ionic floats the label over the field's top edge, 8px into the box, and centres the text in 56px: from three lines the
    text fills the box and the label lies on it (ui#93). Every line count gets the room two lines of 18px have,
    (56 - 1 - 2 × 18) / 2: one line keeps its 56px, and with more the box grows as its lines need (two of the panel's

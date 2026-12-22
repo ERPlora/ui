@@ -65,6 +65,23 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(byTestId('name')?.classList.contains('ion-invalid')).toBe(true);
   });
 
+  it('`ranges`: the reason under one end goes when the person types in the other end (a maximum below the minimum)', async () => {
+    const below = 'The maximum cannot be below the minimum.';
+    mountModal({ error: { ...REFUSED, fields: { max: below } }, ranges: [['min', 'max']] } as Partial<Props>, {
+      default: (props) => {
+        const errors = props.fieldErrors as FieldErrors;
+        return [ionField(IonInput, 'min', errors.min, { name: 'min' }), ionField(IonInput, 'max', errors.max, { name: 'max' })];
+      },
+    });
+    await settle();
+    expect(errorTextOf('max')).toBe(below);
+
+    await fire(nativeInput('min'), typed());
+
+    expect(errorTextOf('max')).toBeFalsy();
+    expect(byTestId('max')?.classList.contains('ion-invalid')).toBe(false);
+  });
+
   it('goes away as soon as the person types in a textarea (its keystroke lands on the native textarea)', async () => {
     const { seen } = mountFields({ ...REFUSED, fields: { message: 'Too long.', email: 'Not a valid email.' } }, (errors) => [
       ionField(IonTextarea, 'message', errors.message),
@@ -165,17 +182,17 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(notice(wrapper).exists()).toBe(false);
   });
 
-  it('the reason of the whole form (`__all__`) is no field: typing never takes it away', async () => {
+  it('the reason of the whole form (`__all__`) goes with the first change, and the reason of a field stays until its own', async () => {
     const fields = { __all__: 'The end cannot be before the start.', email: 'Not a valid email.' };
     const { seen, wrapper } = mountFields({ ...REFUSED, message: fields.__all__, fields }, (errors) => [
       ionField(IonInput, 'email', errors.email),
       ionField(IonInput, 'all', errors.__all__),
     ]);
     await settle();
-    await fire(nativeInput('email'), typed());
-    await fire(nativeInput('all'), typed());
-    expect(seen.at(-1)).toEqual({ __all__: 'The end cannot be before the start.' });
     expect(notice(wrapper).text()).toContain('The end cannot be before the start.');
+    await fire(nativeInput('all'), typed());
+    expect(seen.at(-1)).toEqual({ email: 'Not a valid email.' });
+    expect(notice(wrapper).exists()).toBe(false);
   });
 
   it('typing the refused value back does not bring the message back: only the next refusal does', async () => {

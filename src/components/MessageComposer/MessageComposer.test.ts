@@ -119,13 +119,9 @@ describe('MessageComposer', () => {
     expect(wrapper.emitted('send')).toBeUndefined();
   });
 
-  it('takes what goes above the box, more tools beside «Attach» and another button instead of «Send»', () => {
-    const wrapper = composer(
-      {},
-      { above: () => h('p', 'A notice'), tools: () => h('button', 'Dictate'), send: () => h('button', 'Stop') },
-    );
+  it('takes what goes above the box and another button instead of «Send»', () => {
+    const wrapper = composer({}, { above: () => h('p', 'A notice'), send: () => h('button', 'Stop') });
     expect(wrapper.text()).toContain('A notice');
-    expect(wrapper.text()).toContain('Dictate');
     expect(wrapper.text()).toContain('Stop');
     expect(wrapper.find('[data-testid="chat-send"]').exists()).toBe(false);
   });

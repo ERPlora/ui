@@ -5,7 +5,6 @@ import { configure, mountAssistant } from './__tests__/mount-assistant';
 import AssistantMessage from './AssistantMessage.vue';
 import { configureAssistant } from './config';
 import type { Bubble } from './history';
-import { ASSISTANT_ICONS } from './icons';
 
 beforeEach(() => configure());
 
@@ -28,7 +27,6 @@ function mountBubble(bubble: Bubble, extra: Record<string, unknown> = {}, locale
       appNameOf: (app: string) => ({ demo: 'Demo', invoice: 'Facturación' })[app],
       planOffer: 'note',
       planUrl: '',
-      canSpeak: false,
       canReport: true,
       ...extra,
     },
@@ -36,18 +34,6 @@ function mountBubble(bubble: Bubble, extra: Record<string, unknown> = {}, locale
 }
 
 describe('AssistantMessage', () => {
-  it('«Read aloud» is the speaker icon alone, and the stop icon while it reads, named by what a press does', async () => {
-    const { wrapper } = await mountBubble(answer({ text: 'Hoy has vendido 120 €.' }), { canSpeak: true });
-    const listen = () => wrapper.get('[data-testid="assistant-listen"]');
-    const icon = () => (listen().get('ion-icon[slot="icon-only"]').element as HTMLElement & { src?: string }).src;
-    const seen = () => [listen().text(), ariaLabel(listen().element), listen().attributes('title'), icon()];
-    expect(seen()).toEqual(['', 'Leer en voz alta', 'Leer en voz alta', ASSISTANT_ICONS.listen]);
-    await wrapper.setProps({ speaking: true });
-    await flushPromises();
-    expect(seen()).toEqual(['', 'Dejar de leer', 'Dejar de leer', ASSISTANT_ICONS.stop]);
-    wrapper.unmount();
-  });
-
   it('the person’s question comes out as written, with its files', async () => {
     const { wrapper } = await mountBubble({ id: 'b1', role: 'user', text: '**hola**', files: ['carta.pdf'], notices: [], done: true });
     expect(wrapper.find('[data-testid="assistant-bubble-user"]').text()).toContain('**hola**');
@@ -247,6 +233,16 @@ describe('AssistantMessage', () => {
       "You have used all the assistant's messages of this month (30 of 30). They renew on November 1.",
     );
     en.wrapper.unmount();
+  });
+
+  it.each([
+    ['es', 'Has usado todos los mensajes del asistente de este mes (8.000 de 8.000). Se renuevan el 1 de noviembre.'],
+    ['en', "You have used all the assistant's messages of this month (8,000 of 8,000). They renew on November 1."],
+  ] as const)('in %s, a spent allowance of a big plan writes its numbers as the language does', async (locale, said) => {
+    const spent = answer({ error: 'assistant.quota_exceeded', details: { used: 8000, limit: 8000, resets_at: '2026-11-01T00:00:00Z' } });
+    const { wrapper } = await mountBubble(spent, {}, locale);
+    expect(wrapper.get('[data-testid="assistant-failure"] p').text()).toBe(said);
+    wrapper.unmount();
   });
 
   it('a spent allowance: the numbers, when they come back, and the plan for who may upgrade it', async () => {

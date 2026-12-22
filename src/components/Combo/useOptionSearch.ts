@@ -15,6 +15,8 @@ export function useOptionSearch(props: SearchProps) {
   const found = shallowRef<ComboOption[]>([]);
   const loading = ref(false);
   const failed = ref(false);
+  /** The answer to an empty text came back without a single option: the list has nothing to offer. */
+  const nothingToOffer = ref(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Number of the last question to the server: an older answer is dropped. */
   let asked = 0;
@@ -32,7 +34,9 @@ export function useOptionSearch(props: SearchProps) {
   async function answer(value: string, mine: number): Promise<void> {
     try {
       const options = await props.search!(value);
-      if (mine === asked) found.value = options;
+      if (mine !== asked) return;
+      found.value = options;
+      if (!value.trim()) nothingToOffer.value = options.length === 0;
     } catch (error) {
       if (mine !== asked) return;
       failed.value = true;
@@ -51,5 +55,5 @@ export function useOptionSearch(props: SearchProps) {
 
   onBeforeUnmount(() => clearTimeout(timer));
 
-  return { found, loading, failed, ask, cancel };
+  return { found, loading, failed, nothingToOffer, ask, cancel };
 }

@@ -32,6 +32,7 @@ function mountProbe(options: ProbeOptions = {}) {
         root,
         filterColumns: () => columns.value,
         setFilters,
+        inAddress: () => false,
       });
       return () =>
         h('div', { ref: root, class: 'data-table' }, [

@@ -69,9 +69,6 @@ export interface AssistantConfig {
   usage?: (client: LiveClient) => Promise<AssistantUsage>;
   /** Sends the report of an answer; without it, no «Report a problem». */
   report?: (client: LiveClient, report: AssistantReportInput) => Promise<unknown>;
-  /** Whether an answer offers «Read aloud» in the device's voice, where it has one; on when not given, `false` turns it
-   *  off. */
-  readAloud?: boolean;
   /** Who sees the assistant's button; everyone signed in when not given. */
   canUse?: (session: ShellSession) => boolean;
   /** Who may upgrade the plan (only ever offered on the web); nobody when not given. */

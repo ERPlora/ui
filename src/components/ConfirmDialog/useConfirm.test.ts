@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Component, defineComponent, h, nextTick, shallowRef } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
-import { ionModalStubOf } from '../FormModal/__tests__/ionModalStub';
+import { holdLeaveAnimations, ionModalStubOf } from '../FormModal/__tests__/ionModalStub';
 import type { ConfirmOptions } from './types';
 import { useConfirm } from './useConfirm';
 
@@ -31,8 +31,10 @@ const Caller = defineComponent({
 });
 
 const mounted: VueWrapper[] = [];
+let endLeaves = (): void => undefined;
 
 afterEach(() => {
+  endLeaves();
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
 });
@@ -101,6 +103,62 @@ describe('useConfirm', () => {
     expect(ionModalStubOf(dialog()).tapBackdrop()).toBe(true);
     await settle();
     await expect(tapped).resolves.toBe(false);
+  });
+
+  // Ionic gives the screen back to a screen reader only when the last window closes, and a window still playing its
+  // leave animation counts as open: a window the answer closes while the question is still closing would leave the
+  // screen hidden for good.
+  it.each([
+    ['confirm', 'ep-form-modal__submit', true],
+    ['cancel', 'ep-form-modal__cancel', false],
+  ])('gives the answer to %s only once its dialog has finished closing', async (_way, buttonClass, expected) => {
+    const app = mountApp();
+    endLeaves = holdLeaveAnimations();
+    let answer: boolean | undefined;
+    void confirmOf(app)(REMOVE).then((value) => {
+      answer = value;
+    });
+    await settle();
+    await click(button(buttonClass));
+    expect(answer).toBeUndefined();
+    endLeaves();
+    await settle();
+    expect(answer).toBe(expected);
+  });
+
+  it('still gives the answer when its dialog goes away before it has finished closing', async () => {
+    const app = mountApp();
+    endLeaves = holdLeaveAnimations();
+    const answer = confirmOf(app)(REMOVE);
+    await settle();
+    await click(button('ep-form-modal__submit'));
+    app.unmount();
+    mounted.splice(0);
+    await expect(answer).resolves.toBe(true);
+  });
+
+  it('keeps what the person answered when another question replaces its dialog while it is still closing', async () => {
+    const app = mountApp();
+    const confirm = confirmOf(app);
+    endLeaves = holdLeaveAnimations();
+    const first = confirm(REMOVE);
+    await settle();
+    await click(button('ep-form-modal__submit'));
+    void confirm({ title: 'Transfer the ownership?' });
+    await expect(first).resolves.toBe(true);
+  });
+
+  it('keeps what the person answered when the component that asked goes away while its dialog is still closing', async () => {
+    const show = shallowRef(true);
+    const Parent = defineComponent({ render: () => (show.value ? h(Caller) : h('p', 'elsewhere')) });
+    const app = mountApp(Parent);
+    endLeaves = holdLeaveAnimations();
+    const answer = (app.findComponent(Caller).vm as unknown as { confirm: Confirm }).confirm(REMOVE);
+    await settle();
+    await click(button('ep-form-modal__submit'));
+    show.value = false;
+    await settle();
+    await expect(answer).resolves.toBe(true);
   });
 
   it('uses the app\'s language (it is mounted with the app\'s context)', async () => {

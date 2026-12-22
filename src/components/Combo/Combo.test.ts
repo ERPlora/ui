@@ -108,16 +108,37 @@ describe('Combo: static options', () => {
     expect(optionLabels(w)).toEqual(['Portugal']);
   });
 
-  it('nothing found: says so (its own text when given)', async () => {
+  // A professional's name typed with a letter wrong said «There are no bookable professionals yet. Add them in
+  // Staff.» in a business with six: the page's empty text is for a list with nothing to offer, never for a text
+  // that only filters the options out.
+  it('a text that names no option says «No matches», even when the page gives its own empty text', async () => {
     const w = mountCombo();
     await settle();
     await typeIn(w, 'zz');
     expect(options(w)).toHaveLength(0);
     expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No matches');
-    const own = mountCombo({ emptyLabel: 'No such country' });
+    const own = mountCombo({ emptyLabel: 'No countries yet. Add them in Settings.' });
     await settle();
     await typeIn(own, 'zz');
-    expect(popover(own).get('[data-testid="country-empty"]').text()).toBe('No such country');
+    expect(popover(own).get('[data-testid="country-empty"]').text()).toBe('No matches');
+  });
+
+  it('with nothing to offer and no text of the page’s own, the list says «No matches»', async () => {
+    const w = mountCombo({ options: [] });
+    await settle();
+    await field(w).trigger('click');
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No matches');
+  });
+
+  it('with nothing to offer, the page’s own empty text says why, before and after typing', async () => {
+    const w = mountCombo({ options: [], emptyLabel: 'No countries yet. Add them in Settings.' });
+    await settle();
+    await field(w).trigger('click');
+    await settle();
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
+    await typeIn(w, 'zz');
+    expect(popover(w).get('[data-testid="country-empty"]').text()).toBe('No countries yet. Add them in Settings.');
   });
 
   it('a choice and its Clear say `input` to the form around them, as typing does (FormModal hears it)', async () => {

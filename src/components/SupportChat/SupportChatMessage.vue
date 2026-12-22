@@ -159,7 +159,7 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
 
 <style scoped>
 .support-chat-message {
-  --bubble: var(--ep-primary-tint, #e3f2fa);
+  --bubble: var(--ep-primary-tint, #e0f2f9);
   --bubble-text: var(--ion-text-color, #1a1c20);
   --bubble-link: var(--ep-primary-text, #0b5f8a);
   /* The muted grey alone falls just under AA on the tints of some palettes; a touch of the text colour lifts it. */

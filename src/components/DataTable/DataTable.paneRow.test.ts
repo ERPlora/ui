@@ -1,6 +1,7 @@
 // Two things a list with a zone beside it needs: the row the page shows beside the list is marked (`current`), and a
 // datum the table already shows inside another column still goes in the download (`exportOnly`), never painted.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { shallowRef } from 'vue';
 
 import { SHELL_CONFIG_KEY } from '../../shell/shell-config';
 import { clearLayout, layOutBox } from '../../testing/dataTable';
@@ -28,7 +29,7 @@ const rowOf = (id: string): HTMLElement | null => document.querySelector(`[data-
 
 function mountList(props: Record<string, unknown> = {}, exportList = vi.fn().mockResolvedValue(undefined)) {
   return mountTable(
-    { rows: ROWS, columns: COLUMNS, title: 'Conversations', listQuery: QUERY, testid: 'mail', ...props },
+    { rows: ROWS, columns: COLUMNS, title: 'Conversations', table: { listQuery: shallowRef(QUERY) }, testid: 'mail', ...props },
     { provide: { [SHELL_CONFIG_KEY]: { homePath: '/', chrome: { exportList } } }, attachTo: document.body },
   );
 }

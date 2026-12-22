@@ -12,7 +12,7 @@ import { CopyLinkButton } from '../CopyLinkButton';
 import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
 import { useDismissal } from './dismissal';
-import { isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
+import { hasItsOwnControl, isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
 import { useFormRefusal } from './formRefusal';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -35,7 +35,8 @@ const props = withDefaults(
     cancelLabel?: string;
     /** A submit is running: Save shows a spinner and nothing submits or closes the dialog. */
     pending?: boolean;
-    /** The command's error: its message on top, its `fields` to the slot. */
+    /** The command's error: its message on top until anything changes, its `fields` to the slot. What the window cannot
+     *  do whatever is typed (a read that failed) is no refusal: it goes in the slot. */
     error?: FormModalError | null;
     /** `md` 480px, `sm` 420px, `lg` 640px, `xl` 920px (desktop and tablet). */
     size?: FormModalSize;
@@ -61,6 +62,8 @@ const props = withDefaults(
     canDismiss?: () => boolean | Promise<boolean>;
     /** A record open in its window over the list, at its own address: «Copy link» beside the close button. */
     copyLink?: boolean;
+    /** The names of the fields the server judges together (a range, a product and its quantity): what it says under one goes when another changes. */
+    ranges?: readonly (readonly string[])[];
   }>(),
   {
     submitLabel: undefined,
@@ -79,6 +82,7 @@ const props = withDefaults(
     testid: undefined,
     canDismiss: undefined,
     copyLink: false,
+    ranges: () => [],
   },
 );
 
@@ -104,7 +108,7 @@ const cancelText = computed(() => props.cancelLabel ?? t('formModal.cancel'));
 const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending);
 /** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
  *  new refusal reads again what the form says and brings it into view. */
-const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal });
+const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal, ranges: () => props.ranges });
 function heardTheRefusal(refused: boolean): void {
   messageSaid.value = repeatsAFieldReason(props.error);
   void nextTick(readWhatTheFormSays);
@@ -117,11 +121,13 @@ const messageSaid = shallowRef(false);
 /** The refused fields nothing in the form said when the refusal painted: their reasons go on top, since a window
  *  with no marks cannot point at them. */
 const unsaid = shallowRef<ReadonlySet<string>>(new Set());
+/** Those of them no control of the form is: nothing tells which change corrects them, so any does. */
+const nobodys = shallowRef<ReadonlySet<string>>(new Set());
 /** Their reasons, once each, but those of the fields the person has changed since. */
 const unsaidReasons = computed<readonly string[]>(() => [
   ...new Set(
     Object.entries(fieldErrors.value)
-      .filter(([name]) => unsaid.value.has(name))
+      .filter(([name]) => unsaid.value.has(name) && (refusal.showsError.value || !nobodys.value.has(name)))
       .map(([, reason]) => reason),
   ),
 ]);
@@ -220,6 +226,7 @@ function readWhatTheFormSays(): void {
           .map(([name]) => name)
       : [],
   );
+  nobodys.value = new Set(root ? [...unsaid.value].filter((name) => !hasItsOwnControl(root, name)) : []);
   messageSaid.value = root ? saidUnderAField(root, props.error) : repeatsAFieldReason(props.error);
 }
 

@@ -28,7 +28,8 @@ acción o un estado, nunca decora por decorar.
 El símbolo es el hub central azul con ocho módulos rojos, verdes y amarillos. Se implementa una sola
 vez en `src/shell/theme/erplora-logo.css` mediante `.erp-logo`; el lockup añade `.erp-wordmark` en minúsculas.
 
-- El centro sigue `--ion-color-primary`; los módulos conservan sus colores de marca.
+- El centro es siempre el azul de marca, `--ep-primary-brand`, en todas las paletas y en los dos modos,
+  como en el logotipo dibujado; los módulos conservan sus colores de marca.
 - Tamaños: `xs` 16 px, `sm` 32 px, `md` 56 px, `lg` 96 px y `xl` 144 px.
 - Reserva espacio suficiente para que el símbolo no toque texto ni bordes. No rotarlo, deformarlo,
   cambiar el orden de los módulos, añadir gradientes ni reconstruirlo con SVG sueltos.
@@ -47,9 +48,28 @@ vez en `src/shell/theme/erplora-logo.css` mediante `.erp-logo`; el lockup añade
   superficies: `--ion-card-background`; separadores: `--ep-border`.
 - Sobre tintes usar los pares `--ep-<estado>-tint` y `--ep-<estado>-text`. En una paleta opcional el
   tinte y el texto de primario se derivan de su propio color, nunca vuelven al azul ERPlora.
-- Los valores hexadecimales viven en el catálogo y en las hojas de tema. Un fallback literal de un
-  componente no es una nueva decisión cromática. Logos, imágenes, gráficos categóricos y documentos
-  impresos conservan sus colores funcionales documentados.
+- Los valores hexadecimales viven en el catálogo y en las hojas de tema. Fuera de ellas, un token
+  primario escrito a mano, como respaldo (`var(--ion-color-primary, …)`) o declarado
+  (`--ep-primary: …` en una hoja propia), repite un valor del tema en claro, en oscuro o con el contraste
+  `aa`, y nunca es otro azul; tampoco se escribe en ningún sitio un azul que el tema ya no usa.
+  `offBrandBlues` de `@erplora/ui/testing` lo comprueba en la librería, el Hub y el SaaS. Logos, imágenes,
+  gráficos categóricos y documentos impresos conservan sus colores funcionales documentados.
+
+### Azul de marca
+
+El azul de marca es el del logotipo, `#0091ce` (`BRAND_BLUE` en `src/shell/brandbook.ts`). Todos los
+azules del tema ERPlora salen de él con estas reglas, y `src/shell/theme/brand-blue.test.ts` lo comprueba:
+
+| Variante | Valor | Cómo se obtiene |
+|---|---|---|
+| Primario claro | `#0091ce` | El azul de marca tal cual |
+| Pulsado (`-shade`) y hover (`-tint`) | `#0080b5` · `#1a9cd3` | 12 % de negro y 10 % de blanco, como el generador de colores de Ionic; igual en las demás variantes |
+| Primario oscuro | `#0093d1` | El azul de marca aclarado, con su tono y su saturación, hasta el primer punto de luminosidad en que la tinta oscura `#0b0c0e` se lee a 4,5:1 sobre él, sobre el pulsado y sobre el hover |
+| Accesible (`--ep-primary-accessible`, contraste `aa`) | `#006f9e` | El azul de marca oscurecido hasta el primer punto en que el blanco se lee a 4,5:1 sobre él, sobre el pulsado y sobre el hover |
+| Tinte del primario (`--ep-primary-tint`) | `#e0f2f9` · `#132935` | 12 % del primario sobre la tarjeta en claro y 14 % en oscuro |
+
+El texto blanco sobre el azul de marca se lee a 3,53:1; por eso el panel usa el contraste `aa`. El azul
+de marca solo cambia si cambia el logotipo, y entonces las variantes se recalculan con estas reglas.
 
 ### Paletas
 
@@ -58,7 +78,7 @@ el modo; sus valores exactos están en `src/shell/brandbook.ts` y se comprueban 
 
 | ID | Nombre y carácter | Primario claro | Primario oscuro |
 |---|---|---|---|
-| `erplora` | Azul de plataforma, neutro | `#1496d6` | `#2aa6e4` |
+| `erplora` | Azul de plataforma, neutro | `#0091ce` | `#0093d1` |
 | `terracotta` | Cálido, artesanal | `#E8552A` | `#E8552A` |
 | `corporate` | Sobrio, empresarial | `#0F3F9C` | `#176EC8` |
 | `minimal` | Monocromo, editorial | `#111111` | `#FAFAFA` |
@@ -75,7 +95,7 @@ el modo; sus valores exactos están en `src/shell/brandbook.ts` y se comprueban 
 | `--ion-color-warning` | `#e8a912` | Aviso; texto oscuro sobre el sólido |
 | `--ion-color-danger` | `#d6404f` | Error, borrado o riesgo |
 | `--ion-color-medium` | `#6b7280` | Información neutra y etiquetas |
-| `--ep-primary-accessible` | `#0e78ad` | Azul sólido AA sobre blanco |
+| `--ep-primary-accessible` | `#006f9e` | Azul sólido AA sobre blanco |
 
 ### Colores de datos
 

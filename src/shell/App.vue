@@ -23,6 +23,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ActionLayer from './action-center/ActionLayer.vue';
+import { askDroppedReadsWithTheSession } from './dropped-reads';
 import HubIcon from './HubIcon.vue';
 import { useSession } from './session';
 import { useChromeVisible, useShellConfig } from './shell-config';
@@ -42,6 +43,8 @@ const { isWeb } = useSurface();
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
+
+askDroppedReadsWithTheSession();
 
 // The one gate of the authenticated chrome (shell-config.ts).
 const showMenu = useChromeVisible();

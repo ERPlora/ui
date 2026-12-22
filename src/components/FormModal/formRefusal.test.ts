@@ -22,14 +22,18 @@ afterEach(() => {
 });
 
 /** A page's own form: `useFormRefusal` on its `<form>`, the fields painted from what the refusal still says. */
-function mountForm(initial: FormModalError | null, fields: (errors: FieldErrors) => VNodeChild[], opts: { formShown?: boolean } = {}) {
+function mountForm(
+  initial: FormModalError | null,
+  fields: (errors: FieldErrors) => VNodeChild[],
+  opts: { formShown?: boolean; ranges?: readonly (readonly string[])[] } = {},
+) {
   const error = shallowRef<FormModalError | null>(initial);
   const shown = shallowRef(opts.formShown ?? true);
   const seen: FieldErrors[] = [];
   const Page = defineComponent({
     setup() {
       const form = shallowRef<HTMLFormElement | null>(null);
-      const { fieldErrors } = useFormRefusal(form, error);
+      const { fieldErrors } = useFormRefusal(form, error, { ranges: opts.ranges });
       return () => {
         seen.push(fieldErrors.value);
         return shown.value ? h('form', { ref: form }, fields(fieldErrors.value)) : h('p', 'loading');
@@ -154,12 +158,13 @@ describe('useFormRefusal', () => {
     expect(seen.at(-1)).toEqual({ opens: 'Required.', closes: 'Required.' });
   });
 
-  it('the reason of the whole form (`__all__`) is no field: no change takes it away', async () => {
+  it('the reason of the whole form (`__all__`) goes with any change: nothing tells which one corrects it', async () => {
     const { seen } = mountForm(refusal({ __all__: 'The end cannot be before the start.' }), (errors) => [
       h('div', [h('input', { 'data-testid': 'end' }), errors.__all__ ? h('p', errors.__all__) : null]),
     ]);
-    await fire(byTestId('end'));
     expect(seen.at(-1)).toEqual({ __all__: 'The end cannot be before the start.' });
+    await fire(byTestId('end'));
+    expect(seen.at(-1)).toEqual({});
   });
 
   it("a search in a field's own popover is no change of the form", async () => {
@@ -206,5 +211,54 @@ describe('useFormRefusal', () => {
     expect(ours.filter(([type, listener]) => !removed.mock.calls.some(([t, l]) => t === type && l === listener))).toEqual([]);
     added.mockRestore();
     removed.mockRestore();
+  });
+});
+
+describe('useFormRefusal: the ends of a range', () => {
+  const BELOW = 'The maximum cannot be below the minimum.';
+  const range = (errors: FieldErrors) => [
+    field('name', errors.name, { name: 'name' }),
+    field('min', errors.min, { name: 'min' }),
+    field('max', errors.max, { name: 'max' }),
+  ];
+
+  it('the reason under one end goes when the other end, which the refusal does not name, changes', async () => {
+    const { seen } = mountForm(refusal({ max: BELOW, name: 'Taken.' }), range, { ranges: [['min', 'max']] });
+    await fire(byTestId('min'));
+    expect(seen.at(-1)).toEqual({ name: 'Taken.' });
+  });
+
+  it('either end: the reason under the minimum goes when the maximum changes', async () => {
+    const { seen } = mountForm(refusal({ min: BELOW }), range, { ranges: [['min', 'max']] });
+    await fire(byTestId('max'));
+    expect(seen.at(-1)).toEqual({});
+  });
+
+  it('an end refused for its own reason takes only its own away, keystroke after keystroke', async () => {
+    const { seen } = mountForm(refusal({ min: 'Whole numbers only.', max: 'Whole numbers only.' }), range, { ranges: [['min', 'max']] });
+    await fire(byTestId('min'));
+    await fire(byTestId('min'));
+    expect(seen.at(-1)).toEqual({ max: 'Whole numbers only.' });
+  });
+
+  it.each([
+    ['refused for its own reason', { max: BELOW, name: 'Taken.' }],
+    ['that the refusal does not name', { max: BELOW }],
+  ])('a field outside the range, %s, leaves the reason of the range', async (_, fields) => {
+    const { seen } = mountForm(refusal(fields), range, { ranges: [['min', 'max']] });
+    await fire(byTestId('name'));
+    expect(seen.at(-1)).toEqual({ max: BELOW });
+  });
+
+  it('a field in two of the ranges takes the reason of the ends of both away', async () => {
+    const { seen } = mountForm(refusal({ max: BELOW, name: 'Taken.' }), range, { ranges: [['min', 'max'], ['min', 'name']] });
+    await fire(byTestId('min'));
+    expect(seen.at(-1)).toEqual({});
+  });
+
+  it('without the range said, the other end changing leaves the reason (two fields are not tied by guess)', async () => {
+    const { seen } = mountForm(refusal({ max: BELOW }), range);
+    await fire(byTestId('min'));
+    expect(seen.at(-1)).toEqual({ max: BELOW });
   });
 });

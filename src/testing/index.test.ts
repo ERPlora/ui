@@ -6,6 +6,7 @@ import * as elementNames from './elementNames';
 import * as happyDom from './happyDom';
 import * as icons from './icons';
 import * as testing from './index';
+import * as informalSpanish from './informalSpanish';
 import * as mail from './mail';
 
 describe('@erplora/ui/testing (helpers for the tests of this package and of the apps; Node only)', () => {
@@ -40,6 +41,11 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
     expect(testing.nameElementClasses).toBe(elementNames.nameElementClasses);
   });
 
+  it('carries the guardrail of the catalogues’ Spanish, which says «tú» and never «usted»: addressesAsUsted and formalMessages', () => {
+    expect(testing.addressesAsUsted).toBe(informalSpanish.addressesAsUsted);
+    expect(testing.formalMessages).toBe(informalSpanish.formalMessages);
+  });
+
   it('carries the mails of a Django file backend: readMailCode, readPasswordResetLink, waitForMail, readMails, readMailsSince', () => {
     expect(testing.readMailCode).toBe(mail.readMailCode);
     expect(testing.readPasswordResetLink).toBe(mail.readPasswordResetLink);
@@ -52,9 +58,5 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
 
   it('serves the mails alone for an e2e in plain Node (Playwright), without the icons Vite bakes', () => {
     expect((pkg.exports as Record<string, string>)['./testing/mail']).toBe('./src/testing/mail.ts');
-  });
-
-  it('serves the browser speech recognition of an e2e alone, without the icons Vite bakes', () => {
-    expect((pkg.exports as Record<string, string>)['./testing/speech']).toBe('./src/testing/speech.ts');
   });
 });

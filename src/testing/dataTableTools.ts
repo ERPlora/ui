@@ -1,5 +1,5 @@
 // What the test of a page needs from the list tools of its DataTable: the shell's `exportList` and pieces, the list
-// query the page hands its table, what the toolbar offers, a download in a format and a file picked in «Import». They
+// query of the table it shows, what the toolbar offers, a download in a format and a file picked in «Import». They
 // read the table's own parts, never the page's markup, so a test does not care whether the tools sit in the toolbar or
 // fold into «List actions» on a phone.
 import type { VueWrapper } from '@vue/test-utils';
@@ -11,6 +11,7 @@ import DataTableListTools from '../components/DataTable/DataTableListTools.vue';
 import {
   type DataTableExportFormat,
   type DataTableExportRequest,
+  type DataTableLink,
   type DataTableListQuery,
   type DataTableListTools as ListTools,
   exportRequest,
@@ -38,10 +39,11 @@ function toolsOf(wrapper: VueWrapper, testid?: string): { props: ListTools; elem
   return tools?.exists() ? { props: tools.props() as unknown as ListTools, element: tools.element } : undefined;
 }
 
-/** The list query the page hands its table (the first one, or the one with that `testid`); none without one. */
+/** The list query of the table the page links its DataTable to (the first one, or the one with that `testid`), as it
+ *  is now; none without one. */
 export function listQueryOf(wrapper: VueWrapper, testid?: string): DataTableListQuery | undefined {
   const table = tableOf(wrapper, testid);
-  return table ? (propsOf(table).listQuery as DataTableListQuery | undefined) : undefined;
+  return table ? (propsOf(table).table as DataTableLink | undefined)?.listQuery.value : undefined;
 }
 
 const pieceName = (piece: Component): string => (piece as { name?: string; __name?: string }).name ?? (piece as { __name?: string }).__name ?? 'piece';

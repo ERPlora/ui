@@ -63,6 +63,42 @@ describe('DateTimeField', () => {
     expect(s.day().props('modelValue')).toBe('2026-11-23');
   });
 
+  it('says on its group that it holds a half its value does not carry, so the window around it knows something is picked', async () => {
+    const s = await setup({ modelValue: '' });
+    const half = () => s.wrapper.get('[data-testid="clock-in"]').attributes('data-incomplete');
+    expect(half()).toBeUndefined();
+    s.day().vm.$emit('update:modelValue', '2026-12-01');
+    await settle();
+    expect(half()).toBe('true');
+    s.time().vm.$emit('update:modelValue', '18:05');
+    await settle();
+    expect(half()).toBeUndefined();
+    s.day().vm.$emit('update:modelValue', '');
+    await settle();
+    expect(half()).toBe('true');
+    s.time().vm.$emit('update:modelValue', '');
+    await settle();
+    expect(half()).toBeUndefined();
+    expect((await setup()).wrapper.get('[data-testid="clock-in"]').attributes('data-incomplete')).toBeUndefined();
+  });
+
+  it('tells the page when it starts and stops holding a half, so an optional instant is not sent as empty', async () => {
+    const s = await setup({ modelValue: '' });
+    const told = () => s.wrapper.emitted('incomplete')?.map(([half]) => half);
+    s.day().vm.$emit('update:modelValue', '2026-12-01');
+    await settle();
+    s.day().vm.$emit('update:modelValue', '2026-12-02');
+    await settle();
+    s.time().vm.$emit('update:modelValue', '18:05');
+    await settle();
+    s.time().vm.$emit('update:modelValue', '');
+    await settle();
+    s.day().vm.$emit('update:modelValue', '');
+    await settle();
+    expect(told()).toEqual([true, false, true, false]);
+    expect((await setup()).wrapper.emitted('incomplete')).toBeUndefined();
+  });
+
   it('a new value from the page shows at once; its own empty value while half picked keeps the half', async () => {
     const s = await setup({ modelValue: '' });
     await s.wrapper.setProps({ modelValue: '2027-01-05T07:00' });

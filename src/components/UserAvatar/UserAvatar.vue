@@ -92,7 +92,7 @@ watch(
      surface, and the initials, darkened in light and lightened in dark. A tone rule below
      reassigns them; a size rule, the box and the type. */
   --user-avatar-size: 32px;
-  --user-avatar-tone: var(--ep-primary, var(--ion-color-primary, #0054e9));
+  --user-avatar-tone: var(--ep-primary, var(--ion-color-primary, #0091ce));
   --user-avatar-wash: 15%;
   --user-avatar-ink: 70%;
   --user-avatar-ink-dark: 65%;

@@ -11,13 +11,6 @@
     "stop": "Stop",
     "attach": "Attach a file",
     "removeFile": "Remove attachment",
-    "dictate": "Dictate by voice",
-    "stopRecording": "Stop recording",
-    "listen": "Read aloud",
-    "stopListening": "Stop reading",
-    "speech": {
-      "failed": "The answer could not be read aloud. Try again."
-    },
     "noAnswer": "(no answer)",
     "stopped": "Stopped.",
     "writing": "The assistant is writing",
@@ -39,12 +32,6 @@
       "tooMuch": "The files of one question add up to 20 MB at most.",
       "unsupported": "{name} cannot be attached: images, PDF, Word, Excel, text or CSV.",
       "unreadable": "{name} could not be read."
-    },
-    "voice": {
-      "denied": "Microphone access is blocked. Allow it in your browser to dictate.",
-      "failed": "The audio could not be transcribed. Try again.",
-      "empty": "Nothing was heard. Try again closer to the microphone.",
-      "offline": "No connection: dictating needs the internet."
     },
     "errors": {
       "unreachable": "The assistant could not be reached. Check the connection and try again.",

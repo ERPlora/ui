@@ -1,6 +1,6 @@
-// What a refused form still says while the person corrects it, as Odoo, WooCommerce and Shopify do: the notice of a
-// refusal by fields goes as soon as something changes, each field's message as soon as that field changes, and a
-// refusal of the whole form (`__all__`) or without fields stays until the next try. A refusal is told by its value,
+// What a refused form still says while the person corrects it, as Odoo, WooCommerce and Shopify do: its notice, the
+// reason of the whole form (`__all__`) included, goes as soon as something changes, since it may be what corrects it
+// («No more than the 3 left»), and each field's message as soon as that field changes. A refusal is told by its value,
 // not by its object, so a parent that hands the same one again does not bring back what was corrected; an error that
 // stays put between tries (a parent's prop, as FormModal's) needs `sayItAllAgain()`.
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
@@ -15,12 +15,24 @@ export const NON_FIELD_ERRORS = '__all__';
  *  is for whoever knows the form: one with a control of its own (a week's days) goes alone. */
 export const isAbout = (key: string, field: string): boolean => key === field || key.replace(/\.\d+$/, '') === field;
 
+/** The names of the fields the server judges together: the ends of a range (`[['min_choices', 'max_choices']]`) or what
+ *  tells a record apart from another (`[['product_id', 'min_quantity']]`). A field may be in several. */
+export type Ranges = readonly (readonly string[])[];
+
+/** The fields judged together with `name`, when the refusal names nothing of `name`: what they say is then about them
+ *  all (a maximum below the minimum), which changing `name` may have corrected. */
+export function otherEndsOf(name: string, ranges: Ranges, refused: Readonly<Record<string, string>>): string[] {
+  if (Object.keys(refused).some((key) => isAbout(key, name))) return [];
+  return ranges.filter((ends) => ends.includes(name)).flatMap((ends) => ends.filter((end) => end !== name));
+}
+
 export interface Refusal {
   /** Every field the refusal names, with its message (`{}` without a refusal by fields). */
   readonly refusedFields: ComputedRef<Readonly<Record<string, string>>>;
-  /** What the fields still say: the refusal's messages but those of the fields changed since. */
+  /** What the fields still say: the refusal's messages but those of the fields changed since, and the whole form's
+   *  until anything changes. */
   readonly fieldErrors: ComputedRef<Readonly<Record<string, string>>>;
-  /** Whether the error's notice still has something to say. */
+  /** Whether the error's notice still has something to say: until the person changes anything. */
   readonly showsError: ComputedRef<boolean>;
   /** The person changed something: `field`, the one changed, when the form knows which. */
   changed(field?: string): void;
@@ -43,18 +55,15 @@ export function useRefusal(
   /** The refused fields the person has changed since: their message has done its job too. */
   const corrected = shallowRef<ReadonlySet<string>>(new Set());
   const fieldErrors = computed<Readonly<Record<string, string>>>(() =>
-    Object.fromEntries(Object.entries(refusedFields.value).filter(([name]) => !corrected.value.has(name))),
+    Object.fromEntries(
+      Object.entries(refusedFields.value).filter(([name]) => (name === NON_FIELD_ERRORS ? !edited.value : !corrected.value.has(name))),
+    ),
   );
-  /** The notice only repeats what the marked fields say, unless the whole form is refused. */
-  const onlyPointsAtFields = computed(() => {
-    const names = Object.keys(refusedFields.value);
-    return names.length > 0 && !names.includes(NON_FIELD_ERRORS);
-  });
-  const showsError = computed(() => !!toValue(error) && !(edited.value && onlyPointsAtFields.value));
+  const showsError = computed(() => !!toValue(error) && !edited.value);
 
   function changed(field?: string): void {
     edited.value = true;
-    if (field && field !== NON_FIELD_ERRORS && !corrected.value.has(field)) {
+    if (field && !corrected.value.has(field)) {
       corrected.value = new Set([...corrected.value, field]);
     }
   }

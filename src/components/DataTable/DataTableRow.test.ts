@@ -5,6 +5,7 @@ import { type Component } from 'vue';
 import { createShellI18n } from '../../shell/i18n';
 import Part from './DataTableRow.vue';
 import { clip, tap } from './__tests__/harness';
+import { rowSource } from './__tests__/part-sources';
 import type { DataTableColumn } from './types';
 
 type App = { id: string; name: string; total: string };
@@ -37,11 +38,26 @@ describe('DataTableRow: one record as a row of the table', () => {
     expect(tr.findAll('td')[0].classes()).toContain('data-table__cell--right');
   });
 
-  it('marks the cells whose text is never cut, which the table measures whole: a figure and a day with its time', () => {
+  it('marks the cells whose text is never cut, which the table measures whole: a figure, a day with its time and a text', () => {
     const marked = (shown: DataTableColumn<App>[]) => mountRow({ shown }).findAll('td').map((cell) => cell.classes().includes('data-table__cell--whole'));
     expect(marked(COLUMNS)).toEqual([true]);
     const booked: DataTableColumn<App> = { key: 'total', label: 'Booked', cellType: 'dateTime', format: () => '27 nov 2026 · 6:39' };
-    expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([false, true]);
+    expect(marked([COLUMNS[0], { key: 'id', label: 'No.' }, booked])).toEqual([true, true]);
+    expect(marked([COLUMNS[0], { key: 'id', label: 'No.', cell: 'code' }, { key: 'total', label: 'Day', cellType: 'date' }])).toEqual([false, false]);
+  });
+
+  it('beside the name, the last column’s text short of room breaks between words over its lines instead of ending in «…»', () => {
+    const table: DataTableColumn<App> = { key: 'total', label: 'Table' };
+    const wraps = (shown: DataTableColumn<App>[], tight: string[]) =>
+      mountRow({ shown, tight: new Set(tight) }).findAll('td').map((cell) => cell.classes().includes('data-table__cell--wraps'));
+    expect(wraps([COLUMNS[0], table], ['total'])).toEqual([true]);
+    expect(wraps([COLUMNS[0], table], []), 'with room, one line').toEqual([false]);
+    expect(wraps([COLUMNS[0], COLUMNS[1]], ['total']), 'a figure is never short of room').toEqual([false]);
+    expect(wraps([COLUMNS[0], { key: 'id', label: 'No.' }, table], ['total']), 'with another column, it leaves first').toEqual([false, false]);
+    // Its lines break between words; measured, it is one line, as every text the table keeps whole.
+    const style = rowSource.replace(/\s+/g, ' ');
+    expect(style).toContain('.data-table__cell--wraps :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }');
+    expect(style).toContain('[data-measuring] .data-table__cell--wraps :deep(.data-table__text) { white-space: nowrap; }');
   });
 
   it('marks the cells of a day, which goes short rather than be cut: a check of the page reads them as it reads a figure', () => {

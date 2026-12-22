@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { BRAND_BLUE } from '../brandbook';
 import { THEME_PALETTES } from '../theme';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -256,7 +257,7 @@ describe('semantic palette', () => {
 
   it('keeps the brand values shared by the Hub and the SaaS', () => {
     const brand: Record<string, string> = {
-      '--ion-color-primary': '#1496d6',
+      '--ion-color-primary': BRAND_BLUE,
       '--ion-color-secondary': '#6366f1',
       '--ion-color-success': '#23944e',
       '--ion-color-warning': '#e8a912',
@@ -342,7 +343,7 @@ describe('AA text tokens (--ep-<colour>-text on --ep-<colour>-tint, --ep-text-mu
   });
 
   it('the tints are the brand colours washed over the card (12 % light, 14 % dark)', () => {
-    expect(tokenIn(LIGHT, '--ep-primary-tint')).toBe('#e3f2fa');
+    expect(tokenIn(LIGHT, '--ep-primary-tint')).toBe('#e0f2f9');
     expect(tokenIn(LIGHT, '--ep-success-tint')).toBe('#e5f2ea');
     expect(tokenIn(LIGHT, '--ep-warning-tint')).toBe('#fcf5e3');
     expect(tokenIn(LIGHT, '--ep-danger-tint')).toBe('#fae8ea');
@@ -358,8 +359,8 @@ describe('AA text tokens (--ep-<colour>-text on --ep-<colour>-tint, --ep-text-mu
   });
 
   it('the brand accent and its accessible twin are tokens of their own', () => {
-    expect(tokenIn(LIGHT, '--ep-primary-brand')).toBe('#1496d6');
-    expect(tokenIn(LIGHT, '--ep-primary-accessible')).toBe('#0e78ad');
+    expect(tokenIn(LIGHT, '--ep-primary-brand')).toBe(BRAND_BLUE);
+    expect(tokenIn(LIGHT, '--ep-primary-accessible')).toBe('#006f9e');
   });
 
   it('polish.css paints the secondary text of the menu with --ep-text-muted', () => {
@@ -380,7 +381,7 @@ describe('AA text tokens (--ep-<colour>-text on --ep-<colour>-tint, --ep-text-mu
 describe("the 'aa' contrast (data-ep-contrast='aa'): AA solids for primary, success, warning and danger", () => {
   const COLOURS = ['primary', 'success', 'warning', 'danger'];
 
-  it('the brand primary is why it exists: white on #1496d6 is under 4.5:1', () => {
+  it('the brand primary is why it exists: white on the brand blue is under 4.5:1', () => {
     expect(contrastRatio('#ffffff', tokenIn(LIGHT, '--ion-color-primary') as string)).toBeLessThan(4.5);
   });
 
@@ -404,10 +405,10 @@ describe("the 'aa' contrast (data-ep-contrast='aa'): AA solids for primary, succ
     }
   });
 
-  it('light primary is the accessible blue (4.87:1); dark keeps #2aa6e4 with dark text, as Material 3 and iOS do', () => {
-    expect(tokenIn(AA_LIGHT, '--ion-color-primary')).toBe('#0e78ad');
+  it('light primary is the accessible blue (5.57:1); dark keeps the dark primary with dark text, as Material 3 and iOS do', () => {
+    expect(tokenIn(AA_LIGHT, '--ion-color-primary')).toBe('#006f9e');
     expect(tokenIn(AA_LIGHT, '--ion-color-danger')).toBe('#c8374a');
-    expect(tokenIn(AA_DARK, '--ion-color-primary')).toBe('#2aa6e4');
+    expect(tokenIn(AA_DARK, '--ion-color-primary')).toBe('#0093d1');
     expect(tokenIn(AA_DARK, '--ion-color-primary-contrast')).toBe('#0b0c0e');
   });
 

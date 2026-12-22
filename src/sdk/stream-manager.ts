@@ -14,6 +14,8 @@
  * - For the SDK above it: `subscribe` returns its subscription id, `subscriptions(op)` lists the
  *   active ones of an operation, `onResult` sees every result frame once (before its listeners)
  *   and `reconnect()` reopens the stream now (the server re-runs every subscription).
+ * - A subscription the server let go (a permission withdrawn, an app turned off) keeps its error until it is asked for
+ *   again: with the next change, when someone else follows it, or with `askDropped()`.
  */
 import { connect, sendChanges } from "./stream-connection";
 import { cancel, createStreamState, disconnect, setStatus, type StreamManagerOptions, type StreamState } from "./stream-state";
@@ -39,6 +41,8 @@ export interface StreamManager {
   /** Runs the subscription `id` again on the server, alone, through the open stream; while the stream opens, nothing:
    *  its opening runs every subscription. */
   rerun(id: string): void;
+  /** Asks again, at once, for the subscriptions the server let go: what refused them may have changed. */
+  askDropped(): void;
   status(): StreamStatus;
   onStatus(callback: (status: StreamStatus) => void): () => void;
   close(): void;
@@ -62,6 +66,9 @@ function sync(s: StreamState): void {
   if (s.current) sendChanges(s);
   else connect(s);
 }
+
+/** Whether the open stream no longer has the subscription `id`: the server let it go. */
+const letGo = (s: StreamState, id: string): boolean => s.current !== undefined && !s.current.subs.has(id);
 
 function scheduleSync(s: StreamState): void {
   cancel(s, "debounce");
@@ -118,7 +125,7 @@ export function createStreamManager(opts: StreamManagerOptions): StreamManager {
     subscribe(op, params, listener) {
       if (s.closed) throw new Error("live: the stream manager is closed");
       const handle = s.registry.add(op, params, listener);
-      if (handle.added) scheduleSync(s);
+      if (handle.added || letGo(s, handle.id)) scheduleSync(s);
       const unsubscribe = () => {
         if (!s.closed && handle.remove()) scheduleSync(s);
       };
@@ -133,6 +140,7 @@ export function createStreamManager(opts: StreamManagerOptions): StreamManager {
       s.rerun.add(id);
       sendChanges(s);
     },
+    askDropped: () => sendChanges(s),
     status: () => s.status,
     onStatus(callback) {
       s.statusListeners.add(callback);
