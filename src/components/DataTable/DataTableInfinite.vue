@@ -19,6 +19,12 @@ const emit = defineEmits<{ more: [] }>();
 
 /** How close to the end, in px, the next rows are asked for. */
 const THRESHOLD = 120;
+/** The class Ionic knows a scroller that is not an `ion-content` by. */
+const HOST_CLASS = 'ion-content-scroll-host';
+const HOST = `ion-content, .${HOST_CLASS}`;
+/** What scrolls in a `FormModal`, which has no `ion-content`. */
+const WINDOW_BODY = '.ep-form-modal__body';
+const status = ref<HTMLElement>();
 const scroller = ref<{ $el: HTMLElement & { complete?: () => Promise<void> } }>();
 const pending = ref(false);
 /** Ionic binds its scroller when its element is added: only once the table around it has its final classes (Vue
@@ -45,7 +51,7 @@ function onInfinite(): void {
 
 /** Ionic's own scroll host: the `ion-content` around the table, or the table's own scroller. */
 async function scrollHost(): Promise<HTMLElement | null> {
-  const host = scroller.value?.$el.closest<HTMLElement>('ion-content, .ion-content-scroll-host') ?? null;
+  const host = scroller.value?.$el.closest<HTMLElement>(HOST) ?? null;
   if (host?.tagName !== 'ION-CONTENT') return host;
   return (host as HTMLElement & { getScrollElement: () => Promise<HTMLElement> }).getScrollElement();
 }
@@ -71,7 +77,15 @@ watch(
     if (!props.failed) fillTheHost();
   },
 );
+/** In a FormModal, its body becomes Ionic's scroll host. Only a list marks it, never the FormModal itself: the class also
+ *  turns on Ionic's keyboard assist for every field inside, which a form in a window does without. */
+function claimTheWindow(): void {
+  const around = status.value?.closest(`${HOST}, ${WINDOW_BODY}`);
+  if (around?.matches(WINDOW_BODY)) around.classList.add(HOST_CLASS);
+}
+
 onMounted(() => {
+  claimTheWindow();
   placed.value = true;
   void nextTick(fillTheHost);
 });
@@ -92,6 +106,7 @@ onMounted(() => {
     />
   </ion-infinite-scroll>
   <span
+    ref="status"
     class="data-table__infinite-status"
     role="status"
     aria-live="polite"
