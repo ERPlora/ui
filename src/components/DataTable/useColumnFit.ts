@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, watch } from 'vue';
 
-import { identityMinWidthPx, keepsTextWhole, minWidthPx } from './cellTypes';
+import { identityMinWidthPx, isPlainText, keepsTextWhole, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
@@ -34,10 +34,12 @@ function remPx(): number {
 }
 
 /** A data column as the fit weighs it: its minimum, never less than the widest word of its cells on screen (`wordPx`),
- *  which in a column that keeps its text whole is its widest text; beside the name, that column keeps its own minimum. */
+ *  which in a column that keeps its text whole is its widest text, a plain text up to the widest a column grows; beside
+ *  the name, that column keeps its own minimum. */
 function fitColumn<T>(column: DataTableColumn<T>, wordPx: number, remPx: number): FitColumn {
   const ownMinPx = minWidthPx(column, false, remPx);
-  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, wordPx), ...(keepsTextWhole(column) ? { ownMinPx } : {}) };
+  const textPx = isPlainText(column) ? Math.min(wordPx, DATA_COLUMN_MAX_REM * remPx) : wordPx;
+  return { key: column.key, priority: column.priority, minWidthPx: Math.max(ownMinPx, textPx), ...(keepsTextWhole(column) ? { ownMinPx } : {}) };
 }
 
 /** The columns that fit beside `fixedPx`, and beside the arrow too once some column goes under the row. */
@@ -111,6 +113,26 @@ interface WidthsSource {
   fixedPx: () => number;
   /** The first column is the record's identity. */
   identity: () => boolean;
+  /** The keys of the columns of plain text. */
+  texts: () => ReadonlySet<string>;
+}
+
+/** Each column's minimum in the table: the fit's, the name's with room for its widest word while the columns in the
+ *  table leave it (a word that does not fit beside them breaks anyway, so it keeps nothing from them). The last column
+ *  beside the name stays with its own minimum (`fitColumns`): a text there, which breaks between words, leaves the name
+ *  its word and asks for no more than the name leaves, and takes from the name what its content does not use, as any
+ *  column does (`columnWidths`); a figure, short, takes its whole width and the name gives up the rest. */
+function minimumsOf(source: WidthsSource, availablePx: number): Map<string, number> {
+  const { columns, identityWordPx = 0 } = source.fitInput.value;
+  const minimums = new Map(columns.map((column) => [column.key, column.minWidthPx]));
+  const [name, ...shown] = source.fit.value.shown;
+  const last = columns.find((column) => shown.length === 1 && column.key === shown[0] && source.texts().has(column.key));
+  const lastOwnPx = last?.ownMinPx ?? 0;
+  const shownPx = last ? lastOwnPx : shown.reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
+  const nameMin = minimums.get(name) ?? 0;
+  if (identityWordPx + shownPx <= availablePx) minimums.set(name, Math.max(nameMin, identityWordPx));
+  if (last) minimums.set(last.key, Math.max(lastOwnPx, Math.min(last.minWidthPx, availablePx - (minimums.get(name) ?? 0))));
+  return minimums;
 }
 
 /** How wide each column in the table but the first is, from what its cells measure (`widths`), and which ones are
@@ -120,13 +142,7 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
   const availablePx = computed(() => source.width.value - source.fixedPx() - (source.fit.value.hidden.length ? EXPAND_CELL_PX : 0));
   const widths = computed(() => {
     if (source.width.value <= 0) return {};
-    const { columns, identityWordPx = 0 } = source.fitInput.value;
-    const minimums = new Map(columns.map((column) => [column.key, column.minWidthPx]));
-    // The name keeps room for its widest word while the columns in the table leave it: they grow only past that. A
-    // word that does not fit beside them breaks anyway, so it keeps nothing from them.
-    const shownPx = source.fit.value.shown.slice(1).reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
-    const [name] = columns;
-    if (name && identityWordPx + shownPx <= availablePx.value) minimums.set(name.key, Math.max(name.minWidthPx, identityWordPx));
+    const minimums = minimumsOf(source, availablePx.value);
     return columnWidths({
       availablePx: availablePx.value,
       columns: source.fit.value.shown.map((key, index) => ({
@@ -203,6 +219,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     fit,
     fixedPx: () => source.fixedPx() + actionsPx.value,
     identity: () => Boolean(source.columns()[0]?.identity),
+    texts: () => new Set(source.columns().filter(isPlainText).map((column) => column.key)),
   });
 
   return { fit, actionsPx, actionsFolded, nameWordBreaks, widths, tight };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellMinWidth, identityMinWidthPx, keepsTextWhole, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
+import { cellMinWidth, identityMinWidthPx, isFigure, isPlainText, keepsTextWhole, lengthPx, minWidthPx, stopsRowOpen } from './cellTypes';
 import type { DataTableCellType } from './types';
 
 describe('cellMinWidth: the narrowest a column goes', () => {
@@ -95,9 +95,43 @@ describe('keepsTextWhole: a column whose text is never cut', () => {
     expect(keepsTextWhole({ key: 'booked_at', label: 'Booked', cellType: 'dateTime' })).toBe(true);
   });
 
-  it('not a text, which «…» cuts, nor a day alone, which goes in figures where the long one does not fit', () => {
-    expect(keepsTextWhole({ key: 'name', label: 'Name' })).toBe(false);
+  it('a plain text, which a tablet could not read cut by «…»: it shows whole or goes under the row', () => {
+    expect(keepsTextWhole({ key: 'table', label: 'Table' })).toBe(true);
+    expect(keepsTextWhole({ key: 'table', label: 'Table', cellType: 'text' })).toBe(true);
+  });
+
+  it('not a day alone, which goes in figures where the long one does not fit, nor what lays out its own content', () => {
     expect(keepsTextWhole({ key: 'day', label: 'Day', cellType: 'date' })).toBe(false);
+    expect(keepsTextWhole({ key: 'status', label: 'Status', cell: 'status' })).toBe(false);
+    expect(keepsTextWhole({ key: 'labels', label: 'Labels', cellType: 'tags' })).toBe(false);
+    expect(keepsTextWhole({ key: 'active', label: 'Active', toggle: { checked: () => true, label: () => 'Active' } })).toBe(false);
+  });
+});
+
+describe('isFigure: a short text that beside the name keeps its place', () => {
+  it('a figure, in a column aligned to the right, and a day with its time', () => {
+    expect(isFigure({ key: 'total', label: 'Total', align: 'right' })).toBe(true);
+    expect(isFigure({ key: 'booked_at', label: 'Booked', cellType: 'dateTime' })).toBe(true);
+  });
+
+  it('not a text, which may be as long as a sentence', () => {
+    expect(isFigure({ key: 'table', label: 'Table' })).toBe(false);
+  });
+});
+
+describe('isPlainText: a column that paints its value as one line of text', () => {
+  it('a text column with no slot, tags or switch of its own', () => {
+    expect(isPlainText({ key: 'table', label: 'Table' })).toBe(true);
+    expect(isPlainText({ key: 'table', label: 'Table', align: 'center' })).toBe(true);
+  });
+
+  it('not a figure, a slot, tags, a switch or the identity', () => {
+    expect(isPlainText({ key: 'total', label: 'Total', align: 'right' })).toBe(false);
+    expect(isPlainText({ key: 'total', label: 'Total', cellType: 'amount' })).toBe(false);
+    expect(isPlainText({ key: 'status', label: 'Status', cell: 'status' })).toBe(false);
+    expect(isPlainText({ key: 'labels', label: 'Labels', cellType: 'tags' })).toBe(false);
+    expect(isPlainText({ key: 'active', label: 'Active', toggle: { checked: () => true, label: () => 'Active' } })).toBe(false);
+    expect(isPlainText({ key: 'name', label: 'Name', identity: {} })).toBe(false);
   });
 });
 
