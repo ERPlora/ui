@@ -45,6 +45,7 @@ import { useContentAfter } from './useContentAfter';
 import { useExpandedRows } from './useExpandedRows';
 import { useFilterControls } from './useFilterControls';
 import { useFilterPanel } from './useFilterPanel';
+import { useGoneRows } from './useGoneRows';
 import { useListTools } from './useListTools';
 import { usePhoneWidth } from './useMediaQuery';
 import { usePagination } from './usePagination';
@@ -186,11 +187,20 @@ const infinite = computed(() => ({
 }));
 
 // ── Selection and row actions ─────────────────────────────────────────────────────────────────
-const { selection, allSelected, setSelection, toggleRow, toggleAll } = useRowSelection<T>({
+const { selection, allSelected, setSelection, toggleRow, toggleAll, letGo } = useRowSelection<T>({
   selected: () => props.selected,
   visible: () => pager.value.visible,
   keyOf,
   emit: (keys) => emit('update:selected', keys),
+});
+useGoneRows<T>({
+  rows: () => props.rows,
+  total: () => (props.serverSide ? props.total : props.rows.length),
+  // A table that holds every row pages and searches them itself: `rows` is always the whole list.
+  view: () => (props.serverSide ? JSON.stringify([listRun.value, props.page, listQuery.value]) : ''),
+  waiting: () => props.loading || !!props.error,
+  keyOf,
+  gone: letGo,
 });
 const hasActions = computed(() => props.actions.length > 0 || !!slots['row-actions']);
 const rowActions = (row: T): DataTableActionCell<T> =>
