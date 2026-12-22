@@ -275,6 +275,7 @@ TPV, no lleva «Cobrar».
 - **Para qué sirve:** un campo que busca entre sus opciones mientras se escribe (contiene, sin acentos ni mayúsculas) o pregunta al servidor, con la opción de crear lo escrito.
 - **Úsalo cuando** se elige uno entre muchos (clientes, productos, cuentas) o entre lo que responde el servidor.
 - **No lo uses cuando** son pocas opciones fijas → `ion-select`; se filtra una columna de una lista → el filtro `lookup` de `DataTable`.
+- **Ancho:** lo elegido se lee entero o, si no cabe, acaba en «…»; con un nombre de persona, dale la fila entera en el teléfono, porque el botón de quitar también ocupa.
 - **API:** `v-model` (`{ id, label, hint? }` o `null`), `options` o `search(query)`, `label`, `ariaLabel` (nombra el campo y su lista sin etiqueta propia, cuando la fila ya la enseña, como «Asignada a» en `InboxAssignee`), `placeholder`, `emptyLabel` (lo que dice la lista cuando no tiene nada que ofrecer, ni sin escribir nada: «Todavía no hay profesionales reservables…»; un texto que solo deja fuera las opciones dice siempre «Sin coincidencias»), `errorText`, `helperText`, `allowCreate` (evento `create`), `clearable`, `debounce`, `disabled`, `testid`.
 - **Ionic:** `ion-input`, `ion-popover`, `ion-item`, `ion-label`, `ion-button`, `ion-spinner`.
 
