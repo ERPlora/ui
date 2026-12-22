@@ -1,9 +1,9 @@
 import { onBeforeUnmount, onMounted } from 'vue';
 
+import { SKIP_SCROLL_ASSIST } from '../scroll-assist';
+
 /** A field of the filters panel: its label, its box and what is painted under it (options found, a reason). */
 const FIELD = '.data-table__drawer-body > *';
-/** What Ionic reads on a box, as it or its clear button takes the focus, to leave it where it is. */
-const SKIP_SCROLL_ASSIST = 'data-ionic-skip-scroll-assist';
 
 /** Keeps the field with the cursor in view in the filters panel: when it takes the cursor, when the on-screen keyboard
  *  changes the room there is, and when the field grows (the options found under a search box). How far from the edge it
