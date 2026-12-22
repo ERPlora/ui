@@ -2,6 +2,7 @@
 // sends a form, and can carry a mark (a time inside the minimum notice).
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
 
 import { scopedRule } from '../DataTable/__tests__/scoped-rule';
 import ChoiceButton from './ChoiceButton.vue';
@@ -33,5 +34,15 @@ describe('ChoiceButton', () => {
   it('breaks a word too long for its column at a syllable, with a hyphen, never at any letter', () => {
     // «Transferencia» in three columns on a phone read «Transferenci / a».
     expect(scopedRule(source, '.choice-button')).toContain('hyphens: auto;');
+  });
+
+  it('tells the form around it that something changed, as a typed field does', async () => {
+    const heard: string[] = [];
+    const Form = defineComponent({
+      setup: () => () => h('form', { onInput: () => heard.push('input') }, [h(ChoiceButton, { pressed: false, onClick: () => heard.push('chosen') }, () => '30')]),
+    });
+    await mount(Form).get('button').trigger('click');
+    expect(heard).toContain('input');
+    expect(heard).toHaveLength(2);
   });
 });

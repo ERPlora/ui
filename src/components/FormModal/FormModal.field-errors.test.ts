@@ -182,17 +182,17 @@ describe('FormModal: the message of a refused field (ui#89)', () => {
     expect(notice(wrapper).exists()).toBe(false);
   });
 
-  it('the reason of the whole form (`__all__`) is no field: typing never takes it away', async () => {
+  it('the reason of the whole form (`__all__`) goes with the first change, and the reason of a field stays until its own', async () => {
     const fields = { __all__: 'The end cannot be before the start.', email: 'Not a valid email.' };
     const { seen, wrapper } = mountFields({ ...REFUSED, message: fields.__all__, fields }, (errors) => [
       ionField(IonInput, 'email', errors.email),
       ionField(IonInput, 'all', errors.__all__),
     ]);
     await settle();
-    await fire(nativeInput('email'), typed());
-    await fire(nativeInput('all'), typed());
-    expect(seen.at(-1)).toEqual({ __all__: 'The end cannot be before the start.' });
     expect(notice(wrapper).text()).toContain('The end cannot be before the start.');
+    await fire(nativeInput('all'), typed());
+    expect(seen.at(-1)).toEqual({ email: 'Not a valid email.' });
+    expect(notice(wrapper).exists()).toBe(false);
   });
 
   it('typing the refused value back does not bring the message back: only the next refusal does', async () => {

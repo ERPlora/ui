@@ -10,6 +10,7 @@ import { computed, onMounted, ref, shallowRef, useId, watch, watchEffect } from 
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { tellTheForm } from '../tell-the-form';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { ComboOption, ComboSearch } from './types';
@@ -207,11 +208,6 @@ function onDidDismiss(ev: CustomEvent<{ role?: string }>): void {
   if (lettingGo) setTimeout(() => (lettingGo = false));
 }
 
-/** The value changed with no keystroke: the form around it hears a native `input`, as from any field. */
-function tellTheForm(): void {
-  root.value?.dispatchEvent(new Event('input', { bubbles: true }));
-}
-
 function pick(entry: Entry): void {
   if (entry.kind === 'create') {
     emit('create', entry.text);
@@ -221,14 +217,14 @@ function pick(entry: Entry): void {
   emit('update:modelValue', entry.option);
   text.value = entry.option.label;
   dismiss(false);
-  tellTheForm();
+  tellTheForm(root.value);
 }
 
 function clear(): void {
   emit('update:modelValue', null);
   text.value = '';
   dismiss(false);
-  tellTheForm();
+  tellTheForm(root.value);
 }
 
 function move(step: number): void {
