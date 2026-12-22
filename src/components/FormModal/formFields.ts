@@ -1,4 +1,4 @@
-import { NON_FIELD_ERRORS } from './refusal';
+import { isAbout, NON_FIELD_ERRORS } from './refusal';
 import type { FormModalError } from './types';
 
 /** The fields a page puts in the slot. Ionic's own say who they are on their host. */
@@ -12,6 +12,16 @@ export function nameOf(el: Element): string | null {
   const name = (el as FieldHost).name;
   return typeof name === 'string' && name ? name : null;
 }
+
+/** The controls whose `name` says which refused field a change is about; a group says it by `useGroupChange`. */
+const NAMED = `${CONTROLS}, fieldset, output`;
+
+/** The names the controls of the form carry. */
+export const namesIn = (root: Element): Set<string | null> => new Set([...root.querySelectorAll(NAMED)].map(nameOf));
+
+/** Whether a control of the form is the refused `key`, so changing it is what corrects it. */
+export const hasItsOwnControl = (root: Element, key: string): boolean =>
+  [...namesIn(root)].some((name) => name !== null && isAbout(key, name));
 
 /** What an Ionic field shows under it: Ionic Vue sets `error-text` as the element's property. */
 export function shownMessageOf(el: Element): string | null {

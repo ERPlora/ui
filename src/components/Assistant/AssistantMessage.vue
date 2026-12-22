@@ -9,6 +9,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { formatQuantity } from '../format/quantity';
 import AssistantMarkdown from './AssistantMarkdown.vue';
 import AssistantWriting from './AssistantWriting.vue';
 import { assistantConfig, type PlanOffer, spentNoteKeyOf, verbKeyOf } from './config';
@@ -77,9 +78,13 @@ const renews = computed(() => {
   return t('assistant.renews', { date: day });
 });
 
-/** A sentence of the chat's catalogue, with its values when it has some. */
+/** A sentence of the chat's catalogue, with its values when it has some: a number as the screen's language writes it. */
 function said(view: { key: string; values?: Record<string, unknown> }): string {
-  return view.values ? t(view.key, view.values) : t(view.key);
+  if (!view.values) return t(view.key);
+  const { count } = view.values;
+  const values = Object.entries(view.values).map(([name, value]) => [name, typeof value === 'number' ? formatQuantity(value, locale.value) : value]);
+  // Written as text, `count` no longer chooses the plural, so the number is handed apart.
+  return typeof count === 'number' ? t(view.key, Object.fromEntries(values), count) : t(view.key, Object.fromEntries(values));
 }
 
 /** What happened and, for a spent month, when it comes back: two sentences, one space between them. */

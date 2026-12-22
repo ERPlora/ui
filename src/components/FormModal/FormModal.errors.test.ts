@@ -142,7 +142,7 @@ describe('FormModal: the notice of a refusal by fields', () => {
     expect(notice(wrapper).exists()).toBe(true);
   });
 
-  it('a refusal of the whole form stays while the person types, alone or beside a field: nothing else says its reason', async () => {
+  it('a refusal of the whole form goes with the first change, alone or beside a field', async () => {
     const refusals: Record<string, string>[] = [
       { __all__: 'The end cannot be before the start.' },
       { __all__: 'The end cannot be before the start.', email: 'Not a valid email.' },
@@ -150,8 +150,9 @@ describe('FormModal: the notice of a refusal by fields', () => {
     for (const fields of refusals) {
       const wrapper = mountMarked({ error: { status: 422, code: 'invalid_payload', message: 'The end cannot be before the start.', fields } });
       await settle();
-      await fire('email', typed());
       expect(notice(wrapper).text()).toContain('The end cannot be before the start.');
+      await fire('email', typed());
+      expect(notice(wrapper).exists()).toBe(false);
       wrapper.unmount();
     }
   });
@@ -168,17 +169,21 @@ describe('FormModal: the notice of a refusal by fields', () => {
     expect(notice(wrapper).text()).toContain('That email is already in use.');
   });
 
-  it('a refusal without fields stays while the person types: nothing else says it', async () => {
+  it('a refusal without fields goes with the first change, and the next try says it again', async () => {
     const wrapper = mountModal({ error: { status: 409, code: 'hubs.member_exists', message: 'Already a member.' } });
     await settle();
+    expect(notice(wrapper).text()).toContain('Already a member.');
     await fire('email', typed());
+    expect(notice(wrapper).exists()).toBe(false);
+    await tryAnswered(wrapper);
     expect(notice(wrapper).text()).toContain('Already a member.');
   });
 });
 
 describe('FormModal: a refused field that nothing in the form says', () => {
   // A window that does not mark a refused field would promise marks that are not there: nothing tells the
-  // person what to correct. FormModal says that reason itself, in the banner, until the next try.
+  // person what to correct. FormModal says that reason itself, in the banner, until its field changes or, when no field
+  // of the form has its name, until anything does.
   const NOTICE = 'Check the highlighted details.';
   const refusal = (fields: Record<string, string>, extra: Record<string, unknown> = {}) => ({
     status: 422,
@@ -268,11 +273,28 @@ describe('FormModal: a refused field that nothing in the form says', () => {
     expect(wrapper.findAll('.ep-form-modal__reason').map((reason) => reason.text())).toEqual(['Must be above 0.']);
   });
 
-  it('stays while the person types elsewhere, because nothing else says it', async () => {
+  it('goes with the first change when no field has its name: nothing tells which one corrects it', async () => {
     const wrapper = mountFields(refusal({ 'items.0.quantity': 'Must be above 0.' }), () => [blank('label')]);
+    await settle();
+    expect(banner(wrapper).text()).toContain('Must be above 0.');
+    await type('label');
+    expect(banner(wrapper).exists()).toBe(false);
+  });
+
+  it('stays while the person types elsewhere when a field has its name', async () => {
+    const wrapper = mountFields(refusal({ quantity: 'Must be above 0.' }), () => [blank('label', { name: 'label' }), blank('quantity', { name: 'quantity' })]);
     await settle();
     await type('label');
     expect(banner(wrapper).text()).toContain('Must be above 0.');
+  });
+
+  it('an item of a list typed in one field stays until that field changes', async () => {
+    const wrapper = mountFields(refusal({ 'send_to.2': 'Not a valid email.' }), () => [blank('label', { name: 'label' }), blank('send_to', { name: 'send_to' })]);
+    await settle();
+    await type('label');
+    expect(banner(wrapper).text()).toContain('Not a valid email.');
+    await type('send_to');
+    expect(banner(wrapper).exists()).toBe(false);
   });
 
   it('goes away when the field named like it is changed, though it showed nothing', async () => {
@@ -378,7 +400,7 @@ describe('FormModal: a refused field that nothing in the form says', () => {
     await settle();
     expect(banner(wrapper).text()).toContain(reason);
     await type('label');
-    expect(banner(wrapper).text()).toContain(reason);
+    expect(banner(wrapper).exists()).toBe(false);
   });
 });
 

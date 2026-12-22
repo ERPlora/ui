@@ -7,6 +7,7 @@ import { IonButton, IonReorder, IonReorderGroup } from '@ionic/vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { tellTheForm } from '../tell-the-form';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { ReorderItem } from './types';
@@ -41,17 +42,20 @@ function moved(list: readonly ReorderItem[], from: number, to: number): string[]
   return out.map((item) => item.id);
 }
 
-function step(index: number, delta: -1 | 1): void {
+function step(event: Event, index: number, delta: -1 | 1): void {
   const to = index + delta;
   if (props.disabled || to < 0 || to >= props.items.length) return;
   emit('reorder', moved(props.items, index, to));
+  tellTheForm(event.target as Element);
 }
 
 function onReorder(event: CustomEvent<{ from: number; to: number; complete: (data?: boolean | unknown[]) => unknown }>): void {
   const { from, to } = event.detail;
   // Ionic puts the row back; the page paints the order it keeps.
   event.detail.complete(false);
-  if (!props.disabled && from !== to) emit('reorder', moved(props.items, from, to));
+  if (props.disabled || from === to) return;
+  emit('reorder', moved(props.items, from, to));
+  tellTheForm(event.target as Element);
 }
 </script>
 
@@ -83,7 +87,7 @@ function onReorder(event: CustomEvent<{ from: number; to: number; complete: (dat
           :data-testid="`${testid}-up-${item.id}`"
           v-bind="{ 'aria-label': upLabel ?? t('reorderList.up'), title: upLabel ?? t('reorderList.up') }"
           :disabled="disabled || index === 0"
-          @click="step(index, -1)"
+          @click="step($event, index, -1)"
         >
           <HubIcon
             slot="icon-only"
@@ -96,7 +100,7 @@ function onReorder(event: CustomEvent<{ from: number; to: number; complete: (dat
           :data-testid="`${testid}-down-${item.id}`"
           v-bind="{ 'aria-label': downLabel ?? t('reorderList.down'), title: downLabel ?? t('reorderList.down') }"
           :disabled="disabled || index === items.length - 1"
-          @click="step(index, 1)"
+          @click="step($event, index, 1)"
         >
           <HubIcon
             slot="icon-only"
