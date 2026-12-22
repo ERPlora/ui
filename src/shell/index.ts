@@ -1,14 +1,11 @@
-// The `boot/*.boot.ts` side-effect modules come first: an entry that imports this barrel must hook
-// `customElements.define` before `./createShell` or the pages load `@ionic/vue`, which registers its
-// elements on import. `index.test.ts` guards the order.
-import './boot/ionic-fill.boot';
+// The `boot/*.boot.ts` side-effect modules hook Ionic's elements, before or after `@ionic/vue` registers them: a bundle
+// with several entries may run Ionic first, whatever the order here.
 import './boot/ionic-select-text.boot';
 import './boot/ionic-select-interface.boot';
 import './boot/ionic-labels.boot';
 
 export { patchIonicOnDefine } from './boot/ionic-registry-hook';
 export type { CustomElementPatch } from './boot/ionic-registry-hook';
-export { bootIonicFillMode, FILL_MODE_CONTROLS } from './boot/ionic-fill';
 export { bootIonicSelectInterface, SELECT_INTERFACE_CONTROLS } from './boot/ionic-select-interface';
 export { tapStartedAnAction } from './boot/ionic-disabled-click';
 export {
