@@ -569,7 +569,7 @@ habla de un sitio concreto de la pantalla → en línea.
 
 ### `ConfirmDialog`, `useConfirm`
 `import { ConfirmDialog, useConfirm } from '@erplora/ui/components'`
-- **Para qué sirve:** pedir confirmación antes de una acción, con el aspecto de los demás diálogos; `useConfirm` es el atajo: `await confirm({ … })` devuelve `true` o `false`.
+- **Para qué sirve:** pedir confirmación antes de una acción, con el aspecto de los demás diálogos; `useConfirm` es el atajo: `await confirm({ … })` devuelve `true` o `false` cuando el diálogo ya se ha cerrado, así que la ventana que se cierra con la respuesta devuelve la pantalla al lector de pantalla.
 - **Úsalo cuando** se borra, se cancela o se hace algo irreversible; `ConfirmDialog` si el diálogo espera a la acción (`pending`, `error`) o pide escribir un texto (`requireText`).
 - **No lo uses cuando** hay que rellenar campos → `FormModal`; solo se avisa → `toast` o `InlineFeedback`.
 - **API:** `useConfirm().confirm({ title, message, tone, confirmLabel, consequences, requireText })`; el componente: `v-model:open`, `title`, `message`, `tone` (`danger`, `warning`, `primary`), `confirmLabel`, `consequences`, `requireText`, `pending`, `error`; eventos `confirm` (no cierra) y `cancel`.
