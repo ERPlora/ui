@@ -19,10 +19,11 @@ export interface StoppedByMissing {
   forget(): void;
 }
 
+/** `fillIn` says it for a field that comes without words of its own: FormModal has them; a page gives each field its words. */
 export function useMissingFields(
   missing: MaybeRefOrGetter<MissingFields | undefined>,
   error: MaybeRefOrGetter<FormModalError | null | undefined>,
-  fillIn: () => string,
+  fillIn: () => string = () => '',
 ): StoppedByMissing {
   const reasons = computed<Reasons>(() =>
     Object.fromEntries(Object.entries(toValue(missing) ?? {}).map(([name, words]) => [name, words || fillIn()])),
