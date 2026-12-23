@@ -103,6 +103,14 @@ describe('the row opens under itself', () => {
     expect(t.emitted('rowClick')).toBeUndefined();
   });
 
+  it('its arrow is named with its row, and a first column holding a list never names it «[object Object]»', async () => {
+    const named = (t: Mounted) => arrows(t).map((arrow) => arrow.getAttribute('aria-label'));
+    expect(named(await mounted({}, ALL - 1))).toEqual(['Show hidden fields: Ana', 'Show hidden fields: Luis']);
+    clearPage();
+    const listed = ROWS.map((row) => ({ ...row, name: [{ name: row.name, address: 'shop@example.com' }] }));
+    expect(named(await mounted({ rows: listed }, ALL - 1))).toEqual(['Show hidden fields', 'Show hidden fields']);
+  });
+
   it('`v-model:expanded`: the parent opens a row, and closes it', async () => {
     const t = await mounted({ expanded: '2' }, ALL - 1);
     expect(childRows(t).map((row) => row.getAttribute('data-id'))).toEqual(['2']);

@@ -50,6 +50,16 @@ describe('cellText', () => {
     expect(cellText(numeric, { p: 7 })).toBe('7');
   });
 
+  it('a field that is not text never paints «[object Object]»: a list reads item by item, an object paints nothing', () => {
+    expect(cellText(col({ key: 'to' }), { to: [{ name: 'Ana', address: 'ana@example.com' }] })).toBe('');
+    expect(cellText(col({ key: 'who' }), { who: { name: 'Ana' } })).toBe('');
+    expect(cellText(col({ key: 'codes' }), { codes: ['A1', 7, null, 'B2'] })).toBe('A1, 7, B2');
+    const day = new Date(0);
+    expect(cellText(col({ key: 'at' }), { at: day })).toBe(String(day));
+    const odd = col({ key: 'p', format: (() => ({ name: 'Ana' })) as unknown as () => string });
+    expect(cellText(odd, { p: 1 })).toBe('');
+  });
+
   it('a `tags` column reads as its labels, and a `date` one as its day in the person’s language', () => {
     const tags = col({ key: 'apps', cellType: 'tags', tags: (r) => r.apps as string[] });
     expect(cellText(tags, { apps: ['Sales', 'Taxes'] })).toBe('Sales, Taxes');
