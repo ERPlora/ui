@@ -6,7 +6,8 @@
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
 import { useUnsavedScreen } from '../../shell/unsaved-screen';
-import { isAbout, otherEndsOf, useRefusal } from './refusal';
+import { otherEndsOf, useRefusal } from './refusal';
+import { isAbout } from './refusedNames';
 import type { FormModalError } from './types';
 
 /** How the server knows a form field, when not by the same name and value. */

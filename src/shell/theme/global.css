@@ -120,3 +120,8 @@ body,
     overflow-wrap: break-word;
   }
 }
+
+/* A refusal scrolls to it (`bringMarkIntoView`): its floating label sticks out above, its reason is under it. */
+:is(ion-input, ion-textarea, ion-select).ion-invalid {
+  scroll-margin-block: var(--ion-padding, 16px);
+}
