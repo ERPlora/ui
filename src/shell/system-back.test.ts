@@ -3,10 +3,10 @@
 // screen with something open closes its TOPMOST layer and calls `preventDefault()`, and the shell keeps the screen.
 // Nothing open: the shell's own Back.
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defineComponent, effectScope, type EffectScope, h, nextTick, shallowRef } from 'vue';
 
-import { askSystemBack, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
+import { askSystemBack, BACK_LAYER_EVENT, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
 
 const scopes: EffectScope[] = [];
 const wrappers: VueWrapper[] = [];
@@ -171,5 +171,37 @@ describe('the browser’s own Back', () => {
     inAddress.value = false;
     expect(browserBack()).toBe(true);
     expect(panel.shown.value).toBe(false);
+  });
+});
+
+// The browser's Back only reaches the page when the history has a step for it: the shell adds one as a layer opens.
+describe('a layer says it opens', () => {
+  let said = 0;
+  const count = () => (said += 1);
+
+  beforeEach(() => {
+    said = 0;
+    window.addEventListener(BACK_LAYER_EVENT, count);
+  });
+  afterEach(() => window.removeEventListener(BACK_LAYER_EVENT, count));
+
+  it('each time it opens, not when it closes, and its Back already closes it', () => {
+    const drawer = layer();
+    expect(said).toBe(0);
+    window.addEventListener(BACK_LAYER_EVENT, () => expect(pressBack()).toBe(true), { once: true });
+    drawer.shown.value = true;
+    expect([said, drawer.shown.value]).toEqual([1, false]);
+    drawer.shown.value = true;
+    expect(said).toBe(2);
+  });
+
+  it('one open from the start too', () => {
+    layer(true);
+    expect(said).toBe(1);
+  });
+
+  it('not one the browser’s Back is not for', () => {
+    layer(true, { browser: false });
+    expect(said).toBe(0);
   });
 });
