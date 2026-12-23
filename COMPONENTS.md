@@ -164,6 +164,12 @@ TPV, no lleva «Cobrar».
   (`willDismiss`) hasta que se va (`didDismiss`) o se vuelve a abrir (`willPresent`), `createShell` para todo toque
   dentro de ella antes de que lo vea nadie (`src/shell/boot/closing-overlays.ts`), en cualquier pantalla, también en
   las que el negocio da a sus clientes sin sesión.
+- **Un campo que pierde el cursor devuelve el sitio del teclado.** En el navegador de un teléfono o una tableta, Ionic
+  guarda 290 px bajo la página (`--keyboard-offset` de su `ion-content`) en cuanto un `ion-input` o un `ion-textarea`
+  coge el cursor, pero tarda cerca de segundo y medio en atender a que lo suelte: un mensaje corto enviado antes dejaba
+  el cuadro del chat a media pantalla, con un hueco debajo. `createShell` devuelve ese sitio cuando ningún campo de la
+  página tiene ya el cursor (`src/shell/boot/keyboard-room.ts`), y lo guarda si el cursor pasa a otro campo de la
+  misma página. Ninguna pantalla tiene que hacer nada.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
