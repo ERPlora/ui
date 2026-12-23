@@ -1,5 +1,8 @@
 import { computed, type Ref } from 'vue';
 
+/** Ionic's role when the page takes away the place the window was in, even with the window already closed. */
+const PARENT_REMOVED = 'parent-removed';
+
 /** Closing FormModal by the person (Cancel, close, Escape, backdrop, Back): the page's `canDismiss` is asked first,
  *  and `cancelled` runs once it agrees. */
 export function useDismissal(source: {
@@ -29,9 +32,13 @@ export function useDismissal(source: {
   }
 
   /** Ionic's own dismissals (backdrop, Escape, the system Back) ask the page first. Closing from the page
-   *  (`open = false`, no role) never asks, and `handler` is Ionic's role for who already asked. */
+   *  (`open = false`, no role) or taking away the place it was in never asks, and `handler` is Ionic's role for who
+   *  already asked. */
   const ionCanDismiss = computed(() =>
-    source.canDismiss() ? (_data?: unknown, role?: string): Promise<boolean> => (role === undefined ? Promise.resolve(true) : mayClose()) : true,
+    source.canDismiss()
+      ? (_data?: unknown, role?: string): Promise<boolean> =>
+          role === undefined || role === PARENT_REMOVED ? Promise.resolve(true) : mayClose()
+      : true,
   );
 
   /** A Cancel already waiting for the page's answer: a second click while it is up closes nothing twice. */
