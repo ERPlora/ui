@@ -13,6 +13,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import AppPageContent from './AppPageContent.vue';
 import AppTopbar from './AppTopbar.vue';
 import HubIcon from './HubIcon.vue';
 import { useSurface } from './surface';
@@ -137,20 +138,22 @@ onBeforeUnmount(() => {
       :fullscreen="false"
       class="ion-padding"
     >
-      <div
-        v-if="contentLayout !== 'fluid'"
-        class="hub-detail-shell"
-        :class="{ 'hub-detail-shell--fill': contentLayout === 'detail-fill' || contentLayout === 'fill' }"
-      >
+      <AppPageContent>
         <div
-          v-if="contentLayout === 'fill'"
-          class="page-fill"
+          v-if="contentLayout !== 'fluid'"
+          class="hub-detail-shell"
+          :class="{ 'hub-detail-shell--fill': contentLayout === 'detail-fill' || contentLayout === 'fill' }"
         >
-          <slot />
+          <div
+            v-if="contentLayout === 'fill'"
+            class="page-fill"
+          >
+            <slot />
+          </div>
+          <slot v-else />
         </div>
         <slot v-else />
-      </div>
-      <slot v-else />
+      </AppPageContent>
     </ion-content>
 
     <slot name="footer" />
