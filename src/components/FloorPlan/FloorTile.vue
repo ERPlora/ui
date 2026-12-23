@@ -41,6 +41,7 @@ const style = computed(() => ({
   '--tile-unit': `${props.box.unit}px`,
 }));
 const text = computed(() => tileText(props.table, props.box));
+const hourInside = computed(() => text.value.line > 0 && props.table.short === props.table.holdTime);
 const unreachable = computed(() => props.table.pickable === false);
 const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefined));
 </script>
@@ -81,6 +82,7 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
       v-if="!compact"
       :table="table"
       :inactive-label="inactiveLabel"
+      :hour-inside="hourInside"
     />
   </div>
 </template>

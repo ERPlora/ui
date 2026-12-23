@@ -57,13 +57,10 @@ function onContextMenu(event: MouseEvent): void {
           data-part="number"
         >{{ table.number }}</span>
         <span
+          v-if="!table.holder"
           class="floor-card__meta"
           data-part="meta"
-        >{{ table.holder || table.pax }}<span
-          v-if="table.holder && table.holdTime"
-          class="floor-card__hold-time"
-          data-part="hold-time"
-        >{{ ` · ${table.holdTime}` }}</span></span>
+        >{{ table.pax }}</span>
       </span>
       <span class="floor-card__status">
         <span
@@ -85,6 +82,15 @@ function onContextMenu(event: MouseEvent): void {
           data-part="amount"
         >{{ amount }}</span>
       </span>
+      <span
+        v-if="table.holder"
+        class="floor-card__meta floor-card__holder"
+        data-part="meta"
+      >{{ table.holder }}<span
+        v-if="table.holdTime"
+        class="floor-card__hold-time"
+        data-part="hold-time"
+      >{{ ` · ${table.holdTime}` }}</span></span>
     </span>
   </ion-card>
 </template>
@@ -143,7 +149,7 @@ function onContextMenu(event: MouseEvent): void {
   display: grid;
   height: 100%;
   box-sizing: border-box;
-  grid-template-areas: 'media content' 'media status';
+  grid-template-areas: 'media content' 'media status' 'holder holder';
   grid-template-columns: auto minmax(0, 1fr);
   align-content: center;
   gap: 2px 10px;
@@ -184,6 +190,11 @@ function onContextMenu(event: MouseEvent): void {
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: break-word;
+}
+/* Beside the drawing a phone of 320 px leaves a name less room than one of its words takes. */
+.floor-card__holder {
+  grid-area: holder;
+  margin-block-start: 4px;
 }
 .floor-card__status {
   display: flex;

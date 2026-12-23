@@ -58,6 +58,16 @@ describe('FloorCard', () => {
     c.wrapper.unmount();
   });
 
+  it('gives a reservation name the whole width of the card, under the drawing, and leaves the guests by the number', () => {
+    const c = card(held());
+    expect(c.wrapper.find('.floor-card__content [data-part="meta"]').exists()).toBe(false);
+    expect(c.wrapper.find('.floor-card__layout > [data-part="meta"]').classes()).toContain('floor-card__holder');
+    expect(rule('.floor-card__holder')).toContain('grid-area: holder');
+    expect(rule('.floor-card__layout')).toContain("'holder holder'");
+    expect(card(seated()).wrapper.find('.floor-card__content [data-part="meta"]').text()).toBe('3/4 pax');
+    c.wrapper.unmount();
+  });
+
   it('writes the bill of an occupied table next to its time', () => {
     const c = card(seated({ amount: '42,50 €' }));
     const parts = c.wrapper.findAll('.floor-card__status [data-part]');
