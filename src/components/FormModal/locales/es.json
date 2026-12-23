@@ -2,6 +2,7 @@
   "formModal": {
     "submit": "Guardar",
     "cancel": "Cancelar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "fillIn": "Rellena este campo."
   }
 }

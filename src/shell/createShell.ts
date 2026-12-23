@@ -48,6 +48,7 @@ import AppRoot from './App.vue';
 import { stopClicksOnClosingOverlays } from './boot/closing-overlays';
 import { stopGhostClicks } from './boot/ghost-clicks';
 import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
+import { giveBackTheKeyboardRoom } from './boot/keyboard-room';
 import { openSelectListsWhereTheyFit } from './boot/select-list-room';
 import { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 import { createShellI18n, type ShellI18nOptions, shellLocale } from './i18n';
@@ -191,6 +192,7 @@ function bootTapsAndOverlays(page: Document): void {
   // A dialog Ionic is closing still takes taps while it slides away: a tablet's repeated tap never reaches it.
   stopClicksOnClosingOverlays(page);
   openSelectListsWhereTheyFit(page);
+  giveBackTheKeyboardRoom(page);
 }
 
 /** The piece of a route that is no screen: its component, loaded on demand when it is a loader (`() => import(…)`). */

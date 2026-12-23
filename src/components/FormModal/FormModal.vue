@@ -13,9 +13,11 @@ import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
 import { useDismissal } from './dismissal';
 import { hasItsOwnControl, isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
+import { focusFirstField } from './formFocus';
 import { useFormRefusal } from './formRefusal';
 import en from './locales/en.json';
 import es from './locales/es.json';
+import { useMissingFields } from './missingFields';
 import type {
   FormModalError,
   FormModalFieldsSlotProps,
@@ -23,6 +25,7 @@ import type {
   FormModalPhoneLayout,
   FormModalRole,
   FormModalSize,
+  MissingFields,
 } from './types';
 
 const props = withDefaults(
@@ -42,7 +45,9 @@ const props = withDefaults(
     size?: FormModalSize;
     /** A tap on the backdrop cancels (never while pending). */
     dismissOnBackdrop?: boolean;
-    /** Save is disabled (the form is not complete yet). */
+    /** The fields still missing. Save stays on: pressed, it marks them in the slot's `fieldErrors` and sends nothing. */
+    missing?: MissingFields;
+    /** Save is disabled, whatever is typed. A field still missing goes in `missing`. */
     submitDisabled?: boolean;
     /** What is still missing while Save is disabled, said next to the buttons. */
     submitHint?: string;
@@ -72,6 +77,7 @@ const props = withDefaults(
     error: null,
     size: 'md',
     dismissOnBackdrop: true,
+    missing: () => ({}),
     submitDisabled: false,
     submitHint: '',
     submitColor: 'primary',
@@ -108,13 +114,15 @@ const cancelText = computed(() => props.cancelLabel ?? t('formModal.cancel'));
 const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending);
 /** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
  *  new refusal reads again what the form says and brings it into view. */
-const refusal = useFormRefusal(form, () => props.error, { onRefusal: heardTheRefusal, ranges: () => props.ranges });
+const missing = useMissingFields(() => props.missing, () => props.error, () => t('formModal.fillIn'));
+const refusal = useFormRefusal(form, missing.refusal, { onRefusal: heardTheRefusal, ranges: () => props.ranges });
 function heardTheRefusal(refused: boolean): void {
-  messageSaid.value = repeatsAFieldReason(props.error);
+  messageSaid.value = repeatsAFieldReason(missing.refusal.value);
   void nextTick(readWhatTheFormSays);
   if (refused) void nextTick(bringRefusalIntoView);
 }
-const { refusedFields, fieldErrors } = refusal;
+const { refusedFields } = refusal;
+const fieldErrors = computed(() => missing.stillMissing(refusal.fieldErrors.value));
 /** The message is the reason a field says under itself: the banner leaves it there. Until the form is read, its
  *  fields are taken to say it, so the banner never shows up only to go. */
 const messageSaid = shallowRef(false);
@@ -153,7 +161,7 @@ const marksNothing = computed(() => {
   return names.length > 0 && names.every((name) => unsaid.value.has(name));
 });
 const showsNotice = computed(
-  () => refusal.showsError.value && !messageSaid.value && !(props.error?.code === POINTS_AT_THE_MARKS && marksNothing.value),
+  () => refusal.showsError.value && !missing.stopped.value && !messageSaid.value && !(props.error?.code === POINTS_AT_THE_MARKS && marksNothing.value),
 );
 const showsBanner = computed(() => showsNotice.value || unsaidReasons.value.length > 0);
 
@@ -172,6 +180,7 @@ watch(
   (isOpen) => {
     if (!isOpen) return;
     tried = false;
+    missing.forget();
     returnFocusTo = focusedElement();
     presentation.value += 1;
   },
@@ -182,6 +191,7 @@ watch(
  *  native button in a custom footer (type submit by default) never submits twice, nor by mistake. */
 function submit(): void {
   if (props.pending || props.submitDisabled || props.readonly) return;
+  if (missing.stops()) return sayAgain();
   tried = true;
   const before = props.error;
   emit('submit');
@@ -196,6 +206,9 @@ function answeredWithoutSending(before: FormModalError | null | undefined): void
   if (props.pending) return;
   const now = props.error;
   if (!now || now === before) return bringRefusalIntoView();
+  sayAgain();
+}
+function sayAgain(): void {
   refusal.sayItAllAgain();
   heardTheRefusal(true);
 }
@@ -220,7 +233,7 @@ function bringRefusalIntoView(): void {
  *  its opening reads again (`didPresent`). */
 function readWhatTheFormSays(): void {
   const root = body.value;
-  const message = props.error?.message;
+  const message = missing.refusal.value?.message;
   unsaid.value = new Set(
     root
       ? Object.entries(refusedFields.value)
@@ -229,7 +242,7 @@ function readWhatTheFormSays(): void {
       : [],
   );
   nobodys.value = new Set(root ? [...unsaid.value].filter((name) => !hasItsOwnControl(root, name)) : []);
-  messageSaid.value = root ? saidUnderAField(root, props.error) : repeatsAFieldReason(props.error);
+  messageSaid.value = root ? saidUnderAField(root, missing.refusal.value) : repeatsAFieldReason(missing.refusal.value);
 }
 
 /** Enter in a single-line field submits; a textarea, a button or an IME composition keep theirs, and
@@ -258,36 +271,9 @@ function onDidDismiss(): void {
   if (target?.isConnected) target.focus();
 }
 
-const FIELDS =
-  'ion-input, ion-textarea, ion-select, ion-checkbox, ion-toggle, ion-radio-group, ion-searchbar, input:not([type="hidden"]), textarea';
-
-const isDisabled = (el: Element): boolean =>
-  el.hasAttribute('disabled') || (el as HTMLElement & { disabled?: boolean }).disabled === true;
-
-/** Ionic fields focus their native control through `setFocus()`. An `ion-button` has none, and its
- *  host cannot take the focus (no tabindex, a shadow root that does not delegate it): its native
- *  button, the `native` shadow part, takes it, and Enter presses it (ui#73). Anything else, `focus()`. */
-function focusElement(el: HTMLElement): void {
-  const ionic = el as HTMLElement & { setFocus?: () => Promise<void> };
-  if (typeof ionic.setFocus === 'function') void ionic.setFocus();
-  else (el.shadowRoot?.querySelector<HTMLElement>('[part~="native"]') ?? el).focus();
-}
-
 function onDidPresent(): void {
   readWhatTheFormSays();
-  focusFirstField();
-}
-
-function focusFirstField(): void {
-  const root = form.value;
-  if (!root) return;
-  // `didPresent` lands when the opening animation ends, and the fields already take the focus during
-  // it: whoever went to one is typing there, and moving them would drop their text in the first field.
-  if (root.contains(document.activeElement)) return;
-  const marked = root.querySelector<HTMLElement>('[data-autofocus]');
-  const field = marked ?? [...root.querySelectorAll<HTMLElement>(FIELDS)].find((el) => !isDisabled(el));
-  const target = field ?? root.querySelector<HTMLElement>('.ep-form-modal__cancel, .ep-form-modal__done');
-  if (target) focusElement(target);
+  focusFirstField(form.value);
 }
 </script>
 

@@ -1,5 +1,6 @@
 export { default as FormModal } from './FormModal.vue';
 export { useFormRefusal, type FormRefusalOptions } from './formRefusal';
+export { missingOf, useMissingFields, type StoppedByMissing } from './missingFields';
 export { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
 export { useSettingsForm, type SettingsFormOptions } from './settingsForm';
 export { default as SettingsFormFooter } from './SettingsFormFooter.vue';

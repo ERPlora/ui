@@ -2,6 +2,7 @@
   "formModal": {
     "submit": "Save",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "fillIn": "Fill in this field."
   }
 }
