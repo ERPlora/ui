@@ -116,13 +116,13 @@ describe('openPopoversWhereTheyFit', () => {
     expect(highestHeight(popover)).toBe('560px');
   });
 
-  it('gives a menu high on the screen the room under its button', () => {
+  it('gives a menu high on the screen the room under its button, as far down as Ionic takes it (its arrow and padding)', () => {
     const more = button(100, 144);
     const popover = menu({ target: more });
 
     aboutToPresent(popover);
 
-    expect(highestHeight(popover)).toBe('536px');
+    expect(highestHeight(popover)).toBe('561px');
   });
 
   it('writes the room of a menu in the page pixels of the interface size', () => {
@@ -141,7 +141,7 @@ describe('openPopoversWhereTheyFit', () => {
     Object.assign(popover, { event: { target: button(100, 144) } });
     aboutToPresent(popover);
 
-    expect(highestHeight(popover)).toBe('536px');
+    expect(highestHeight(popover)).toBe('561px');
   });
 
   it('leaves a popover that sets its own height as it is (the list of a Combo)', () => {

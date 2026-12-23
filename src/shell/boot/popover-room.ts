@@ -6,12 +6,16 @@
 // it otherwise, scrolling inside.
 import { cssZoomOf } from '../css-zoom';
 
-/** Kept between a dropdown's list and the screen's edge: the list is as wide as its field and Ionic keeps no margin
- *  for it, so this is only the air under the field's label. */
-const SELECT_EDGE = 32;
-/** Kept between a menu and the screen's edge: Ionic's own margins over its button, 25 px of safe area, 5 of padding
- *  and the 10 of its arrow, so the menu always fits the side it is given. */
-const MENU_EDGE = 40;
+/** Kept between a list and the screen's edge, over its anchor and under it. */
+interface Edges {
+  above: number;
+  below: number;
+}
+/** A dropdown's list is as wide as its field and Ionic keeps no margin for it: this is only the air under its label. */
+const SELECT_EDGES: Edges = { above: 32, below: 32 };
+/** A menu keeps Ionic's own margins. Over its button, 25 px of safe area, 5 of padding and the 10 of its arrow, so it
+ *  always fits there when that side is given; under it, the arrow and the padding, as far down as Ionic takes it. */
+const MENU_EDGES: Edges = { above: 40, below: 15 };
 
 type AnchoredPopover = HTMLElement & { side?: string; event?: { target?: unknown; detail?: { ionShadowTarget?: unknown } } };
 
@@ -26,12 +30,12 @@ function anchorOf(popover: AnchoredPopover): Element | null {
 
 /** The room on the larger side of `anchor`, in the page's CSS pixels: what the browser measures comes in screen pixels,
  *  scaled by the interface size. */
-function roomBeside(anchor: Element, edge: number): number {
+function roomBeside(anchor: Element, edges: Edges): number {
   const zoom = cssZoomOf(anchor);
   const box = anchor.getBoundingClientRect();
   const screen = anchor.ownerDocument.defaultView?.innerHeight ?? 0;
-  const above = box.top / zoom - edge;
-  const below = (screen - box.bottom) / zoom - edge;
+  const above = box.top / zoom - edges.above;
+  const below = (screen - box.bottom) / zoom - edges.below;
   return Math.floor(Math.max(above, below));
 }
 
@@ -48,7 +52,7 @@ export function openPopoversWhereTheyFit(target: Document): () => void {
     const popover = event.target as AnchoredPopover;
     const anchor = anchorOf(popover);
     if (!anchor || !placedByIonic(popover)) return;
-    const room = roomBeside(anchor, popover.classList.contains('select-popover') ? SELECT_EDGE : MENU_EDGE);
+    const room = roomBeside(anchor, popover.classList.contains('select-popover') ? SELECT_EDGES : MENU_EDGES);
     if (room <= 0) return;
     popover.style.setProperty('--max-height', `${room}px`);
     sized.add(popover);
