@@ -124,10 +124,11 @@ describe('charts.css: the look of the charts', () => {
     // Two columns: the bar takes what the value leaves, so neither is ever pushed out of the row.
     expect(valueOf(narrow, at('list'), 'grid-template-columns')).toBe('minmax(0, 1fr) auto');
     expect(valueOf(narrow, at('name'), 'grid-column')).toBe('1 / -1');
-    // A name longer than the line ends in an ellipsis instead of wrapping, so every row keeps its height.
-    expect(valueOf(base, at('name'), 'white-space')).toBe('nowrap');
-    expect(valueOf(base, at('name'), 'overflow')).toBe('hidden');
-    expect(valueOf(base, at('name'), 'text-overflow')).toBe('ellipsis');
+  });
+
+  it('writes the names of a bar list whole, over as many lines as they ask for: a tablet shows no title to read a cut one', () => {
+    for (const property of ['white-space', 'overflow', 'text-overflow']) expect(valueOf(css, at('name'), property), property).toBeFalsy();
+    expect(valueOf(base, at('name'), 'overflow-wrap')).toBe('break-word');
   });
 
   it('writes each label of the bottom axis whole, centred on its place, and hides the ones the chart skips', () => {
