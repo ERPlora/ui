@@ -1,6 +1,6 @@
 import { computed, type Ref } from 'vue';
 
-/** Ionic's role when the page takes away the place the window was in, even with the window already closed. */
+/** Ionic's role when the page takes away the place the window was in, also while the window is still closing. */
 const PARENT_REMOVED = 'parent-removed';
 
 /** Closing FormModal by the person (Cancel, close, Escape, backdrop, Back): the page's `canDismiss` is asked first,
