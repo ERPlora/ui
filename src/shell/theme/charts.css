@@ -248,9 +248,8 @@
   align-items: center;
 }
 .ep-chart .ep-chart__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 .ep-chart .ep-chart__track {
   height: 0.625rem;
@@ -317,7 +316,7 @@
 }
 
 /* A narrow chart (a phone): a lower plot, and a bar list whose names each take a whole line, the bar and the value
- * under it, so a long name («FOSTER FOOD ESPAÑA, S.A.») is read instead of cut to a few letters. */
+ * under it, so a long name («FOSTER FOOD ESPAÑA, S.A.») has room to be read. */
 @container (max-width: 30rem) {
   .ep-chart .ep-chart__plot {
     grid-template-rows: 10rem auto;

@@ -52,6 +52,12 @@ describe('order-ticket.css: the visual language of an order ticket', () => {
     expect(valueOf(css, title!, 'flex-direction')).toBe('column');
   });
 
+  it('breaks a long last name that does not fit beside the icon and the minutes at a syllable, with a hyphen, and no short word', () => {
+    const label = '.ep-order-ticket .ep-order-ticket__label';
+    expect(valueOf(css, label, 'hyphens')).toBe('auto');
+    expect(valueOf(css, label, 'hyphenate-limit-chars')).toBe('10 4 4');
+  });
+
   it('keeps a menu’s name apart from its count of dishes when Ionic label styles load later', () => {
     const label = selectorsOf(css).find((selector) => selector.endsWith('.ep-order-ticket__menu-label'));
     expect(label).toBeDefined();

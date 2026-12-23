@@ -194,7 +194,14 @@ describe('where the list tools sit', () => {
     const narrow = style.match(/@media \(max-width: 1024px\) \{([^@]*?)\n\}/)?.[1] ?? '';
     // The title and the tools keep their place; everything else moves after them, to the next lines.
     expect(narrow).toMatch(/\.data-table__bar-main--titled > :not\(\.data-table__title-wrap, \.data-table__list-tools\) \{ order: 1; \}/);
-    expect(narrow).toMatch(/\.data-table__bar-main--titled > \.data-table__title-wrap \{ flex: 1 1 0; min-width: 0; \}/);
+  });
+
+  it('up to 1024 px, the title gives up width down to its longest word, never less: what does not fit beside it wraps', () => {
+    const style = toolbarSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
+    const narrow = style.match(/@media \(max-width: 1024px\) \{([^@]*?)\n\}/)?.[1] ?? '';
+    // Without a search box on its own line (Billing › Orders), a page's select fit beside a title squeezed under its
+    // word, and «Download» was painted over it.
+    expect(narrow).toMatch(/\.data-table__bar-main--titled > \.data-table__title-wrap \{ flex: 1 1 0; min-width: min-content; \}/);
   });
 
   it('marks the bar whose title takes the tools, and only that one', async () => {

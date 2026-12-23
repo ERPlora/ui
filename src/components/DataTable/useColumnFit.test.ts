@@ -452,6 +452,21 @@ describe('useColumnFit: a text shows whole in the table or waits under the row',
     wrapper.unmount();
   });
 
+  it('beside the name, the last column keeps a word, a tax ID, whole: the name gives up the room, up to half of the row', async () => {
+    const columns = [COLUMNS[0], COLUMNS[1]];
+    const skuOf = async (sku: string) => {
+      const wrapper = await mounted({ columns, names: ['Distribuciones Norte'], values: [{ sku }] }, { onPage: true });
+      const width = widthsOf(wrapper).sku;
+      wrapper.unmount();
+      return width;
+    };
+    // The name's 8rem leave 84px of the row's 212; «DE811569869» asks for 88.
+    box.width = 52 + 212;
+    expect(await skuOf('DE811569869')).toBe(88);
+    // 160px, over half of the row: it breaks beside the name anyway, and takes nothing from it.
+    expect(await skuOf('cocina@example.com.es')).toBe(84);
+  });
+
   it('a text longer than a column grows, a description, keeps 20rem and the table shortens the rest with «…»', async () => {
     // 45 characters, 360px: past the 320px of 20rem, so the notes keep 320 and the price, less important, leaves.
     const note = 'Reservas de la terraza cubierta para grupos.';

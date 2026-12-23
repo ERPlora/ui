@@ -104,6 +104,8 @@ interface WidthsSource {
   needs: Ref<Readonly<Record<string, number>>>;
   /** The same without its header. */
   cellNeeds: Ref<Readonly<Record<string, number>>>;
+  /** What its widest word needs, were its text to go over several lines. */
+  wrappedNeeds: Ref<Readonly<Record<string, number>>>;
   /** The box's width; 0 while it is not laid out. */
   width: Ref<number>;
   rem: Ref<number>;
@@ -119,15 +121,17 @@ interface WidthsSource {
 
 /** Each column's minimum in the table: the fit's, the name's with room for its widest word while the columns in the
  *  table leave it (a word that does not fit beside them breaks anyway, so it keeps nothing from them). The last column
- *  beside the name stays with its own minimum (`fitColumns`): a text there, which breaks between words, leaves the name
- *  its word and asks for no more than the name leaves, and takes from the name what its content does not use, as any
- *  column does (`columnWidths`); a figure, short, takes its whole width and the name gives up the rest. */
+ *  beside the name stays with its own minimum (`fitColumns`). A text there breaks between words, so it leaves the name
+ *  its word, asks for no more than the name leaves and takes what the name does not use, as any column does
+ *  (`columnWidths`); only its own widest word (a tax ID) stays whole at the name's expense, up to half of the row. A
+ *  figure, short, takes its whole width and the name gives up the rest. */
 function minimumsOf(source: WidthsSource, availablePx: number): Map<string, number> {
   const { columns, identityWordPx = 0 } = source.fitInput.value;
   const minimums = new Map(columns.map((column) => [column.key, column.minWidthPx]));
   const [name, ...shown] = source.fit.value.shown;
   const last = columns.find((column) => shown.length === 1 && column.key === shown[0] && source.texts().has(column.key));
-  const lastOwnPx = last?.ownMinPx ?? 0;
+  const lastWordPx = source.wrappedNeeds.value[last?.key ?? ''] ?? 0;
+  const lastOwnPx = Math.max(last?.ownMinPx ?? 0, lastWordPx <= availablePx / 2 ? lastWordPx : 0);
   const shownPx = last ? lastOwnPx : shown.reduce((sum, key) => sum + (minimums.get(key) ?? 0), 0);
   const nameMin = minimums.get(name) ?? 0;
   if (identityWordPx + shownPx <= availablePx) minimums.set(name, Math.max(nameMin, identityWordPx));
@@ -176,7 +180,7 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
 export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { width, rem } = useBoxWidth(source.box);
   const phone = usePhoneWidth();
-  const { measured: needs, cells: cellNeeds, words } = useColumnsWidth(source.box);
+  const { measured: needs, cells: cellNeeds, words, wrapped: wrappedNeeds } = useColumnsWidth(source.box);
   const shownFolded = ref(false);
   const { widths: actionsWidths, measure: measureActions } = useActionsWidths(source, shownFolded);
 
@@ -213,6 +217,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
   const { widths, tight } = useColumnWidths({
     needs,
     cellNeeds,
+    wrappedNeeds,
     width,
     rem,
     fitInput,
