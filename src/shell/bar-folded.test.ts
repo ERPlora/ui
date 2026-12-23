@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopoverStub } from '../testing/ionic';
 import { barOfWidth } from './__tests__/bar-width';
+import { type TitleRoom, titleRoom } from './__tests__/title-room';
 import AppTopbar from './AppTopbar.vue';
 import { useBarFolded } from './bar-folded';
 import { createShellI18n } from './i18n';
@@ -15,20 +16,11 @@ const PHONE = 390;
 const TABLET = 820;
 const DESK = 1440;
 
-/** happy-dom lays nothing out: the page's width, and whether its title is cut beside the actions, are the test's. */
 let page: ReturnType<typeof barOfWidth>;
-let width = TABLET;
-let cut = true;
+let room: TitleRoom;
 
 beforeEach(() => {
-  width = TABLET;
-  cut = true;
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.localName === 'ion-toolbar' ? width : 0;
-  });
-  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains('topbar-title') && cut ? 61 : 0;
-  });
+  room = titleRoom(TABLET);
 });
 
 afterEach(() => {
@@ -38,7 +30,7 @@ afterEach(() => {
 
 /** A page whose «Save» is in the bar, and at its foot while the bar is folded. */
 async function mountPage(at: number) {
-  width = at;
+  room.width = at;
   page = barOfWidth(at);
   const title = ref('Quote P-0001');
   const Sheet = defineComponent(() => {
@@ -66,7 +58,7 @@ async function mountPage(at: number) {
   const saves = () => wrapper.findAll('[data-testid="save"]').map((save) => (save.element.closest('footer') ? 'foot' : 'bar'));
   const more = () => wrapper.find('[data-testid="topbar-more"]').exists();
   const resize = async (to: number) => {
-    width = to;
+    room.width = to;
     page.resize(to);
     await flushPromises();
   };
@@ -75,7 +67,7 @@ async function mountPage(at: number) {
 
 describe('useBarFolded: a page knows that its bar has folded its actions into «⋮»', () => {
   it('on a narrow page they always are', async () => {
-    cut = false;
+    room.cut = false;
     const { saves, more } = await mountPage(PHONE);
     expect([more(), saves()]).toEqual([true, ['foot']]);
   });
@@ -86,17 +78,17 @@ describe('useBarFolded: a page knows that its bar has folded its actions into «
   });
 
   it('with room for the title they are not, and its button is in the bar', async () => {
-    cut = false;
+    room.cut = false;
     const { saves, more } = await mountPage(TABLET);
     expect([more(), saves()]).toEqual([false, ['bar']]);
   });
 
   it('follows the bar: turned sideways the button comes back to it, and a longer title sends it to the foot again', async () => {
     const { title, saves, more, resize } = await mountPage(TABLET);
-    cut = false;
+    room.cut = false;
     await resize(DESK);
     expect([more(), saves()]).toEqual([false, ['bar']]);
-    cut = true;
+    room.cut = true;
     title.value = 'Quote P-0001 for a customer with a long name';
     await flushPromises();
     expect([more(), saves()]).toEqual([true, ['foot']]);
