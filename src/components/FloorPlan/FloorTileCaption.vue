@@ -30,6 +30,7 @@ const icon = computed(() => statusIcon(props.table));
       <span
         v-if="table.holder"
         class="table-tile__hold"
+        :class="{ 'table-tile__hold--whole': !amount }"
       >
         <span
           class="table-tile__hold-name"
@@ -75,7 +76,7 @@ const icon = computed(() => statusIcon(props.table));
   gap: 0.25em;
   white-space: nowrap;
 }
-/* A bill and a later reservation share one line: a third would reach the table drawn under this one. */
+/* A bill and a later reservation share one line, where a long name gives way. */
 .table-tile__detail {
   display: flex;
   max-width: 100%;
@@ -103,6 +104,14 @@ const icon = computed(() => statusIcon(props.table));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Alone, whose reservation it is reads whole: a tablet shows no title. A third line stays short of the table below. */
+.table-tile__hold--whole {
+  display: block;
+}
+.table-tile__hold--whole .table-tile__hold-name {
+  overflow: visible;
+  white-space: normal;
 }
 .table-tile__hold-time {
   flex: none;

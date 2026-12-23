@@ -37,7 +37,7 @@ describe('FloorTileCaption', () => {
     expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount']);
   });
 
-  it('never runs to a third line: a bill and a later reservation share the line under the guests', () => {
+  it('a bill and a later reservation share the line under the guests', () => {
     const lines = (table: FloorTable) => {
       const rows = [...caption(table).wrapper.element.children];
       return rows.map((row) => [...row.querySelectorAll('[data-part]')].map((part) => part.getAttribute('data-part')));
@@ -57,7 +57,18 @@ describe('FloorTileCaption', () => {
     expect(caption(floorTable(), 'Inactive').part('inactive').text()).toBe('Inactive');
   });
 
-  it('cuts a long reservation name with an ellipsis inside the place the table owns, never its hour', () => {
+  it('writes a reservation name whole, over the lines it needs inside the place the table owns, its hour never split', () => {
+    const hold = (table: FloorTable) => caption(table).wrapper.find('.table-tile__hold').classes();
+    expect(hold(held())).toContain('table-tile__hold--whole');
+    expect(hold(seated({ amount: '64,00 €', holder: 'Lucía Martín' }))).not.toContain('table-tile__hold--whole');
+    expect(rule('.table-tile__hold--whole')).toContain('display: block');
+    const name = rule('.table-tile__hold--whole .table-tile__hold-name');
+    expect(name).toContain('white-space: normal');
+    expect(name).toContain('overflow: visible');
+    expect(rule('.table-tile__hold-time')).toContain('white-space: nowrap');
+  });
+
+  it('beside a bill, cuts a long reservation name with an ellipsis inside the place the table owns, never its hour', () => {
     expect(rule('.table-tile__caption')).toContain('max-width: var(--tile-slot)');
     expect(rule('.table-tile__hold')).toContain('display: flex');
     const name = rule('.table-tile__hold-name');
