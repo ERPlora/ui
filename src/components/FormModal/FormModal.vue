@@ -185,15 +185,17 @@ function submit(): void {
   tried = true;
   const before = props.error;
   emit('submit');
-  void nextTick(() => judgedAgain(before));
+  void nextTick(() => answeredWithoutSending(before));
 }
 
-/** A press the page answers by itself, sending nothing, with a new refusal, though in the same words as the last one (a
- *  clock-out put back before the clock-in once corrected): it judged again, so every message is said again. The same
- *  refusal handed again while the page sends judges nothing. */
-function judgedAgain(before: FormModalError | null | undefined): void {
+/** A press the page answers by itself, sending nothing. A new refusal, though in the same words as the last one (a
+ *  clock-out put back before the clock-in once corrected), judged again: every message is said again. Without one, what
+ *  the page marks is why nothing happened (a price it cannot read, the person down at Save): it comes into view. The
+ *  same refusal handed again while the page sends judges nothing. */
+function answeredWithoutSending(before: FormModalError | null | undefined): void {
+  if (props.pending) return;
   const now = props.error;
-  if (!now || now === before || props.pending) return;
+  if (!now || now === before) return bringRefusalIntoView();
   refusal.sayItAllAgain();
   heardTheRefusal(true);
 }
@@ -206,8 +208,8 @@ const { ionCanDismiss, cancel, onEscape } = useDismissal({
   cancelled: () => emit('cancel'),
 });
 
-/** The person may have scrolled past what the refusal says (a long form on a phone, Save at its bottom),
- *  and then it looks as if nothing happened: the first marked field, else the banner, comes into view. */
+/** The person may have scrolled past what a refusal or the page's own check says (a long form on a phone, Save at its
+ *  bottom), and then it looks as if nothing happened: the first marked field, else the banner, comes into view. */
 function bringRefusalIntoView(): void {
   const root = body.value;
   const first = root?.querySelector(PAINTS_ITS_MESSAGE) ?? root?.querySelector('.ep-form-modal__error');
