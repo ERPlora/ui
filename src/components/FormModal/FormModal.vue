@@ -77,7 +77,7 @@ const props = withDefaults(
     error: null,
     size: 'md',
     dismissOnBackdrop: true,
-    missing: () => [],
+    missing: () => ({}),
     submitDisabled: false,
     submitHint: '',
     submitColor: 'primary',

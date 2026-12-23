@@ -37,7 +37,7 @@ async function type(id: string): Promise<void> {
 
 describe('FormModal: Save with a field still missing', () => {
   it('stays on, sends nothing and marks every field that is missing, with nothing on top', async () => {
-    const wrapper = mountForm({ missing: ['name', 'time'] });
+    const wrapper = mountForm({ missing: { name: '', time: '' } });
     await settle();
     expect(disabled(submitButton(wrapper))).toBe(false);
     expect(saidUnder('time')).toBeUndefined();
@@ -50,7 +50,7 @@ describe('FormModal: Save with a field still missing', () => {
   });
 
   it('says it in the language of the page, or in the words the page gives', async () => {
-    const wrapper = mountForm({ missing: ['name'] }, 'es');
+    const wrapper = mountForm({ missing: { name: '' } }, 'es');
     await press(wrapper);
     expect(saidUnder('name')).toBe('Rellena este campo.');
 
@@ -60,7 +60,7 @@ describe('FormModal: Save with a field still missing', () => {
   });
 
   it('Enter answers the same as Save', async () => {
-    const wrapper = mountForm({ missing: ['time'] });
+    const wrapper = mountForm({ missing: { time: '' } });
     await settle();
     await key(byTestId('name')!.querySelector('input')!, 'Enter');
     expect(wrapper.emitted('submit')).toBeUndefined();
@@ -69,14 +69,14 @@ describe('FormModal: Save with a field still missing', () => {
 
   it('brings the first one into view', async () => {
     const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
-    const wrapper = mountForm({ missing: ['time'] });
+    const wrapper = mountForm({ missing: { time: '' } });
     await press(wrapper);
     expect(scrolled.mock.contexts).toContain(byTestId('time'));
     scrolled.mockRestore();
   });
 
   it('takes the mark off as soon as the field is typed in, and puts it back on the next press', async () => {
-    const wrapper = mountForm({ missing: ['name', 'time'] });
+    const wrapper = mountForm({ missing: { name: '', time: '' } });
     await press(wrapper);
 
     await type('name');
@@ -87,17 +87,17 @@ describe('FormModal: Save with a field still missing', () => {
   });
 
   it('takes the mark off a field the page fills in by itself', async () => {
-    const wrapper = mountForm({ missing: ['name', 'time'] });
+    const wrapper = mountForm({ missing: { name: '', time: '' } });
     await press(wrapper);
-    await wrapper.setProps({ missing: ['time'] });
+    await wrapper.setProps({ missing: { time: '' } });
     await settle();
     expect([saidUnder('name'), saidUnder('time')]).toEqual([undefined, FILL_IN]);
   });
 
   it('sends once nothing is missing, and what the server refuses then is said as ever', async () => {
-    const wrapper = mountForm({ missing: ['time'] });
+    const wrapper = mountForm({ missing: { time: '' } });
     await press(wrapper);
-    await wrapper.setProps({ missing: [] });
+    await wrapper.setProps({ missing: {} });
     await press(wrapper);
     expect(wrapper.emitted('submit')).toHaveLength(1);
 
@@ -108,7 +108,7 @@ describe('FormModal: Save with a field still missing', () => {
   });
 
   it('opens again with nothing marked', async () => {
-    const wrapper = mountForm({ missing: ['time'] });
+    const wrapper = mountForm({ missing: { time: '' } });
     await press(wrapper);
     await wrapper.setProps({ open: false });
     await wrapper.setProps({ open: true });

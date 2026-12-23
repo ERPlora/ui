@@ -20,9 +20,9 @@ export interface FormModalError {
   fields?: Readonly<Record<string, string>>;
 }
 
-/** The fields the form still needs, by the name their mark goes by (`fieldErrors.<name>`), in the order they are shown:
- *  the names alone, each marked «Fill in this field.», or with the words the page has for each. */
-export type MissingFields = readonly string[] | Readonly<Record<string, string>>;
+/** The fields the form still needs, by the name their mark goes by (`fieldErrors.<name>`), each with the page's words for
+ *  it, or `''` for «Fill in this field.» (`missingOf` makes it). */
+export type MissingFields = Readonly<Record<string, string>>;
 
 /** Props of the default (fields) slot. */
 export interface FormModalFieldsSlotProps {

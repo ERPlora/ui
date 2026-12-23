@@ -24,10 +24,9 @@ export function useMissingFields(
   error: MaybeRefOrGetter<FormModalError | null | undefined>,
   fillIn: () => string,
 ): StoppedByMissing {
-  const reasons = computed<Reasons>(() => {
-    const fields = toValue(missing) ?? [];
-    return Array.isArray(fields) ? Object.fromEntries(fields.map((name) => [name, fillIn()])) : (fields as Reasons);
-  });
+  const reasons = computed<Reasons>(() =>
+    Object.fromEntries(Object.entries(toValue(missing) ?? {}).map(([name, words]) => [name, words || fillIn()])),
+  );
   const found = shallowRef<Reasons | null>(null);
 
   function stops(): boolean {
@@ -52,6 +51,7 @@ export function useMissingFields(
 const isBlank = (value: unknown): boolean =>
   typeof value === 'string' ? value.trim() === '' : value === null || value === undefined || value === false;
 
-/** The names of the fields with nothing in them, for `missing`: a blank text, nothing chosen, or a condition not met. */
-export const missingOf = (values: Readonly<Record<string, unknown>>): string[] =>
-  Object.keys(values).filter((name) => isBlank(values[name]));
+/** The fields with nothing in them, for `missing`: a blank text, nothing chosen, or a condition not met. `words` are the
+ *  page's own for a field «Fill in this field.» does not explain. */
+export const missingOf = (values: Readonly<Record<string, unknown>>, words: Reasons = {}): MissingFields =>
+  Object.fromEntries(Object.keys(values).filter((name) => isBlank(values[name])).map((name) => [name, words[name] ?? '']));
