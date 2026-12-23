@@ -44,6 +44,13 @@ describe('useDismissal', () => {
     expect(canDismiss).toHaveBeenCalledTimes(2);
   });
 
+  it('asks nothing when the page takes away the place the window was in: there is nothing left to keep editing', async () => {
+    const canDismiss = vi.fn(() => false);
+    const d = setup({ canDismiss });
+    await expect((d.ionCanDismiss.value as IonicAsks)(undefined, 'parent-removed')).resolves.toBe(true);
+    expect(canDismiss).not.toHaveBeenCalled();
+  });
+
   it('every way out while the question is up waits for the same answer, and closes once', async () => {
     const { canDismiss, answer } = slowAnswer();
     const d = setup({ canDismiss });
