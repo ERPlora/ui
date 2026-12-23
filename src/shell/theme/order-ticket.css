@@ -100,6 +100,8 @@
   line-height: 1.1;
   font-weight: 800;
   overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
 }
 /* Who sent it is read whole (a name or, without one, an e-mail): it wraps on a narrow card, never cut. */
 .ep-order-ticket .ep-order-ticket__waiter {

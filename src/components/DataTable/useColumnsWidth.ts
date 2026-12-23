@@ -81,13 +81,19 @@ function headerBesidePx(label: Element, content: Element): number {
  *  at most, and does not count; in a cell that keeps its text whole (a figure, a day with its time) it counts whole (an
  *  amount's second line aside). 0 for a cell with no such text. */
 export function wordCellNeed(cell: HTMLElement): number {
+  const whole = cell.classList.contains(WHOLE);
+  return textCellNeed(cell, (text) => unbrokenPx(text, whole));
+}
+
+/** What a cell needs for the widest piece of its texts, as `piecePx` measures one, in CSS px, with what stands beside
+ *  its lines and the cell's padding and borders; 0 when none counts. */
+function textCellNeed(cell: HTMLElement, piecePx: (text: Text) => number): number {
   const content = cell.firstElementChild;
   if (!content) return 0;
   const beside = cell.closest('thead') ? headerBesidePx : besidePx;
-  const whole = cell.classList.contains(WHOLE);
   let need = 0;
   for (const text of textNodes(content)) {
-    const word = unbrokenPx(text, whole);
+    const word = piecePx(text);
     if (word) need = Math.max(need, word + beside(linesBox(text, content), content));
   }
   if (!need) return 0;
@@ -100,30 +106,34 @@ type Needs = Readonly<Record<string, number>>;
 const sameNeeds = (a: Needs, b: Needs): boolean =>
   Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, px]) => b[key] === px);
 
-/** Each column's widest need of its cells, by column key: whole, whole without its header, and so that no word breaks. */
-function measureCells(cells: readonly HTMLElement[]): { whole: Needs; body: Needs; words: Needs } {
+/** Each column's widest need of its cells, by column key: whole, whole without its header, so that no word breaks, and
+ *  so that none would if its text went over several lines. */
+function measureCells(cells: readonly HTMLElement[]): Record<'whole' | 'body' | 'words' | 'wrapped', Needs> {
   const whole: Record<string, number> = {};
   const body: Record<string, number> = {};
   const words: Record<string, number> = {};
+  const wrapped: Record<string, number> = {};
   for (const cell of cells) {
     const key = cell.dataset.column ?? '';
     const need = columnCellNeed(cell);
     whole[key] = Math.max(whole[key] ?? 0, need);
     if (!cell.closest('thead')) body[key] = Math.max(body[key] ?? 0, need);
     words[key] = Math.max(words[key] ?? 0, wordCellNeed(cell));
+    wrapped[key] = Math.max(wrapped[key] ?? 0, textCellNeed(cell, widestWordPx));
   }
-  return { whole, body, words };
+  return { whole, body, words, wrapped };
 }
 
 /** What each column needs, by column key, measured as the rows are painted: to show its widest cell whole, its header
  *  included (`measured`; a column without cells on screen is not in it) or not (`cells`), and so that no word of its cells breaks
- *  and no figure is cut (`words`; a column whose cells have left the table keeps the last one, so it does not come back
+ *  and no figure is cut (`words`; `wrapped`, its widest word alone, were its text to go over several lines; a column whose cells have left the table keeps the last one, so it does not come back
  *  only to leave again). The box is laid out whole and back within the same task, so nothing is painted so and the widths the table
  *  gives never feed back into what it measures. */
 export function useColumnsWidth(box: () => HTMLElement | null) {
   const measured = ref<Needs>({});
   const body = ref<Needs>({});
   const words = ref<Needs>({});
+  const wrapped = ref<Needs>({});
   const parts = (cell: HTMLElement): Element[] => [...cell.children].flatMap((child) => [child, ...child.children]);
   watchCells(box, { selector: COLUMN_CELL, parts }, (cells) => {
     box()?.setAttribute(MEASURING, '');
@@ -135,8 +145,9 @@ export function useColumnsWidth(box: () => HTMLElement | null) {
     }
     if (!sameNeeds(needs.whole, measured.value)) measured.value = needs.whole;
     if (!sameNeeds(needs.body, body.value)) body.value = needs.body;
+    if (!sameNeeds(needs.wrapped, wrapped.value)) wrapped.value = needs.wrapped;
     const known = { ...words.value, ...needs.words };
     if (!sameNeeds(known, words.value)) words.value = known;
   });
-  return { measured, cells: body, words };
+  return { measured, cells: body, words, wrapped };
 }
