@@ -1,7 +1,7 @@
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IonInput, IonSelect, IonTextarea } from '@ionic/vue';
-import { h } from 'vue';
+import { h, ref } from 'vue';
 
 import { Combo } from '../Combo';
 import { answered, byTestId, click, markedField, mountModal, settle, submitButton, tryAnswered, unmountModals, type Props } from './__tests__/form-modal';
@@ -336,12 +336,48 @@ describe('FormModal: a refusal lands where the person is', () => {
     expect(scrolled).toEqual([byTestId('email')]);
   });
 
-  it("a press the page answers by taking its refusal away moves nothing, though a field stays red by the page's own rule", async () => {
+  it("a press the page answers by taking its refusal away, sending nothing, brings the field its own rule keeps red into view", async () => {
     const wrapper = mountFields(() => [marked('name', 'Say a name.')]);
     await wrapper.setProps({ error: REFUSED, onSubmit: () => wrapper.setProps({ error: null }) });
     await settle();
     scrolled.length = 0;
     await click(submitButton(wrapper));
+    expect(scrolled).toEqual([byTestId('name')]);
+  });
+
+  // The page's own check, before sending (a price it cannot read): the press marks the field, and the person, down at
+  // Save, has to see it, as with what the server refuses.
+  function markingOnSave(onSubmit: (wrapper: VueWrapper) => void): VueWrapper {
+    const tried = ref(false);
+    const wrapper = mountFields(() => [
+      marked('name', undefined),
+      marked('price', tried.value ? 'Cannot be negative.' : undefined),
+      marked('cost', tried.value ? 'Cannot be negative.' : undefined),
+    ]);
+    void wrapper.setProps({ onSubmit: () => { tried.value = true; onSubmit(wrapper); } });
+    return wrapper;
+  }
+
+  it('a press the page stops before sending brings the first field it marks into view', async () => {
+    const wrapper = markingOnSave(() => {});
+    await settle();
+    await click(submitButton(wrapper));
+    expect(scrolled).toEqual([byTestId('price')]);
+    expect(spy).toHaveBeenCalledWith({ block: 'nearest' });
+  });
+
+  it('a press the page sends moves nothing until its answer', async () => {
+    const wrapper = markingOnSave((w) => void w.setProps({ pending: true }));
+    await settle();
+    await click(submitButton(wrapper));
+    expect(scrolled).toEqual([]);
+  });
+
+  it('a press the page stops with nothing marked moves nothing', async () => {
+    const wrapper = mountFields(() => [marked('name', undefined)]);
+    await settle();
+    await click(submitButton(wrapper));
+    expect(wrapper.emitted('submit')).toHaveLength(1);
     expect(scrolled).toEqual([]);
   });
 });
