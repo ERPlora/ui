@@ -254,4 +254,11 @@ describe('by default, a row action is named with the row’s first column', () =
     const t = await shops({ rows: [{ id: '1', name: '' }] });
     expect(ariaLabel(byTestId(t, 'shops-row-1-edit')[0])).toBe('Edit');
   });
+
+  it('a first column whose field is not text, a list of recipients, names nothing «[object Object]»', async () => {
+    const t = await shops({ rows: [{ id: '1', name: [{ name: 'Ana', address: 'ana@example.com' }] }] });
+    const edit = byTestId(t, 'shops-row-1-edit')[0];
+    expect([ariaLabel(edit), edit.getAttribute('title')]).toEqual(['Edit', 'Edit']);
+    expect(document.body.innerHTML).not.toContain('[object Object]');
+  });
 });

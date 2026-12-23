@@ -46,17 +46,22 @@ function ownText<T extends object>(column: DataTableColumn<T>, row: T, locale?: 
   return '';
 }
 
+/** A value as text. A list reads item by item; an object (a recipient, a person) paints nothing rather than
+ *  «[object Object]»: the page says it with `format` or with a field that holds its text. */
+function valueText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value)) return value.map(valueText).filter(Boolean).join(', ');
+  if (typeof value === 'object' && !(value instanceof Date)) return '';
+  return String(value);
+}
+
 /** The text a column paints for a row: its labels or its day (in `locale`, the page's by default), else what its
- *  `format` says, else its value. `String()`: a module's `format` may hand back a non-string. */
+ *  `format` says, else its value. A module's `format` may hand back something that is not a string. */
 export function cellText<T extends object>(column: DataTableColumn<T>, row: T, locale?: string): string {
   const own = ownText(column, row, locale);
   if (own) return own;
   const value = fields(row)[column.key];
-  if (column.format) {
-    const text: unknown = column.format(value, row);
-    return text === null || text === undefined ? '' : String(text);
-  }
-  return value === null || value === undefined ? '' : String(value);
+  return valueText(column.format ? (column.format(value, row) as unknown) : value);
 }
 
 /** A field that holds a number as text: the server sends NUMERIC (money) as «100.00». */
