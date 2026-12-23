@@ -4,11 +4,11 @@
 // a failure with no `status` is a bug, not the network (the SDK answers that with status 0), so it says the report
 // did not leave and is logged. Closing the dialog without sending keeps the draft for the next opening.
 import { IonButton, IonInput, IonTextarea } from '@ionic/vue';
-import { computed, shallowRef, watch } from 'vue';
+import { shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
-import { FormModal, type FormModalError } from '../FormModal';
+import { FormModal, type FormModalError, missingOf } from '../FormModal';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { ReportProblemSend, ReportProblemSent } from './types';
@@ -32,8 +32,6 @@ const pending = shallowRef(false);
 const error = shallowRef<FormModalError | null>(null);
 const sent = shallowRef<ReportProblemSent | null>(null);
 
-const ready = computed(() => !!subject.value.trim() && !!description.value.trim());
-
 watch(open, (isOpen) => {
   if (!isOpen) return;
   error.value = null;
@@ -48,7 +46,7 @@ function isAnswer(failure: unknown): failure is FormModalError {
 }
 
 async function submit(): Promise<void> {
-  if (!ready.value || pending.value) return;
+  if (pending.value) return;
   pending.value = true;
   error.value = null;
   try {
@@ -83,7 +81,7 @@ function onDescription(event: CustomEvent<{ value?: string | null }>): void {
     testid="report-problem"
     :title="t('reportProblem.title')"
     :submit-label="t('reportProblem.send')"
-    :submit-disabled="!ready"
+    :missing="missingOf({ subject, description })"
     :pending="pending"
     :error="error"
     @submit="submit"
@@ -121,6 +119,7 @@ function onDescription(event: CustomEvent<{ value?: string | null }>): void {
           fill="outline"
           label-placement="floating"
           data-testid="report-problem-subject"
+          name="subject"
           :maxlength="SUBJECT_MAX"
           :label="t('reportProblem.subject')"
           :value="subject"
@@ -133,6 +132,7 @@ function onDescription(event: CustomEvent<{ value?: string | null }>): void {
           fill="outline"
           label-placement="floating"
           data-testid="report-problem-description"
+          name="description"
           :auto-grow="true"
           :rows="6"
           :maxlength="DESCRIPTION_MAX"

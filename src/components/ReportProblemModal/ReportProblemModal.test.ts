@@ -122,19 +122,22 @@ describe('ReportProblemModal', () => {
     expect(sendButton(wrapper).textContent?.trim()).toBe('Enviar informe');
   });
 
-  it('«Send report» stays off until both fields say something (spaces do not count)', async () => {
-    const send = vi.fn<Send>();
+  it('«Send report» sends nothing until both fields say something (spaces do not count), and marks the ones that do not', async () => {
+    const send = vi.fn<Send>(async () => SENT);
     const wrapper = mountModal(send);
     await settle();
-    expect(disabled(sendButton(wrapper))).toBe(true);
-    await type(subject(wrapper), 'The printer stops');
-    expect(disabled(sendButton(wrapper))).toBe(true);
-    await type(description(wrapper), '   ');
-    expect(disabled(sendButton(wrapper))).toBe(true);
+    const marked = () => [subject(wrapper), description(wrapper)].map((field) => field.classList.contains('ion-invalid'));
+    expect(disabled(sendButton(wrapper))).toBe(false);
     await click(sendButton(wrapper));
+    expect(marked()).toEqual([true, true]);
+    await type(subject(wrapper), 'The printer stops');
+    await type(description(wrapper), '   ');
+    await click(sendButton(wrapper));
+    expect(marked()).toEqual([false, true]);
     expect(send).not.toHaveBeenCalled();
     await type(description(wrapper), 'It prints half a ticket.');
-    expect(disabled(sendButton(wrapper))).toBe(false);
+    await click(sendButton(wrapper));
+    expect(send).toHaveBeenCalledOnce();
   });
 
   it('sends what was typed, trimmed, and while it runs nothing sends it twice or closes it', async () => {
