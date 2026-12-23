@@ -256,10 +256,11 @@ onUpdated(nameSearchBox);
 /* Narrower than 375 px, the field takes the whole line: Ionic's 12px each side left a list's hint no room. */
 @media (max-width: 374px) { .data-table__search ion-searchbar { padding-inline: 0; } }
 /* There the list's tools go at the end of the title's line, which has room, so the line of the controls does not grow;
-   the title gives up width to them and wraps between words. */
+   the title gives up width to them and wraps between words, never under its longest word: a control that does not fit
+   beside it goes to the next line instead of being painted over it. */
 @media (max-width: 1024px) {
   .data-table__bar-main--titled > :not(.data-table__title-wrap, .data-table__list-tools) { order: 1; }
-  .data-table__bar-main--titled > .data-table__title-wrap { flex: 1 1 0; min-width: 0; }
+  .data-table__bar-main--titled > .data-table__title-wrap { flex: 1 1 0; min-width: min-content; }
 }
 /* One clear cross: Chromium's native cancel button of `type=search` hidden. Alone in its rule. */
 .data-table__search :deep(input::-webkit-search-cancel-button) { -webkit-appearance: none; appearance: none; display: none; }
