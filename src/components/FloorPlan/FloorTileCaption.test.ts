@@ -6,7 +6,7 @@ import { billless, floorTable, held, seated } from './__tests__/tables';
 import FloorTileCaption from './FloorTileCaption.vue';
 import type { FloorTable } from './model';
 
-const { rule } = scopedStyle('FloorTileCaption.vue');
+const { rule, style } = scopedStyle('FloorTileCaption.vue');
 
 function caption(table: FloorTable = floorTable(), inactiveLabel = '') {
   const wrapper = mount(FloorTileCaption, { props: { table, inactiveLabel } });
@@ -37,14 +37,11 @@ describe('FloorTileCaption', () => {
     expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount']);
   });
 
-  it('a bill and a later reservation share the line under the guests', () => {
-    const lines = (table: FloorTable) => {
-      const rows = [...caption(table).wrapper.element.children];
-      return rows.map((row) => [...row.querySelectorAll('[data-part]')].map((part) => part.getAttribute('data-part')));
-    };
-    expect(lines(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }))).toEqual([[], ['amount', 'hold-name', 'hold-time']]);
-    expect(lines(seated({ amount: '42,50 €' }))).toEqual([[], ['amount']]);
-    expect(lines(held())).toEqual([[], ['hold-name', 'hold-time']]);
+  it('writes a later reservation of an occupied table on its own line, under the bill', () => {
+    const lines = (table: FloorTable) => [...caption(table).wrapper.element.children].map((line) => line.className.split(' ')[0]);
+    expect(lines(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }))).toEqual(['table-tile__status', 'table-tile__amount', 'table-tile__hold']);
+    expect(lines(seated({ amount: '42,50 €' }))).toEqual(['table-tile__status', 'table-tile__amount']);
+    expect(lines(held())).toEqual(['table-tile__status', 'table-tile__hold']);
   });
 
   it('writes no bill for a table that is free, reserved or blocked, nor for one whose bill did not arrive', () => {
@@ -58,24 +55,10 @@ describe('FloorTileCaption', () => {
   });
 
   it('writes a reservation name whole, over the lines it needs inside the place the table owns, its hour never split', () => {
-    const hold = (table: FloorTable) => caption(table).wrapper.find('.table-tile__hold').classes();
-    expect(hold(held())).toContain('table-tile__hold--whole');
-    expect(hold(seated({ amount: '64,00 €', holder: 'Lucía Martín' }))).not.toContain('table-tile__hold--whole');
-    expect(rule('.table-tile__hold--whole')).toContain('display: block');
-    const name = rule('.table-tile__hold--whole .table-tile__hold-name');
-    expect(name).toContain('white-space: normal');
-    expect(name).toContain('overflow: visible');
-    expect(rule('.table-tile__hold-time')).toContain('white-space: nowrap');
-  });
-
-  it('beside a bill, cuts a long reservation name with an ellipsis inside the place the table owns, never its hour', () => {
     expect(rule('.table-tile__caption')).toContain('max-width: var(--tile-slot)');
-    expect(rule('.table-tile__hold')).toContain('display: flex');
-    const name = rule('.table-tile__hold-name');
-    expect(name).toContain('overflow: hidden');
-    expect(name).toContain('text-overflow: ellipsis');
-    expect(name).toContain('white-space: nowrap');
-    expect(rule('.table-tile__hold-time')).toContain('flex: none');
+    expect(style).not.toMatch(/ellipsis|overflow: hidden/);
+    expect(rule('.table-tile__hold')).not.toContain('nowrap');
+    expect(rule('.table-tile__hold-time')).toContain('white-space: nowrap');
   });
 
   it('is written by the usual table of the plan and not by its own, so every label reads the same', () => {
@@ -88,15 +71,5 @@ describe('FloorTileCaption', () => {
     expect(bill).toContain('white-space: nowrap');
     expect(bill).toContain('font-variant-numeric: tabular-nums');
     expect(bill).toContain('font-weight: 750');
-  });
-
-  it('on the shared line the bill and the hour stay whole and the reservation name is what gives way', () => {
-    const line = rule('.table-tile__detail');
-    expect(line).toContain('display: flex');
-    expect(line).toContain('max-width: 100%');
-    expect(line).toContain('min-width: 0');
-    expect(rule('.table-tile__amount')).toContain('flex: none');
-    expect(rule('.table-tile__hold')).toContain('min-width: 0');
-    expect(rule('.table-tile__amount + .table-tile__hold::before')).toContain("content: '·'");
   });
 });

@@ -19,29 +19,20 @@ const icon = computed(() => statusIcon(props.table));
       {{ table.caption }}
     </span>
     <span
-      v-if="amount || table.holder"
-      class="table-tile__detail"
+      v-if="amount"
+      class="table-tile__amount"
+      data-part="amount"
+    >{{ amount }}</span>
+    <span
+      v-if="table.holder"
+      class="table-tile__hold"
     >
+      <span data-part="hold-name">{{ table.holder }}</span>
       <span
-        v-if="amount"
-        class="table-tile__amount"
-        data-part="amount"
-      >{{ amount }}</span>
-      <span
-        v-if="table.holder"
-        class="table-tile__hold"
-        :class="{ 'table-tile__hold--whole': !amount }"
-      >
-        <span
-          class="table-tile__hold-name"
-          data-part="hold-name"
-        >{{ table.holder }}</span>
-        <span
-          v-if="table.holdTime"
-          class="table-tile__hold-time"
-          data-part="hold-time"
-        >· {{ table.holdTime }}</span>
-      </span>
+        v-if="table.holdTime"
+        class="table-tile__hold-time"
+        data-part="hold-time"
+      >· {{ table.holdTime }}</span>
     </span>
     <span
       v-if="inactiveLabel"
@@ -76,45 +67,16 @@ const icon = computed(() => statusIcon(props.table));
   gap: 0.25em;
   white-space: nowrap;
 }
-/* A bill and a later reservation share one line, where a long name gives way. */
-.table-tile__detail {
-  display: flex;
-  max-width: 100%;
-  min-width: 0;
-}
 .table-tile__amount {
-  flex: none;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .table-tile__hold {
-  display: flex;
   max-width: 100%;
-  min-width: 0;
   color: var(--ep-warning-text);
 }
-.table-tile__amount + .table-tile__hold::before {
-  flex: none;
-  margin-inline: 0.3em;
-  content: '·';
-}
-.table-tile__hold-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Alone, whose reservation it is reads whole: a tablet shows no title. A third line stays short of the table below. */
-.table-tile__hold--whole {
-  display: block;
-}
-.table-tile__hold--whole .table-tile__hold-name {
-  overflow: visible;
-  white-space: normal;
-}
 .table-tile__hold-time {
-  flex: none;
   margin-inline-start: 0.3em;
   white-space: nowrap;
 }
