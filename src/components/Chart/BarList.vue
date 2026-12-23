@@ -59,10 +59,7 @@ const rows = computed(() => {
         :key="index"
         class="ep-chart__row"
       >
-        <span
-          class="ep-chart__name"
-          :title="row.item.label"
-        >{{ row.item.label }}</span>
+        <span class="ep-chart__name">{{ row.item.label }}</span>
         <span
           class="ep-chart__track"
           aria-hidden="true"
