@@ -76,6 +76,18 @@ describe('giveBackTheKeyboardRoom', () => {
     expect(roomOf(content)).toBe('290px');
   });
 
+  it('keeps it when the cursor comes back a moment later, before the wait is over', () => {
+    const { content, boxes } = contentWith('ion-input', 'ion-textarea');
+    takeCursor(boxes[0]!, content);
+
+    boxes[0]!.blur();
+    vi.advanceTimersByTime(100);
+    boxes[1]!.focus();
+    vi.advanceTimersByTime(LONG_ENOUGH);
+
+    expect(roomOf(content)).toBe('290px');
+  });
+
   it('gives back the room of the page left when the cursor goes to a field of another one', () => {
     const left = contentWith('ion-input');
     const next = contentWith('ion-input');
