@@ -106,6 +106,21 @@ describe('createShell', () => {
     expect(taps).toBe(0);
   });
 
+  it("gives back the keyboard's room under the page when a field is left before Ionic listens for it", async () => {
+    await boot();
+    vi.useFakeTimers();
+    const content = document.body.appendChild(document.createElement('ion-content'));
+    const box = content.appendChild(document.createElement('ion-textarea')).appendChild(document.createElement('textarea'));
+    box.focus();
+    content.style.setProperty('--keyboard-offset', '290px');
+    box.blur();
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    const room = content.style.getPropertyValue('--keyboard-offset');
+    content.remove();
+    expect(room).toBe('0px');
+  });
+
   it('opens the long list of a field low on the screen over the field, never squeezed into a strip at its foot', async () => {
     await boot();
     const screen = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(720);
