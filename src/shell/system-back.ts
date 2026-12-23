@@ -14,6 +14,10 @@ import { getCurrentInstance, type MaybeRefOrGetter, onScopeDispose, toValue, wat
 
 export const SHELL_BACK_EVENT = 'erplora:back';
 
+/** Said on `window` as a layer the browser's Back closes opens: on the first page of a visit nothing of the app is behind
+ *  in the history, and that Back would leave without asking unless the shell adds a step for it. */
+export const BACK_LAYER_EVENT = 'erplora:back-layer';
+
 /** Ionic's class on a page of its stack that is not on view. */
 const HIDDEN_PAGE = '.ion-page-hidden';
 
@@ -76,6 +80,7 @@ export function useSystemBack(open: WatchSource<boolean>, close: () => void, opt
       if (!isOpen) return;
       if (!layers.length) window.addEventListener(SHELL_BACK_EVENT, onBack);
       layers.push(layer);
+      if (layer.takes('browser')) window.dispatchEvent(new CustomEvent(BACK_LAYER_EVENT));
     },
     // In step with `open`: the stack keeps the order the layers opened in, and a closed layer is off it before the
     // next press, repainted or not.
