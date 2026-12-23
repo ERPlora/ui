@@ -2,11 +2,18 @@
 import { computed } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
-import { occupiedAmount, statusIcon, type FloorTable } from './model';
+import { FLOOR_STATUS_ICONS, occupiedAmount, statusIcon, type FloorTable } from './model';
 
-const props = defineProps<{ table: FloorTable; inactiveLabel: string }>();
+const props = defineProps<{
+  table: FloorTable;
+  inactiveLabel: string;
+  /** The table already says the hour of its reservation inside. */
+  hourInside?: boolean;
+}>();
 const amount = computed(() => occupiedAmount(props.table));
 const icon = computed(() => statusIcon(props.table));
+/** An occupied table has no room for a name above the next one: only when its next party comes. */
+const nextHour = computed(() => (props.table.status === 'occupied' ? props.table.holdTime : ''));
 </script>
 
 <template>
@@ -24,12 +31,20 @@ const icon = computed(() => statusIcon(props.table));
       data-part="amount"
     >{{ amount }}</span>
     <span
-      v-if="table.holder"
+      v-if="nextHour"
+      class="table-tile__status table-tile__hold"
+      data-part="hold-time"
+    >
+      <HubIcon :name="FLOOR_STATUS_ICONS.reserved" />
+      {{ nextHour }}
+    </span>
+    <span
+      v-else-if="table.holder"
       class="table-tile__hold"
     >
       <span data-part="hold-name">{{ table.holder }}</span>
       <span
-        v-if="table.holdTime"
+        v-if="table.holdTime && !hourInside"
         class="table-tile__hold-time"
         data-part="hold-time"
       >· {{ table.holdTime }}</span>
@@ -52,10 +67,9 @@ const icon = computed(() => statusIcon(props.table));
   max-width: var(--tile-slot);
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   font-size: calc(var(--tile-unit) * 0.12);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.1;
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;

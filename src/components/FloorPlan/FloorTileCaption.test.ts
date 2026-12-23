@@ -1,15 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import HubIcon from '../../shell/HubIcon.vue';
 import { scopedStyle } from './__tests__/styles';
 import { billless, floorTable, held, seated } from './__tests__/tables';
 import FloorTileCaption from './FloorTileCaption.vue';
-import type { FloorTable } from './model';
+import { FLOOR_STATUS_ICONS, type FloorTable } from './model';
 
 const { rule, style } = scopedStyle('FloorTileCaption.vue');
 
-function caption(table: FloorTable = floorTable(), inactiveLabel = '') {
-  const wrapper = mount(FloorTileCaption, { props: { table, inactiveLabel } });
+function caption(table: FloorTable = floorTable(), inactiveLabel = '', hourInside = false) {
+  const wrapper = mount(FloorTileCaption, { props: { table, inactiveLabel, hourInside } });
   return { wrapper, part: (name: string) => wrapper.find(`[data-part="${name}"]`) };
 }
 
@@ -37,11 +38,18 @@ describe('FloorTileCaption', () => {
     expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount']);
   });
 
-  it('writes a later reservation of an occupied table on its own line, under the bill', () => {
-    const lines = (table: FloorTable) => [...caption(table).wrapper.element.children].map((line) => line.className.split(' ')[0]);
-    expect(lines(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }))).toEqual(['table-tile__status', 'table-tile__amount', 'table-tile__hold']);
-    expect(lines(seated({ amount: '42,50 €' }))).toEqual(['table-tile__status', 'table-tile__amount']);
-    expect(lines(held())).toEqual(['table-tile__status', 'table-tile__hold']);
+  it('leaves the hour of a reservation out while the table says it inside', () => {
+    const c = caption(held(), '', true);
+    expect(c.part('hold-name').text()).toBe('Maximiliana Fernández');
+    expect(c.part('hold-time').exists()).toBe(false);
+  });
+
+  it('says only the hour of the next reservation under the bill of an occupied table, with the clock of a reservation', () => {
+    const c = caption(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }));
+    expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount', 'hold-time']);
+    expect(c.part('hold-time').text()).toBe('22:30');
+    expect(c.part('hold-time').findComponent(HubIcon).props('name')).toBe(FLOOR_STATUS_ICONS.reserved);
+    expect(caption(seated()).part('hold-time').exists()).toBe(false);
   });
 
   it('writes no bill for a table that is free, reserved or blocked, nor for one whose bill did not arrive', () => {
@@ -64,6 +72,11 @@ describe('FloorTileCaption', () => {
   it('is written by the usual table of the plan and not by its own, so every label reads the same', () => {
     expect(rule('.table-tile__caption')).toContain('font-size: calc(var(--tile-unit) * 0.12)');
     expect(rule('.table-tile__caption')).toContain('top: calc(100% + var(--tile-unit) * 0.17)');
+  });
+
+  it('sets its lines close together, so a name of two of them stays above the seats of the next table of a room at its factory distance', () => {
+    expect(rule('.table-tile__caption')).toContain('line-height: 1.1');
+    expect(rule('.table-tile__caption')).not.toContain('gap');
   });
 
   it('keeps the bill whole and bold, with figures of even width, so it never wraps nor jumps as it changes', () => {
