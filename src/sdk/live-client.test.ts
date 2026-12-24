@@ -202,22 +202,9 @@ describe("createLiveClient: a session that ended", () => {
     client.close();
   });
 
-  it("leaves without the browser asking about what was not saved: whoever is there is no longer signed in", async () => {
+  it("reloads when a command of a page with a session hears it, without the browser asking about what was not saved", async () => {
     vi.mocked(leaveWithoutAsking).mockClear();
     const reload = vi.fn(() => expect(leaveWithoutAsking).toHaveBeenCalledOnce());
-    const { client, net, goLive } = createTestClient({ reload, session: memoryStorage(), wallClock: () => 1 });
-    client.stream.subscribe("test.item.list", {}, () => {});
-    await goLive();
-    net.onApi(signedOut);
-
-    await expect(client.api.call("test.item.add_line", { id: "i1", text: "x", client_line_id: "c1" })).rejects.toThrow();
-    expect(reload).toHaveBeenCalledOnce();
-    expect(leaveWithoutAsking).toHaveBeenCalledOnce();
-    client.close();
-  });
-
-  it("reloads when a command of a page with a session hears it", async () => {
-    const reload = vi.fn();
     const { client, net, goLive } = createTestClient({ reload, session: memoryStorage(), wallClock: () => 1 });
     client.stream.subscribe("test.item.list", {}, () => {});
     await goLive();
