@@ -44,6 +44,7 @@ interface FieldProps {
   testid?: string;
   helperText?: string;
   inputmode?: 'numeric' | 'decimal';
+  signed?: boolean;
   disabled?: boolean;
 }
 
@@ -155,6 +156,16 @@ describe('SettingsNumberField', () => {
       expect([f.input().props('type'), f.input().props('inputmode')]).toEqual(['text', 'decimal']);
       await f.leave();
       expect(settings.set).toHaveBeenLastCalledWith('default_duration', '40,4155');
+    });
+
+    it('`signed`: a ± button changes the sign of the figure in the form, as an iPhone keyboard has no minus (Attendance, the longitude)', async () => {
+      const settings = state({ ...FORM, default_duration: '3,7038' });
+      const f = mountField(settings, { inputmode: 'decimal', signed: true }, 'es');
+      const sign = f.wrapper.find('[data-testid="demo-settings-default_duration-sign"]');
+      expect(sign.attributes('title')).toBe('Cambiar el signo');
+      await sign.trigger('click');
+      expect(settings.set).toHaveBeenLastCalledWith('default_duration', '-3,7038');
+      expect(mountField(state()).wrapper.find('[data-testid="demo-settings-default_duration-sign"]').exists()).toBe(false);
     });
 
     it('`disabled`: whoever may not change the settings reads them (Inventory, Attendance)', () => {
