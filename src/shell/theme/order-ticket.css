@@ -94,9 +94,12 @@
   margin: 0;
   min-width: 0;
   white-space: normal;
+  container-type: inline-size;
 }
+/* The name shrinks with its column on a narrow card (a phone, the interface at 120 %), so a word of ten letters fits
+   whole beside the icon and the minutes: a hyphen only shows where the browser has the dictionary of the language. */
 .ep-order-ticket .ep-order-ticket__label {
-  font-size: 1.45rem;
+  font-size: clamp(1.1rem, 15cqi, 1.45rem);
   line-height: 1.1;
   font-weight: 800;
   overflow-wrap: break-word;
