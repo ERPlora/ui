@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 
 import HubIcon from './HubIcon.vue';
+import { vNativeAria } from './native-aria';
 import { openExternalLink } from './open-external';
 import { useSurface } from './surface';
 import { chooseThemeMode, type ThemeMode, themeMode } from './theme';
@@ -128,8 +129,8 @@ async function signOut(): Promise<void> {
             <ion-segment-button
               v-for="choice in THEME_CHOICES"
               :key="choice.mode"
+              v-native-aria="{ 'aria-label': t(choice.labelKey) }"
               :value="choice.mode"
-              :aria-label="t(choice.labelKey)"
               :title="t(choice.labelKey)"
             >
               <HubIcon :name="choice.icon" />

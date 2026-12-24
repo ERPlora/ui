@@ -9,11 +9,19 @@ const found = (source: string): string[] => staleIonicAria(source).map(({ line, 
 
 describe('the Ionic buttons, read from Ionic itself', () => {
   it('ion-button hands its ARIA over once and follows its name, aria-checked and aria-pressed', () => {
-    expect(buttons.get('ion-button')).toEqual(['aria-checked', 'aria-label', 'aria-pressed']);
+    expect(buttons.get('ion-button')).toEqual({ hands: 'every', follows: ['aria-checked', 'aria-label', 'aria-pressed'] });
   });
 
   it('the back, menu and floating buttons hand it over once and follow nothing', () => {
-    expect(['ion-back-button', 'ion-menu-button', 'ion-fab-button'].map((tag) => buttons.get(tag))).toEqual([[], [], []]);
+    expect(['ion-back-button', 'ion-menu-button', 'ion-fab-button'].map((tag) => buttons.get(tag))).toEqual(
+      Array(3).fill({ hands: 'every', follows: [] }),
+    );
+  });
+
+  it('an item, a card, a segment button and a tab button hand over only their name, once, and follow nothing', () => {
+    expect(['ion-item', 'ion-card', 'ion-segment-button', 'ion-tab-button'].map((tag) => buttons.get(tag))).toEqual(
+      Array(4).fill({ hands: ['aria-label'], follows: [] }),
+    );
   });
 
   it('is read once', () => {
@@ -42,6 +50,21 @@ describe('staleIonicAria', () => {
       '2: ion-menu-button :aria-label',
       '3: ion-fab-button :aria-label',
       '3: ion-fab-button :aria-haspopup',
+    ]);
+  });
+
+  it('finds a bound name on an item, a card, a segment button and a tab button, which keep the first one', () => {
+    const source = [
+      '<ion-item button :aria-label="t(item.labelKey)" :aria-current="here ? \'page\' : undefined">x</ion-item>',
+      '<IonCard button :aria-label="table.name">x</IonCard>',
+      '<ion-segment-button value="day" :aria-label="t(\'day\')" />',
+      '<ion-tab-button tab="home" :aria-label="t(\'home\')" />',
+    ].join('\n');
+    expect(found(source)).toEqual([
+      '1: ion-item :aria-label',
+      '2: IonCard :aria-label',
+      '3: ion-segment-button :aria-label',
+      '4: ion-tab-button :aria-label',
     ]);
   });
 
