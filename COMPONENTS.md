@@ -983,6 +983,11 @@ propio, solo pone las clases sobre las piezas de Ionic.
 impresora del dispositivo, `useMyApps`), que no pinta pantallas; los datos van por `@erplora/ui/sdk` (`useLive`,
 `useCommand`). Los tipos y las constantes de cada componente se importan del mismo sitio que el componente.
 
+Una pieza que vive dentro de una página (un panel del Inicio) y tiene que empezar de nuevo cuando su página vuelve a la
+vista usa `onPageReturn(volver)` de `@erplora/ui/sdk`: Ionic deja montada la página que se deja atrás y solo avisa al
+componente de la página, y `onPageReturn` avisa también a lo que hay dentro de ella, cada vez que vuelve tras salir y
+nunca al entrar la primera vez.
+
 La página de una dirección que no existe la pone el shell: «Ir a Inicio» y, si el proyecto da un enlace de soporte
 (`createShell({ supportHref })`, un `mailto:`), «Contactar Soporte» a su lado. Ningún proyecto pinta la suya.
 
