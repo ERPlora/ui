@@ -1040,6 +1040,10 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
   coloca Ionic con el parche de `@ionic/core` de `patches/` (el arreglo que trae Ionic 9.0.5), que el Hub aplica desde
   `packages/ui/patches/`; se quita al pasar a Ionic 9.
+  El mismo parche hace que Ionic, al cerrar una ventana, no cuente como abierta otra que ya se está cerrando: dos
+  ventanas que se cierran a la vez devuelven la pantalla de debajo al lector de pantalla. Es un fallo abierto de Ionic
+  (ionic-framework#29396), también en Ionic 9; lo comprueba `src/ionic-core-overlays.test.ts`, y al subir de versión el
+  arreglo se conserva mientras esa prueba caiga sin él.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al
@@ -1059,12 +1063,16 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   pasa a la línea siguiente entre palabras cuando no cabe, también el de una opción de un desplegable: Ionic lo deja en
   una línea con «…», y el tema (`src/shell/theme/polish.css`) lo dice una vez para todos, sin un estilo propio de la
   página. Uno que cabe sigue en su línea.
-- La lista de un desplegable (`ion-select` en popover) nunca sale en una franja de una o dos filas. Ionic la abre bajo
-  su campo y, si no cabe entera, encima solo si allí cabe entera; si no, la encogía a lo que quedaba debajo, y una
-  lista larga en el último campo de una ventana (decenas de productos) salía al pie de la pantalla, sobre sus botones.
-  `createShell` le da el alto del lado del campo con más sitio, como un `<select>` del navegador, y la lista se
-  desplaza dentro (`src/shell/boot/select-list-room.ts`); la que se abre encima del campo deja 8 px con él, como la
-  del `Combo`, para que se lea su etiqueta (`src/shell/theme/polish.css`). La página no pone nada.
+- La lista de un desplegable (`ion-select` en popover) y el menú que abre un botón (el «⋮» de una fila o de la barra,
+  el de una app) nunca salen en una franja de una o dos filas. Ionic los abre bajo su campo o su botón y, si no caben
+  enteros, encima solo si allí caben enteros; si no, los encogía a lo que quedaba debajo: una lista larga en el último
+  campo de una ventana (decenas de productos) salía al pie de la pantalla, sobre sus botones, y las ocho acciones de una
+  cita en una fila baja del teléfono, en una caja con «Editar» solo. `createShell` les da el alto del lado con más
+  sitio, como un `<select>` del navegador, y lo que no cabe se desplaza dentro (`src/shell/boot/popover-room.ts`); un
+  menú deja con el borde de la pantalla el margen y la flecha que guarda Ionic. Se quedan como los abre Ionic los que se
+  abren hacia otro lado (el QR de instalar, encima de su enlace) y los que fijan su propio alto (la lista del `Combo`).
+  La lista que se abre encima de su campo deja 8 px con él, como la del `Combo`, para que se lea su etiqueta
+  (`src/shell/theme/polish.css`). La página no pone nada.
 - Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
   ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
