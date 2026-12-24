@@ -962,7 +962,7 @@ propio, solo pone las clases sobre las piezas de Ionic.
   `__pill` sobre `StatusPill`), el cuerpo (`__body`, `__notes`), el menú (`__menu` y sus partes), cada plato (`__dish`
   con `data-status`, `__dish--menu`, `__qty` (su texto, con `orderTicketQuantity`), `__dish-body`, `__name`, `__allergy`, `__modifiers`, `__dish-note`,
   `__void`, `__meta`, `__state`) y el pie (`__foot`, `__step`, `__more`). En la cabecera, `__label` pone el destino en
-  grande en su propia línea y `__waiter` va debajo, aparte; ambos ajustan primero por palabras enteras. En la cabecera
+  grande en su propia línea y `__waiter` va debajo, aparte; ambos ajustan primero por palabras enteras. En una tarjeta estrecha (un teléfono, o la interfaz al 120 %) `__label` encoge con su columna, de 1,45 a 1,1 rem, para que una palabra larga quepa entera; en la tableta y el escritorio conserva su tamaño. En la cabecera
   del menú, `__menu-label` pone el nombre (`__menu-name`) a un lado y cuántos platos lleva (`__menu-count`) al otro, o
   debajo si no caben juntos. En el plato, `__allergy` es el aviso en línea de la alergia del cliente, en rojo y antes de
   los suplementos: su icono (`__allergy-icon`), la alergia en un `strong` y, si el plato lleva alguno de esos alérgenos,
