@@ -7,7 +7,7 @@
  * Home hears that the Home left as the Home itself does. Outside a router outlet it is the component's own view hooks.
  */
 import { onIonViewDidLeave, onIonViewWillEnter } from "@ionic/vue";
-import type { ComponentInternalInstance } from "vue";
+import { type ComponentInternalInstance, getCurrentInstance, onScopeDispose } from "vue";
 
 export interface PageFollower {
   leave(): void;
@@ -62,4 +62,21 @@ export function followPage(instance: ComponentInternalInstance, follower: PageFo
     },
     stop: () => void page.followers.delete(follower),
   };
+}
+
+/** Calls `back` each time the Ionic page the calling component is in comes back on view after leaving it, never as it
+ *  first enters: a panel of the Home starts its visit again when the Home does. Outside a component, nothing. */
+export function onPageReturn(back: () => void): void {
+  const instance = getCurrentInstance();
+  if (!instance) return;
+  let left = false;
+  const page = followPage(instance, {
+    leave: () => (left = true),
+    enter: () => {
+      if (!left) return;
+      left = false;
+      back();
+    },
+  });
+  onScopeDispose(page.stop);
 }
