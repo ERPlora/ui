@@ -1,6 +1,6 @@
 // The conversation as it is painted: by days, each with its messages, and a text with its web addresses as links. Days
 // and hours are those of the clock of `timeZone` (an IANA zone, the business's in the Hub); without one, the device's.
-import { formatDateTime } from '../format';
+import { dayBefore, dayIn, formatDateTime } from '../format';
 import type { SupportChatMessage } from './types';
 
 export interface ThreadItem {
@@ -15,31 +15,12 @@ export interface ThreadDay {
   items: ThreadItem[];
 }
 
-const dayFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** The day `date` falls on in `timeZone` (`2026-12-24`). */
-function dayOf(date: Date, timeZone?: string): string {
-  const key = timeZone ?? '';
-  let format = dayFormats.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone });
-    dayFormats.set(key, format);
-  }
-  return format.format(date);
-}
-
-/** The day before `day` (`2026-12-24`) on any calendar. */
-function dayBefore(day: string): string {
-  const [year, month, date] = day.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, date - 1)).toISOString().slice(0, 10);
-}
-
 /** The messages, oldest first, by the days of `timeZone`. */
 export function threadDays(messages: readonly SupportChatMessage[], timeZone?: string): ThreadDay[] {
   const days: ThreadDay[] = [];
   for (const message of messages) {
     const date = new Date(message.created_at);
-    const key = dayOf(date, timeZone);
+    const key = dayIn(date, timeZone);
     let day = days.at(-1);
     if (day?.key !== key) {
       day = { key, date, items: [] };
@@ -58,8 +39,8 @@ export function dayLabel(
   now: Date,
   words: { locale: string; today: string; yesterday: string; timeZone?: string },
 ): string {
-  const day = dayOf(date, words.timeZone);
-  const today = dayOf(now, words.timeZone);
+  const day = dayIn(date, words.timeZone);
+  const today = dayIn(now, words.timeZone);
   if (day === today) return words.today;
   if (day === dayBefore(today)) return words.yesterday;
   return new Intl.DateTimeFormat(words.locale, { dateStyle: 'long', timeZone: words.timeZone }).format(date);
