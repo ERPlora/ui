@@ -38,6 +38,7 @@ describe("sdk entry point", () => {
       "useLiveClient",
       "useLive",
       "useCommand",
+      "onPageReturn",
       "isQueryRoute",
       "parseOperationRoutes",
     ]) {
