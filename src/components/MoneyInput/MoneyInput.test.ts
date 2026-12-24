@@ -1,26 +1,18 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { IonInput } from '@ionic/vue';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import { formatMoney, type Money } from '../format';
 import { EUR, JPY, KWD, PLN } from './__tests__/moneys';
 import MoneyInput from './MoneyInput.vue';
+import { settle } from '../__tests__/settle';
 
 type Control = HTMLElement & { errorText?: string; disabled?: boolean };
 
 const NOT_AMOUNT = 'This is not an amount. Type a figure, for example 12.50.';
 const NOT_AMOUNT_SIGNED = 'This is not an amount. Type a figure, for example 1.50, or -0.50 for a discount.';
 const NOT_AMOUNT_ES = 'Esto no es un importe. Escribe una cifra, por ejemplo 12,50.';
-
-/** Lets Vue render and Ionic's ion-input load. */
-async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await nextTick();
-    await flushPromises();
-  }
-}
 
 async function setup(props: Record<string, unknown> = {}, locale: 'en' | 'es' = 'en') {
   const model = { value: (props.modelValue as string) ?? '' };

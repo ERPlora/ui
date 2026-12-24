@@ -1,18 +1,10 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nextTick } from 'vue';
 
 import SignToggle from './SignToggle.vue';
+import { settle } from '../__tests__/settle';
 
 type Control = HTMLElement & { disabled?: boolean };
-
-/** Lets Vue render and Ionic's ion-button load. */
-async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await nextTick();
-    await flushPromises();
-  }
-}
 
 async function setup(props: Record<string, unknown> = {}) {
   const model = { value: (props.modelValue as string) ?? '' };

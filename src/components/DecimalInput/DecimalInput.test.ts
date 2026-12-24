@@ -1,20 +1,12 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { IonInput } from '@ionic/vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
 import DecimalInput from './DecimalInput.vue';
+import { settle } from '../__tests__/settle';
 
 type Control = HTMLElement & { errorText?: string; disabled?: boolean };
-
-/** Lets Vue render and Ionic's ion-input load. */
-async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await nextTick();
-    await flushPromises();
-  }
-}
 
 async function setup(props: Record<string, unknown> = {}, locale: 'en' | 'es' = 'en', attrs: Record<string, unknown> = {}) {
   const model = { value: (props.modelValue as string) ?? '' };
