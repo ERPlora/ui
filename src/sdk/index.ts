@@ -76,6 +76,7 @@ export {
   type OptimisticStoreOptions,
   type Overlay,
 } from "./optimistic";
+export { onPageReturn } from "./page-on-view";
 export {
   type BrowserPrintSocket,
   createPrintChannel,
