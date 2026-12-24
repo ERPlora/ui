@@ -983,6 +983,11 @@ propio, solo pone las clases sobre las piezas de Ionic.
 impresora del dispositivo, `useMyApps`), que no pinta pantallas; los datos van por `@erplora/ui/sdk` (`useLive`,
 `useCommand`). Los tipos y las constantes de cada componente se importan del mismo sitio que el componente.
 
+Una pieza que vive dentro de una página (un panel del Inicio) y tiene que empezar de nuevo cuando su página vuelve a la
+vista usa `onPageReturn(volver)` de `@erplora/ui/sdk`: Ionic deja montada la página que se deja atrás y solo avisa al
+componente de la página, y `onPageReturn` avisa también a lo que hay dentro de ella, cada vez que vuelve tras salir y
+nunca al entrar la primera vez.
+
 La página de una dirección que no existe la pone el shell: «Ir a Inicio» y, si el proyecto da un enlace de soporte
 (`createShell({ supportHref })`, un `mailto:`), «Contactar Soporte» a su lado. Ningún proyecto pinta la suya.
 
@@ -1078,6 +1083,12 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   abren hacia otro lado (el QR de instalar, encima de su enlace) y los que fijan su propio alto (la lista del `Combo`).
   La lista que se abre encima de su campo deja 8 px con él, como la del `Combo`, para que se lea su etiqueta
   (`src/shell/theme/polish.css`). La página no pone nada.
+- Un desplegable (`ion-select`) dice su opción elegida con el texto que tiene ahora esa opción. Ionic pinta ese texto
+  al pintarse el desplegable y solo lo vuelve a leer cuando se añaden o se quitan opciones: al cambiar el idioma sin
+  recargar, una opción traducida cambia su texto en el sitio y el desplegable seguía diciendo el de antes («Last
+  touched» con la pantalla en español). `createShell` hace que el desplegable vuelva a leer sus opciones cada vez que
+  cambia el texto de una de ellas (`src/shell/boot/select-option-text.ts`), en cualquier pantalla y también en las que
+  siguen abiertas detrás. La página no pone nada.
 - Una pestaña de un `ion-segment` con nombre (`ion-label`) nunca corta su nombre con «…»: Ionic da a todas el mismo
   ancho, y en un teléfono estrecho la de la palabra más larga se cortaba («Restablec…» junto a «Importar» y
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la

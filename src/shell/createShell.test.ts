@@ -136,6 +136,22 @@ describe('createShell', () => {
     expect(list.style.getPropertyValue('--max-height')).toBe('568px');
   });
 
+  it('makes a select read its options again when the text of one changes in place, as a change of language does', async () => {
+    await boot();
+    const order = document.body.appendChild(document.createElement('ion-select'));
+    const text = order.appendChild(document.createElement('ion-select-option')).appendChild(document.createTextNode('Últimas tocadas primero'));
+    // Ionic's first paint adds a hidden input to the select: what follows must not be that.
+    await new Promise((settled) => setTimeout(settled, 50));
+    const touched: MutationRecord[] = [];
+    const watcher = new MutationObserver((records) => touched.push(...records));
+    watcher.observe(order, { childList: true });
+    text.data = 'Last touched';
+    await new Promise((settled) => setTimeout(settled, 20));
+    watcher.disconnect();
+    order.remove();
+    expect(touched.length).toBeGreaterThan(0);
+  });
+
   it('hands the Trusted Types policy the script origins the project trusts; none by default', async () => {
     const scriptOrigins = () => (calls.find(([name]) => name === 'installTrustedTypesPolicy')?.[1] as unknown[])[2];
     await boot();

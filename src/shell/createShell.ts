@@ -50,6 +50,7 @@ import { stopGhostClicks } from './boot/ghost-clicks';
 import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
 import { giveBackTheKeyboardRoom } from './boot/keyboard-room';
 import { openPopoversWhereTheyFit } from './boot/popover-room';
+import { repaintSelectsWhenOptionTextChanges } from './boot/select-option-text';
 import { installTrustedTypesPolicy } from './boot/trusted-types.boot';
 import { createShellI18n, type ShellI18nOptions, shellLocale } from './i18n';
 import { ION_ICONS } from './icons';
@@ -134,6 +135,8 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   // Before the router's first navigation (its web-only gate reads it) and before the first paint.
   bootSurface({ surface: options.surface });
   bootTapsAndOverlays(document);
+  // A select says its chosen option in the language just chosen, not in the one it was painted in.
+  repaintSelectsWhenOptionTextChanges(document);
 
   const i18n = createShellI18n({
     locale: options.session.value?.language ?? document.documentElement.lang,
