@@ -121,7 +121,8 @@ body,
   }
 }
 
-/* A refusal scrolls to it (`bringMarkIntoView`): its floating label sticks out above, its reason is under it. */
+/* A refusal scrolls to it (`bringMarkIntoView`): its floating label sticks out above, and
+ * Ionic paints its reason under it, up to three lines in a narrow field, once the page has already scrolled. */
 :is(ion-input, ion-textarea, ion-select).ion-invalid {
-  scroll-margin-block: var(--ion-padding, 16px);
+  scroll-margin-block: var(--ion-padding, 16px) 80px;
 }

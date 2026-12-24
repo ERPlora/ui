@@ -24,8 +24,8 @@ function baseRule(selector: string): string {
 }
 
 describe('global.css: what a refusal brings into view', () => {
-  it('a marked field keeps some air around it: its floating label sticks out above', () => {
-    expect(css).toMatch(/^:is\(ion-input, ion-textarea, ion-select\)\.ion-invalid \{\n {2}scroll-margin-block: var\(--ion-padding, 16px\);\n\}/m);
+  it('a marked field keeps some air above, for its floating label, and room below for its reason, painted a moment later', () => {
+    expect(css).toMatch(/^:is\(ion-input, ion-textarea, ion-select\)\.ion-invalid \{\n {2}scroll-margin-block: var\(--ion-padding, 16px\) 80px;\n\}/m);
   });
 });
 
