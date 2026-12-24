@@ -58,6 +58,13 @@ describe('order-ticket.css: the visual language of an order ticket', () => {
     expect(valueOf(css, label, 'hyphenate-limit-chars')).toBe('10 4 4');
   });
 
+  // «Concepción» broke at a letter on a 320 px phone: Chrome without the dictionary of Spanish draws no hyphen.
+  it('shrinks the name with its column on a narrow card, so a word of ten letters fits whole beside the icon and the minutes', () => {
+    const title = selectorsOf(css).find((selector) => selector.endsWith('.ep-order-ticket__title'));
+    expect(valueOf(css, title!, 'container-type')).toBe('inline-size');
+    expect(valueOf(css, '.ep-order-ticket .ep-order-ticket__label', 'font-size')).toBe('clamp(1.1rem, 15cqi, 1.45rem)');
+  });
+
   it('keeps a menu’s name apart from its count of dishes when Ionic label styles load later', () => {
     const label = selectorsOf(css).find((selector) => selector.endsWith('.ep-order-ticket__menu-label'));
     expect(label).toBeDefined();
