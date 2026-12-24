@@ -150,3 +150,45 @@ describe('DecimalInput: `whole`, a whole number (minutes, places, an order)', ()
     expect(s.model.value).toBe('2.5');
   });
 });
+
+describe('DecimalInput: `thousands`, a figure that can be large (a surface, a stock)', () => {
+  it('reads the thousands on leaving, and writes the figure ungrouped', async () => {
+    const s = await setup({ thousands: true }, 'es');
+    await s.type('1.250,75');
+    await s.leave();
+    expect([s.model.value, s.errorText()]).toEqual(['1250,75', undefined]);
+  });
+
+  it('leaves a figure that reads two ways as typed and says both under the field, until it reads one', async () => {
+    const s = await setup({ thousands: true }, 'es');
+    await s.type('1.250');
+    expect(s.errorText()).toBeUndefined();
+    await s.leave();
+    expect([s.model.value, s.marked()]).toEqual(['1.250', true]);
+    expect(s.errorText()).toBe('Esta cifra se puede leer de dos maneras: «1.250» tanto puede ser 1250 como 1,25. Escribe una de las dos para que no haya duda.');
+    await s.type('1250');
+    expect(s.errorText()).toBeUndefined();
+  });
+
+  it('says it in the page’s language and marks, without leaving the field once a save was tried', async () => {
+    const s = await setup({ thousands: true, showError: true, modelValue: '1,250' }, 'en');
+    expect(s.errorText()).toBe('This figure can be read in two ways: “1,250” could be 1250 or 1.25. Write one of the two so there is no doubt.');
+  });
+
+  it('the page’s message for the field wins, and what is no figure is the page’s to say', async () => {
+    const refused = await setup({ thousands: true, showError: true, modelValue: '1.250', errorText: 'Refused.' }, 'es');
+    expect(refused.errorText()).toBe('Refused.');
+    document.body.replaceChildren();
+    const none = await setup({ thousands: true, showError: true, modelValue: 'tres' }, 'es');
+    await none.leave();
+    expect([none.model.value, none.errorText()]).toEqual(['tres', undefined]);
+  });
+
+  it('without it, a single mark is always the decimal one', async () => {
+    const s = await setup({ showError: true }, 'es');
+    await s.type('1.250');
+    expect(s.errorText()).toBeUndefined();
+    await s.leave();
+    expect([s.model.value, s.errorText()]).toEqual(['1,25', undefined]);
+  });
+});
