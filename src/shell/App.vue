@@ -8,8 +8,6 @@ import {
   IonContent,
   IonFooter,
   IonHeader,
-  IonItem,
-  IonLabel,
   IonList,
   IonListHeader,
   IonMenu,
@@ -28,6 +26,7 @@ import HubIcon from './HubIcon.vue';
 import { useSession } from './session';
 import { useChromeVisible, useShellConfig } from './shell-config';
 import { railCollapsed, type ShellSidebarItem, useSidebarGroups } from './sidebar';
+import SideMenuItem from './SideMenuItem.vue';
 import SidebarInstallQr from './SidebarInstallQr.vue';
 import { useSurface } from './surface';
 import ToastStack from './ToastStack.vue';
@@ -182,33 +181,15 @@ function openUserMenuFromKeyboard(event: KeyboardEvent): void {
               class="nav-section-label"
               role="separator"
             />
-            <ion-menu-toggle
+            <SideMenuItem
               v-for="item in group"
               :key="item.id"
-              :auto-hide="false"
-            >
-              <ion-item
-                button
-                class="nav-item"
-                :class="{ selected: isActive(item.to) }"
-                :router-link="item.to"
-                router-direction="root"
-                :detail="false"
-                :aria-label="t(item.labelKey)"
-                :title="t(item.labelKey)"
-                :aria-current="isActive(item.to) ? 'page' : undefined"
-                :data-testid="`nav-${item.id}`"
-              >
-                <HubIcon
-                  slot="start"
-                  class="nav-icon"
-                  :name="item.icon"
-                />
-                <ion-label class="nav-label">
-                  {{ t(item.labelKey) }}
-                </ion-label>
-              </ion-item>
-            </ion-menu-toggle>
+              :to="item.to"
+              :label="t(item.labelKey)"
+              :icon="item.icon"
+              :active="isActive(item.to)"
+              :data-testid="`nav-${item.id}`"
+            />
           </ion-list>
         </ion-content>
 
@@ -222,29 +203,13 @@ function openUserMenuFromKeyboard(event: KeyboardEvent): void {
             lines="none"
             class="nav-list nav-home"
           >
-            <ion-menu-toggle :auto-hide="false">
-              <ion-item
-                button
-                class="nav-item"
-                :class="{ selected: route.path === homePath }"
-                :router-link="homePath"
-                router-direction="root"
-                :detail="false"
-                :aria-label="t('home.title')"
-                :title="t('home.title')"
-                :aria-current="route.path === homePath ? 'page' : undefined"
-                data-testid="nav-home"
-              >
-                <HubIcon
-                  slot="start"
-                  class="nav-icon"
-                  name="ion:home-outline"
-                />
-                <ion-label class="nav-label">
-                  {{ t('home.title') }}
-                </ion-label>
-              </ion-item>
-            </ion-menu-toggle>
+            <SideMenuItem
+              :to="homePath"
+              :label="t('home.title')"
+              icon="ion:home-outline"
+              :active="route.path === homePath"
+              data-testid="nav-home"
+            />
           </ion-list>
           <ion-list
             v-for="section in sections"
@@ -258,32 +223,14 @@ function openUserMenuFromKeyboard(event: KeyboardEvent): void {
             >
               {{ section.label }}
             </ion-list-header>
-            <ion-menu-toggle
+            <SideMenuItem
               v-for="item in section.items"
               :key="item.path"
-              :auto-hide="false"
-            >
-              <ion-item
-                button
-                class="nav-item"
-                :class="{ selected: isActive(item.path) }"
-                :router-link="item.path"
-                router-direction="root"
-                :detail="false"
-                :aria-label="item.label"
-                :title="item.label"
-                :aria-current="isActive(item.path) ? 'page' : undefined"
-              >
-                <HubIcon
-                  slot="start"
-                  class="nav-icon"
-                  :name="iconName(item.icon)"
-                />
-                <ion-label class="nav-label">
-                  {{ item.label }}
-                </ion-label>
-              </ion-item>
-            </ion-menu-toggle>
+              :to="item.path"
+              :label="item.label"
+              :icon="iconName(item.icon)"
+              :active="isActive(item.path)"
+            />
           </ion-list>
         </ion-content>
 
