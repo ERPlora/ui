@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { type ComponentInternalInstance, defineComponent, getCurrentInstance, h, ref, type Ref } from "vue";
-import { followPage, type PageView } from "./page-on-view";
+import { followPage, onPageReturn, type PageView } from "./page-on-view";
 
 // Ionic fires its view hooks on the component its router outlet renders for a screen, reading them from that
 // component's public instance; the tests fire them the same way, with Ionic's own hook functions.
@@ -89,5 +89,54 @@ describe("followPage", () => {
     fire(instance, "onIonViewDidLeave");
     fire(instance, "onIonViewWillEnter");
     expect(seen).toEqual(["alone leave", "alone enter"]);
+  });
+});
+
+describe("onPageReturn", () => {
+  /** A component deep inside a screen that counts each time its screen comes back on view. */
+  function returner(returns: { count: number }) {
+    return defineComponent(() => {
+      onPageReturn(() => returns.count++);
+      return () => h("span");
+    });
+  }
+
+  it("calls back only when the screen comes back after leaving, never as it first enters", () => {
+    const returns = { count: 0 };
+    const { instance } = mountScreen([returner(returns)]);
+    fire(instance, "onIonViewWillEnter");
+    expect(returns.count).toBe(0);
+
+    fire(instance, "onIonViewDidLeave");
+    expect(returns.count).toBe(0);
+    fire(instance, "onIonViewWillEnter");
+    fire(instance, "onIonViewWillEnter");
+    expect(returns.count).toBe(1);
+
+    fire(instance, "onIonViewDidLeave");
+    fire(instance, "onIonViewWillEnter");
+    expect(returns.count).toBe(2);
+  });
+
+  it("stops calling back once the component is gone", () => {
+    const returns = { count: 0 };
+    const shown = ref(true);
+    const instance = ref<Record<string, unknown> | null>(null);
+    const Inside = returner(returns);
+    const Screen = defineComponent(() => () => h("main", shown.value ? [h(Inside)] : []));
+    const Outlet = defineComponent(function IonRouterOutlet() {
+      return () => h(Screen, { ref: instance });
+    });
+    const wrapper = mount(Outlet);
+    shown.value = false;
+    return wrapper.vm.$nextTick().then(() => {
+      fire(instance, "onIonViewDidLeave");
+      fire(instance, "onIonViewWillEnter");
+      expect(returns.count).toBe(0);
+    });
+  });
+
+  it("does nothing outside a component", () => {
+    expect(() => onPageReturn(() => undefined)).not.toThrow();
   });
 });
