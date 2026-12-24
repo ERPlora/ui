@@ -1,15 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
+import HubIcon from '../../shell/HubIcon.vue';
 import { scopedStyle } from './__tests__/styles';
 import { billless, floorTable, held, seated } from './__tests__/tables';
 import FloorTileCaption from './FloorTileCaption.vue';
-import type { FloorTable } from './model';
+import { FLOOR_STATUS_ICONS, type FloorTable } from './model';
 
-const { rule } = scopedStyle('FloorTileCaption.vue');
+const { rule, style } = scopedStyle('FloorTileCaption.vue');
 
-function caption(table: FloorTable = floorTable(), inactiveLabel = '') {
-  const wrapper = mount(FloorTileCaption, { props: { table, inactiveLabel } });
+function caption(table: FloorTable = floorTable(), inactiveLabel = '', hourInside = false) {
+  const wrapper = mount(FloorTileCaption, { props: { table, inactiveLabel, hourInside } });
   return { wrapper, part: (name: string) => wrapper.find(`[data-part="${name}"]`) };
 }
 
@@ -37,14 +38,18 @@ describe('FloorTileCaption', () => {
     expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount']);
   });
 
-  it('never runs to a third line: a bill and a later reservation share the line under the guests', () => {
-    const lines = (table: FloorTable) => {
-      const rows = [...caption(table).wrapper.element.children];
-      return rows.map((row) => [...row.querySelectorAll('[data-part]')].map((part) => part.getAttribute('data-part')));
-    };
-    expect(lines(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }))).toEqual([[], ['amount', 'hold-name', 'hold-time']]);
-    expect(lines(seated({ amount: '42,50 €' }))).toEqual([[], ['amount']]);
-    expect(lines(held())).toEqual([[], ['hold-name', 'hold-time']]);
+  it('leaves the hour of a reservation out while the table says it inside', () => {
+    const c = caption(held(), '', true);
+    expect(c.part('hold-name').text()).toBe('Maximiliana Fernández');
+    expect(c.part('hold-time').exists()).toBe(false);
+  });
+
+  it('says only the hour of the next reservation under the bill of an occupied table, with the clock of a reservation', () => {
+    const c = caption(seated({ amount: '64,00 €', holder: 'Lucía Martín', holdTime: '22:30' }));
+    expect(c.wrapper.findAll('[data-part]').map((part) => part.attributes('data-part'))).toEqual(['status', 'amount', 'hold-time']);
+    expect(c.part('hold-time').text()).toBe('22:30');
+    expect(c.part('hold-time').findComponent(HubIcon).props('name')).toBe(FLOOR_STATUS_ICONS.reserved);
+    expect(caption(seated()).part('hold-time').exists()).toBe(false);
   });
 
   it('writes no bill for a table that is free, reserved or blocked, nor for one whose bill did not arrive', () => {
@@ -57,14 +62,11 @@ describe('FloorTileCaption', () => {
     expect(caption(floorTable(), 'Inactive').part('inactive').text()).toBe('Inactive');
   });
 
-  it('cuts a long reservation name with an ellipsis inside the place the table owns, never its hour', () => {
+  it('writes a reservation name whole, over the lines it needs inside the place the table owns, its hour never split', () => {
     expect(rule('.table-tile__caption')).toContain('max-width: var(--tile-slot)');
-    expect(rule('.table-tile__hold')).toContain('display: flex');
-    const name = rule('.table-tile__hold-name');
-    expect(name).toContain('overflow: hidden');
-    expect(name).toContain('text-overflow: ellipsis');
-    expect(name).toContain('white-space: nowrap');
-    expect(rule('.table-tile__hold-time')).toContain('flex: none');
+    expect(style).not.toMatch(/ellipsis|overflow: hidden/);
+    expect(rule('.table-tile__hold')).not.toContain('nowrap');
+    expect(rule('.table-tile__hold-time')).toContain('white-space: nowrap');
   });
 
   it('is written by the usual table of the plan and not by its own, so every label reads the same', () => {
@@ -72,20 +74,15 @@ describe('FloorTileCaption', () => {
     expect(rule('.table-tile__caption')).toContain('top: calc(100% + var(--tile-unit) * 0.17)');
   });
 
+  it('sets its lines close together, so a name of two of them stays above the seats of the next table of a room at its factory distance', () => {
+    expect(rule('.table-tile__caption')).toContain('line-height: 1.1');
+    expect(rule('.table-tile__caption')).not.toContain('gap');
+  });
+
   it('keeps the bill whole and bold, with figures of even width, so it never wraps nor jumps as it changes', () => {
     const bill = rule('.table-tile__amount');
     expect(bill).toContain('white-space: nowrap');
     expect(bill).toContain('font-variant-numeric: tabular-nums');
     expect(bill).toContain('font-weight: 750');
-  });
-
-  it('on the shared line the bill and the hour stay whole and the reservation name is what gives way', () => {
-    const line = rule('.table-tile__detail');
-    expect(line).toContain('display: flex');
-    expect(line).toContain('max-width: 100%');
-    expect(line).toContain('min-width: 0');
-    expect(rule('.table-tile__amount')).toContain('flex: none');
-    expect(rule('.table-tile__hold')).toContain('min-width: 0');
-    expect(rule('.table-tile__amount + .table-tile__hold::before')).toContain("content: '·'");
   });
 });

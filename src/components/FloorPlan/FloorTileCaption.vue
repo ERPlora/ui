@@ -2,11 +2,18 @@
 import { computed } from 'vue';
 
 import HubIcon from '../../shell/HubIcon.vue';
-import { occupiedAmount, statusIcon, type FloorTable } from './model';
+import { FLOOR_STATUS_ICONS, occupiedAmount, statusIcon, type FloorTable } from './model';
 
-const props = defineProps<{ table: FloorTable; inactiveLabel: string }>();
+const props = defineProps<{
+  table: FloorTable;
+  inactiveLabel: string;
+  /** The table already says the hour of its reservation inside. */
+  hourInside?: boolean;
+}>();
 const amount = computed(() => occupiedAmount(props.table));
 const icon = computed(() => statusIcon(props.table));
+/** An occupied table has no room for a name above the next one: only when its next party comes. */
+const nextHour = computed(() => (props.table.status === 'occupied' ? props.table.holdTime : ''));
 </script>
 
 <template>
@@ -19,28 +26,28 @@ const icon = computed(() => statusIcon(props.table));
       {{ table.caption }}
     </span>
     <span
-      v-if="amount || table.holder"
-      class="table-tile__detail"
+      v-if="amount"
+      class="table-tile__amount"
+      data-part="amount"
+    >{{ amount }}</span>
+    <span
+      v-if="nextHour"
+      class="table-tile__status table-tile__hold"
+      data-part="hold-time"
     >
+      <HubIcon :name="FLOOR_STATUS_ICONS.reserved" />
+      {{ nextHour }}
+    </span>
+    <span
+      v-else-if="table.holder"
+      class="table-tile__hold"
+    >
+      <span data-part="hold-name">{{ table.holder }}</span>
       <span
-        v-if="amount"
-        class="table-tile__amount"
-        data-part="amount"
-      >{{ amount }}</span>
-      <span
-        v-if="table.holder"
-        class="table-tile__hold"
-      >
-        <span
-          class="table-tile__hold-name"
-          data-part="hold-name"
-        >{{ table.holder }}</span>
-        <span
-          v-if="table.holdTime"
-          class="table-tile__hold-time"
-          data-part="hold-time"
-        >· {{ table.holdTime }}</span>
-      </span>
+        v-if="table.holdTime && !hourInside"
+        class="table-tile__hold-time"
+        data-part="hold-time"
+      >· {{ table.holdTime }}</span>
     </span>
     <span
       v-if="inactiveLabel"
@@ -60,10 +67,9 @@ const icon = computed(() => statusIcon(props.table));
   max-width: var(--tile-slot);
   flex-direction: column;
   align-items: center;
-  gap: 3px;
   font-size: calc(var(--tile-unit) * 0.12);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.1;
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
@@ -75,37 +81,16 @@ const icon = computed(() => statusIcon(props.table));
   gap: 0.25em;
   white-space: nowrap;
 }
-/* A bill and a later reservation share one line: a third would reach the table drawn under this one. */
-.table-tile__detail {
-  display: flex;
-  max-width: 100%;
-  min-width: 0;
-}
 .table-tile__amount {
-  flex: none;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .table-tile__hold {
-  display: flex;
   max-width: 100%;
-  min-width: 0;
   color: var(--ep-warning-text);
 }
-.table-tile__amount + .table-tile__hold::before {
-  flex: none;
-  margin-inline: 0.3em;
-  content: '·';
-}
-.table-tile__hold-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .table-tile__hold-time {
-  flex: none;
   margin-inline-start: 0.3em;
   white-space: nowrap;
 }

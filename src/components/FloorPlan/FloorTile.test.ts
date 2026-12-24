@@ -73,14 +73,18 @@ describe('FloorTile', () => {
     }
   });
 
-  it('a reservation paints its name and its hour apart, and no hold line without one', () => {
+  it('a reservation paints its hour inside its table and its name under it, and no hold line without one', () => {
     const t = tile(held());
     expect(t.part('hold-name').text()).toBe('Maximiliana Fernández');
-    expect(t.part('hold-time').text()).toBe('· 20:00');
     expect(t.part('line').text()).toBe('20:00');
+    expect(t.part('hold-time').exists()).toBe(false);
     expect(t.part('status').text()).toBe('Reserved · 4 pax');
-    expect(tile(held({ holdTime: '' })).part('hold-time').exists()).toBe(false);
     expect(tile().part('hold-name').exists()).toBe(false);
+  });
+
+  it('says the hour of a reservation under the table when it does not say it inside: free until then, or too small for it', () => {
+    expect(tile(floorTable({ holder: 'Ana', holdTime: '21:00' })).part('hold-time').text()).toBe('· 21:00');
+    expect(tile(held(), { box: { ...BOX, width: 20, height: 20 } }).part('hold-time').text()).toBe('· 20:00');
   });
 
   it('marks its shape, and greys out an inactive table with its note', () => {
