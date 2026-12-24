@@ -14,6 +14,7 @@ const UNSET = [
   'search',
   'filters',
   'filterFields',
+  'screenFilters',
   'filterErrors',
   'pageSize',
   'page',

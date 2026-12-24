@@ -51,6 +51,10 @@ export interface DataTableProps<T> {
   /** Filters with no column of their own (a field the list does not paint): after the columns' own, in the
    *  filters panel behind the toolbar's funnel; never in the column chooser (`DataTableFilterField`). */
   filterFields?: DataTableFilterField[];
+  /** The filters the screen sets outside the table (a select of its own bar, a period above the list), named as the
+   *  screen shows them: «Download» and the project's pieces say them with the value the list is asked with (the params
+   *  of `table`). They paint no control and do not count on the funnel. */
+  screenFilters?: DataTableFilterField[];
   /** What the server refused (a 422's `fieldErrors`, or the page's own reading of an amount), by
    *  filter name: painted under its control, and the funnel turns red. As the message of a form field, it is gone while
    *  that value is corrected in the filters panel, and back once the panel closes with that value still applied. */
@@ -142,6 +146,7 @@ export const DATA_TABLE_DEFAULTS = {
   filters: undefined,
   filterErrors: undefined,
   filterFields: undefined,
+  screenFilters: undefined,
   total: 0,
   page: undefined,
   sort: undefined,
