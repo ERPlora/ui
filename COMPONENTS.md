@@ -58,6 +58,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - que una pantalla suene cuando llega algo (una comanda nueva en Cocina, un mensaje nuevo en el Chat) → `Chime`
 - pedir confirmación antes de algo irreversible → `useConfirm` (o `ConfirmDialog`)
 - que una pantalla con cambios sin guardar pregunte antes de salir de ella → `useUnsavedScreen` (`useSettingsForm` ya lo hace)
+- que el navegador pregunte antes de irse de la página, y nada más → `useAskBeforeUnload`
 - el estado de un registro en una etiqueta de color → `StatusPill`
 - cuánto se ha gastado de un límite / una cifra de uso → `UsageMeter` / `UsageCounter`
 - una cifra de Inicio, de un informe o de una app (ventas de hoy, tickets), con tendencia, estado, minigráfica o destino →
@@ -271,11 +272,17 @@ ayuda, que se lee como la de uno encendido (`src/shell/theme/polish.css`).
 
 ### `useUnsavedScreen`, `unsavedOn`
 `import { unsavedOn, useUnsavedScreen } from '@erplora/ui/shell'`
-- **Para qué sirve:** que salir de una pantalla con cambios sin guardar pregunte antes «¿Descartar los cambios?» («Lo que has cambiado en esta pantalla no se ha guardado.», «Seguir editando» o «Descartar cambios»): con el Atrás de su barra, con el Atrás del sistema en Android (que pulsa ese mismo Atrás) y con cualquier otra salida de su ruta (el menú lateral, un enlace, una pestaña de la barra de abajo). «Seguir editando» deja la pantalla como estaba, con la barra de abajo en su pestaña, y la siguiente salida vuelve a preguntar; «Descartar cambios» sale, y la salida que empieza el Atrás no vuelve a preguntar. Sin cambios, sale al momento. Una pantalla con varias partes que guardan pregunta una sola vez.
+- **Para qué sirve:** que salir de una pantalla con cambios sin guardar pregunte antes «¿Descartar los cambios?» («Lo que has cambiado en esta pantalla no se ha guardado.», «Seguir editando» o «Descartar cambios»): con el Atrás de su barra, con el Atrás del sistema en Android (que pulsa ese mismo Atrás) y con cualquier otra salida de su ruta (el menú lateral, un enlace, una pestaña de la barra de abajo). «Seguir editando» deja la pantalla como estaba, con la barra de abajo en su pestaña, y la siguiente salida vuelve a preguntar; «Descartar cambios» sale, y la salida que empieza el Atrás no vuelve a preguntar. Sin cambios, sale al momento. Una pantalla con varias partes que guardan pregunta una sola vez. Si lo que se va es la página entera (el Atrás del navegador en la primera página de la visita, recargar, cerrar la pestaña), pregunta el navegador, con su propio aviso; en la aplicación instalada, no.
 - **Úsalo cuando** una parte de una pantalla guarda con su propio «Guardar» lo que la persona cambia (un formulario de ajustes hecho a mano, un editor, una caja que guarda un secreto): se llama desde su `setup` con lo que dice si tiene cambios sin guardar. `useSettingsForm` ya lo llama.
 - **No lo uses cuando** lo escrito vive en una ventana → `FormModal` con `canDismiss`, que pregunta lo mismo al tocar fuera, con Escape, la ✕, Cancelar y el Atrás del sistema; o cuando lo cambiado se guarda solo al momento.
 - **API:** `useUnsavedScreen(dirty)`, con `dirty` una ref o una función que dice si hay cambios sin guardar. La pregunta la hace `AppTopbar`, que pintan todas las pantallas; fuera del `setup` de un componente no retiene nada. `unsavedOn(elemento)` dice si alguna parte de la pantalla de ese elemento (su `ion-page`) tiene cambios sin guardar ahora; lo usan las pruebas de una pantalla.
 
+### `useAskBeforeUnload`, `leaveWithoutAsking`
+`import { leaveWithoutAsking, useAskBeforeUnload } from '@erplora/ui/shell'`
+- **Para qué sirve:** que el navegador pregunte, con su propio aviso, antes de irse de la página mientras quede algo sin guardar: recargar, cerrar la pestaña o el Atrás en la primera página de la visita. En la aplicación instalada no pregunta.
+- **Úsalo cuando** lo escrito se guarda solo un momento después (un borrador): salir de la pantalla dentro de la app lo guarda y no hace falta preguntar, pero si la página se va antes, se pierde.
+- **No lo uses cuando** la pantalla guarda con su propio «Guardar» → `useUnsavedScreen`, que ya lo incluye.
+- **API:** `useAskBeforeUnload(unsaved)`, con `unsaved` una ref o una función que dice si queda algo sin guardar. Se llama desde un `setup` y deja de preguntar cuando el componente se va. `leaveWithoutAsking()` se llama justo antes de que la página se vaya sola, sin nadie delante que conteste (la caja que cierra la sesión por inactividad): desde ahí no pregunta nada. El cliente en vivo ya lo llama cuando la sesión termina.
 
 ### `SettingsNumberField`
 `import { SettingsNumberField } from '@erplora/ui/components'`

@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Component, defineComponent, effectScope, h, nextTick, ref } from 'vue';
 
+import { askedOnUnload } from './__tests__/unload';
 import { unsavedOn, useUnsavedScreen } from './unsaved-screen';
 
 const dirty = ref(false);
@@ -79,5 +80,21 @@ describe('useUnsavedScreen', () => {
     const loose = document.createElement('header');
     document.body.append(loose);
     expect(unsavedOn(loose)).toBe(false);
+  });
+
+  it('leaving the page altogether asks while the screen on view has changes, and not once they are saved', () => {
+    mountScreens();
+    expect(askedOnUnload()).toBe(false);
+    dirty.value = true;
+    expect(askedOnUnload()).toBe(true);
+    dirty.value = false;
+    expect(askedOnUnload()).toBe(false);
+  });
+
+  it('a screen left with its changes discarded, which Ionic keeps hidden under the next, does not ask', () => {
+    mountScreens();
+    dirty.value = true;
+    document.querySelector('#first')!.classList.add('ion-page-hidden');
+    expect(askedOnUnload()).toBe(false);
   });
 });

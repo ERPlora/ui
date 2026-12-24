@@ -13,8 +13,11 @@ import {
   TEST_CONFIG,
   TEST_ROUTES,
 } from "./__tests__/live-harness";
+import { leaveWithoutAsking } from "../shell/ask-before-unload";
 import { ApiError } from "./errors";
 import { createLiveClient, LIVE_CLIENT_KEY, provideLiveClient, useLiveClient, type LiveClient } from "./live-client";
+
+vi.mock("../shell/ask-before-unload", () => ({ leaveWithoutAsking: vi.fn() }));
 
 // Node ≥ 25 defines its own `localStorage` (undefined without --localstorage-file), which hides
 // happy-dom's; each test gets an in-memory one instead.
@@ -196,6 +199,20 @@ describe("createLiveClient: a session that ended", () => {
     const opens = net.opened.length;
     await clock.advance(120000);
     expect(net.opened).toHaveLength(opens);
+    client.close();
+  });
+
+  it("leaves without the browser asking about what was not saved: whoever is there is no longer signed in", async () => {
+    vi.mocked(leaveWithoutAsking).mockClear();
+    const reload = vi.fn(() => expect(leaveWithoutAsking).toHaveBeenCalledOnce());
+    const { client, net, goLive } = createTestClient({ reload, session: memoryStorage(), wallClock: () => 1 });
+    client.stream.subscribe("test.item.list", {}, () => {});
+    await goLive();
+    net.onApi(signedOut);
+
+    await expect(client.api.call("test.item.add_line", { id: "i1", text: "x", client_line_id: "c1" })).rejects.toThrow();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(leaveWithoutAsking).toHaveBeenCalledOnce();
     client.close();
   });
 
