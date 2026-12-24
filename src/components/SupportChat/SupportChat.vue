@@ -49,6 +49,9 @@ const props = withDefaults(
     /** Whether a message may leave now; while not, what is written and attached waits in the box and the page says why
      *  in `fields`. */
     canSend?: boolean;
+    /** The IANA zone whose clock tells the days and the hours of the messages, as the business's in the Hub; the
+     *  device's without one. */
+    timeZone?: string;
   }>(),
   {
     loading: false,
@@ -62,6 +65,7 @@ const props = withDefaults(
     customerName: undefined,
     side: 'customer',
     canSend: true,
+    timeZone: undefined,
   },
 );
 
@@ -81,8 +85,8 @@ const { stick } = useThreadScroll(log, thread, () => props.messages.map((message
 
 const days = computed(() => {
   const now = new Date();
-  const words = { locale: locale.value, today: t('supportChat.today'), yesterday: t('supportChat.yesterday') };
-  return threadDays(props.messages).map((day) => ({ ...day, label: dayLabel(day.date, now, words) }));
+  const words = { locale: locale.value, today: t('supportChat.today'), yesterday: t('supportChat.yesterday'), timeZone: props.timeZone };
+  return threadDays(props.messages, props.timeZone).map((day) => ({ ...day, label: dayLabel(day.date, now, words) }));
 });
 </script>
 
@@ -174,6 +178,7 @@ const days = computed(() => {
             :agent-name="agentName"
             :customer-name="customerName"
             :side="side"
+            :time-zone="timeZone"
             :attachment-url="attachmentUrl"
             @open-attachment="(attachment, event) => emit('openAttachment', attachment, event)"
           />
