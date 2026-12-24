@@ -359,7 +359,7 @@ TPV, no lleva «Cobrar».
 - **Para qué sirve:** un tramo del horario de un negocio en una fila: cuándo abre, cuándo cierra y la ✕ que lo quita, de solo icono. Donde las dos horas no caben enteras una junto a otra (un teléfono, «12:00 PM»), la de cierre baja debajo de la de apertura.
 - **Úsalo cuando** se edita el horario de apertura de un día, un `OpenHours` por tramo: el horario semanal y los días especiales (Horarios), el horario que enseña la página web.
 - **No lo uses cuando** se elige una hora suelta → `TimeField`; un día y una hora → `DateTimeField`.
-- **API:** `opens` y `closes` (`HH:MM`; las dos son obligatorias, sin Borrar), `opensLabel`, `closesLabel` y `removeLabel` (las palabras las pone la página), `opensTestid`, `closesTestid` y `removeTestid`, `keep` (el tramo no se puede quitar: el único del día), `disabled`; eventos `opens(hora)`, `closes(hora)` y `remove`.
+- **API:** `opens` y `closes` (`HH:MM`; las dos son obligatorias, sin Borrar), `opensLabel`, `closesLabel` y `removeLabel` (las palabras las pone la página), `opensTestid`, `closesTestid` y `removeTestid`, `keep` (el tramo no se puede quitar: el único del día), `error` (por qué se rechazó el tramo, debajo de la hora de cierre), `disabled`; eventos `opens(hora)`, `closes(hora)` y `remove`.
 - **Ionic:** `ion-button`, con `TimeField` y `HubIcon`.
 
 ### `ColorInput`

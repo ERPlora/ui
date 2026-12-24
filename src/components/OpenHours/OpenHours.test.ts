@@ -43,6 +43,12 @@ describe('OpenHours', () => {
     expect(wrapper.emitted('remove')).toHaveLength(1);
   });
 
+  it('says why it was refused under when it closes', () => {
+    const wrapper = row({ error: 'Opening and closing times must differ.' });
+    expect(fields(wrapper).map((field) => field.props('errorText'))).toEqual([undefined, 'Opening and closing times must differ.']);
+    expect(wrapper.get('[data-testid=mon-closes]').classes()).toContain('ion-invalid');
+  });
+
   it('can stay in place, or be read only', () => {
     const disabled = (props: Record<string, unknown>) => {
       const wrapper = row(props);
