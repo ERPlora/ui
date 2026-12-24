@@ -6,7 +6,7 @@ import { nextTick } from 'vue';
 import { createShellI18n } from '../../shell/i18n';
 import DecimalInput from './DecimalInput.vue';
 
-type Control = HTMLElement & { errorText?: string };
+type Control = HTMLElement & { errorText?: string; disabled?: boolean };
 
 /** Lets Vue render and Ionic's ion-input load. */
 async function settle(): Promise<void> {
@@ -46,7 +46,12 @@ async function setup(props: Record<string, unknown> = {}, locale: 'en' | 'es' = 
   // Ionic's property holds '' once Vue clears it: no message either way.
   const errorText = () => (input().element as Control).errorText || undefined;
   const marked = () => ['ion-invalid', 'ion-touched'].every((name) => input().classes().includes(name));
-  return { model, input, type, leave, errorText, marked };
+  const sign = () => document.querySelector<Control>('[data-testid="rate-sign"]');
+  async function press() {
+    sign()?.click();
+    await settle();
+  }
+  return { model, input, type, leave, errorText, marked, sign, press };
 }
 
 afterEach(() => {
@@ -190,5 +195,37 @@ describe('DecimalInput: `thousands`, a figure that can be large (a surface, a st
     expect(s.errorText()).toBeUndefined();
     await s.leave();
     expect([s.model.value, s.errorText()]).toEqual(['1,25', undefined]);
+  });
+});
+
+describe('DecimalInput: `signed`, a figure that can be negative (a coordinate)', () => {
+  it('has no ± button unless it is signed', async () => {
+    const s = await setup();
+    expect(s.sign()).toBeNull();
+  });
+
+  it("a ± button at the end of the field changes the sign: an iPhone's decimal keyboard has no minus (the longitude of Madrid)", async () => {
+    const s = await setup({ signed: true, modelValue: '3,7038' }, 'es');
+    expect([s.sign()?.getAttribute('slot'), s.sign()?.getAttribute('title')]).toEqual(['end', 'Cambiar el signo']);
+    await s.press();
+    expect(s.model.value).toBe('-3,7038');
+    await s.leave();
+    expect(s.model.value).toBe('-3,7038');
+    await s.press();
+    expect(s.model.value).toBe('3,7038');
+  });
+
+  it('…also with the number keyboard of a whole number, which has no minus either', async () => {
+    const s = await setup({ signed: true, whole: true, modelValue: '5' }, 'en');
+    expect(s.sign()?.getAttribute('title')).toBe('Change the sign');
+    await s.press();
+    expect(s.model.value).toBe('-5');
+  });
+
+  it('a disabled field disables its ± button, which changes nothing', async () => {
+    const s = await setup({ signed: true, disabled: true, modelValue: '3,7038' });
+    expect(s.sign()?.disabled).toBe(true);
+    await s.press();
+    expect(s.model.value).toBe('3,7038');
   });
 });

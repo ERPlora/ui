@@ -38,10 +38,12 @@ const props = withDefaults(
     helperText?: string;
     /** The keyboard: whole numbers, or a figure with decimals. */
     inputmode?: 'numeric' | 'decimal';
+    /** A figure that can be negative (a coordinate): a ± button changes its sign. */
+    signed?: boolean;
     /** Whoever may not change the settings reads them. */
     disabled?: boolean;
   }>(),
-  { helperText: undefined, inputmode: 'numeric', disabled: false },
+  { helperText: undefined, inputmode: 'numeric', signed: false, disabled: false },
 );
 
 const value = computed(() => String(props.settings.form.value?.[props.field] ?? ''));
@@ -58,6 +60,7 @@ function onInput(typed: string): void {
     :testid="testid"
     :model-value="value"
     :whole="inputmode !== 'decimal'"
+    :signed="signed"
     :label="label"
     :helper-text="helperText"
     :disabled="disabled"
