@@ -239,9 +239,13 @@ describe('InlineFeedback styles', () => {
     expect(declaration(css, '.close', 'color')).toBe('var(--color-secondary)');
   });
 
-  it('drop the actions below the text on a phone (640px and narrower)', () => {
-    const phone = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
-    expect(declaration(phone, '.row', 'flex-direction')).toBe('column');
+  // Beside the assistant docked on a tablet, the window is wide and the notice narrow: an action beside the text left it
+  // a column so thin that «documentación» broke at a letter.
+  it('drop the actions below the text when the notice itself is narrow (40 rem and less), whatever the window', () => {
+    expect(declaration(css, '.inline-feedback', 'container')).toBe('inline-feedback / inline-size');
+    const narrow = /@container inline-feedback \(max-width: 40rem\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(declaration(narrow, '.row', 'flex-direction')).toBe('column');
+    expect(css).not.toContain('@media (max-width: 640px)');
   });
 });
 
