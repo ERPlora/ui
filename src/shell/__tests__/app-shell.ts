@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { ref } from 'vue';
 
 import App from '../App.vue';
-import { createShellI18n } from '../i18n';
+import { createShellI18n, type ShellI18n } from '../i18n';
 import { SESSION_KEY, createShellSession, type SessionMe, type SessionStatus } from '../session';
 import { type ShellConfig, SHELL_CONFIG_KEY } from '../shell-config';
 import { type ShellUserMenu, USER_MENU_KEY } from '../user-menu';
@@ -60,15 +60,15 @@ export function mountApp(
     locale = 'en',
     config = { homePath: '/demo/items' },
     provide = {},
-  }: { locale?: string; config?: ShellConfig; provide?: Record<symbol, unknown> } = {},
+    i18n = createShellI18n({ locale, messages: { en: { account: { menu: 'Account' } }, es: { account: { menu: 'Cuenta' } } } }),
+    attachTo,
+  }: { locale?: string; config?: ShellConfig; provide?: Record<symbol, unknown>; i18n?: ShellI18n; attachTo?: HTMLElement } = {},
 ) {
   const shellSession = createShellSession(session, ref<SessionStatus>('live'));
   return mount(App, {
+    attachTo,
     global: {
-      plugins: [
-        router,
-        createShellI18n({ locale, messages: { en: { account: { menu: 'Account' } }, es: { account: { menu: 'Cuenta' } } } }),
-      ],
+      plugins: [router, i18n],
       provide: {
         [SESSION_KEY as symbol]: shellSession,
         [SHELL_CONFIG_KEY as symbol]: config,
