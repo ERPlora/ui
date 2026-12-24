@@ -53,6 +53,10 @@ describe('decimalFieldText: a stored decimal as its field shows it', () => {
     expect(decimalFieldText(-3.7074, 'es')).toBe('-3,7074');
   });
 
+  it('keeps every digit of a figure longer than a number can hold', () => {
+    expect(decimalFieldText('9123456789012345678', 'es')).toBe('9123456789012345678');
+  });
+
   it('nothing stored is an empty field; what is no figure stays as it came', () => {
     expect([decimalFieldText(null, 'es'), decimalFieldText(undefined, 'es'), decimalFieldText('', 'es'), decimalFieldText('abc', 'es')]).toEqual([
       '',
