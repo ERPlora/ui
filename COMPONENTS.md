@@ -1040,6 +1040,10 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   (`src/shell/css-zoom.ts`, interna), como la lista del `Combo` y la tarjeta de la campana. Los `ion-popover` los
   coloca Ionic con el parche de `@ionic/core` de `patches/` (el arreglo que trae Ionic 9.0.5), que el Hub aplica desde
   `packages/ui/patches/`; se quita al pasar a Ionic 9.
+  El mismo parche hace que Ionic, al cerrar una ventana, no cuente como abierta otra que ya se está cerrando: dos
+  ventanas que se cierran a la vez devuelven la pantalla de debajo al lector de pantalla. Es un fallo abierto de Ionic
+  (ionic-framework#29396), también en Ionic 9; lo comprueba `src/ionic-core-overlays.test.ts`, y al subir de versión el
+  arreglo se conserva mientras esa prueba caiga sin él.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al
