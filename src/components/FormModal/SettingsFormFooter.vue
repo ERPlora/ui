@@ -9,6 +9,7 @@ import { computed, nextTick, shallowRef, useTemplateRef, watch, type Ref } from 
 
 import HubIcon from '../../shell/HubIcon.vue';
 import { InlineFeedback } from '../InlineFeedback';
+import { bringMarkIntoView } from './markInView';
 import { repeatsAFieldReason, saidUnderAField } from './formFields';
 import type { FormModalError } from './types';
 
@@ -54,6 +55,7 @@ const props = defineProps<{
 const saved = computed(() => props.settings.saved.value);
 const pending = computed(() => props.settings.pending.value);
 const actions = useTemplateRef<HTMLElement>('actions');
+const pageForm = (): Element | null | undefined => actions.value?.closest('form') ?? actions.value?.parentElement;
 /** The refusal's message is the reason a field of the page says under itself. Until the page has painted, its
  *  fields are taken to say it, so the notice never shows up only to go. */
 const saidUnderField = shallowRef(false);
@@ -62,7 +64,7 @@ watch(
   (error) => {
     saidUnderField.value = repeatsAFieldReason(error);
     void nextTick(() => {
-      const form = actions.value?.closest('form') ?? actions.value?.parentElement;
+      const form = pageForm();
       if (form) saidUnderField.value = saidUnderAField(form, error);
     });
   },
@@ -72,8 +74,10 @@ const showsError = computed(() => props.settings.showsError.value && !saidUnderF
 const message = computed(() => props.settings.error.value?.message);
 const saveOff = computed(() => pending.value || (!props.allowUnchanged && !props.settings.dirty.value));
 
-function save(): void {
-  void props.settings.save();
+/** Refused, by the server or by the page, the marked field may be far above «Save». */
+async function save(): Promise<void> {
+  await props.settings.save();
+  if (!saved.value) await bringMarkIntoView(pageForm());
 }
 </script>
 

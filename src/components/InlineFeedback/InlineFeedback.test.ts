@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mount } from '@vue/test-utils';
 import { createCommentVNode, h } from 'vue';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createShellI18n } from '../../shell/i18n';
 import { ionIconSrc, resolveIcon } from '../../shell/icons';
@@ -242,5 +242,42 @@ describe('InlineFeedback styles', () => {
   it('drop the actions below the text on a phone (640px and narrower)', () => {
     const phone = /@media \(max-width: 640px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
     expect(declaration(phone, '.row', 'flex-direction')).toBe('column');
+  });
+});
+
+describe('InlineFeedback that answers a press', () => {
+  const scrolled = vi.fn();
+  const answering = (props: Props = {}, text = 'Refused.') => {
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element, how) {
+      scrolled(this.className, how);
+    });
+    return mount({ props: ['text'], render(this: { text: string }) { return h(InlineFeedback, props, () => this.text); } }, {
+      props: { text },
+      global: { plugins: [createShellI18n()] },
+    });
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    scrolled.mockReset();
+  });
+
+  it('comes into view when it comes up, moving no more than it needs', () => {
+    answering({ answers: true });
+    expect(scrolled.mock.calls).toEqual([['inline-feedback', { block: 'nearest' }]]);
+  });
+
+  it('does it again when it says something else, and not when it is painted again with the same words', async () => {
+    const wrapper = answering({ answers: true });
+    await wrapper.setProps({ text: 'Another reason.' });
+    expect(scrolled).toHaveBeenCalledTimes(2);
+    wrapper.vm.$forceUpdate();
+    await wrapper.vm.$nextTick();
+    expect(scrolled).toHaveBeenCalledTimes(2);
+  });
+
+  it('any other notice stays where it is painted', async () => {
+    const wrapper = answering();
+    await wrapper.setProps({ text: 'Another reason.' });
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });

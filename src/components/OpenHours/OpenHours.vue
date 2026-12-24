@@ -19,9 +19,11 @@ withDefaults(
     removeTestid: string;
     /** It cannot be taken away. */
     keep?: boolean;
+    /** Why the stretch was refused. */
+    error?: string;
     disabled?: boolean;
   }>(),
-  { keep: false, disabled: false },
+  { keep: false, disabled: false, error: undefined },
 );
 
 const emit = defineEmits<{ opens: [time: string]; closes: [time: string]; remove: [] }>();
@@ -42,6 +44,7 @@ const emit = defineEmits<{ opens: [time: string]; closes: [time: string]; remove
         :testid="closesTestid"
         :label="closesLabel"
         :model-value="closes"
+        :error-text="error"
         required
         :disabled="disabled"
         @update:model-value="emit('closes', $event)"

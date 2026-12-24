@@ -2,7 +2,7 @@
 // A notice that stays in the flow of the content, which Ionic lacks: ion-toast and ion-alert are ephemeral or modal.
 // The `actions` slot sits to the right of the text and drops below it on a phone.
 import { IonIcon } from '@ionic/vue';
-import { Comment, computed, Fragment, Text, type VNode } from 'vue';
+import { Comment, computed, Fragment, onMounted, onUpdated, Text, useTemplateRef, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ionIconSrc } from '../../shell/icons';
@@ -20,8 +20,11 @@ const props = withDefaults(
     dismissible?: boolean;
     /** Live-region role of the notice: `alert` interrupts the screen reader, `status` waits its turn. */
     role?: 'status' | 'alert';
+    /** It answers what the person just pressed, which may be far from here: it comes into view when it comes up or says
+     *  something else. */
+    answers?: boolean;
   }>(),
-  { tone: 'info', heading: undefined, icon: undefined, dismissible: false, role: 'status' },
+  { tone: 'info', heading: undefined, icon: undefined, dismissible: false, role: 'status', answers: false },
 );
 
 /** Hidden state: the close button sets it; the parent may bind it (`v-model:hidden`). */
@@ -57,6 +60,16 @@ function rendersContent(nodes: VNode[] | undefined): boolean {
 // Called while rendering, so it is re-evaluated whenever the slot content changes.
 const hasActions = (): boolean => rendersContent(slots.actions?.());
 
+const root = useTemplateRef<HTMLElement>('root');
+let said = '';
+function comeIntoView(): void {
+  const says = root.value?.textContent ?? '';
+  if (props.answers && !hidden.value && says !== said) root.value?.scrollIntoView({ block: 'nearest' });
+  said = says;
+}
+onMounted(comeIntoView);
+onUpdated(comeIntoView);
+
 function dismiss(): void {
   hidden.value = true;
   emit('dismiss');
@@ -65,6 +78,7 @@ function dismiss(): void {
 
 <template>
   <div
+    ref="root"
     class="inline-feedback"
     :data-tone="tone"
     :hidden="hidden || undefined"
@@ -133,6 +147,7 @@ function dismiss(): void {
 
   display: block;
   width: 100%;
+  scroll-margin-block: var(--ion-padding, 16px);
   font-family: var(--font);
   box-sizing: border-box;
 }

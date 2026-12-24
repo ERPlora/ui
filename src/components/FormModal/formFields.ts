@@ -1,4 +1,4 @@
-import { isAbout, NON_FIELD_ERRORS } from './refusal';
+import { isAbout, NON_FIELD_ERRORS } from './refusedNames';
 import type { FormModalError } from './types';
 
 /** The fields a page puts in the slot. Ionic's own say who they are on their host. */
