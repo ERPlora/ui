@@ -1,5 +1,6 @@
-// The conversation as it is painted: by days, each with its messages, and a text with its web addresses as links.
-import { formatTimeOfDay } from '../format';
+// The conversation as it is painted: by days, each with its messages, and a text with its web addresses as links. Days
+// and hours are those of the clock of `timeZone` (an IANA zone, the business's in the Hub); without one, the device's.
+import { formatDateTime } from '../format';
 import type { SupportChatMessage } from './types';
 
 export interface ThreadItem {
@@ -14,12 +15,31 @@ export interface ThreadDay {
   items: ThreadItem[];
 }
 
-/** The messages, oldest first, by the day of the device. */
-export function threadDays(messages: readonly SupportChatMessage[]): ThreadDay[] {
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** The day `date` falls on in `timeZone` (`2026-12-24`). */
+function dayOf(date: Date, timeZone?: string): string {
+  const key = timeZone ?? '';
+  let format = dayFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone });
+    dayFormats.set(key, format);
+  }
+  return format.format(date);
+}
+
+/** The day before `day` (`2026-12-24`) on any calendar. */
+function dayBefore(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date - 1)).toISOString().slice(0, 10);
+}
+
+/** The messages, oldest first, by the days of `timeZone`. */
+export function threadDays(messages: readonly SupportChatMessage[], timeZone?: string): ThreadDay[] {
   const days: ThreadDay[] = [];
   for (const message of messages) {
     const date = new Date(message.created_at);
-    const key = date.toDateString();
+    const key = dayOf(date, timeZone);
     let day = days.at(-1);
     if (day?.key !== key) {
       day = { key, date, items: [] };
@@ -32,19 +52,22 @@ export function threadDays(messages: readonly SupportChatMessage[]): ThreadDay[]
   return days;
 }
 
-/** «Today», «Yesterday» or the date. */
-export function dayLabel(date: Date, now: Date, words: { locale: string; today: string; yesterday: string }): string {
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (date.toDateString() === now.toDateString()) return words.today;
-  if (date.toDateString() === yesterday.toDateString()) return words.yesterday;
-  return new Intl.DateTimeFormat(words.locale, { dateStyle: 'long' }).format(date);
+/** «Today», «Yesterday» or the date, on the calendar of `timeZone`. */
+export function dayLabel(
+  date: Date,
+  now: Date,
+  words: { locale: string; today: string; yesterday: string; timeZone?: string },
+): string {
+  const day = dayOf(date, words.timeZone);
+  const today = dayOf(now, words.timeZone);
+  if (day === today) return words.today;
+  if (day === dayBefore(today)) return words.yesterday;
+  return new Intl.DateTimeFormat(words.locale, { dateStyle: 'long', timeZone: words.timeZone }).format(date);
 }
 
-/** The hour of a message on the device's clock. */
-export function timeLabel(createdAt: string, locale: string): string {
-  const date = new Date(createdAt);
-  const twoDigits = (value: number) => String(value).padStart(2, '0');
-  return formatTimeOfDay(`${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`, locale);
+/** The hour of a message on the clock of `timeZone`. */
+export function timeLabel(createdAt: string, locale: string, timeZone?: string): string {
+  return formatDateTime(createdAt, locale, { only: 'time', timeZone });
 }
 
 export interface TextPart {

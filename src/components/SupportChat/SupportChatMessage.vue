@@ -27,8 +27,10 @@ const props = withDefaults(
     customerName?: string;
     /** Who reads: the customer, or the team that answers. */
     side?: SupportChatSide;
+    /** The IANA zone whose clock tells the hour; the device's without one. */
+    timeZone?: string;
   }>(),
-  { agentName: undefined, customerName: undefined, side: 'customer' },
+  { agentName: undefined, customerName: undefined, side: 'customer', timeZone: undefined },
 );
 
 const emit = defineEmits<{ openAttachment: [attachment: SupportChatAttachment, event: MouseEvent] }>();
@@ -152,7 +154,7 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
       <time
         class="support-chat-message__time"
         :datetime="message.created_at"
-      >{{ timeLabel(message.created_at, locale) }}</time>
+      >{{ timeLabel(message.created_at, locale, timeZone) }}</time>
     </div>
   </article>
 </template>
