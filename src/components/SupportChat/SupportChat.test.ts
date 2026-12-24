@@ -67,6 +67,19 @@ describe('SupportChat', () => {
     expect(unnamedIcons(wrapper.element)).toEqual([]);
   });
 
+  it('on the clock of the zone it is given, the days and the hours are that clock\'s; without one, the device\'s', async () => {
+    vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
+    const sent = ['2026-12-24T22:30:00Z', '2026-12-24T23:30:00Z'].map((created_at, at) => ({ ...message(`m${at}`, 1), created_at }));
+    const wrapper = chat({ messages: sent, timeZone: 'America/Los_Angeles' });
+    const said = () => ({ days: wrapper.findAll(id('day')).map((day) => day.text()), hours: wrapper.findAll('time').map((time) => time.text()) });
+    expect(said()).toEqual({ days: ['Ayer'], hours: ['14:30', '15:30'] });
+    await wrapper.setProps({ timeZone: 'Europe/Madrid' });
+    expect(said()).toEqual({ days: ['Ayer', 'Hoy'], hours: ['23:30', '0:30'] });
+    await wrapper.setProps({ timeZone: undefined });
+    const device = new Date(sent[1].created_at);
+    expect(said().hours[1]).toBe(`${device.getHours()}:${String(device.getMinutes()).padStart(2, '0')}`);
+  });
+
   it('is a log that tells what arrives and is read with the keyboard', async () => {
     const wrapper = chat({ messages: MESSAGES }, 'en');
     const log = wrapper.get('[role="log"]');

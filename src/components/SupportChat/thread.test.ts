@@ -59,6 +59,48 @@ describe('timeLabel', () => {
   });
 });
 
+describe('on the clock of a time zone', () => {
+  /** Half past eleven at night in the Canaries, half past midnight of the next day in Madrid, the afternoon in Los Angeles. */
+  const LATE = '2026-12-24T23:30:00Z';
+  const words = { locale: 'es', today: 'Hoy', yesterday: 'Ayer' };
+  const sent = (id: string, iso: string) => ({ ...message(id, new Date(iso)), created_at: iso });
+
+  it('the hour of a message is the one the clock of the zone shows', () => {
+    expect(timeLabel(LATE, 'es', 'Europe/Madrid')).toBe('0:30');
+    expect(timeLabel(LATE, 'es', 'Atlantic/Canary')).toBe('23:30');
+    expect(timeLabel(LATE, 'en', 'America/Los_Angeles').replace(/\s/g, ' ')).toBe('3:30 PM');
+  });
+
+  it('splits the messages by the days of the zone', () => {
+    const messages = [sent('a', '2026-12-24T22:30:00Z'), sent('b', LATE)];
+    expect(threadDays(messages, 'Europe/Madrid').map((day) => day.items.map((item) => item.message.id))).toEqual([['a'], ['b']]);
+    expect(threadDays(messages, 'America/Los_Angeles').map((day) => day.items.map((item) => item.message.id))).toEqual([['a', 'b']]);
+  });
+
+  it('today, yesterday and the date are the days of the zone', () => {
+    const now = new Date('2026-12-25T10:00:00Z');
+    expect(dayLabel(new Date(LATE), now, { ...words, timeZone: 'Europe/Madrid' })).toBe('Hoy');
+    expect(dayLabel(new Date(LATE), now, { ...words, timeZone: 'America/Los_Angeles' })).toBe('Ayer');
+    const later = new Date('2026-12-28T10:00:00Z');
+    expect(dayLabel(new Date(LATE), later, { ...words, timeZone: 'Europe/Madrid' })).toBe('25 de diciembre de 2026');
+    expect(dayLabel(new Date(LATE), later, { ...words, timeZone: 'America/Los_Angeles' })).toBe('24 de diciembre de 2026');
+  });
+
+  it('today is the day of the zone wherever the device is: a day apart at each end of the world', () => {
+    const now = new Date('2026-12-25T11:00:00Z');
+    const sent = new Date('2026-12-25T10:30:00Z');
+    expect(dayLabel(sent, now, { ...words, timeZone: 'Pacific/Kiritimati' })).toBe('Hoy');
+    expect(dayLabel(sent, now, { ...words, timeZone: 'Pacific/Pago_Pago' })).toBe('Ayer');
+  });
+
+  it('yesterday in the zone crosses the month', () => {
+    const lastOfNovember = new Date('2026-11-30T23:30:00Z');
+    const now = new Date('2026-12-02T09:00:00Z');
+    expect(dayLabel(lastOfNovember, now, { ...words, timeZone: 'Europe/Madrid' })).toBe('Ayer');
+    expect(dayLabel(lastOfNovember, now, { ...words, timeZone: 'America/Los_Angeles' })).toBe('30 de noviembre de 2026');
+  });
+});
+
 describe('textParts', () => {
   it('a text without addresses is one part', () => {
     expect(textParts('Hola\n¿qué tal?')).toEqual([{ text: 'Hola\n¿qué tal?' }]);
