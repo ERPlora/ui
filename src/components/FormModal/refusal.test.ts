@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, shallowRef } from 'vue';
 
 import * as components from '../index';
-import { isAbout, useRefusal } from './refusal';
+import { useRefusal } from './refusal';
+import { isAbout } from './refusedNames';
 import type { FormModalError } from './types';
 
 const BY_FIELDS: FormModalError = {

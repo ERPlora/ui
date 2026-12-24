@@ -7,7 +7,8 @@
 import { toValue, watch, type MaybeRefOrGetter } from 'vue';
 
 import { CONTROLS, FIELD_HOSTS, nameOf, namesIn, shownMessageOf, writerOf } from './formFields';
-import { isAbout, otherEndsOf, useRefusal, type Ranges, type Refusal, type UseRefusalOptions } from './refusal';
+import { otherEndsOf, useRefusal, type Ranges, type Refusal, type UseRefusalOptions } from './refusal';
+import { isAbout } from './refusedNames';
 import type { FormModalError } from './types';
 
 type Reasons = Readonly<Record<string, string>>;
@@ -92,7 +93,7 @@ export function useFormRefusal(
   error: MaybeRefOrGetter<FormModalError | null | undefined>,
   options: FormRefusalOptions = {},
 ): Refusal {
-  const refusal = useRefusal(error, options);
+  const refusal = useRefusal(error, { inView: root, ...options });
 
   /** What a change corrected; a search in a field's own popover or modal is no change of the form. */
   function onEdit(event: Event): void {

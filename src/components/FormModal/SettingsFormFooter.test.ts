@@ -337,4 +337,28 @@ describe('SettingsFormFooter: a refusal whose message is the reason of one of th
     await save();
     expect(hook('save-error').text()).toContain(TAKEN);
   });
+
+  it('«Save» refused brings into view the field it marks, further up the page', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+    const settings = state({ dirty: true });
+    const { hook } = mountFooter(settings, {}, () => h('p', { class: 'ion-invalid', 'data-testid': 'marked' }, 'A field'));
+    await hook('save').trigger('click');
+    await flushPromises();
+    expect((scrolled.mock.contexts as Element[]).map((el) => el.getAttribute('data-testid'))).toEqual(['marked']);
+    settings.saved.value = true;
+    await hook('save').trigger('click');
+    await flushPromises();
+    expect(scrolled).toHaveBeenCalledTimes(1);
+    scrolled.mockRestore();
+  });
+
+  it('«Save» refused as a whole brings its own notice into view, not another red one of the page', async () => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+    const settings = state({ dirty: true, showsError: true, error: REFUSED });
+    const { hook } = mountFooter(settings, {}, () => h('p', { class: 'inline-feedback', 'data-tone': 'danger' }, 'The map could not be read.'));
+    await hook('save').trigger('click');
+    await flushPromises();
+    expect((scrolled.mock.contexts as Element[]).map((el) => el.getAttribute('data-testid'))).toEqual(['demo-settings-save-error']);
+    scrolled.mockRestore();
+  });
 });
