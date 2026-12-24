@@ -116,6 +116,7 @@ export type { Surface, SurfaceState, SurfaceWindow } from './surface';
 export { bindTabbar, syncTabbarOverflow, tabbarOverflow } from './tabbar';
 export type { ShellTab, TabbarOverflow } from './tabbar';
 export { bindTabbarPeek } from './tabbar-peek';
+export { useBarFolded } from './bar-folded';
 export { useNarrowPage } from './narrow-page';
 export { useTopbarMenu } from './topbar-menu';
 export type { TopbarMenu } from './topbar-menu';
