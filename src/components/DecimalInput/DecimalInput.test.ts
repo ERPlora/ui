@@ -187,6 +187,7 @@ describe('DecimalInput: `thousands`, a figure that can be large (a surface, a st
   it('without it, a single mark is always the decimal one', async () => {
     const s = await setup({ showError: true }, 'es');
     await s.type('1.250');
+    expect(s.errorText()).toBeUndefined();
     await s.leave();
     expect([s.model.value, s.errorText()]).toEqual(['1,25', undefined]);
   });
