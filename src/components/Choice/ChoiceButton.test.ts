@@ -31,9 +31,13 @@ describe('ChoiceButton', () => {
     expect(clicks).toBe(1);
   });
 
-  it('breaks a word too long for its column at a syllable, with a hyphen, never at any letter', () => {
-    // «Transferencia» in three columns on a phone read «Transferenci / a».
-    expect(scopedRule(source, '.choice-button')).toContain('hyphens: auto;');
+  it('keeps each word whole, never broken at a letter nor at a syllable: its group gives it the room of its longest word', () => {
+    // «Transferencia» in three columns on a phone read «Transferenci / a»: `hyphens: auto` breaks a word at a syllable
+    // only where the browser has the dictionary of the page's language, and Chrome without it breaks it at any letter.
+    const rule = scopedRule(source, '.choice-button') ?? '';
+    expect(rule).toContain('overflow-wrap: normal;');
+    expect(rule).toContain('word-break: normal;');
+    expect(rule).not.toMatch(/hyphens|min-width/);
   });
 
   it('tells the form around it that something changed, as a typed field does', async () => {
