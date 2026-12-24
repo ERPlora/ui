@@ -69,16 +69,15 @@ describe('SupportChat', () => {
 
   it('on the clock of the zone it is given, the days and the hours are that clock\'s; without one, the device\'s', async () => {
     vi.setSystemTime(new Date('2026-12-25T10:00:00Z'));
-    const late = { ...message('late', 1), created_at: '2026-12-24T23:30:00Z' };
-    const wrapper = chat({ messages: [late], timeZone: 'America/Los_Angeles' });
-    expect(wrapper.findAll(id('day')).map((day) => day.text())).toEqual(['Ayer']);
-    expect(wrapper.get(id('message')).get('time').text()).toBe('15:30');
+    const sent = ['2026-12-24T22:30:00Z', '2026-12-24T23:30:00Z'].map((created_at, at) => ({ ...message(`m${at}`, 1), created_at }));
+    const wrapper = chat({ messages: sent, timeZone: 'America/Los_Angeles' });
+    const said = () => ({ days: wrapper.findAll(id('day')).map((day) => day.text()), hours: wrapper.findAll('time').map((time) => time.text()) });
+    expect(said()).toEqual({ days: ['Ayer'], hours: ['14:30', '15:30'] });
     await wrapper.setProps({ timeZone: 'Europe/Madrid' });
-    expect(wrapper.findAll(id('day')).map((day) => day.text())).toEqual(['Hoy']);
-    expect(wrapper.get(id('message')).get('time').text()).toBe('0:30');
+    expect(said()).toEqual({ days: ['Ayer', 'Hoy'], hours: ['23:30', '0:30'] });
     await wrapper.setProps({ timeZone: undefined });
-    const device = new Date(late.created_at);
-    expect(wrapper.get(id('message')).get('time').text()).toBe(`${device.getHours()}:${String(device.getMinutes()).padStart(2, '0')}`);
+    const device = new Date(sent[1].created_at);
+    expect(said().hours[1]).toBe(`${device.getHours()}:${String(device.getMinutes()).padStart(2, '0')}`);
   });
 
   it('is a log that tells what arrives and is read with the keyboard', async () => {

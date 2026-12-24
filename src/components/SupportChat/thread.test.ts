@@ -86,6 +86,13 @@ describe('on the clock of a time zone', () => {
     expect(dayLabel(new Date(LATE), later, { ...words, timeZone: 'America/Los_Angeles' })).toBe('24 de diciembre de 2026');
   });
 
+  it('today is the day of the zone wherever the device is: a day apart at each end of the world', () => {
+    const now = new Date('2026-12-25T11:00:00Z');
+    const sent = new Date('2026-12-25T10:30:00Z');
+    expect(dayLabel(sent, now, { ...words, timeZone: 'Pacific/Kiritimati' })).toBe('Hoy');
+    expect(dayLabel(sent, now, { ...words, timeZone: 'Pacific/Pago_Pago' })).toBe('Ayer');
+  });
+
   it('yesterday in the zone crosses the month', () => {
     const lastOfNovember = new Date('2026-11-30T23:30:00Z');
     const now = new Date('2026-12-02T09:00:00Z');
