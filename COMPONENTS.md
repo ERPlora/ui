@@ -45,8 +45,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   `ChoiceButton`
 - elegir un día / una hora / un día y una hora juntos → `DateField` / `TimeField` / `DateTimeField`
 - decir cuándo abre y cuándo cierra un negocio, un tramo tras otro → `OpenHours`
-- enseñar un importe, una fecha, una hora del reloj o una cantidad (con su unidad) → `formatMoney`, `formatDateTime`,
-  `formatTimeOfDay`, `formatQuantity` (`quantityWithUnit`)
+- enseñar un importe, una fecha, una hora del reloj, una zona horaria o una cantidad (con su unidad) → `formatMoney`,
+  `formatDateTime`, `formatTimeOfDay`, `formatTimeZone`, `formatQuantity` (`quantityWithUnit`)
 - decir que no hay datos → `EmptyState`
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
@@ -454,12 +454,12 @@ ayuda, que se lee como la de uno encendido (`src/shell/theme/polish.css`).
 
 ## Cifras, importes y fechas
 
-### `formatMoney`, `formatDateTime`, `formatTimeOfDay`, `formatQuantity`, `quantityWithUnit`, `orderTicketQuantity`, `decimalMark`, `dayIn`, `dayBefore`
-`import { formatMoney, formatDateTime, formatTimeOfDay, formatQuantity, quantityWithUnit, orderTicketQuantity, decimalMark, dayIn, dayBefore } from '@erplora/ui/components'`
-- **Para qué sirve:** la única forma de enseñar un importe (la unidad menor del servidor, en la moneda del negocio y con los miles siempre agrupados), una fecha y hora, una hora del reloj («6:00 PM», «18:00», la misma que `formatDateTime` escribe tras la fecha) o una cantidad, en el idioma de la persona.
+### `formatMoney`, `formatDateTime`, `formatTimeOfDay`, `formatTimeZone`, `formatQuantity`, `quantityWithUnit`, `orderTicketQuantity`, `decimalMark`, `dayIn`, `dayBefore`
+`import { formatMoney, formatDateTime, formatTimeOfDay, formatTimeZone, formatQuantity, quantityWithUnit, orderTicketQuantity, decimalMark, dayIn, dayBefore } from '@erplora/ui/components'`
+- **Para qué sirve:** la única forma de enseñar un importe (la unidad menor del servidor, en la moneda del negocio y con los miles siempre agrupados), una fecha y hora, una hora del reloj («6:00 PM», «18:00», la misma que `formatDateTime` escribe tras la fecha), una zona horaria (con el nombre con que se elige en erplora.com, «Canarias (hora de Europa occidental)») o una cantidad, en el idioma de la persona.
 - **Úsalo cuando** cualquier cifra, fecha o importe se pinta en una celda, una ficha o un resumen.
 - **No lo uses cuando** se escribe el importe → `MoneyInput`; nunca `Intl` ni `toFixed` a mano en una página.
-- **API:** `formatMoney(minor, locale, money?)` (sin `money`, un guion), `formatDateTime(value, locale?, options?)` (`timeZone`, la zona del negocio; `only`: `'time'`, la hora sola de un instante cuyo día ya dice la pantalla, «21:30»; `'day'`, el día solo, «30 nov 2026», y `'shortDay'`, en cifras, «30/11/26»; un día sin hora, `AAAA-MM-DD`, es el mismo en cualquier zona), `formatTimeOfDay(time, locale)` (`HH:MM` o `HH:MM:SS`; lo que no es una hora, tal cual; la misma que enseña un `TimeField`), `isoTime(value)` (el `HH:MM` de una hora del servidor, para un `TimeField`), `formatQuantity(quantity, locale)`, `quantityWithUnit(quantity, unit, locale)` (la cantidad con su unidad, «0,532 kg»; una de unidades, `ud`, sin unidad), `orderTicketQuantity(quantity, unit, locale)` (la cantidad delante de un plato en una comanda: «2×» en unidades, «0,35 kg» al peso), `decimalMark(locale)`. Para agrupar o comparar por días, no para enseñar: `dayIn(at, timeZone?)` (el día, `AAAA-MM-DD`, en que cae un instante en el reloj de la zona; sin ella, el del aparato) y `dayBefore(day)` (el día anterior en el calendario, sin que lo mueva un cambio de hora).
+- **API:** `formatMoney(minor, locale, money?)` (sin `money`, un guion), `formatDateTime(value, locale?, options?)` (`timeZone`, la zona del negocio; `only`: `'time'`, la hora sola de un instante cuyo día ya dice la pantalla, «21:30»; `'day'`, el día solo, «30 nov 2026», y `'shortDay'`, en cifras, «30/11/26»; un día sin hora, `AAAA-MM-DD`, es el mismo en cualquier zona), `formatTimeOfDay(time, locale)` (`HH:MM` o `HH:MM:SS`; lo que no es una hora, tal cual; la misma que enseña un `TimeField`), `isoTime(value)` (el `HH:MM` de una hora del servidor, para un `TimeField`), `formatTimeZone(zone, locale, at?)` (la zona por su ciudad en el idioma de la persona, de CLDR, y el nombre de su hora, el mismo todo el año: «Madrid (hora de Europa central)»; donde CLDR no da a la ciudad un nombre propio, el final de la zona, «New York»; `at` solo elige el nombre en una zona que ha tenido varios; lo que no es una zona, tal cual), `formatQuantity(quantity, locale)`, `quantityWithUnit(quantity, unit, locale)` (la cantidad con su unidad, «0,532 kg»; una de unidades, `ud`, sin unidad), `orderTicketQuantity(quantity, unit, locale)` (la cantidad delante de un plato en una comanda: «2×» en unidades, «0,35 kg» al peso), `decimalMark(locale)`. Para agrupar o comparar por días, no para enseñar: `dayIn(at, timeZone?)` (el día, `AAAA-MM-DD`, en que cae un instante en el reloj de la zona; sin ella, el del aparato) y `dayBefore(day)` (el día anterior en el calendario, sin que lo mueva un cambio de hora).
 - **Ionic:** ninguno.
 
 ### `UsageMeter`
