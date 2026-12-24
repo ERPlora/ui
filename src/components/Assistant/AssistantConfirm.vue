@@ -142,6 +142,7 @@ function decide(accepted: boolean, stop = false): void {
 <style scoped>
 .assistant-confirm-text {
   margin: 0 0 8px;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .assistant-confirm-swatch {
@@ -172,6 +173,7 @@ function decide(accepted: boolean, stop = false): void {
   list-style: none;
   font-size: 0.9rem;
   line-height: 1.45;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 </style>
