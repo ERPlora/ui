@@ -1,6 +1,8 @@
 // Two short notes made with Web Audio, so there is no sound file to fetch (the CSP allows nothing from the network). One
 // AudioContext per Chime, because browsers cap how many a page opens. Every path is non-fatal: a screen that stops
 // working because the browser would not give it a speaker is far worse than a silent one.
+// Safari on the iPhone starts the audio only when it is asked to inside a touch or a key, and an earlier touch does not
+// count: the audio is opened and started at the page's first gesture, so a ring that comes later sounds when it comes.
 
 const TONE_SECONDS = 0.12;
 const GAP_SECONDS = 0.03;
@@ -51,6 +53,10 @@ export class Chime {
   private waitingForGesture = false;
   private queued?: Ring;
 
+  constructor() {
+    this.awaitGesture();
+  }
+
   play(options: ChimeOptions): void {
     const context = this.audio();
     if (!context) return;
@@ -62,7 +68,7 @@ export class Chime {
     // Until the page gets a gesture the browser leaves the resume unanswered, so the gesture is awaited right away.
     // When it starts, every unanswered resume is answered at once: only the last ring sounds, not a pile of them.
     this.queued = ring;
-    this.awaitGesture(context);
+    this.awaitGesture();
     context
       .resume()
       .then(() => this.ringQueued(context))
@@ -83,13 +89,13 @@ export class Chime {
     return this.context;
   }
 
-  private awaitGesture(context: AudioContext): void {
+  private awaitGesture(): void {
     if (this.waitingForGesture) return;
     this.waitingForGesture = true;
     const start = () => {
       this.waitingForGesture = false;
       GESTURES.forEach((gesture) => document.removeEventListener(gesture, start));
-      context.resume().catch(reportNoStart);
+      this.audio()?.resume().catch(reportNoStart);
     };
     GESTURES.forEach((gesture) => document.addEventListener(gesture, start));
   }
