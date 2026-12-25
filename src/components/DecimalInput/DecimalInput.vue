@@ -13,7 +13,7 @@ import { useI18n } from 'vue-i18n';
 import { useComponentLocale } from '../locale';
 import SignToggle from '../SignToggle/SignToggle.vue';
 import { decimalFieldText, readDecimal } from './decimal';
-import { readFigure } from './figure';
+import { readFigure, twoWaysText } from './figure';
 import en from './locales/en.json';
 import es from './locales/es.json';
 
@@ -56,13 +56,7 @@ const locale = useComponentLocale();
 const left = ref(false);
 
 /** Both readings of a figure that reads two ways, each written as the field reads it back; `''` for any other. */
-const twoWays = computed(() => {
-  if (!props.thousands) return '';
-  const read = readFigure(text.value, locale.value);
-  if (read.ok || read.reason !== 'two_ways') return '';
-  const [grouped, decimal] = [read.grouped, read.decimal].map((reading) => decimalFieldText(reading, locale.value));
-  return t('decimalInput.twoWays', { typed: text.value.trim(), grouped, decimal });
-});
+const twoWays = computed(() => (props.thousands ? twoWaysText(text.value, locale.value) : ''));
 const message = computed(() => props.errorText || ((left.value || props.showError) && twoWays.value) || undefined);
 
 function onInput(value: string | number | null | undefined): void {
