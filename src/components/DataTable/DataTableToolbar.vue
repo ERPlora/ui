@@ -265,8 +265,9 @@ onUpdated(nameSearchBox);
 /* One clear cross: Chromium's native cancel button of `type=search` hidden. Alone in its rule. */
 .data-table__search :deep(input::-webkit-search-cancel-button) { -webkit-appearance: none; appearance: none; display: none; }
 /* The example text ends in «…» where the box is short of it (otherwise, at 820px it is cut with no sign,
-   measured in Chromium). */
-.data-table__search :deep(.searchbar-input) { text-overflow: ellipsis; }
+   measured in Chromium). At 16 px, as every other field, not Ionic's 17: a 360 px phone with the interface at 120 %
+   leaves its hint 204 px. */
+.data-table__search :deep(.searchbar-input) { text-overflow: ellipsis; font-size: 16px; }
 
 /* The toolbar's main buttons («Add», `primaryAction`): filled (controls.css), a 44px square icon like the funnel; a
    primary action that keeps its text (`showLabel`) grows to fit it. */

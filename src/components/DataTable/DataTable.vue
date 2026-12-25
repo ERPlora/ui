@@ -557,6 +557,9 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 }
 
 .data-table__bar { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--border-color); background: var(--header-background); }
+/* On a phone narrower than 375 px the toolbar keeps the 8 px of the cells under it: its search box gains the room its
+   hint needs. */
+@media (max-width: 374px) { .data-table__bar { padding-inline: 0.5rem; } }
 
 /* ≥ 834px: while the filters panel is open the surface is a grid of TWO columns (list | 360px panel): the list
    narrows and gives up columns, and nothing is covered (Square Dashboard). */
