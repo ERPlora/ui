@@ -50,6 +50,7 @@ import AppRoot from './App.vue';
 import { stopClicksOnClosingOverlays } from './boot/closing-overlays';
 import { stopGhostClicks } from './boot/ghost-clicks';
 import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
+import { fitTheAppAboveTheKeyboard, isIos } from './boot/keyboard-fit';
 import { giveBackTheKeyboardRoom } from './boot/keyboard-room';
 import { openPopoversWhereTheyFit } from './boot/popover-room';
 import { repaintSelectsWhenTheirWordsChange } from './boot/select-option-text';
@@ -156,7 +157,7 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
     history: options.history,
     home: options.home,
   });
-  app.use(IonicVue, { mode: 'ios', swipeBackEnabled: false }).use(router).use(i18n);
+  app.use(IonicVue, ionicConfig(window)).use(router).use(i18n);
   provideShellConfig(
     {
       homePath: options.homePath,
@@ -187,6 +188,14 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
 
   bootTheme({ contrast: options.contrast });
   return { app, router };
+}
+
+/** Ionic's settings. On an iPhone or an iPad the keyboard covers the page: the app fits above it, and Ionic's guess of
+ *  the keyboard stays out. */
+function ionicConfig(win: Window): { mode: 'ios'; swipeBackEnabled: false; scrollAssist?: false } {
+  const ios = isIos(win);
+  if (ios) fitTheAppAboveTheKeyboard(win);
+  return { mode: 'ios', swipeBackEnabled: false, ...(ios ? { scrollAssist: false as const } : {}) };
 }
 
 /** How every tap and every Ionic overlay of the page behaves, before the first paint. */
