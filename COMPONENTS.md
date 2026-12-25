@@ -1093,7 +1093,9 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   campo de una ventana (decenas de productos) salía al pie de la pantalla, sobre sus botones, y las ocho acciones de una
   cita en una fila baja del teléfono, en una caja con «Editar» solo. `createShell` les da el alto del lado con más
   sitio, como un `<select>` del navegador, y lo que no cabe se desplaza dentro (`src/shell/boot/popover-room.ts`); un
-  menú deja con el borde de la pantalla el margen y la flecha que guarda Ionic. Se quedan como los abre Ionic los que se
+  menú deja con el borde de la pantalla el margen y la flecha que guarda Ionic y, en un ordenador, también la línea que
+  Ionic dibuja alrededor de la lista: sin ella, un menú tan alto como el sitio de encima no cabía allí por esos píxeles
+  y volvía a la franja de abajo. Se quedan como los abre Ionic los que se
   abren hacia otro lado (el QR de instalar, encima de su enlace) y los que fijan su propio alto (la lista del `Combo`).
   La lista que se abre encima de su campo deja 8 px con él, como la del `Combo`, para que se lea su etiqueta
   (`src/shell/theme/polish.css`). La página no pone nada.

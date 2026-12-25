@@ -34,6 +34,14 @@ function menu(event: unknown, props: Record<string, unknown> = {}): HTMLElement 
   return popover;
 }
 
+/** `popover` on a desktop, where Ionic draws a line around its list (`popover-desktop`), past the list's own height. */
+function onADesktop(popover: HTMLElement, line = '1px'): HTMLElement {
+  const content = popover.attachShadow({ mode: 'open' }).appendChild(document.createElement('div'));
+  content.className = 'popover-content';
+  content.style.border = `${line} solid`;
+  return popover;
+}
+
 /** Ionic about to present `popover`: it measures the list right after this event, to place it. */
 const aboutToPresent = (popover: Element) =>
   popover.dispatchEvent(new CustomEvent('ionPopoverWillPresent', { bubbles: true, composed: true }));
@@ -123,6 +131,23 @@ describe('openPopoversWhereTheyFit', () => {
     aboutToPresent(popover);
 
     expect(highestHeight(popover)).toBe('561px');
+  });
+
+  it('leaves room on a desktop for the line Ionic draws around a menu, so a menu low on the screen still opens over its button', () => {
+    const popover = onADesktop(menu({ target: button(600, 644) }));
+
+    aboutToPresent(popover);
+
+    expect(highestHeight(popover)).toBe('558px');
+  });
+
+  it('leaves room for the line around a list on a desktop too, even when it is thinner than a pixel', () => {
+    const products = field(600, 656);
+    const popover = onADesktop(selectPopover({ target: products, detail: { ionShadowTarget: products } }), '0.5px');
+
+    aboutToPresent(popover);
+
+    expect(highestHeight(popover)).toBe('567px');
   });
 
   it('writes the room of a menu in the page pixels of the interface size', () => {
