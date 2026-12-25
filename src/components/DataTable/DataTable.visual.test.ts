@@ -492,8 +492,8 @@ describe('nothing of the table is cut off (measured in Chromium)', () => {
 
   it('the search box’s example text ends in «…» where the box is short of it; its widths stay', () => {
     // A crowded desktop row shrinks the box to its 12rem minimum: without the ellipsis an example text longer than
-    // that is cut with no sign (measured in Chromium).
-    expect(rule('.data-table__search :deep(.searchbar-input)')).toBe('text-overflow: ellipsis;');
+    // that is cut with no sign (measured in Chromium). At 16 px, as every other field (DataTableToolbar.vue says why).
+    expect(rule('.data-table__search :deep(.searchbar-input)')).toBe('text-overflow: ellipsis; font-size: 16px;');
     // The base rule by its text, as the rest of the search's rules.
     expect(STYLE).toContain('.data-table__search { flex: 0 1 22rem; min-width: 12rem; max-width: 24rem; }');
   });
