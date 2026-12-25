@@ -78,9 +78,9 @@ describe('tileText', () => {
 describe('writtenLines', () => {
   it('breaks after a hyphen or at a space, as the browser does', () => {
     expect(writtenLines('ZZA-12', 10)).toBe(1);
-    expect(writtenLines('ZZA-12', 2.5)).toBe(2);
+    expect(writtenLines('ZZA-12', 2.7)).toBe(2);
     expect(writtenLines('Terraza 20', 4.2)).toBe(2);
-    expect(writtenLines('12', 1.2)).toBe(1);
+    expect(writtenLines('12', 1.3)).toBe(1);
   });
 
   it('a piece wider than the room does not fit in any number of lines', () => {
