@@ -70,6 +70,20 @@ describe('repaintSelectsWhenTheirWordsChange', () => {
     expect([...select.childNodes]).toEqual(children);
   });
 
+  it('a select whose name reads the same in both languages still says its chosen option in the new one', async () => {
+    release = repaintSelectsWhenTheirWordsChange(document);
+    const messages = {
+      en: { zoom: 'Zoom', updated: 'Last touched' },
+      es: { zoom: 'Zoom', updated: 'Últimas tocadas primero' },
+    };
+    const i18n = createShellI18n({ locale: 'es', messages });
+    const select = await mountSelect(i18n, 'zoom', [['updated', 'updated']], 'Últimas tocadas primero');
+
+    i18n.global.locale.value = 'en';
+    await expect.poll(() => shownText(select)).toBe('Last touched');
+    expect(heardName(select)).toBe('Zoom, Last touched');
+  });
+
   it('a select is heard by its name in the new language when the language changes on the fly, in both directions', async () => {
     release = repaintSelectsWhenTheirWordsChange(document);
     const { i18n, select } = await mountOrder('es', 'Últimas tocadas primero');
