@@ -17,7 +17,7 @@
 // `-filters-count`, `-filters-panel`, `-filter-<name>` (a range: `-filter-<key>_from`, `-filter-<key>_to`; a lookup
 // adds `-chosen`, `-clear`, `-search`, `-option`, `-empty`, `-error`, `-field-error`), `-filters-apply`,
 // `-filters-close`, `-download`, `-download-<xlsx|pdf|csv>`, `-import`, `-import-file`, `-list-actions`…
-import { computed, ref } from 'vue';
+import { computed, provide, ref } from 'vue';
 
 import { FileDropOverlay, useFileDrop } from '../FileDrop';
 import DataTableColumnsModal from './DataTableColumnsModal.vue';
@@ -32,6 +32,7 @@ import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
 import { type DataTableListTools, filtersOfTheList, toolCount } from './listTools';
 import { filterKeys, filterRows, rowKeyOf, searchRows } from './model';
+import { NAME_SYLLABLES } from './nameSyllables';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
 import { actionsCellWidths, listRowActions } from './rowActions';
 import type { TableQueryState } from './routeQuery';
@@ -224,6 +225,7 @@ const { fit, actionsPx, actionsFolded, nameWordBreaks, widths, tight } = useColu
       ? actionsCellWidths(props.actions, pager.value.visible, { maxInline: props.maxInlineActions, extraButtons: slots['row-actions'] ? 1 : 0 })
       : null,
 });
+provide(NAME_SYLLABLES, nameWordBreaks);
 const byKey = computed(() => new Map(painted.value.map((column) => [column.key, column])));
 const shownColumns = computed(() => fit.value.shown.flatMap((key) => byKey.value.get(key) ?? []));
 const hiddenColumns = computed(() => fit.value.hidden.flatMap((key) => byKey.value.get(key) ?? []));
@@ -281,7 +283,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
 <template>
   <div
     ref="root"
-    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter, 'data-table--name-hyphens': nameWordBreaks }]"
+    :class="['data-table', { 'data-table--fill': fill, 'data-table--content-after': contentAfter }]"
   >
     <FileDropOverlay
       v-if="dropping"

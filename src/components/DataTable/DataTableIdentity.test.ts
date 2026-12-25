@@ -25,8 +25,8 @@ describe('DataTableIdentity', () => {
     expect(wrapper.find('.data-table__identity-title').text()).toBe('A longer name');
   });
 
-  it('breaks a word of the name at a syllable, with a hyphen, only while the table says one does not fit', () => {
-    expect(scopedRule(identitySource, ':global(.data-table--name-hyphens .data-table__identity-title)')).toBe('hyphens: auto;');
+  it('never leaves the syllables of the name to the browser, which breaks a word at any letter where it has no dictionary', () => {
+    expect(identitySource).not.toMatch(/hyphens:\s*auto/);
     expect(scopedRule(identitySource, '.data-table__identity-title')).not.toContain('hyphens');
   });
 

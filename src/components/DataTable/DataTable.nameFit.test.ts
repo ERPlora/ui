@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearLayout, columnHeaders, layOutBox } from '../../testing/dataTable';
 import { clearPage, mountTable, settle } from './__tests__/harness';
+import { syllablesOf } from './nameSyllables';
 
 const EDIT_AND_MORE = [
   { id: 'edit', label: 'Edit', icon: 'create-outline' },
@@ -35,7 +36,7 @@ const NAME_SLOT = { name: '<template #name="{ value, row }"><strong>{{ value }}<
 beforeEach(() => {
   // happy-dom lays nothing out: a run of text is 8px a character.
   vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
-    return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    return [{ width: this.toString().replaceAll('\u00AD', '').length * 8 }] as unknown as DOMRectList;
   });
 });
 
@@ -45,8 +46,8 @@ afterEach(() => {
   clearPage();
 });
 
-async function painted(props: Record<string, unknown>, slots: Record<string, string> = {}) {
-  const t = mountTable({ actions: EDIT_AND_MORE, ...props }, { attachTo: document.body, slots });
+async function painted(props: Record<string, unknown>, slots: Record<string, string> = {}, locale: 'en' | 'es' = 'en') {
+  const t = mountTable({ actions: EDIT_AND_MORE, ...props }, { attachTo: document.body, slots, locale });
   await settle();
   await settle();
   return t;
@@ -56,10 +57,19 @@ async function shown(props: Record<string, unknown>, slots: Record<string, strin
   return columnHeaders(await painted(props, slots));
 }
 
-/** Whether the table tells its names to break a word that does not fit at a syllable, with a hyphen. */
+const SOFT_HYPHEN = '\u00AD';
+
+/** The names as the table paints them, once the syllables of their language have loaded: where a word does not fit,
+ *  with a soft hyphen at each syllable, the only place a browser breaks it, with a hyphen, dictionary or not. */
+async function namesPainted(rows: ReturnType<typeof product>[], locale: 'en' | 'es' = 'en'): Promise<string[]> {
+  const t = await painted({ rows, columns: PRODUCTS }, {}, locale);
+  await syllablesOf(locale);
+  await settle();
+  return t.findAll('.data-table__identity-title').map((title) => title.text());
+}
+
 async function hyphenates(rows: ReturnType<typeof product>[]): Promise<boolean> {
-  const t = await painted({ rows, columns: PRODUCTS });
-  return t.classes().includes('data-table--name-hyphens');
+  return (await namesPainted(rows)).some((name) => name.includes(SOFT_HYPHEN));
 }
 
 describe('the name beside the data columns', () => {
@@ -118,6 +128,16 @@ describe('the name beside the data columns', () => {
     expect(await hyphenates(['Agua mineral', 'Supercalifragilísticoespialidoso'].map(product))).toBe(true);
     clearPage();
     expect(await hyphenates(['Croissant', 'IMG_20261209_204133_ticket.jpg'].map(product))).toBe(true);
+  });
+
+  it('the syllables are those of the page\'s language, in any browser: a Spanish name breaks as Spanish does', async () => {
+    layOutBox(356, 390);
+    // The 32 characters of the first are 256px: beside the stock it does not fit, and every name gets its syllables.
+    const names = await namesPainted(['Supercalifragilísticoespialidoso', 'Distribuciones Hosteleras del Mediterráneo SA'].map(product), 'es');
+    expect(names).toEqual([
+      ['Su', 'per', 'ca', 'li', 'fra', 'gi', 'lís', 'ti', 'coes', 'pia', 'li', 'do', 'so'].join(SOFT_HYPHEN),
+      ['Dis', 'tri', 'bu', 'cio', 'nes Hos', 'te', 'le', 'ras del Me', 'di', 'te', 'rrá', 'neo SA'].join(SOFT_HYPHEN),
+    ]);
   });
 
   it('a name whose words fit, or fit once a less important column leaves, wraps between words without hyphens', async () => {
