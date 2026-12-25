@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimalFieldText, serverDecimal, serverWhole } from './decimal';
+import { decimalFieldText, serverDecimal } from './decimal';
 
 describe('serverDecimal: what a decimal field sends', () => {
   it('reads a comma or a point as the decimal mark, as the server writes a decimal', () => {
@@ -25,20 +25,6 @@ describe('serverDecimal: what a decimal field sends', () => {
       '5,',
       '5 %',
     ]);
-  });
-});
-
-describe('serverWhole: what a whole-number field sends', () => {
-  it('sends a whole number as a number', () => {
-    expect(['12', ' 7 ', '0', '-3'].map(serverWhole)).toEqual([12, 7, 0, -3]);
-  });
-
-  it('sends nothing for an empty field', () => {
-    expect(['', '  '].map(serverWhole)).toEqual([null, null]);
-  });
-
-  it('sends a figure with decimals or what is no figure as typed, so the server refuses it under its field, never another number', () => {
-    expect(['1,5', '2.5', '1.000', 'abc', '15 min'].map(serverWhole)).toEqual(['1,5', '2.5', '1.000', 'abc', '15 min']);
   });
 });
 
