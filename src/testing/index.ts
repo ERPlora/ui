@@ -2,7 +2,7 @@
 // only (they read the disk): import them from tests, never from app code.
 export { bareIonIcons, unnamedButtons, unnamedIcons, untitledIconButtons } from './a11y';
 export { ionicButtons, staleIonicAria } from './ionicAria';
-export type { StaleIonicAria } from './ionicAria';
+export type { IonicButton, StaleIonicAria } from './ionicAria';
 export { offBrandBlues } from './brandBlues';
 export type { BrandBluesResult, OffBrandBlue } from './brandBlues';
 export { nameElementClasses } from './elementNames';
@@ -20,3 +20,5 @@ export {
   waitForMail,
 } from './mail';
 export type { Mail, MailQuery } from './mail';
+export { paleWarningInks } from './warningInk';
+export type { PaleWarningInk, PaleWarningInksResult } from './warningInk';

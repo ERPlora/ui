@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A notice that stays in the flow of the content, which Ionic lacks: ion-toast and ion-alert are ephemeral or modal.
-// The `actions` slot sits to the right of the text and drops below it on a phone.
+// The `actions` slot sits to the right of the text and drops below it when the notice is narrow (on a phone, beside the
+// assistant docked on a tablet).
 import { IonIcon } from '@ionic/vue';
 import { Comment, computed, Fragment, onMounted, onUpdated, Text, useTemplateRef, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -150,6 +151,7 @@ function dismiss(): void {
   scroll-margin-block: var(--ion-padding, 16px);
   font-family: var(--font);
   box-sizing: border-box;
+  container: inline-feedback / inline-size;
 }
 .inline-feedback[hidden] { display: none; }
 
@@ -255,7 +257,7 @@ function dismiss(): void {
 .close:focus-visible { outline: 2px solid var(--tone-text); outline-offset: -2px; }
 .close:active { transform: scale(var(--ep-press-scale, 0.97)); }
 
-@media (max-width: 640px) {
+@container inline-feedback (max-width: 40rem) {
   .row { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
   .actions { margin: 0 0 -0.5rem -0.75rem; }
 }

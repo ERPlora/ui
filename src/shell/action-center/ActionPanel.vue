@@ -188,7 +188,7 @@ function onDidDismiss(): void {
 </template>
 
 <style scoped>
-.action-panel { --background: transparent; --backdrop-opacity: 0.12; }
+.action-panel { --background: transparent; --ion-backdrop-opacity: 0.12; }
 .action-panel::part(content) {
   position: absolute;
   top: calc(var(--ion-safe-area-top, 0px) + 72px);

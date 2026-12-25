@@ -56,13 +56,23 @@ const routeTab = computed(
 const activeTab = computed(() => routeTab.value ?? tab.value ?? visibleTabs.value[0]?.id);
 const section = computed(() => visibleTabs.value.find((item) => item.id === activeTab.value)?.label);
 
+/** Whether the router got to `to`: a guard that keeps the screen («Keep editing») answers with a failure, and a screen
+ *  whose file never arrived throws, which the shell's router has already told the person (`view-load.ts`). */
+async function reaches(to: string): Promise<boolean> {
+  try {
+    return !(await router.replace(to));
+  } catch {
+    return false;
+  }
+}
+
 async function onTabChange(event: CustomEvent<{ value?: string | number }>): Promise<void> {
   const id = String(event.detail.value ?? '');
   const target = visibleTabs.value.find((item) => item.id === id);
   if (!target || id === activeTab.value) return;
-  // The segment checks the touched tab itself. When a guard keeps the screen («Keep editing») it goes back to the
-  // screen's tab: left on the touched one, a second tap would not even reach us.
-  if (target.to && (await router.replace(target.to))) {
+  // The segment checks the touched tab itself. When the screen stays, it goes back to the screen's tab: left on the
+  // touched one, a second tap would not even reach us.
+  if (target.to && !(await reaches(target.to))) {
     (event.target as HTMLElement & { value?: string }).value = activeTab.value;
     return;
   }

@@ -429,7 +429,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
   margin-top: 2px;
 }
 .assistant-notice :deep(ion-icon) {
-  color: var(--ion-color-warning-shade, #b07d00);
+  color: var(--ep-warning-text);
 }
 .assistant-upgrade {
   display: inline-flex;

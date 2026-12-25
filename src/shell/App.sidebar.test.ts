@@ -6,6 +6,7 @@ import HubIcon from './HubIcon.vue';
 import { useSession } from './session';
 import type { ShellConfig } from './shell-config';
 import { railCollapsed, type ShellSidebar, type ShellSidebarItem } from './sidebar';
+import { createShellI18n } from './i18n';
 import SidebarInstallQr from './SidebarInstallQr.vue';
 import { type El, me, mountApp, openApp, router, session } from './__tests__/app-shell';
 
@@ -66,6 +67,36 @@ describe("App: the hub's sidebar (createShell({ sidebar }))", () => {
         .map((label) => label.element.innerHTML.trim());
     expect(labels('en')).toEqual(['Home', 'Employees', 'Settings']);
     expect(labels('es')).toEqual(['Inicio', 'Empleados', 'Ajustes']);
+  });
+
+  /** The name of each entry as a screen reader hears it: the one on the link Ionic draws inside the `ion-item`. */
+  const heard = (wrapper: ReturnType<typeof mountApp>) =>
+    wrapper.findAll('ion-item.nav-item').map((item) => item.element.shadowRoot?.querySelector('.item-native')?.getAttribute('aria-label'));
+
+  // The rail shows only the icons, so the name is all a screen reader has; Ionic hands it to its inner button once.
+  it('a screen reader hears every entry in the new language when the language changes without reloading', async () => {
+    const i18n = createShellI18n({ locale: 'es' });
+    const wrapper = mountApp(undefined, { config: HUB, i18n, attachTo: document.body });
+    await vi.waitFor(() => expect(heard(wrapper)).toEqual(['Inicio', 'Empleados', 'Ajustes']));
+
+    i18n.global.locale.value = 'en';
+    await vi.waitFor(() => expect(heard(wrapper)).toEqual(['Home', 'Employees', 'Settings']));
+    i18n.global.locale.value = 'es';
+    await vi.waitFor(() => expect(heard(wrapper)).toEqual(['Inicio', 'Empleados', 'Ajustes']));
+    wrapper.unmount();
+  });
+
+  it('the SaaS menu too, whose names the server sends again in the new language', async () => {
+    const wrapper = mountApp(undefined, { config: { homePath: '/' }, attachTo: document.body });
+    await vi.waitFor(() => expect(heard(wrapper)).toEqual(['Items', 'Stats', 'Settings']));
+
+    const spanish = me().menu.map((section) => ({
+      ...section,
+      items: section.items.map((item) => ({ ...item, label: { Items: 'Artículos', Stats: 'Cifras', Settings: 'Ajustes' }[item.label] ?? '' })),
+    }));
+    session.value = me({ menu: spanish, language: 'es' });
+    await vi.waitFor(() => expect(heard(wrapper)).toEqual(['Artículos', 'Cifras', 'Ajustes']));
+    wrapper.unmount();
   });
 
   // Without a name of its own, Ionic 8 names the menu's navigation landmark «menu» in every language:

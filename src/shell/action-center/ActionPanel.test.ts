@@ -234,6 +234,7 @@ describe('ActionPanel', () => {
     expect(css).toContain('@media (max-width: 599px)');
     expect(css).toContain('var(--ion-safe-area-top, 0px)');
     expect(css).toContain('var(--ion-safe-area-bottom, 0px)');
-    expect(declaration(css, '.action-panel', '--backdrop-opacity')).toBe('0.12');
+    // Said with the token Ionic's backdrop reads, so it holds alone and over another window.
+    expect(declaration(css, '.action-panel', '--ion-backdrop-opacity')).toBe('0.12');
   });
 });

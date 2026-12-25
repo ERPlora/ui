@@ -167,10 +167,12 @@ describe('tabbar.css (the footer ion-segment as navigation)', () => {
   // A phone's bottom bar shows four or five tabs whole (iOS tab bar, Material's
   // navigation bar). Ionic's iOS segment button brings `min-width: 70px` and 13px of side padding, made
   // for the compact segmented control: five of them need 374px, more than a 375px phone's strip (367px).
-  it('lets a footer tab shrink to the floor (--ep-tabbar-min, 56px) and keeps its label 4px off its edges', () => {
+  // With the interface at 120 % a 360px phone leaves the strip 292px: at 56px, a tab with «Movimientos» or «Presupuestos»
+  // beside four short ones slid the strip with the last tab cut. 48px is the least touch target (Material, WCAG).
+  it('lets a footer tab shrink to the floor (--ep-tabbar-min, 48px) and keeps its label 4px off its edges', () => {
     expect(blocks(tabbar, '.tabbar ion-segment-button')).toHaveLength(1);
     expect(declarations(blocks(tabbar, '.tabbar ion-segment-button')[0]).join('; ')).toBe(
-      ['min-width: var(--ep-tabbar-min, 56px)', '--padding-start: 4px', '--padding-end: 4px'].join('; '),
+      ['min-width: var(--ep-tabbar-min, 48px)', '--padding-start: 4px', '--padding-end: 4px'].join('; '),
     );
   });
 

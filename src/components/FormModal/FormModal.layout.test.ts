@@ -195,27 +195,33 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     expect(margins).toEqual(['16px', '16px', '16px']);
   });
 
-  // Ionic drops the backdrop and the shadow of a modal opened over another one (`ion-modal.modal-default.show-modal
-  // ~ ion-modal.modal-default` in its core.css), a rule made for windows of one size that cover each other. The card is
-  // narrower than a sheet (600px wide on a tablet) and the phone's sheet is only as tall as its fields, so what is behind
-  // would show around it, neither dimmed nor apart. Over another window it keeps both.
+  // Over another window (a sheet, another dialog) the shell's rule speaks (`shell/theme/stacked-modals.css`): Ionic's
+  // core.css drops the backdrop and the shadow of a modal opened over another one, and the shell gives them back. The
+  // card is narrower than a sheet (600px wide on a tablet) and the phone's sheet is only as tall as its fields, so what is
+  // behind would show around it, neither dimmed nor apart. The dialog says its own backdrop, 0.6 in dark, with the token
+  // that Ionic's lone modal and the shell's rule both read, so it holds alone and over another window.
   describe('over another window', () => {
     const IONIC = readFileSync(join(HERE, '../../../node_modules/@ionic/vue/css/core.css'), 'utf8');
+    const STACKED = readFileSync(join(HERE, '../../shell/theme/stacked-modals.css'), 'utf8');
     const SHADOW = '0 18px 50px rgba(17, 24, 39, 0.18)';
 
-    /** `front` presented after an open sheet (none with `alone`), with Ionic's stylesheet and the dialog's, in a window
-     *  `width` px wide. */
+    /** `front` presented after an open sheet (none with `alone`), with the dialog's stylesheet, Ionic's and the shell's
+     *  rule for stacked windows, in a window `width` px wide. */
     async function over(width: number, front: string, dark = false, alone = false) {
       const win = new Window({ width, height: 844 });
       if (dark) win.document.documentElement.classList.add('ion-palette-dark');
       // The dialog's rules first: they must win by what they say, not by coming after Ionic's (the bundle sets the order).
-      win.document.head.innerHTML = `<style>:root { --ep-shadow-modal: ${SHADOW}; }</style><style>${STYLE}</style><style>${IONIC}</style>`;
+      win.document.head.innerHTML = `<style>:root { --ep-shadow-modal: ${SHADOW}; }</style><style>${STYLE}</style><style>${IONIC}</style><style>${STACKED}</style>`;
       win.document.body.innerHTML = `<ion-app>
         ${alone ? '' : '<ion-modal class="ios modal-default show-modal" data-testid="sheet"></ion-modal>'}
         ${front}
       </ion-app>`;
       const style = win.getComputedStyle(win.document.querySelector('[data-testid=front]')!);
-      const read = { backdrop: style.getPropertyValue('--backdrop-opacity'), shadow: style.getPropertyValue('--box-shadow') };
+      const read = {
+        backdrop: style.getPropertyValue('--backdrop-opacity'),
+        own: style.getPropertyValue('--ion-backdrop-opacity'),
+        shadow: style.getPropertyValue('--box-shadow'),
+      };
       await win.happyDOM.close();
       return read;
     }
@@ -238,17 +244,14 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
       expect((await over(1440, dialog('sheet'), true)).backdrop).toBe('0.6');
     });
 
-    // Over a page, Ionic's own 0.4 (set on its shadow root's `:host`, which happy-dom does not apply) is said by the
-    // dialog itself, with the 0.6 of dark: one value per theme for both cases.
-    it('over a page it says Ionic\'s 0.4 itself, and 0.6 in dark', async () => {
-      expect(await over(1440, dialog('sheet'), false, true)).toEqual({ backdrop: '0.4', shadow: SHADOW });
-      expect((await over(1440, dialog('sheet'), true, true)).backdrop).toBe('0.6');
+    // Over a page, Ionic's `:host` (which happy-dom does not apply) reads the token: 0.4 by default, the dialog's 0.6 in dark.
+    it('over a page it keeps its shadow and tells Ionic its 0.6 backdrop in dark', async () => {
+      expect(await over(1440, dialog('sheet'), false, true)).toEqual({ backdrop: '', own: '', shadow: SHADOW });
+      expect((await over(1440, dialog('sheet'), true, true)).own).toBe('0.6');
     });
 
-    it('a window that is not a FormModal keeps Ionic\'s rule: nothing leaks to other modals', async () => {
-      const { backdrop, shadow } = await over(1440, '<ion-modal class="ios modal-default show-modal" data-testid="front"></ion-modal>');
-      expect(backdrop).toBe('0');
-      expect(shadow).toBe('none');
+    it('has no rule of its own for a window over another one: the shell\'s is the only one', () => {
+      expect(STYLE).not.toMatch(/show-modal/);
     });
   });
 

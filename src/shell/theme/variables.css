@@ -89,6 +89,11 @@
   --ion-color-step-700: var(--ion-background-color-step-700);
   --ion-color-step-850: var(--ion-background-color-step-850);
 
+  /* The two steps Ionic writes secondary text with in iOS (the note, the second line of a label, the title of a
+     sheet's actions). Undeclared, they fall back to its own greys, 2.4:1 on white (ionic-greys.contrast.test.ts). */
+  --ion-color-step-350: var(--ep-text-muted);
+  --ion-color-step-400: var(--ep-text-muted);
+
   /* ── Design tokens (--ep-*), read by polish.css and the Vue components of src/components/
      (--ep-shadow-sm is the DataTable frame); a token without a value here is read with the
      component's own fallback. ── */

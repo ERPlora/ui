@@ -4,12 +4,14 @@
 // is in English («5,2» becomes 52, «1,5» becomes 15). `v-model` is the text as typed; the form sends it with
 // `serverDecimal` (or `serverWhole`) and writes a stored decimal back with `decimalFieldText`. On leaving, a figure
 // with decimals is rewritten in the page's decimal mark («7.50» → «7,5»). With `thousands`, a figure that can be large:
-// its thousands are read too, the form reads it with `readFigure`, and one that reads two ways («1.250») says so.
+// its thousands are read too, the form reads it with `readFigure`, and one that reads two ways («1.250») says so. A
+// `signed` figure (a coordinate) has a ± button, because a phone's decimal and number keyboards have no minus.
 import { IonInput } from '@ionic/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useComponentLocale } from '../locale';
+import SignToggle from '../SignToggle/SignToggle.vue';
 import { decimalFieldText, readDecimal } from './decimal';
 import { readFigure } from './figure';
 import en from './locales/en.json';
@@ -31,6 +33,8 @@ const props = withDefaults(
     thousands?: boolean;
     /** A save was tried: a figure that reads two ways says so without leaving the field. */
     showError?: boolean;
+    /** A figure that can be negative (a coordinate): a ± button changes its sign (`<testid>-sign`). */
+    signed?: boolean;
   }>(),
   {
     label: undefined,
@@ -41,6 +45,7 @@ const props = withDefaults(
     whole: false,
     thousands: false,
     showError: false,
+    signed: false,
   },
 );
 const text = defineModel<string>({ required: true });
@@ -96,5 +101,13 @@ function onBlur(): void {
     :class="{ 'ion-invalid': !!message, 'ion-touched': !!message }"
     @update:model-value="onInput"
     @ion-blur="onBlur"
-  />
+  >
+    <SignToggle
+      v-if="signed"
+      v-model="text"
+      :label="t('decimalInput.sign')"
+      :testid="testid && `${testid}-sign`"
+      :disabled="disabled"
+    />
+  </ion-input>
 </template>

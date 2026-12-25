@@ -43,6 +43,9 @@ export function tearDownPanel(): void {
   vi.unstubAllGlobals();
 }
 
+/** A screen that paints its own frame, without the shell's bar (an entry, a PIN). */
+export const FRAMED = '/entry';
+
 export const USAGE: AssistantUsage = { used: 3, limit: 30, resets_at: '2026-11-01T00:00:00Z', demo: false };
 
 interface PanelOptions {
@@ -50,6 +53,8 @@ interface PanelOptions {
   usage?: AssistantUsage | Error;
   session?: typeof OWNER;
   open?: boolean;
+  /** The screen it is mounted on; `FRAMED` paints its own frame, without the shell's bar. */
+  path?: string;
   config?: Partial<AssistantConfig>;
   slots?: Record<string, unknown>;
 }
@@ -66,6 +71,8 @@ export async function panel(options: PanelOptions = {}) {
     locale: 'es',
     session: options.session ?? OWNER,
     routes: ['/settings', '/customer/customers'],
+    framed: [FRAMED],
+    path: options.path,
     slots: options.slots,
   });
   if (options.open ?? true) {

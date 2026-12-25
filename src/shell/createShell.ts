@@ -27,6 +27,8 @@ import '@ionic/vue/css/text-transformation.css';
 import '@ionic/vue/css/flex-utils.css';
 import '@ionic/vue/css/display.css';
 import '@ionic/vue/css/palettes/dark.class.css';
+// After core.css, whose rule for a window opened over another one it replaces.
+import './theme/stacked-modals.css';
 // The optional palettes go after the variables to win the cascade.
 import './theme/print.css';
 import './theme/variables.css';

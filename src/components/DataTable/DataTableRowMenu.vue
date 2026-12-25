@@ -2,6 +2,7 @@
 import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@ionic/vue';
 
 import { ionIconSrc } from '../../shell/icons';
+import { vNativeAria } from '../../shell/native-aria';
 import { actionLabel, toneStyle } from './rowActions';
 import type { DataTableAction } from './types';
 
@@ -46,12 +47,12 @@ function pick(action: DataTableAction<T>): void {
         <ion-item
           v-for="action in actions"
           :key="action.id"
+          v-native-aria="{ 'aria-label': action.ariaLabel?.(row) }"
           :button="true"
           :detail="false"
           :data-testid="hook ? `${hook}-${action.id}` : undefined"
           :disabled="disabled(action, row)"
           :aria-disabled="disabled(action, row) ? 'true' : undefined"
-          :aria-label="action.ariaLabel?.(row)"
           @click="pick(action)"
         >
           <ion-icon
