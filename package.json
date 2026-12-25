@@ -28,6 +28,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-vue": "^6.0.10",
     "cldr-dates-full": "^49.0.0",
+    "hyphen": "^1.14.1",
     "ionicons": "^8.1.0",
     "qrcode": "^1.5.4",
     "tailwindcss": "^4.3.3",
@@ -38,6 +39,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
+    "@types/hyphen": "^1.14.0",
     "@vue/test-utils": "^2.0.0",
     "eslint": "^9.0.0",
     "eslint-plugin-vue": "^10.11.1",
