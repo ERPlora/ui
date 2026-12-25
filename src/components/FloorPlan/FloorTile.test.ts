@@ -149,6 +149,11 @@ describe('FloorTile', () => {
     expect(tile().el.classList.contains('table-tile--editing')).toBe(false);
   });
 
+  it('a finger held on it neither selects its words nor opens what iOS shows over a held touch', () => {
+    expect(rule('.table-tile')).toContain('-webkit-user-select: none');
+    expect(rule('.table-tile')).toContain('-webkit-touch-callout: none');
+  });
+
   it('while picking a destination, an invalid table is dimmed and out of reach, a valid one marked', () => {
     const t = tile(seated({ pickable: false }));
     expect(t.button().attributes('aria-disabled')).toBe('true');
