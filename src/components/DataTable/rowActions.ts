@@ -94,7 +94,6 @@ const DEFAULT_HEX: Record<string, string> = {
   secondary: '#0163aa',
   tertiary: '#6030ff',
   success: '#2dd55b',
-  warning: '#ffc409',
   danger: '#c5000f',
   light: '#f4f5f8',
   medium: '#636469',
@@ -104,12 +103,18 @@ const DEFAULT_HEX: Record<string, string> = {
 /** A theme colour name: lowercase, digits and dashes. Anything else is refused (it goes into CSS). */
 const TONE_NAME = /^[a-z][a-z0-9-]*$/;
 
+/** The colour a tone writes with. The yellow of the warnings does not read as text: it has a text colour of its own. */
+function toneInk(tone: string): string {
+  if (tone === 'warning') return 'var(--ep-warning-text, #7a4f00)';
+  const hex = DEFAULT_HEX[tone];
+  return `var(--ion-color-${tone}${hex ? `, ${hex}` : ''})`;
+}
+
 /** Inline style that paints a control with a theme tone: `clear` for an `ion-button`
  *  `fill="clear"` (its `--color`), `text` for an `ion-icon`/`ion-label` (`color`). Inline, because
  *  the row menu popover is teleported out of the table. `undefined` for an empty or unsafe tone. */
 export function toneStyle(tone: string | undefined, variant: 'clear' | 'text'): string | undefined {
   if (!tone || !TONE_NAME.test(tone)) return undefined;
-  const hex = DEFAULT_HEX[tone];
-  const value = `var(--ion-color-${tone}${hex ? `, ${hex}` : ''})`;
+  const value = toneInk(tone);
   return variant === 'clear' ? `--color: ${value};` : `color: ${value};`;
 }

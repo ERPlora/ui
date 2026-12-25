@@ -1101,6 +1101,12 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   «Exportar» a 320 px). El tema (`src/shell/theme/polish.css`) hace que ninguna sea más estrecha que su nombre: la
   más larga toma lo que necesita y las demás le ceden el sitio; si ni así caben, la tira se desliza de lado. Las que
   caben no se mueven, y una tira solo de iconos (el tema del menú de usuario) conserva sus partes iguales.
+- El texto secundario y el de un aviso se leen (contraste AA) sin que la página ponga nada. Los grises con que Ionic
+  escribe en iOS (un `ion-note`, la segunda línea de un `ion-label`, los días de la semana de un calendario) son los de
+  `--ep-text-muted`, y un `ion-chip`, `ion-text`, `ion-note` o `ion-label` con `color="warning"` escribe con
+  `--ep-warning-text`. El amarillo de los avisos (`--ion-color-warning` y sus tonos) es para fondos y bordes: un texto o
+  un icono propio lleva `--ep-warning-text`. Lo comprueban `src/shell/theme/ionic-greys.contrast.test.ts` y
+  `paleWarningInks` de `@erplora/ui/testing`, que el Hub pasa también a sus hojas.
 - Un botón de acción cuyo icono se entiende solo no lleva texto visible, esté donde esté: ver «Botones de acción».
 - Ningún prefijo `ok-`.
 - Una pieza sube a la librería cuando la necesita una segunda app (o el Hub y el SaaS): `src/components/<Nombre>/`,
