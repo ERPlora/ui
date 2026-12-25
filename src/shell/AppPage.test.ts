@@ -132,6 +132,13 @@ describe('AppPage: section tabbar', () => {
     return mounted;
   }
 
+  /** A finger on the tab `id`: Ionic checks the touched tab itself before it emits ionChange. */
+  async function touch(wrapper: ReturnType<typeof mount>, id: string) {
+    segmentOf(wrapper).value = id;
+    segmentOf(wrapper).dispatchEvent(new CustomEvent('ionChange', { detail: { value: id } }));
+    await flushPromises();
+  }
+
   it('renders no tabbar without tabs, nor with an empty list', () => {
     expect(mountPage().find('ion-footer').exists()).toBe(false);
     expect(mountTabs({ tabs: [] }).wrapper.find('ion-footer').exists()).toBe(false);
@@ -190,20 +197,33 @@ describe('AppPage: section tabbar', () => {
     const { wrapper, router } = await onSecurity();
     const keepEditing = vi.fn(() => false);
     router.beforeEach(keepEditing);
-    // Ionic checks the touched tab itself before it emits ionChange.
-    const touch = async (id: string) => {
-      segmentOf(wrapper).value = id;
-      segmentOf(wrapper).dispatchEvent(new CustomEvent('ionChange', { detail: { value: id } }));
-      await flushPromises();
-    };
 
-    await touch('profile');
+    await touch(wrapper, 'profile');
     expect(router.currentRoute.value.path).toBe('/account/security');
     expect(segmentOf(wrapper).value).toBe('security');
     expect(wrapper.emitted('update:tab')).toBeUndefined();
 
-    await touch('profile');
+    await touch(wrapper, 'profile');
     expect(keepEditing).toHaveBeenCalledTimes(2);
+    expect(segmentOf(wrapper).value).toBe('security');
+  });
+
+  it('a tab whose screen’s file never arrives (no connection) leaves the strip on the screen’s tab, and the next tap tries again', async () => {
+    const { wrapper, router } = await onSecurity();
+    const lostFile = vi.fn(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /ProfilePage.vue')));
+    router.addRoute({ path: '/account/profile', component: lostFile });
+    // The shell's router says it to the person (`view-load.ts`); the strip only has to stay true to the screen.
+    const told = vi.fn();
+    router.onError(told);
+
+    await touch(wrapper, 'profile');
+    expect(router.currentRoute.value.path).toBe('/account/security');
+    expect(segmentOf(wrapper).value).toBe('security');
+    expect(wrapper.emitted('update:tab')).toBeUndefined();
+
+    await touch(wrapper, 'profile');
+    expect(lostFile).toHaveBeenCalledTimes(2);
+    expect(told).toHaveBeenCalledTimes(2);
     expect(segmentOf(wrapper).value).toBe('security');
   });
 
