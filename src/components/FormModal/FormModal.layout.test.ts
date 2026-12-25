@@ -255,6 +255,45 @@ describe('FormModal: layout (CSS, read from the stylesheet or computed in a happ
     });
   });
 
+  // A sheet that opens on what it shows (a dish's description, an order's lines) marks that block `data-autofocus` with
+  // `tabindex="-1"`: the focus lands there so a phone's keyboard stays down and a screen reader starts reading there.
+  // Safari on an iPhone draws its ring around it, and a block nobody presses looks like a field or an error.
+  // happy-dom computes no `outline`, so this asks which rule of the dialog's stylesheet turns the ring off for what has
+  // the focus.
+  describe('the block a sheet opens on', () => {
+    // A style rule, or one grouping others (`@media`).
+    interface Rule {
+      cssRules?: ArrayLike<Rule>;
+      selectorText?: string;
+      style?: { getPropertyValue: (name: string) => string };
+    }
+
+    function ringTurnedOff(markup: string): boolean {
+      const win = new Window({ width: 375, height: 667 });
+      win.document.head.innerHTML = `<style>${STYLE}</style>`;
+      win.document.body.innerHTML = markup;
+      const target = win.document.querySelector('[data-testid=target]') as unknown as HTMLElement;
+      target.focus();
+      expect(win.document.activeElement).toBe(target);
+      const top = [...win.document.styleSheets[0].cssRules] as unknown as Rule[];
+      const rules = top.flatMap((rule) => [rule, ...Array.from(rule.cssRules ?? [])]);
+      return rules.some(
+        (rule) => rule.style?.getPropertyValue('outline-style') === 'none' && !!rule.selectorText && target.matches(rule.selectorText),
+      );
+    }
+    const inDialog = (markup: string): string => `<ion-modal class="ep-form-modal">${markup}</ion-modal>`;
+
+    it('takes the focus without a ring', () => {
+      expect(ringTurnedOff(inDialog('<div data-autofocus tabindex="-1" data-testid="target">About</div>'))).toBe(true);
+    });
+
+    it('a field marked to open on, a button and such a block outside a dialog keep the browser\'s ring', () => {
+      expect(ringTurnedOff(inDialog('<input data-autofocus data-testid="target">'))).toBe(false);
+      expect(ringTurnedOff(inDialog('<button data-testid="target">Add</button>'))).toBe(false);
+      expect(ringTurnedOff('<div data-autofocus tabindex="-1" data-testid="target">About</div>')).toBe(false);
+    });
+  });
+
   it('uses Ionic\'s spacing class and our tokens, never an `ok-*` one', () => {
     expect(sfc).toMatch(/ion-padding/);
     expect(sfc).not.toMatch(/--ok-|\bok-[a-z]/);
