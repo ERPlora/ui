@@ -185,6 +185,7 @@ function onTyped(event: CustomEvent<{ value?: string | null }>): void {
   list-style: none;
   font-size: 0.9rem;
   line-height: 1.45;
+  white-space: pre-line;
 }
 .ep-confirm-dialog__consequences li {
   display: flex;
