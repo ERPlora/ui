@@ -3,7 +3,7 @@ import { nextTick } from 'vue';
 
 import { ionIconSrc } from '../../shell/icons';
 import { ionChange, mountPart, mountTable, type PartOptions, settle, text } from './__tests__/harness';
-import { toolbarSource } from './__tests__/part-sources';
+import { tableSource, toolbarSource } from './__tests__/part-sources';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { DATA_TABLE_ICONS } from './model';
 import type { DataTableColumn } from './types';
@@ -267,6 +267,10 @@ describe('DataTableToolbar inside the table', () => {
     const scoped = toolbarSource.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '';
     // Scoped, so Vue's attribute makes it weigh more than Ionic's own class for the searchbar's padding.
     expect(scoped).toContain('@media (max-width: 374px) { .data-table__search ion-searchbar { padding-inline: 0; } }');
+  });
+
+  it('on a phone narrower than 375 px the toolbar keeps 8 px each side, as the cells under it, not 16', () => {
+    expect(tableSource).toContain('@media (max-width: 374px) { .data-table__bar { padding-inline: 0.5rem; } }');
   });
 
   it('counts every record of the query next to the title, not only the page on screen', async () => {
