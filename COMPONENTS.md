@@ -172,6 +172,13 @@ TPV, no lleva «Cobrar».
   el cuadro del chat a media pantalla, con un hueco debajo. `createShell` devuelve ese sitio cuando ningún campo de la
   página tiene ya el cursor (`src/shell/boot/keyboard-room.ts`), y lo guarda si el cursor pasa a otro campo de la
   misma página. Ninguna pantalla tiene que hacer nada.
+- **En el iPhone y el iPad, la app ocupa lo que deja el teclado.** Allí el teclado tapa la parte de abajo de la página
+  en vez de encogerla, y un campo de la mitad de abajo de un formulario se quedaba detrás, en una ventana o en una
+  página, sin sitio para subirlo. Mientras el teclado está fuera, `ion-app` mide lo que queda a la vista
+  (`visualViewport`), como hace el plugin de teclado de Capacitor en una app de iOS con `resize: 'ionic'`, y el campo
+  con el cursor se desplaza a la vista dentro de su caja, con su etiqueta (`src/shell/boot/keyboard-fit.ts`). En iOS,
+  `createShell` deja fuera la ayuda de Ionic con el teclado (`scrollAssist`), que cuenta con uno de 290 px, más bajo
+  que el del iPhone con su barra de sugerencias. En Android no cambia nada. Ninguna pantalla tiene que hacer nada.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
