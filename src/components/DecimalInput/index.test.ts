@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import * as root from '../../index';
 import * as components from '../index';
-import { decimalFieldText, serverDecimal, serverWhole } from './decimal';
+import { decimalFieldText, serverDecimal } from './decimal';
 import DecimalInput from './DecimalInput.vue';
-import { readFigure } from './figure';
+import { readFigure, serverWhole } from './figure';
 import * as entry from './index';
 
 describe('DecimalInput entry points', () => {
