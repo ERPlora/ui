@@ -1,0 +1,10 @@
+/* Ionic's core.css drops the backdrop and the shadow of every window opened over another one
+   (`ion-modal.modal-default.show-modal ~ ion-modal.modal-default`), a rule made for windows of one size that cover
+   each other. Ours are cards and sheets of their own size, so what is behind would show around them, neither dimmed
+   nor apart. Over another window a modal dims what is behind as it does alone and stands apart with the modal shadow.
+   Same weight as Ionic's rule, so it is loaded after core.css. A window that picks its own backdrop or shadow sets
+   `--ion-backdrop-opacity` or `--ep-shadow-modal` on itself, and keeps it alone and over another window. */
+ion-modal.modal-default.show-modal ~ ion-modal.modal-default {
+  --backdrop-opacity: var(--ion-backdrop-opacity, 0.4);
+  --box-shadow: var(--ep-shadow-modal);
+}
