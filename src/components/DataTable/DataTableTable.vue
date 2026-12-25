@@ -149,7 +149,10 @@ const colWidth = (column: DataTableColumn<T>): string => {
                 class="data-table__label"
                 :title="column.label || undefined"
               >{{ column.label }}</span>
+              <!-- A new icon per arrow: `ion-icon` misses a change of `icon` that comes while it mounts, as the address's
+                   order does, and would keep the first drawing. -->
               <span :class="['data-table__caret', { 'data-table__caret--active': isSorted(column) }]"><ion-icon
+                :key="caretIcon(column)"
                 :icon="icon(caretIcon(column))"
                 aria-hidden="true"
               /></span>

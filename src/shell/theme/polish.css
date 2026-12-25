@@ -152,6 +152,31 @@ ion-radio::part(label) {
   white-space: normal;
 }
 
+/* ── A select or a switch that is off: grey, with the reason under it read whole ─────────────── */
+/* A control that is off says why under itself (its helper text). Ionic dims the whole control, 0.38 in md and 0.3 in
+   ios, and the reason with it, down to 1.6–1.9:1. The control stays whole here and the same parts Ionic dims are
+   dimmed instead: the select's `wrapper` (label, text, icon and outline; the helper text is in `bottom`), the switch's
+   `track` (the handle is inside it) and the switch's own words by their colour, since its helper text sits inside
+   `label` with a colour of its own. A control without a helper text looks as Ionic paints it. */
+ion-select.select-disabled,
+ion-toggle.toggle-disabled {
+  opacity: 1;
+}
+ion-select.select-disabled.md::part(wrapper),
+ion-toggle.toggle-disabled.md::part(track) {
+  opacity: 0.38;
+}
+ion-select.select-disabled.ios::part(wrapper),
+ion-toggle.toggle-disabled.ios::part(track) {
+  opacity: 0.3;
+}
+ion-toggle.toggle-disabled.md {
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.38);
+}
+ion-toggle.toggle-disabled.ios {
+  color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.3);
+}
+
 /* ── Dropdowns: what an outlined field has chosen reads whole with the field closed ───────────── */
 /* Ionic keeps it on one line ending in «…», and a person cannot read what is set: «Madrid (Central European …» in a
    business's settings at 320, a long name in the store at any phone width. The outlined field of a form has

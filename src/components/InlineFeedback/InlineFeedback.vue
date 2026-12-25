@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // A notice that stays in the flow of the content, which Ionic lacks: ion-toast and ion-alert are ephemeral or modal.
-// The `actions` slot sits to the right of the text and drops below it on a phone.
+// The `actions` slot sits to the right of the text and drops below it when the notice is narrow (on a phone, beside the
+// assistant docked on a tablet).
 import { IonIcon } from '@ionic/vue';
-import { Comment, computed, Fragment, Text, type VNode } from 'vue';
+import { Comment, computed, Fragment, onMounted, onUpdated, Text, useTemplateRef, type VNode } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ionIconSrc } from '../../shell/icons';
@@ -20,8 +21,11 @@ const props = withDefaults(
     dismissible?: boolean;
     /** Live-region role of the notice: `alert` interrupts the screen reader, `status` waits its turn. */
     role?: 'status' | 'alert';
+    /** It answers what the person just pressed, which may be far from here: it comes into view when it comes up or says
+     *  something else. */
+    answers?: boolean;
   }>(),
-  { tone: 'info', heading: undefined, icon: undefined, dismissible: false, role: 'status' },
+  { tone: 'info', heading: undefined, icon: undefined, dismissible: false, role: 'status', answers: false },
 );
 
 /** Hidden state: the close button sets it; the parent may bind it (`v-model:hidden`). */
@@ -57,6 +61,16 @@ function rendersContent(nodes: VNode[] | undefined): boolean {
 // Called while rendering, so it is re-evaluated whenever the slot content changes.
 const hasActions = (): boolean => rendersContent(slots.actions?.());
 
+const root = useTemplateRef<HTMLElement>('root');
+let said = '';
+function comeIntoView(): void {
+  const says = root.value?.textContent ?? '';
+  if (props.answers && !hidden.value && says !== said) root.value?.scrollIntoView({ block: 'nearest' });
+  said = says;
+}
+onMounted(comeIntoView);
+onUpdated(comeIntoView);
+
 function dismiss(): void {
   hidden.value = true;
   emit('dismiss');
@@ -65,6 +79,7 @@ function dismiss(): void {
 
 <template>
   <div
+    ref="root"
     class="inline-feedback"
     :data-tone="tone"
     :hidden="hidden || undefined"
@@ -133,8 +148,10 @@ function dismiss(): void {
 
   display: block;
   width: 100%;
+  scroll-margin-block: var(--ion-padding, 16px);
   font-family: var(--font);
   box-sizing: border-box;
+  container: inline-feedback / inline-size;
 }
 .inline-feedback[hidden] { display: none; }
 
@@ -240,7 +257,7 @@ function dismiss(): void {
 .close:focus-visible { outline: 2px solid var(--tone-text); outline-offset: -2px; }
 .close:active { transform: scale(var(--ep-press-scale, 0.97)); }
 
-@media (max-width: 640px) {
+@container inline-feedback (max-width: 40rem) {
   .row { flex-direction: column; align-items: flex-start; gap: 0.25rem; }
   .actions { margin: 0 0 -0.5rem -0.75rem; }
 }

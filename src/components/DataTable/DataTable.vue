@@ -30,7 +30,7 @@ import DataTableState from './DataTableState.vue';
 import DataTableTable from './DataTableTable.vue';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
-import { type DataTableListTools, toolCount } from './listTools';
+import { type DataTableListTools, filtersOfTheList, toolCount } from './listTools';
 import { filterKeys, filterRows, rowKeyOf, searchRows } from './model';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
 import { actionsCellWidths, listRowActions } from './rowActions';
@@ -144,8 +144,7 @@ const listTools = computed<DataTableListTools | undefined>(() => {
     pieces: tools.pieces.value,
     title: props.title,
     columns: props.columns,
-    filterColumns: filterColumns.value,
-    filters: filterValues.value,
+    ...filtersOfTheList({ filterColumns: filterColumns.value, filters: filterValues.value }, props.screenFilters, listQuery.value?.params),
     importable: props.importable,
     importing: props.importing,
   };

@@ -1,6 +1,7 @@
 // Whether the screen on view is as narrow as a phone's, by the width of its page and not the window's: beside the docked
-// assistant an 820 px tablet leaves the page about 460 px. The bar folds its end into «⋮» by it, and a screen that lays
-// itself out as on a phone (its main button at the foot) follows the same measure, so both change at once.
+// assistant an 820 px tablet leaves the page about 460 px. The bar folds its end into «⋮» by it, and a screen lays itself
+// out as on a phone by the same measure. The bar also folds a wider page's actions: a page that moves its main button to
+// its foot then asks `useBarFolded`.
 import { getCurrentInstance, inject, type InjectionKey, onBeforeUnmount, onMounted, provide, ref, type Ref } from 'vue';
 
 /** The width of the page at or below which its screen is narrow. */

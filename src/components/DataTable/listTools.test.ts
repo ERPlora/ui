@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { exportColumns, exportRequest, toolCount } from './listTools';
-import type { DataTableColumn } from './types';
+import { exportColumns, exportRequest, filtersOfTheList, toolCount } from './listTools';
+import type { DataTableColumn, DataTableFilterField } from './types';
 
 type Row = Record<string, unknown>;
 
@@ -89,6 +89,34 @@ describe('the request of a download', () => {
     const request = exportRequest({ operation: 'sale.sale.list', params }, 'csv', { title: '', columns: [], filterColumns: [], filters: {} });
     params.status = 'open';
     expect(request.params).toEqual({ status: 'paid' });
+  });
+});
+
+describe('the filters its tools say of a list', () => {
+  const PERSON: DataTableFilterField = { key: 'member_id', label: 'Person', type: 'lookup', load: async () => [], selected: { value: 'p-1', label: 'Ana' } };
+  const DAYS: DataTableFilterField = { key: 'days', label: 'Days', type: 'daterange', keys: ['date_from', 'date_to'] };
+  const own = { filterColumns: [STATUS], filters: { status: 'paid' } };
+
+  it('are the table’s own, untouched, when the screen has none outside it', () => {
+    expect(filtersOfTheList(own, undefined, { status: 'paid', view: 'mine' })).toEqual(own);
+  });
+
+  it('go on with those the screen sets outside it, each with the value the list is asked with', () => {
+    const said = filtersOfTheList(own, [PERSON, DAYS], { status: 'paid', member_id: 'p-1', date_from: '2026-12-01', date_to: '2026-12-31', view: 'mine' });
+    expect(said.filterColumns).toEqual([STATUS, { key: 'member_id', label: 'Person', filter: PERSON }, { key: 'days', label: 'Days', filter: DAYS }]);
+    expect(said.filters).toEqual({ status: 'paid', member_id: 'p-1', date_from: '2026-12-01', date_to: '2026-12-31' });
+  });
+
+  it('leave out one the list is not asked with, and write a yes or a no as a filter does', () => {
+    const paused: DataTableFilterField = { key: 'paused', label: 'Paused', type: 'boolean' };
+    expect(filtersOfTheList(own, [PERSON, paused], { member_id: undefined, paused: false }).filters).toEqual({ status: 'paid', paused: 'false' });
+    expect(filtersOfTheList(own, [PERSON, paused], { member_id: '', paused: null }).filters).toEqual({ status: 'paid' });
+  });
+
+  it('name once a filter the table offers too, with the value the list is asked with', () => {
+    const dated: DataTableColumn<Row> = { key: 'date', label: 'Date', filter: { type: 'daterange' } };
+    const said = filtersOfTheList({ filterColumns: [dated], filters: {} }, [{ ...DAYS, key: 'date', keys: undefined }], { date_from: '2026-12-01', date_to: '2026-12-07' });
+    expect(said).toEqual({ filterColumns: [dated], filters: { date_from: '2026-12-01', date_to: '2026-12-07' } });
   });
 });
 

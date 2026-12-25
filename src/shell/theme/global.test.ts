@@ -23,6 +23,12 @@ function baseRule(selector: string): string {
   return body.replace(/\s+/g, ' ').trim();
 }
 
+describe('global.css: what a refusal brings into view', () => {
+  it('a marked field keeps some air above, for its floating label, and room below for its reason, painted a moment later', () => {
+    expect(css).toMatch(/^:is\(ion-input, ion-textarea, ion-select\)\.ion-invalid \{\n {2}scroll-margin-block: var\(--ion-padding, 16px\) 80px;\n\}/m);
+  });
+});
+
 describe('global.css: Ionic hosts Tailwind’s preflight must not reset', () => {
   // Preflight's `* { padding: 0 }` (layer `base`) is a document rule, and a document rule always
   // beats a shadow `:host` rule. `revert-layer` in the SAME layer drops the reset for that host.

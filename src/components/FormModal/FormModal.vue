@@ -115,7 +115,7 @@ const backdropDismiss = computed(() => props.dismissOnBackdrop && !props.pending
 /** What the refusal still says while the person corrects it (`useFormRefusal`, shared with the pages' own forms). A
  *  new refusal reads again what the form says and brings it into view. */
 const missing = useMissingFields(() => props.missing, () => props.error, () => t('formModal.fillIn'));
-const refusal = useFormRefusal(form, missing.refusal, { onRefusal: heardTheRefusal, ranges: () => props.ranges });
+const refusal = useFormRefusal(form, missing.refusal, { onRefusal: heardTheRefusal, inView: null, ranges: () => props.ranges });
 function heardTheRefusal(refused: boolean): void {
   messageSaid.value = repeatsAFieldReason(missing.refusal.value);
   void nextTick(readWhatTheFormSays);

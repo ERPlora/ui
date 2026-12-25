@@ -4,12 +4,13 @@
 // amount back with `moneyFieldText`. On leaving, a readable amount is rewritten in the page format («2.2» → «2,20»);
 // until `money` is known the field neither rewrites nor judges what was typed, and once it arrives what was left is
 // read in it. A `signed` amount has a ± button, because a phone's decimal keyboard has no minus.
-import { IonButton, IonInput } from '@ionic/vue';
+import { IonInput } from '@ionic/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { formatMoney, type Money } from '../format';
 import { useComponentLocale } from '../locale';
+import SignToggle from '../SignToggle/SignToggle.vue';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import { moneyExamples, normaliseMoneyText, parseMoney } from './money';
@@ -72,14 +73,6 @@ function onBlur(): void {
   const normalised = normaliseMoneyText(text.value, locale.value, { money: props.money, signed: props.signed });
   if (normalised !== text.value) text.value = normalised;
 }
-
-/** The same amount with the other sign: «1,50» ↔ «-1,50»; the screen's own «+» becomes «-». */
-function toggleSign(): void {
-  if (props.disabled) return;
-  const typed = text.value.trim();
-  if (/^[-−]/.test(typed)) text.value = typed.slice(1).trimStart();
-  else text.value = `-${typed.replace(/^\+/, '').trimStart()}`;
-}
 </script>
 
 <template>
@@ -99,18 +92,12 @@ function toggleSign(): void {
     @update:model-value="onInput"
     @ion-blur="onBlur"
   >
-    <ion-button
+    <SignToggle
       v-if="signed"
-      slot="end"
-      type="button"
-      fill="clear"
-      size="small"
+      v-model="text"
+      :label="t('moneyInput.sign')"
+      :testid="`${testid}-sign`"
       :disabled="disabled"
-      :data-testid="`${testid}-sign`"
-      :aria-label="t('moneyInput.sign')"
-      @click="toggleSign"
-    >
-      ±
-    </ion-button>
+    />
   </ion-input>
 </template>

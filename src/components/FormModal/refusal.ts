@@ -5,15 +5,9 @@
 // stays put between tries (a parent's prop, as FormModal's) needs `sayItAllAgain()`.
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue';
 
+import { bringMarkIntoView } from './markInView';
+import { isAbout, NON_FIELD_ERRORS } from './refusedNames';
 import type { FormModalError } from './types';
-
-/** The key of the whole form's reason (Django forms' `NON_FIELD_ERRORS`): it is no field. */
-export const NON_FIELD_ERRORS = '__all__';
-
-/** Whether the refused `key` is about `field`: the field itself, or an item of the list typed in it (`send_to.2`, the third
- *  email of «Send to»). A field of a row (`lines.0.price`) has a control of its own. Whether an item goes with its list
- *  is for whoever knows the form: one with a control of its own (a week's days) goes alone. */
-export const isAbout = (key: string, field: string): boolean => key === field || key.replace(/\.\d+$/, '') === field;
 
 /** The names of the fields the server judges together: the ends of a range (`[['min_choices', 'max_choices']]`) or what
  *  tells a record apart from another (`[['product_id', 'min_quantity']]`). A field may be in several. */
@@ -36,13 +30,16 @@ export interface Refusal {
   readonly showsError: ComputedRef<boolean>;
   /** The person changed something: `field`, the one changed, when the form knows which. */
   changed(field?: string): void;
-  /** A new try (or a new opening): every message is said again. */
+  /** A new try (or a new opening): every message is said again, and brought into view as a new refusal is. */
   sayItAllAgain(): void;
 }
 
 export interface UseRefusalOptions {
   /** After a new refusal has reset what was corrected (`true`), or after the refusal went (`false`). */
   onRefusal?: (refused: boolean) => void;
+  /** Where the form is painted: what a refusal says there comes into view, since the button pressed may be far from it.
+   *  Nothing while it gives nothing (a save nobody pressed must not move the page). */
+  inView?: MaybeRefOrGetter<Element | null | undefined>;
 }
 
 export function useRefusal(
@@ -68,9 +65,19 @@ export function useRefusal(
     }
   }
 
-  function sayItAllAgain(): void {
+  function forgetCorrections(): void {
     edited.value = false;
     corrected.value = new Set();
+  }
+
+  function bringIntoView(): void {
+    const said = toValue(error);
+    if (said) void bringMarkIntoView(toValue(options.inView), { reasons: Object.values(refusedFields.value), message: said.message });
+  }
+
+  function sayItAllAgain(): void {
+    forgetCorrections();
+    bringIntoView();
   }
 
   // By value, not by object. Named, because an `ApiError`'s `message` is not enumerable and
@@ -81,7 +88,8 @@ export function useRefusal(
       return current ? JSON.stringify([current.status, current.code, current.message, current.fields]) : '';
     },
     (refusal) => {
-      sayItAllAgain();
+      forgetCorrections();
+      bringIntoView();
       options.onRefusal?.(!!refusal);
     },
   );

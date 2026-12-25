@@ -1,6 +1,7 @@
 // The readers of `DecimalInput`, the field a figure that is not money is typed in (a percent, a quantity, a count): a
 // comma or a point is its decimal mark, whatever the device's language, and it is sent as the server writes a decimal
-// («5,2» → «5.2»). It is written ungrouped, so a single mark is always the decimal one. What is no figure, or a figure
+// («5,2» → «5.2»). It is written ungrouped, so a single mark is always the decimal one (a figure
+// that can be large is read with `readFigure` instead). What is no figure, or a figure
 // with decimals in a whole-number field, is sent as typed: the server knows the field's limits and decimals, and says
 // why under the field. A stored decimal goes back into the field with `decimalFieldText`.
 import { decimalMark } from '../format';
@@ -33,6 +34,7 @@ export function serverWhole(text: string): number | string | null {
 export function decimalFieldText(value: string | number | null | undefined, locale: string): string {
   if (value === null || value === undefined || value === '') return '';
   const number = Number(value);
-  if (!Number.isFinite(number)) return String(value);
+  // Above that, a number would change its last digits.
+  if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER) return String(value);
   return String(number).replace('.', decimalMark(locale));
 }

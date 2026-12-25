@@ -70,6 +70,34 @@ class GestureContext extends FakeContext {
   }
 }
 
+let touching = false;
+
+/** A touch or a key on the page: while its listeners run, a start asked counts as asked inside a gesture. */
+function touch(gesture: 'pointerup' | 'keydown' = 'pointerup'): void {
+  touching = true;
+  try {
+    document.dispatchEvent(new Event(gesture));
+  } finally {
+    touching = false;
+  }
+}
+
+/** Safari on the iPhone: the audio starts only when it is asked to inside a touch or a key, an earlier touch does not
+ *  count, and a start asked outside one waits for the next start asked inside one. */
+class SafariContext extends FakeContext {
+  state = 'suspended';
+  private unanswered: (() => void)[] = [];
+  resume = vi.fn(
+    () =>
+      new Promise<void>((done) => {
+        this.unanswered.push(done);
+        if (!touching) return;
+        this.state = 'running';
+        this.unanswered.splice(0).forEach((answer) => answer());
+      }),
+  );
+}
+
 class ClosedContext extends FakeContext {
   state = 'suspended';
   resume = vi.fn(() => Promise.reject(new DOMException('closed', 'InvalidStateError')));
@@ -96,7 +124,13 @@ function settle(): Promise<void> {
   return new Promise((done) => setTimeout(done, 0));
 }
 
-afterEach(() => {
+afterEach(async () => {
+  // A chime awaits the page's first touch from the moment it is made: this touch ends the wait of the test's chimes, so a
+  // later test's touch opens no audio of theirs.
+  vi.stubGlobal('AudioContext', undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  touch();
+  await settle();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   contexts.length = 0;
@@ -241,6 +275,47 @@ describe('Chime, when the browser will not play sound before a gesture', () => {
 
     expect(only().notes).toEqual([330, 330]);
     expect(only().peaks).toEqual([0.5, 0.5]);
+  });
+
+  it.each(['pointerup', 'keydown'] as const)(
+    'on the iPhone, a %s before the first ring lets the rings sound when they come',
+    async (gesture) => {
+      vi.stubGlobal('AudioContext', SafariContext);
+      const chime = new Chime();
+
+      touch(gesture);
+      chime.play({ tone: 'chime', volume: 70 });
+      await settle();
+      chime.play({ tone: 'bell', volume: 70 });
+      await settle();
+
+      expect(only().notes).toEqual([880, 1320, 1568, 2349]);
+    },
+  );
+
+  it('on the iPhone, a ring before any touch waits for the first one and then sounds once', async () => {
+    vi.stubGlobal('AudioContext', SafariContext);
+    const chime = new Chime();
+
+    chime.play({ tone: 'chime', volume: 70 });
+    chime.play({ tone: 'chime', volume: 70 });
+    await settle();
+    expect(only().notes).toEqual([]);
+
+    touch();
+    await settle();
+
+    expect(only().notes).toEqual([880, 1320]);
+  });
+
+  it('opens the audio once, at the first touch, however many touches follow', () => {
+    vi.stubGlobal('AudioContext', SafariContext);
+    new Chime();
+
+    touch();
+    touch('keydown');
+
+    expect(only().resume).toHaveBeenCalledTimes(1);
   });
 
   it('audio that will never start is reported, without an unhandled rejection', async () => {

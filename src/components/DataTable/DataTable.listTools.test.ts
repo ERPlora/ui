@@ -122,6 +122,21 @@ describe('a table with its list query', () => {
     expect(t.findComponent(Analyze).props()).toEqual({ listQuery: QUERY, title: 'Sales', filterColumns: [COLUMNS[1]], filters: { status: 'paid' } });
   });
 
+  it('its tools also get the filters the screen sets outside it, which paint no control of their own', async () => {
+    layOutBox(200);
+    const exportList = vi.fn().mockResolvedValue(undefined);
+    const zone = { key: 'zone', label: 'Zone', type: 'select' as const, options: [{ value: 'z-1', label: 'Terrace' }] };
+    const table = { listQuery: shallowRef({ operation: 'sale.sale.list', params: { zone: 'z-1' } }) };
+    const t = mountList({ columns: [{ key: 'number', label: 'Number' }], table, screenFilters: [zone] }, { exportList, tableTools: () => [Analyze] });
+    await settle();
+    const said = { filterColumns: [{ key: 'zone', label: 'Zone', filter: zone }], filters: { zone: 'z-1' } };
+    expect(t.findComponent(Analyze).props()).toMatchObject(said);
+    expect(hook('filters-toggle')).toBeNull();
+    await click(hook('download'));
+    await click(hook('download-pdf'));
+    expect(exportList).toHaveBeenCalledWith(expect.objectContaining(said));
+  });
+
   it('hands the page the file picked in «Import»', async () => {
     const t = mountList({ importable: true });
     await settle();

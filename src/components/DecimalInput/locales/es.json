@@ -1,0 +1,6 @@
+{
+  "decimalInput": {
+    "twoWays": "Esta cifra se puede leer de dos maneras: «{typed}» tanto puede ser {grouped} como {decimal}. Escribe una de las dos para que no haya duda.",
+    "sign": "Cambiar el signo"
+  }
+}

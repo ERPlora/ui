@@ -26,7 +26,6 @@ defineProps<{
 <style scoped>
 .choice-button {
   position: relative;
-  min-width: 0;
   min-height: var(--ep-touch-min, 48px);
   padding: 0 6px;
   border: 1px solid var(--ep-border, #d9dde3);
@@ -37,7 +36,8 @@ defineProps<{
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  hyphens: auto;
+  overflow-wrap: normal;
+  word-break: normal;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
