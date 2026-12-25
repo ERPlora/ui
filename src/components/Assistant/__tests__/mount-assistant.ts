@@ -135,8 +135,11 @@ export interface MountOptions {
   /** `null`: no session arrived. */
   session?: SessionMe | null;
   status?: SessionStatus;
-  /** Paths the router knows (besides the 404 catch-all named `not-found`, as the shell's). */
+  /** Paths the router knows (besides the 404 catch-all named `not-found`, as the shell's), each a screen with the
+   *  shell's bar, as the hosts give every app screen (`meta.auth`). */
   routes?: string[];
+  /** Paths the router knows that paint their own frame, without the shell's bar (`meta.chrome: false`): an entry, a PIN. */
+  framed?: string[];
   stubs?: Record<string, Component | boolean>;
   /** What the fake API answers, set before mounting. */
   onApi?: ApiHandler;
@@ -157,10 +160,17 @@ function navManager(router: Router) {
 export async function mountAssistant(component: Component, options: MountOptions = {}) {
   const harness = createTestClient();
   if (options.onApi) harness.net.onApi(options.onApi);
-  const known: RouteRecordRaw[] = (options.routes ?? []).map((path) => ({ path, component: BLANK }));
+  const known: RouteRecordRaw[] = [
+    ...(options.routes ?? []).map((path) => ({ path, component: BLANK, meta: { auth: true } })),
+    ...(options.framed ?? []).map((path) => ({ path, component: BLANK, meta: { auth: true, chrome: false } })),
+  ];
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', name: 'home', component: BLANK }, ...known, { path: '/:pathMatch(.*)*', name: 'not-found', component: BLANK }],
+    routes: [
+      { path: '/', name: 'home', component: BLANK, meta: { auth: true } },
+      ...known,
+      { path: '/:pathMatch(.*)*', name: 'not-found', component: BLANK },
+    ],
   });
   await router.push(options.path ?? '/');
   await router.isReady();

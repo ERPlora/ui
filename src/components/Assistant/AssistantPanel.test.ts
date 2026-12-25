@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 
 import { ConfirmDialog } from '../ConfirmDialog';
-import { answer, assistant, panel, posted, script, setUpPanel, tearDownPanel } from './__tests__/assistant-panel';
+import { answer, assistant, FRAMED, panel, posted, script, setUpPanel, tearDownPanel } from './__tests__/assistant-panel';
 import { flush } from './__tests__/mount-assistant';
 import AssistantEmpty from './AssistantEmpty.vue';
 import panelSource from './AssistantPanel.vue?raw';
@@ -320,5 +320,67 @@ describe('AssistantPanel', () => {
     expect(assistant.state.thread.user).toBe('u1');
     await m.wrapper.get('[data-testid="assistant-new"]').trigger('click');
     expect(assistant.state.thread.bubbles).toEqual([]);
+  });
+});
+
+// The panel opens from its button on the shell's bar, so it shows only on the screens that have the bar. A screen that
+// paints its own frame (an entry where the person picks a business, a PIN) shows none of it, even when the device
+// remembers the panel open, and the next screen with the bar finds it as it was left.
+type Mounted = Awaited<ReturnType<typeof panel>>;
+
+const docked = () => document.documentElement.classList.contains('assistant-docked');
+
+function onAPhone(): void {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+}
+
+async function goTo(m: Mounted, path: string): Promise<void> {
+  await m.router.push(path);
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+function expectHidden(m: Mounted): void {
+  expect(aside(m).attributes('data-open')).toBe('false');
+  expect(aside(m).attributes('aria-hidden')).toBe('true');
+  expect(aside(m).attributes('aria-modal')).toBeUndefined();
+  expect(m.wrapper.find('[data-testid="assistant-veil"]').exists()).toBe(false);
+  expect(m.wrapper.find('[data-testid="assistant-input"]').exists()).toBe(false);
+  expect(docked()).toBe(false);
+}
+
+describe('AssistantPanel on a screen without the bar', () => {
+  it('on a phone, the panel left open does not cover a screen with its own frame', async () => {
+    onAPhone();
+    const m = await panel({ path: FRAMED });
+    expect(assistant.state.open).toBe(true);
+    expectHidden(m);
+  });
+
+  it('from 768 px, it is not docked beside it, nor does it push it', async () => {
+    const m = await panel({ path: FRAMED });
+    expectHidden(m);
+  });
+
+  it('the next screen with the bar finds it as it was left, and leaving for one without it hides it again', async () => {
+    onAPhone();
+    const m = await panel({ path: FRAMED });
+    await goTo(m, '/settings');
+    expect(aside(m).attributes('data-open')).toBe('true');
+    expect(aside(m).attributes('aria-modal')).toBe('true');
+    expect(m.wrapper.find('[data-testid="assistant-veil"]').exists()).toBe(true);
+    expect(m.wrapper.find('[data-testid="assistant-input"]').exists()).toBe(true);
+
+    await goTo(m, FRAMED);
+    expectHidden(m);
+    expect(assistant.state.open).toBe(true);
+  });
+
+  it('Escape there is the screen’s: the hidden panel neither takes it nor closes', async () => {
+    const m = await panel({ path: FRAMED });
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    document.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+    expect(assistant.state.open).toBe(true);
+    expect(m.usage).not.toHaveBeenCalled();
   });
 });
