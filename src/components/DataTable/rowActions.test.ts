@@ -172,6 +172,9 @@ describe('toneStyle', () => {
   it('paints from the --ion-color token with Ionic’s default hex', () => {
     expect(toneStyle('danger', 'clear')).toBe('--color: var(--ion-color-danger, #c5000f);');
     expect(toneStyle('medium', 'text')).toBe('color: var(--ion-color-medium, #636469);');
+    // The yellow of the warnings does not read as text nor as an icon: the action takes their text colour.
+    expect(toneStyle('warning', 'clear')).toBe('--color: var(--ep-warning-text, #7a4f00);');
+    expect(toneStyle('warning', 'text')).toBe('color: var(--ep-warning-text, #7a4f00);');
     expect(toneStyle('brand', 'clear')).toBe('--color: var(--ion-color-brand);');
   });
   it('refuses an empty or unsafe tone (it goes into CSS)', () => {

@@ -117,6 +117,8 @@ ion-item ion-icon[slot="start"]:not(.nav-icon):not([size]) {
 }
 ion-item h3 { font-weight: 600; }
 ion-note { font-size: 0.875rem; }
+/* Ionic writes the text of a coloured piece with the colour itself, and the yellow of the warnings does not read. */
+:is(ion-chip, ion-text, ion-note, ion-label).ion-color-warning { color: var(--ep-warning-text); }
 /* The weekdays over a calendar take the grey of borders, which does not read as text. */
 ion-datetime::part(calendar-days-of-week) { color: var(--ep-text-muted); }
 /* The handle of a sheet shares its step with the text of a note: it keeps the pale grey Ionic gives it. */
