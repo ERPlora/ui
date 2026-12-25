@@ -25,11 +25,23 @@ function noticeOf(root: Element, message: string | undefined): Element | null {
   return root.querySelector('.ep-settings-form-footer__error') ?? writer?.closest(NOTICE) ?? writer ?? root.querySelector(NOTICE);
 }
 
+const heightOf = (el: Element): number => el.getBoundingClientRect().height;
+
+/** Brings `el` into view, moving no more than it needs. Ionic paints a field's reason under it in the next frame: a field
+ *  that grows then comes into view again, since at the end of a window there was no room to scroll to before. */
+export async function comeIntoView(el: Element): Promise<void> {
+  el.scrollIntoView({ block: 'nearest' });
+  const height = heightOf(el);
+  await new Promise(requestAnimationFrame);
+  if (heightOf(el) !== height) el.scrollIntoView({ block: 'nearest' });
+}
+
 /** Once painted, brings into view the first thing `root` marks or, with nothing marked, its red notice. */
 export async function bringMarkIntoView(root: Element | null | undefined, said: SaidByTheForm = {}): Promise<void> {
   await nextTick();
   if (!root) return;
   const written = (said.reasons ?? []).flatMap((reason) => writerOf(root, reason) ?? []);
   const mark = firstOf([...root.querySelectorAll(MARKED), ...written]);
-  (mark ?? noticeOf(root, said.message))?.scrollIntoView({ block: 'nearest' });
+  const target = mark ?? noticeOf(root, said.message);
+  if (target) await comeIntoView(target);
 }

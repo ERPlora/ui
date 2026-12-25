@@ -302,6 +302,19 @@ describe('FormModal: a refusal lands where the person is', () => {
     expect(scrolled).toEqual([wrapper.get('.ep-form-modal__error').element]);
   });
 
+  it('comes back to the last field of the window once Ionic has painted its reason under it', async () => {
+    const wrapper = mountFields((errors) => [marked('email', errors.email)]);
+    await settle();
+    let height = 56;
+    vi.spyOn(byTestId('email') as Element, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 100, height));
+    spy.mockImplementationOnce(function (this: Element) {
+      scrolled.push(this);
+      requestAnimationFrame(() => (height = 80));
+    });
+    await wrapper.setProps({ error: REFUSED });
+    await vi.waitFor(() => expect(scrolled).toEqual([byTestId('email'), byTestId('email')]));
+  });
+
   it('moves nothing without a refusal, when one goes away, or when the same one is re-rendered', async () => {
     const wrapper = mountFields((errors) => [marked('email', errors.email)]);
     await settle();

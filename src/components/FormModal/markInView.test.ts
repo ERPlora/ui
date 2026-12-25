@@ -64,6 +64,17 @@ describe('bringMarkIntoView', () => {
     expect(broughtUp()).toEqual(['notice']);
   });
 
+  // Ionic paints a field's reason a frame after it is marked, under it: at the end of a window there was no more room to
+  // scroll to until then, and the reason stayed under the window's buttons.
+  it('comes back to a field that grows as its reason is painted, once', async () => {
+    const root = form('<i id="last" class="ion-invalid"></i>');
+    let height = 56;
+    vi.spyOn(root.querySelector('#last')!, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 100, height));
+    requestAnimationFrame(() => (height = 80));
+    await bringMarkIntoView(root);
+    expect(scrolled.mock.calls).toEqual([['last', { block: 'nearest' }], ['last', { block: 'nearest' }]]);
+  });
+
   it('stays where it is with nothing said, or with no form', async () => {
     await bringMarkIntoView(form('<i id="ok"></i>'));
     await bringMarkIntoView(null);

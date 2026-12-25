@@ -17,6 +17,7 @@ import { focusFirstField } from './formFocus';
 import { useFormRefusal } from './formRefusal';
 import en from './locales/en.json';
 import es from './locales/es.json';
+import { comeIntoView } from './markInView';
 import { useMissingFields } from './missingFields';
 import type {
   FormModalError,
@@ -226,7 +227,7 @@ const { ionCanDismiss, cancel, onEscape } = useDismissal({
 function bringRefusalIntoView(): void {
   const root = body.value;
   const first = root?.querySelector(PAINTS_ITS_MESSAGE) ?? root?.querySelector('.ep-form-modal__error');
-  first?.scrollIntoView({ block: 'nearest' });
+  if (first) void comeIntoView(first);
 }
 
 /** Runs once the refusal has painted, so it reads what the person sees. A closed dialog reads nothing:
