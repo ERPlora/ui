@@ -3,7 +3,8 @@
 // list on the last field of a dialog came out as a strip of one or two rows at the screen's foot, and the eight
 // actions of an appointment's «⋮», low on a phone, as a box with only «Edit» in sight. As a native <select> does, the
 // list here is as tall as the larger side has room for: Ionic then opens it under its anchor if it fits there, and over
-// it otherwise, scrolling inside.
+// it otherwise, scrolling inside. On a desktop Ionic draws a line around the list, past the height it is given, and a
+// list as tall as the room over its anchor no longer fitted there by those pixels: it went back to a strip under it.
 import { cssZoomOf } from '../css-zoom';
 
 /** Kept between a list and the screen's edge, over its anchor and under it. */
@@ -28,15 +29,23 @@ function anchorOf(popover: AnchoredPopover): Element | null {
   return anchor instanceof Element ? anchor : null;
 }
 
-/** The room on the larger side of `anchor`, in the page's CSS pixels: what the browser measures comes in screen pixels,
- *  scaled by the interface size. */
-function roomBeside(anchor: Element, edges: Edges): number {
+/** The room on the larger side of `anchor` for a list inside `frame`, in the page's CSS pixels: what the browser
+ *  measures comes in screen pixels, scaled by the interface size. */
+function roomBeside(anchor: Element, edges: Edges, frame: number): number {
   const zoom = cssZoomOf(anchor);
   const box = anchor.getBoundingClientRect();
   const screen = anchor.ownerDocument.defaultView?.innerHeight ?? 0;
   const above = box.top / zoom - edges.above;
   const below = (screen - box.bottom) / zoom - edges.below;
-  return Math.floor(Math.max(above, below));
+  return Math.floor(Math.max(above, below) - frame);
+}
+
+/** The line Ionic draws around the list, over it and under it, in CSS pixels: on a desktop only (`popover-desktop`). */
+function frameOf(popover: AnchoredPopover): number {
+  const content = popover.shadowRoot?.querySelector('.popover-content');
+  if (!content) return 0;
+  const style = getComputedStyle(content);
+  return (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
 }
 
 /** Whether Ionic chooses where `popover` goes, under its anchor or over it: not one that opens to another side, nor
@@ -52,7 +61,8 @@ export function openPopoversWhereTheyFit(target: Document): () => void {
     const popover = event.target as AnchoredPopover;
     const anchor = anchorOf(popover);
     if (!anchor || !placedByIonic(popover)) return;
-    const room = roomBeside(anchor, popover.classList.contains('select-popover') ? SELECT_EDGES : MENU_EDGES);
+    const edges = popover.classList.contains('select-popover') ? SELECT_EDGES : MENU_EDGES;
+    const room = roomBeside(anchor, edges, frameOf(popover));
     if (room <= 0) return;
     popover.style.setProperty('--max-height', `${room}px`);
     sized.add(popover);
