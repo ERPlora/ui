@@ -20,3 +20,5 @@ export {
   waitForMail,
 } from './mail';
 export type { Mail, MailQuery } from './mail';
+export { paleWarningInks } from './warningInk';
+export type { PaleWarningInk, PaleWarningInksResult } from './warningInk';
