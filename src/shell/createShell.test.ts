@@ -11,6 +11,11 @@ vi.mock('./boot/trusted-types.boot', () => ({
   installTrustedTypesPolicy: (...args: unknown[]) => calls.push(['installTrustedTypesPolicy', args]),
 }));
 vi.mock('ionicons', () => ({ addIcons: (icons: unknown) => calls.push(['addIcons', icons]) }));
+const device = vi.hoisted(() => ({ ios: false }));
+vi.mock('./boot/keyboard-fit', () => ({
+  isIos: () => device.ios,
+  fitTheAppAboveTheKeyboard: (win: unknown) => calls.push(['fitTheAppAboveTheKeyboard', win]),
+}));
 vi.mock('./theme', async (importOriginal) => ({
   ...((await importOriginal()) as object),
   bootTheme: (options: unknown) => calls.push(['bootTheme', options]),
@@ -169,6 +174,18 @@ describe('createShell', () => {
   it('pins IonicVue to ios mode with swipe-back off', async () => {
     await boot();
     expect(calls.find(([name]) => name === 'IonicVue')?.[1]).toEqual({ mode: 'ios', swipeBackEnabled: false });
+    expect(calls.map(([name]) => name)).not.toContain('fitTheAppAboveTheKeyboard');
+  });
+
+  it("on an iPhone or an iPad the app fits above the keyboard, and Ionic's guess of the keyboard stays out", async () => {
+    device.ios = true;
+    try {
+      await boot();
+    } finally {
+      device.ios = false;
+    }
+    expect(calls.find(([name]) => name === 'IonicVue')?.[1]).toEqual({ mode: 'ios', swipeBackEnabled: false, scrollAssist: false });
+    expect(calls.find(([name]) => name === 'fitTheAppAboveTheKeyboard')?.[1]).toBe(window);
   });
 
   it('returns the app NOT mounted (the entry mounts after router.isReady()) and its router', async () => {
