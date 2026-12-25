@@ -114,6 +114,11 @@
   border-bottom: 1px solid var(--ion-border-color);
   text-align: left;
 }
+/* A long dish or station takes more lines rather than pushing the quantities past the edge. */
+.ep-order-board-totals td {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .ep-order-board-totals tbody tr:last-child td {
   border-bottom: none;
 }
@@ -129,6 +134,15 @@
   white-space: nowrap;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .ep-order-board-totals {
+    font-size: 1rem;
+  }
+  .ep-order-board-totals th,
+  .ep-order-board-totals td {
+    padding: 0.6rem 0.5rem;
+  }
 }
 
 .ep-order-board-skeleton .ep-order-board-skeleton__text {
