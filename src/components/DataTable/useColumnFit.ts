@@ -2,6 +2,7 @@ import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, w
 
 import { identityMinWidthPx, isPlainText, keepsTextWhole, minWidthPx } from './cellTypes';
 import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
+import { columnRemPx } from './columnRem';
 import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
 import type { DataTableColumn } from './types';
@@ -26,11 +27,6 @@ export interface ColumnFitSource<T> {
   /** The row actions cell as estimated before it is painted, with the rows' buttons and folded into «⋮»; none for a
    *  table without row actions. Once painted, the cell is measured. */
   actions?: () => ActionsWidths | null;
-}
-
-/** The root font size in px: `rem` follows the interface size the person picked. */
-function remPx(): number {
-  return parseFloat(getComputedStyle(document.documentElement).fontSize) || FALLBACK_REM_PX;
 }
 
 /** A data column as the fit weighs it: its minimum, never less than the widest word of its cells on screen (`wordPx`),
@@ -77,14 +73,15 @@ function useActionsWidths<T>(source: ColumnFitSource<T>, shownFolded: Ref<boolea
 }
 
 /** The width of the box, in CSS px like `rem` (`clientWidth`, never `getBoundingClientRect`, which a zoomed interface
- *  scales), measured as it arrives and whenever a `ResizeObserver` says it changed; and the root font size. */
+ *  scales), measured as it arrives and whenever a `ResizeObserver` says it changed; and what a `rem` is worth to the
+ *  fit (`columnRemPx`). */
 function useBoxWidth(box: () => HTMLElement | null) {
   const width = ref(0);
   const rem = ref(FALLBACK_REM_PX);
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
   function measure(): void {
     width.value = box()?.clientWidth ?? 0;
-    rem.value = remPx();
+    rem.value = columnRemPx();
   }
   watch(
     box,
