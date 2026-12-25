@@ -132,6 +132,23 @@ describe('AppPage: section tabbar', () => {
     return mounted;
   }
 
+  /** A finger on the tab `id`: Ionic checks the touched tab itself before it emits ionChange. */
+  async function touch(wrapper: ReturnType<typeof mount>, id: string) {
+    segmentOf(wrapper).value = id;
+    segmentOf(wrapper).dispatchEvent(new CustomEvent('ionChange', { detail: { value: id } }));
+    await flushPromises();
+  }
+
+  /** Two taps on «Profile» that do not get there: after each one the screen and the strip stay on «Security». */
+  async function twoTapsStayOnSecurity({ wrapper, router }: Awaited<ReturnType<typeof onSecurity>>) {
+    for (const time of ['first', 'second']) {
+      await touch(wrapper, 'profile');
+      expect(router.currentRoute.value.path, `${time} tap`).toBe('/account/security');
+      expect(segmentOf(wrapper).value, `${time} tap`).toBe('security');
+    }
+    expect(wrapper.emitted('update:tab')).toBeUndefined();
+  }
+
   it('renders no tabbar without tabs, nor with an empty list', () => {
     expect(mountPage().find('ion-footer').exists()).toBe(false);
     expect(mountTabs({ tabs: [] }).wrapper.find('ion-footer').exists()).toBe(false);
@@ -187,24 +204,25 @@ describe('AppPage: section tabbar', () => {
   });
 
   it('a tab whose route a guard keeps («Keep editing») leaves the strip on the screen’s tab, and the next tap asks again', async () => {
-    const { wrapper, router } = await onSecurity();
+    const mounted = await onSecurity();
     const keepEditing = vi.fn(() => false);
-    router.beforeEach(keepEditing);
-    // Ionic checks the touched tab itself before it emits ionChange.
-    const touch = async (id: string) => {
-      segmentOf(wrapper).value = id;
-      segmentOf(wrapper).dispatchEvent(new CustomEvent('ionChange', { detail: { value: id } }));
-      await flushPromises();
-    };
+    mounted.router.beforeEach(keepEditing);
 
-    await touch('profile');
-    expect(router.currentRoute.value.path).toBe('/account/security');
-    expect(segmentOf(wrapper).value).toBe('security');
-    expect(wrapper.emitted('update:tab')).toBeUndefined();
-
-    await touch('profile');
+    await twoTapsStayOnSecurity(mounted);
     expect(keepEditing).toHaveBeenCalledTimes(2);
-    expect(segmentOf(wrapper).value).toBe('security');
+  });
+
+  it('a tab whose screen’s file never arrives (no connection) leaves the strip on the screen’s tab, and the next tap tries again', async () => {
+    const mounted = await onSecurity();
+    const lostFile = vi.fn(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /ProfilePage.vue')));
+    mounted.router.addRoute({ path: '/account/profile', component: lostFile });
+    // The shell's router says it to the person (`view-load.ts`); the strip only has to stay true to the screen.
+    const told = vi.fn();
+    mounted.router.onError(told);
+
+    await twoTapsStayOnSecurity(mounted);
+    expect(lostFile).toHaveBeenCalledTimes(2);
+    expect(told).toHaveBeenCalledTimes(2);
   });
 
   it('selecting the tab already active does nothing', async () => {
