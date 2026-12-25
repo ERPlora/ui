@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
 
 import { ConfirmDialog } from '../ConfirmDialog';
-import { answer, assistant, panel, posted, script, setUpPanel, tearDownPanel } from './__tests__/assistant-panel';
+import { answer, assistant, FRAMED, panel, posted, script, setUpPanel, tearDownPanel } from './__tests__/assistant-panel';
 import { flush } from './__tests__/mount-assistant';
 import AssistantEmpty from './AssistantEmpty.vue';
 import panelSource from './AssistantPanel.vue?raw';
@@ -18,6 +18,30 @@ beforeEach(setUpPanel);
 afterEach(tearDownPanel);
 
 const aside = (m: Awaited<ReturnType<typeof panel>>) => m.wrapper.get('[data-testid="assistant-panel"]');
+
+type Mounted = Awaited<ReturnType<typeof panel>>;
+
+/** A write asked for: its card waits for the person, and approving it sends their answer to the turn and closes it. */
+async function writeApprovedOnItsCard(m: Mounted): Promise<void> {
+  const card: AssistantCard = {
+    operation: 'demo.item.create', app: 'demo', app_name: 'Demo', action: 'create', risk: 'normal',
+    fields: [{ name: 'name', label: 'Name', kind: 'text', value: 'Mesa 4' }], count: null, confirm_word: '', blocked: false,
+  };
+  const call = { call_id: 'c1', name: 'demo__item__create', arguments: '{"name":"Mesa 4"}' };
+  script.push([
+    { type: 'confirm', card, call },
+    { type: 'done', append: [], pending: [call], continuation: 'k1' },
+  ]);
+  script.push(answer('Hecho.'));
+  await assistant.ask('Crea la Mesa 4');
+  for (let i = 0; i < 3; i += 1) await flush();
+  const dialog = m.wrapper.findComponent(ConfirmDialog);
+  expect(dialog.props('open')).toBe(true);
+  dialog.vm.$emit('confirm');
+  for (let i = 0; i < 3; i += 1) await flush();
+  expect(posted[1].decision).toEqual({ call_id: 'c1', accepted: true, typed: '', stop: false });
+  expect(dialog.props('open')).toBe(false);
+}
 
 describe('AssistantPanel', () => {
   it('closed, it paints nothing and reads nothing', async () => {
@@ -271,25 +295,7 @@ describe('AssistantPanel', () => {
   });
 
   it('a write waits on its card, over everything, and the answer goes to the turn', async () => {
-    const card: AssistantCard = {
-      operation: 'demo.item.create', app: 'demo', app_name: 'Demo', action: 'create', risk: 'normal',
-      fields: [{ name: 'name', label: 'Name', kind: 'text', value: 'Mesa 4' }], count: null, confirm_word: '', blocked: false,
-    };
-    const call = { call_id: 'c1', name: 'demo__item__create', arguments: '{"name":"Mesa 4"}' };
-    script.push([
-      { type: 'confirm', card, call },
-      { type: 'done', append: [], pending: [call], continuation: 'k1' },
-    ]);
-    script.push(answer('Hecho.'));
-    const m = await panel();
-    await assistant.ask('Crea la Mesa 4');
-    for (let i = 0; i < 3; i += 1) await flush();
-    const dialog = m.wrapper.findComponent(ConfirmDialog);
-    expect(dialog.props('open')).toBe(true);
-    dialog.vm.$emit('confirm');
-    for (let i = 0; i < 3; i += 1) await flush();
-    expect(posted[1].decision).toEqual({ call_id: 'c1', accepted: true, typed: '', stop: false });
-    expect(dialog.props('open')).toBe(false);
+    await writeApprovedOnItsCard(await panel());
   });
 
   it('«Report a problem» opens the report of that answer', async () => {
@@ -320,5 +326,71 @@ describe('AssistantPanel', () => {
     expect(assistant.state.thread.user).toBe('u1');
     await m.wrapper.get('[data-testid="assistant-new"]').trigger('click');
     expect(assistant.state.thread.bubbles).toEqual([]);
+  });
+});
+
+// The panel opens from its button on the shell's bar, so it shows only on the screens that have the bar. A screen that
+// paints its own frame (an entry where the person picks a business, a PIN) shows none of it, even when the device
+// remembers the panel open, and the next screen with the bar finds it as it was left.
+const docked = () => document.documentElement.classList.contains('assistant-docked');
+
+function onAPhone(): void {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+}
+
+async function goTo(m: Mounted, path: string): Promise<void> {
+  await m.router.push(path);
+  for (let i = 0; i < 3; i += 1) await flush();
+}
+
+function expectHidden(m: Mounted): void {
+  expect(aside(m).attributes('data-open')).toBe('false');
+  expect(aside(m).attributes('aria-hidden')).toBe('true');
+  expect(aside(m).attributes('aria-modal')).toBeUndefined();
+  expect(m.wrapper.find('[data-testid="assistant-veil"]').exists()).toBe(false);
+  expect(m.wrapper.find('[data-testid="assistant-input"]').exists()).toBe(false);
+  expect(docked()).toBe(false);
+}
+
+describe('AssistantPanel on a screen without the bar', () => {
+  it('on a phone, the panel left open does not cover a screen with its own frame', async () => {
+    onAPhone();
+    const m = await panel({ path: FRAMED });
+    expect(assistant.state.open).toBe(true);
+    expectHidden(m);
+  });
+
+  it('from 768 px, it is not docked beside it, nor does it push it', async () => {
+    const m = await panel({ path: FRAMED });
+    expectHidden(m);
+  });
+
+  it('the next screen with the bar finds it as it was left, and leaving for one without it hides it again', async () => {
+    onAPhone();
+    const m = await panel({ path: FRAMED });
+    await goTo(m, '/settings');
+    expect(aside(m).attributes('data-open')).toBe('true');
+    expect(aside(m).attributes('aria-modal')).toBe('true');
+    expect(m.wrapper.find('[data-testid="assistant-veil"]').exists()).toBe(true);
+    expect(m.wrapper.find('[data-testid="assistant-input"]').exists()).toBe(true);
+
+    await goTo(m, FRAMED);
+    expectHidden(m);
+    expect(assistant.state.open).toBe(true);
+  });
+
+  it('Escape there is the screen’s: the hidden panel neither takes it nor closes', async () => {
+    const m = await panel({ path: FRAMED });
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    document.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(false);
+    expect(assistant.state.open).toBe(true);
+    expect(m.usage).not.toHaveBeenCalled();
+  });
+
+  it('a write asked for before still waits on its card there, over the screen', async () => {
+    const m = await panel({ path: FRAMED });
+    await writeApprovedOnItsCard(m);
+    expectHidden(m);
   });
 });

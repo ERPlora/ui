@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Mounted once beside the shell's pane while a person is signed in, as the host configured the chat
 // (`configureAssistant`). From 768 px it docks on the right and pushes the screen, which keeps working; on a phone it
-// covers the screen over a veil. The device remembers whether it is open. The card of a write and the report dialog
-// show over everything, even with the panel closed.
+// covers the screen over a veil. The device remembers whether it is open, but it shows only on the screens with the
+// shell's bar, where its button is: a screen with its own frame (an entry, a PIN) never has it over it. The card of a
+// write and the report dialog show over everything, even with the panel closed.
 import { IonButton } from '@ionic/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -12,6 +13,7 @@ import { useLiveClient } from '../../sdk/live-client';
 import HubIcon from '../../shell/HubIcon.vue';
 import { NOT_FOUND_ROUTE } from '../../shell/router';
 import { useSession } from '../../shell/session';
+import { useChromeVisible } from '../../shell/shell-config';
 import { useSurface } from '../../shell/surface';
 import { focusedElement } from '../focus';
 import { formatQuantity } from '../format/quantity';
@@ -44,6 +46,8 @@ const { isWeb } = useSurface();
 const router = useRouter();
 const assistant = useAssistant();
 const state = assistant.state;
+const onBar = useChromeVisible();
+const shown = computed(() => state.open && onBar.value);
 
 const panel = useTemplateRef<HTMLElement>('panel');
 const thread = useTemplateRef<HTMLElement>('thread');
@@ -90,7 +94,7 @@ const onWide = (event: MediaQueryListEvent) => {
 };
 wideQuery?.addEventListener?.('change', onWide);
 
-const docked = computed(() => state.open && wide.value);
+const docked = computed(() => shown.value && wide.value);
 watch(docked, (on) => document.documentElement.classList.toggle(DOCKED_CLASS, on), { immediate: true });
 
 const offline = ref(globalThis.navigator?.onLine === false);
@@ -161,7 +165,7 @@ function giveFocusBack(): void {
 }
 
 watch(
-  () => state.open,
+  shown,
   (open) => {
     if (!open) {
       giveFocusBack();
@@ -192,7 +196,7 @@ function overlayOpen(): boolean {
 
 /** Escape closes the panel wherever the focus is, but only the top layer: never while a menu or a dialog is open. */
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key !== 'Escape' || event.defaultPrevented || !state.open || overlayOpen()) return;
+  if (event.key !== 'Escape' || event.defaultPrevented || !shown.value || overlayOpen()) return;
   event.preventDefault();
   close();
 }
@@ -249,7 +253,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-if="state.open && !wide"
+    v-if="shown && !wide"
     class="assistant-veil"
     data-testid="assistant-veil"
     aria-hidden="true"
@@ -261,11 +265,11 @@ onBeforeUnmount(() => {
     data-testid="assistant-panel"
     role="dialog"
     :aria-label="t('assistant.title')"
-    :aria-modal="state.open && !wide ? 'true' : undefined"
-    :aria-hidden="state.open ? 'false' : 'true'"
-    :data-open="state.open ? 'true' : 'false'"
+    :aria-modal="shown && !wide ? 'true' : undefined"
+    :aria-hidden="shown ? 'false' : 'true'"
+    :data-open="shown ? 'true' : 'false'"
   >
-    <template v-if="state.open">
+    <template v-if="shown">
       <header class="assistant-head">
         <h2 class="assistant-title">
           <HubIcon
