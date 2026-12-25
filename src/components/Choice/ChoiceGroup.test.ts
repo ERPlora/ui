@@ -30,6 +30,20 @@ describe('ChoiceGroup', () => {
     expect(scopedRule(source, '.choice-group__choices > :slotted(*)')).toBe('flex: 1 1 6.25rem;');
   });
 
+  it('with `slide`, keeps its options in one line that slides sideways, each as wide as its words', () => {
+    // A tip's six options took two rows of a low phone's charge sheet and pushed its keypad under «Charge».
+    const wrapper = mount(ChoiceGroup, { props: { label: 'Tip', slide: true }, slots: { default: options } });
+    expect(wrapper.get('[role="group"]').classes()).toContain('choice-group__choices--slide');
+    expect(mount(ChoiceGroup, { props: { label: 'Tip' }, slots: { default: options } }).get('[role="group"]').classes()).not.toContain(
+      'choice-group__choices--slide',
+    );
+    expect(scopedRule(source, '.choice-group__choices--slide')).toMatch(/flex-wrap: nowrap;\s*overflow-x: auto;/);
+    expect(scopedRule(source, '.choice-group__choices--slide > :slotted(*)')).toBe('flex: 0 0 auto;');
+    // Where room is that low the group leaves no room of its own below: what holds it spaces what follows.
+    expect(wrapper.classes()).toContain('choice-group--slide');
+    expect(scopedRule(source, '.choice-group--slide')).toBe('gap: 4px;\n  margin-block-end: 0;');
+  });
+
   it('puts what goes under the options below them, and nothing when there is none', () => {
     const bare = mount(ChoiceGroup, { props: { label: 'Tip' }, slots: { default: options } });
     expect(bare.find('.choice-group__below').exists()).toBe(false);
