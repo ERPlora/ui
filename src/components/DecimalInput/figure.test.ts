@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { decimalFieldText } from './decimal';
-import { readFigure, serverWhole } from './figure';
+import { readFigure, serverWhole, twoWaysText } from './figure';
 
 const values = (texts: string[], locale = 'es') =>
   texts.map((text) => {
@@ -79,5 +79,18 @@ describe('serverWhole: what a whole-number field sends', () => {
     } finally {
       document.documentElement.lang = '';
     }
+  });
+});
+
+describe('twoWaysText: what is said under a figure that reads two ways', () => {
+  it('says both readings in the language of the page, each as a field writes it back', () => {
+    expect(twoWaysText(' 1.250 ', 'es-ES')).toBe(
+      'Esta cifra se puede leer de dos maneras: «1.250» tanto puede ser 1250 como 1,25. Escribe una de las dos para que no haya duda.',
+    );
+    expect(twoWaysText('1,000', 'en')).toBe('This figure can be read in two ways: “1,000” could be 1000 or 1. Write one of the two so there is no doubt.');
+  });
+
+  it('says nothing of a figure that reads one way, or of what is no figure', () => {
+    expect(['1250', '1.250,5', '12,5', 'Ana', ''].map((text) => twoWaysText(text, 'es'))).toEqual(['', '', '', '', '']);
   });
 });
