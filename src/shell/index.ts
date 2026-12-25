@@ -120,6 +120,7 @@ export { useBarFolded } from './bar-folded';
 export { useNarrowPage } from './narrow-page';
 export { useTopbarMenu } from './topbar-menu';
 export type { TopbarMenu } from './topbar-menu';
+export { leaveWithoutAsking, useAskBeforeUnload } from './ask-before-unload';
 export { unsavedOn, useUnsavedScreen } from './unsaved-screen';
 export { askSystemBack, BACK_LAYER_EVENT, type BackFrom, SHELL_BACK_EVENT, type SystemBackOptions, useSystemBack } from './system-back';
 export { provideUserMenu, USER_MENU_KEY, useUserMenu } from './user-menu';

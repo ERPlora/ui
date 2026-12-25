@@ -12,6 +12,7 @@
  * it ended).
  */
 import { type App, getCurrentInstance, hasInjectionContext, inject, type InjectionKey, provide } from "vue";
+import { leaveWithoutAsking } from "../shell/ask-before-unload";
 import { type ApiClient, createApiClient } from "./api-client";
 import type { SpaConfig } from "./config";
 import type { ApiError } from "./errors";
@@ -103,7 +104,11 @@ export function createLiveClient(cfg: SpaConfig, overrides: Partial<BrowserDeps>
     getElevationToken: deps.getElevationToken,
   });
   const hostClosed = createHostClosedGuard({
-    reload: deps.reload,
+    // Nobody is signed in any more: a page with something unsaved must not stay on view waiting for an answer.
+    reload: () => {
+      leaveWithoutAsking();
+      deps.reload();
+    },
     session: deps.session,
     wallClock: deps.wallClock,
     logger: deps.logger,
