@@ -141,17 +141,29 @@ function listItem(item: unknown, format: CardFormat): string {
   return value ? compact(item, format) : (lineText(item, format) ?? '');
 }
 
+/** How a sentence ends, with the quote or bracket that closes it. */
+const SENTENCE_END = /[.!?…]["»”)]*$/;
+
+/** What goes between the items of a list: a comma; a semicolon when one carries a comma itself (a moment in Spanish,
+ *  «2 nov 2026, 10:00»), as the RAE and English style guides separate a series whose items have commas; a line break
+ *  when one ends as a sentence, since a space would run together names that end in an abbreviation («Agua 33 cl.»). */
+function separatorOf(items: readonly string[]): string {
+  if (items.some((item) => SENTENCE_END.test(item))) return '\n';
+  return items.some((item) => item.includes(',')) ? '; ' : ', ';
+}
+
 /** A list in words, when the server said its items in words
- *  (`named`): one after another, the ones it cannot say among the more; else, or none it can say, how many it carries.
- *  Items that carry a comma themselves (a moment in Spanish, «2 nov 2026, 10:00») are told apart by a semicolon, as the
- *  RAE and English style guides separate a series whose items have commas. */
+ *  (`named`): one after another (`separatorOf`), the ones it cannot say among the more; else, or none it can say, how
+ *  many it carries. */
 function listText(items: readonly unknown[], named: boolean, format: CardFormat): string {
   const said = named ? items.map((item) => listItem(item, format)).filter(Boolean) : [];
   if (said.length === 0) return format.t('assistant.card.items', { count: items.length });
   const shown = said.slice(0, items.length <= LIST_NAMES ? LIST_NAMES : LIST_NAMES - 1);
   const more = items.length - shown.length;
-  const text = shown.join(shown.some((item) => item.includes(',')) ? '; ' : ', ');
-  return more === 0 ? text : format.t('assistant.card.more', { items: text, count: more });
+  const separator = separatorOf(shown);
+  const text = shown.join(separator);
+  if (more === 0) return text;
+  return format.t('assistant.card.more', { items: separator === '\n' ? `${text}\n` : text, count: more });
 }
 
 export function fieldText(field: AssistantField, format: CardFormat): string {
