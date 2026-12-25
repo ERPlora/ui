@@ -1064,6 +1064,13 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   `ion-modal` (`--max-height: calc(100% - 32px)` o un porcentaje), con `::part(content)` y su página en columna y
   `min-height: 0`, para que el contenido encoja y se desplace dentro; lo demás, por lo que lo contiene o, dentro de una
   pantalla, por su contenido (`cqh` del `ion-content` de `AppPage`). Lo comprueba `src/screen-heights.test.ts`.
+- Una ventana que se abre encima de otra (un `ion-modal` normal, no una hoja con puntos de parada) oscurece lo de
+  detrás como cuando se abre sola y se separa de la de debajo con la sombra de ventana (`--ep-shadow-modal`). Ionic les
+  quita el velo y la sombra (su `core.css`, pensado para ventanas del mismo tamaño que se tapan del todo) y `createShell`
+  se los devuelve con una sola regla (`src/shell/theme/stacked-modals.css`): la ventana no pone nada. La que elige su
+  propio velo lo dice con `--ion-backdrop-opacity` en su `ion-modal` (el centro de avisos, 0,12; `FormModal` en oscuro,
+  0,6), y su propia sombra con `--ep-shadow-modal`: así le vale sola y encima de otra, mientras que `--backdrop-opacity`
+  puesto directamente solo vale sola. Lo comprueba `src/shell/theme/stacked-modals.test.ts`.
 - El título de una hoja propia (un `ion-modal` que no es `FormModal`) que lleva un nombre, como el de una tarea, va en
   un elemento dentro del `ion-title`, `<ion-title><span>{{ name }}</span></ion-title>`: así el tema lo deja
   pasar a las líneas que necesite. Escrito directamente en el `ion-title`, Ionic lo corta en una línea con «…», y
