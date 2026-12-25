@@ -58,6 +58,29 @@ describe('useSettingsForm', () => {
     expect(form.changes.value).toEqual({ default_duration: '4.5' });
   });
 
+  it('a whole number typed with the thousands of the page goes as that number: «1.000» in Spanish is a thousand', () => {
+    const lang = document.documentElement.lang;
+    try {
+      const { form } = service();
+      document.documentElement.lang = 'es';
+      form.set('default_duration', '1.000');
+      expect(form.changes.value).toEqual({ default_duration: 1000 });
+      form.set('default_duration', '1,5');
+      expect(form.changes.value).toEqual({ default_duration: '1,5' });
+      document.documentElement.lang = 'en';
+      form.set('default_duration', '1,000');
+      expect(form.changes.value).toEqual({ default_duration: 1000 });
+    } finally {
+      document.documentElement.lang = lang;
+    }
+  });
+
+  it('an emptied number field goes empty, for the server to say it is missing', () => {
+    const { form } = service();
+    form.set('default_duration', '  ');
+    expect(form.changes.value).toEqual({ default_duration: '' });
+  });
+
   it('a whole number typed with edge spaces goes as a number', () => {
     const { form } = service();
     form.set('default_duration', ' 45 ');

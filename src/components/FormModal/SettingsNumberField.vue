@@ -18,8 +18,8 @@ export interface SettingsNumberFieldState<Form extends object> {
 <script setup lang="ts" generic="Form extends object, Field extends SettingsTextField<Form>">
 // A number field of a settings page, painted from what `useSettingsForm` gives: a `DecimalInput`, never a number
 // field, which drops a comma. Its value is the form's, so a change saved elsewhere repaints it; what is typed goes to
-// the form as text, and `useSettingsForm` sends it as a number when it is a whole one. The server's refusal for the
-// field is said under it, by the field's name on the server.
+// the form as text, and `useSettingsForm` sends it as a number when it is a whole one («1.000» in Spanish is a
+// thousand). The server's refusal for the field is said under it, by the field's name on the server.
 import { computed } from 'vue';
 
 import DecimalInput from '../DecimalInput/DecimalInput.vue';

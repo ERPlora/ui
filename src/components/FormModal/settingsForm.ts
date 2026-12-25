@@ -1,11 +1,13 @@
 // The form of a settings page. A change saved elsewhere repaints every field the person has not touched, and only
 // the touched fields that differ are sent, so a save never undoes someone else's; a `numbers` field goes as a number
-// when it holds a whole one, else as typed, for the server to refuse under the field. A field changed while the save
-// is on its way stays as typed and still to send. A save with nothing to send sends nothing and says «saved», and the
-// last refusal says nothing more until the next one. While there is something to send, leaving the screen asks first.
+// when it holds a whole one, read with `serverWhole` as every whole-number field is («1.000» in Spanish is a thousand),
+// else as typed, for the server to refuse under the field. A field changed while the save is on its way stays as typed
+// and still to send. A save with nothing to send sends nothing and says «saved», and the last refusal says nothing more
+// until the next one. While there is something to send, leaving the screen asks first.
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
 import { useUnsavedScreen } from '../../shell/unsaved-screen';
+import { serverWhole } from '../DecimalInput/figure';
 import { otherEndsOf, useRefusal } from './refusal';
 import { isAbout } from './refusedNames';
 import type { FormModalError } from './types';
@@ -21,7 +23,7 @@ export interface SettingsServerField<V> {
 export interface SettingsFormOptions<Out, Form extends object> {
   /** The server's settings as the form holds them (inputs hold text). */
   toForm: (settings: Out) => Form;
-  /** The fields sent as numbers: a whole number typed in them goes as a number. */
+  /** The fields sent as numbers: a whole number typed in them goes as a number, its thousands read («1.000»). */
   numbers?: readonly (keyof Form)[];
   /** The fields the server knows by another name or value. */
   server?: { [K in keyof Form]?: SettingsServerField<Form[K]> };
@@ -68,8 +70,6 @@ export interface SettingsForm<Form extends object, In> {
   save(): Promise<void>;
 }
 
-const WHOLE_NUMBER = /^\d+$/;
-
 export function useSettingsForm<Out, Form extends object, In extends object>(
   data: MaybeRefOrGetter<Out | null | undefined>,
   command: SettingsCommand<In, Out>,
@@ -107,7 +107,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     const toServer = server[field]?.value;
     if (toServer) return toServer(value);
     const text = typeof value === 'string' ? value.trim() : value;
-    return numbers.has(field) && typeof text === 'string' && WHOLE_NUMBER.test(text) ? Number(text) : text;
+    return numbers.has(field) && typeof text === 'string' && text ? serverWhole(text) : text;
   }
 
   const changes = computed<In>(() => {
