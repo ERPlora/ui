@@ -107,6 +107,22 @@ describe('QuantityStepper', () => {
     expect(whole.wrapper.emitted('change')).toEqual([['7']]);
   });
 
+  // What fills a field without typing (a paste a browser reports late, an autofill) may say only `change`.
+  it('reads what the field holds when it changes, told of each key or not', async () => {
+    const whole = await setup({ quantity: 2, min: 1, max: 20 });
+    whole.field().value = '7';
+    whole.field().dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(whole.wrapper.emitted('change')).toEqual([['7']]);
+    const weighed = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    weighed.field().value = '1.250';
+    weighed.field().dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(weighed.wrapper.emitted('change')).toBeUndefined();
+    expect(weighed.find('doubt').exists()).toBe(true);
+    expect(weighed.field().value).toBe('1.250');
+  });
+
   // A whole number has no decimals to mistake them for: «1.000» boxes in Spanish are a thousand, never one.
   it('reads the thousands of a whole figure as the page’s language writes them', async () => {
     const es = await setup({ quantity: 5, max: 9999 }, 'es');

@@ -130,7 +130,9 @@ function onInput(event: Event): void {
 }
 
 function onChange(): void {
-  const typed = text.value;
+  // The field itself is read: what fills it without typing may say only `change`.
+  const typed = field.value?.value ?? text.value;
+  text.value = typed;
   const figure = typedFigure(typed);
   if (figure !== null && Number(figure) !== value.value && within(Number(figure))) {
     doubt.value = '';
