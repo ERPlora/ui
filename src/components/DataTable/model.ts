@@ -1,4 +1,5 @@
 // Pure logic of the DataTable, with no DOM and no Vue: what can be proved without a layout engine.
+import { readFigure } from '../DecimalInput/figure';
 import { formatDateTime } from '../format/dateTime';
 import type { PagerInput, PagerState } from './pager';
 import type { DataTableColumn, DataTableFilterField, DataTableFilters, DataTableRowKey, DataTableSortDir } from './types';
@@ -174,11 +175,6 @@ function numberOf(value: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** An end of a range as typed: an amount may carry a decimal comma (`2,50`). */
-function endOf(value: string | undefined, amount: boolean): number | undefined {
-  return numberOf(amount && value ? value.replace(',', '.') : value);
-}
-
 const isOn = (value: unknown): boolean => value === true || value === 'true' || value === 1 || value === '1';
 
 function matchesFilter<T extends object>(column: DataTableColumn<T>, row: T, filters: DataTableFilters): boolean {
@@ -188,8 +184,8 @@ function matchesFilter<T extends object>(column: DataTableColumn<T>, row: T, fil
   const field = fields(row)[key];
   if (filter.type === 'range') {
     const [fromKey, toKey] = filterKeys(column);
-    const from = endOf(filters[fromKey], filter.amount === true);
-    const to = endOf(filters[toKey], filter.amount === true);
+    const from = numberOf(filters[fromKey]);
+    const to = numberOf(filters[toKey]);
     if (from === undefined && to === undefined) return true;
     const n = numberOf(field);
     return n !== undefined && (from === undefined || n >= from) && (to === undefined || n <= to);
@@ -213,7 +209,8 @@ function matchesFilter<T extends object>(column: DataTableColumn<T>, row: T, fil
   return Array.isArray(field) ? field.some((item) => String(item) === wanted) : String(field ?? '') === wanted;
 }
 
-/** Client mode: the rows every active column filter keeps (AND), in order. */
+/** Client mode: the rows every active column filter keeps (AND), in order. A range's ends are in the server's form
+ *  (`amountEnds` reads an amount's). */
 export function filterRows<T extends object>(
   rows: readonly T[],
   columns: readonly DataTableColumn<T>[],
@@ -223,6 +220,19 @@ export function filterRows<T extends object>(
   const filtering = columns.filter((column) => filterKeys(column).some((key) => key in active));
   if (!filtering.length) return rows;
   return rows.filter((row) => filtering.every((column) => matchesFilter(column, row, active)));
+}
+
+/** Client mode: `filters` with each end of an amount range, typed as a person writes it, in the server's form: read
+ *  with the thousands of `locale` («1.000,50» → «1000.5»); one that reads two ways («1.250») or is no figure is left
+ *  out, so it filters nothing. */
+export function amountEnds<T>(columns: readonly DataTableColumn<T>[], filters: DataTableFilters, locale: string): DataTableFilters {
+  const ends = new Set(columns.filter((column) => column.filter?.type === 'range' && column.filter.amount).flatMap(filterKeys));
+  const read = Object.entries(filters).map(([name, value]) => {
+    if (!ends.has(name)) return [name, value];
+    const figure = readFigure(value, locale);
+    return [name, figure.ok ? (figure.value ?? '') : ''];
+  });
+  return Object.fromEntries(read);
 }
 
 /** What the page shows and what the footer says, for both modes and both viewports. */
