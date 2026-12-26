@@ -17,7 +17,7 @@ import { focusFirstField } from './formFocus';
 import { useFormRefusal } from './formRefusal';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import { comeIntoView } from './markInView';
+import { comeIntoView, firstMarkIn } from './markInView';
 import { useMissingFields } from './missingFields';
 import type {
   FormModalError,
@@ -223,10 +223,11 @@ const { ionCanDismiss, cancel, onEscape } = useDismissal({
 });
 
 /** The person may have scrolled past what a refusal or the page's own check says (a long form on a phone, Save at its
- *  bottom), and then it looks as if nothing happened: the first marked field, else the banner, comes into view. */
+ *  bottom), and then it looks as if nothing happened: the first marked field or reason the page writes itself, else the
+ *  banner, comes into view. */
 function bringRefusalIntoView(): void {
   const root = body.value;
-  const first = root?.querySelector(PAINTS_ITS_MESSAGE) ?? root?.querySelector('.ep-form-modal__error');
+  const first = root && (firstMarkIn(root, Object.values(fieldErrors.value), PAINTS_ITS_MESSAGE) ?? root.querySelector('.ep-form-modal__error'));
   if (first) void comeIntoView(first);
 }
 

@@ -1,6 +1,7 @@
 import { IonInput } from '@ionic/vue';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
 
 import { answered, byTestId, click, disabled, key, markedField, mountModal, settle, submitButton, unmountModals, type Props } from './__tests__/form-modal';
 
@@ -120,5 +121,36 @@ describe('FormModal: Save with a field still missing', () => {
     const wrapper = mountForm({ missing: { lines: 'Add at least one dish.' } });
     await press(wrapper);
     expect(notice(wrapper).text()).toBe('Add at least one dish.');
+  });
+});
+
+// A window that says what its lines still need under them, apart from any field («Add at least one dish.»), painted
+// from the start or only once pressed: at the end of a long window, the press has to land on it.
+describe('FormModal: Save with something missing that the page says itself', () => {
+  const LINES = 'Add at least one dish.';
+  function mountLines(phrase: (said: string | undefined) => unknown): VueWrapper {
+    return mountModal(
+      { missing: { lines: LINES } },
+      { default: ({ fieldErrors }) => [markedField(IonInput, 'name', (fieldErrors as FieldErrors).name, { name: 'name' }), phrase((fieldErrors as FieldErrors).lines)] },
+    );
+  }
+  const scrolledBy = async (wrapper: VueWrapper): Promise<unknown[]> => {
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+    await press(wrapper);
+    const contexts = [...scrolled.mock.contexts];
+    scrolled.mockRestore();
+    return contexts;
+  };
+
+  it('brings its phrase into view, though it says it from the start, and on every press', async () => {
+    const wrapper = mountLines((said) => h('p', { 'data-testid': 'lines' }, said || LINES));
+    expect(new Set(await scrolledBy(wrapper))).toEqual(new Set([byTestId('lines')]));
+    expect(new Set(await scrolledBy(wrapper))).toEqual(new Set([byTestId('lines')]));
+    expect(notice(wrapper).exists()).toBe(false);
+  });
+
+  it('brings into view a phrase it marks with data-missing, in words of its own', async () => {
+    const wrapper = mountLines(() => h('p', { 'data-testid': 'lines', 'data-missing': '' }, 'Choose a dish first.'));
+    expect(await scrolledBy(wrapper)).toContain(byTestId('lines'));
   });
 });
