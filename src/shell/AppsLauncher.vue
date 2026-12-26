@@ -16,6 +16,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
+import { useSyllables } from '../components/DataTable/nameSyllables';
 import EmptyState from '../components/EmptyState/EmptyState.vue';
 import HubIcon from './HubIcon.vue';
 import { type MyApp, useMyApps } from './my-apps';
@@ -39,6 +40,11 @@ const view = computed<'apps' | 'empty' | 'loading' | 'error'>(() => {
   if (me.value) return apps.value.length > 0 ? 'apps' : 'empty';
   return status.value === 'error' ? 'error' : 'loading';
 });
+
+/** A word that may be wider than its tile, such as «Automatizaciones»; a shorter one fits the narrowest. */
+const LONG_WORD = /\p{L}{13,}/gu;
+const syllables = useSyllables(() => isOpen.value && apps.value.some((app) => app.name.search(LONG_WORD) >= 0));
+const tileName = (app: MyApp): string => app.name.replace(LONG_WORD, (word) => syllables.value(word));
 
 const stateText = (app: MyApp): string | undefined =>
   app.state === 'on' ? undefined : t(`home.state.${app.state}`);
@@ -162,7 +168,7 @@ async function open(app: MyApp): Promise<void> {
                   aria-hidden="true"
                 />
               </span>
-              <span class="apps-launcher-name">{{ app.name }}</span>
+              <span class="apps-launcher-name">{{ tileName(app) }}</span>
               <span
                 v-if="stateText(app)"
                 class="apps-launcher-state"
@@ -280,8 +286,8 @@ async function open(app: MyApp): Promise<void> {
   font-size: 26px;
 }
 
-/* A name breaks only between words, not where Ionic's `body` would break a long word: a word wider than the tile
-   ends in «…», and a long name is cut at two lines. The whole of it is the tile's title and accessible name. */
+/* A name breaks between words, or at a syllable of a long one with its hyphen, never where Ionic's `body` would break a
+   word. One of more than two lines ends in «…»: the whole of it is the tile's title and accessible name. */
 .apps-launcher-name {
   display: -webkit-box;
   max-width: 100%;

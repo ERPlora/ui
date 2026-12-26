@@ -11,6 +11,7 @@ vi.mock('./toast', () => ({ toast }));
 import { IonModalStub, ionModalStubOf } from '../components/FormModal/__tests__/ionModalStub';
 import { componentCss, declaration, vars } from '../components/__tests__/themeContrast';
 import { unnamedButtons, unnamedIcons } from '../testing/a11y';
+import { syllablesOf } from '../components/DataTable/nameSyllables';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
 import { createShellI18n } from './i18n';
@@ -143,11 +144,19 @@ describe('AppsLauncher (the topbar door to the apps: «My apps» sheet, nav laun
     wrapper.unmount();
   });
 
-  // happy-dom lays nothing out, so this reads the name's own rules; the Hub's e2e measures the tile in a browser.
-  it('a name breaks only between words: a word wider than its tile ends in «…», never split in two', () => {
-    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppsLauncher.vue'));
-    expect(declaration(css, '.apps-launcher-name', 'overflow-wrap')).toBe('normal');
-    expect(declaration(css, '.apps-launcher-name', 'text-overflow')).toBe('ellipsis');
+  // happy-dom lays nothing out: the Hub's e2e measures the tile in a browser.
+  it('a long word of a name carries its syllables, so one wider than its tile goes on under a hyphen; the rest stay as they are', async () => {
+    const named = (label: string, title: string) => ({ ...me().menu[0], id: label, label: title });
+    const apps = me().apps.slice(0, 2);
+    const menu = [named(apps[0].label, 'Automatizaciones'), named(apps[1].label, 'Bandeja de WhatsApp')];
+    const { wrapper } = mountLauncher(me({ apps, menu }), 'live', 'es');
+    await open(wrapper);
+    await syllablesOf('es');
+    await flushPromises();
+    const names = tiles(wrapper).map((tile) => tile.get('.apps-launcher-name').element.textContent?.replaceAll('\u00AD', '·'));
+    expect(names).toEqual(['Au·to·ma·ti·za·cio·nes', 'Bandeja de WhatsApp']);
+    expect([tiles(wrapper)[0].attributes('title'), tiles(wrapper)[0].attributes('aria-label')]).toEqual(['Automatizaciones', 'Automatizaciones']);
+    wrapper.unmount();
   });
 
   // In Chrome on a tablet `vh` also counts the address bar and grows with the interface size: a sheet capped by it
