@@ -2,6 +2,8 @@
 // module map a failed module URL stays failed for the life of the document. As Nuxt, Next.js and Remix do, the screen
 // asked for opens in a fresh document, once the server answers for that file (a 404 is the deploy). Without an answer
 // the fresh document would be the browser's error page, so the person keeps the screen and a toast with Retry says so.
+// A piece a screen loads on demand past the router (the reader of a PDF in a file's viewer) is lost the same way: its
+// screen hands the error to `reloadAfresh`, and the page itself loads again.
 // Not handled here: a document's first screen (the project's entry decides) and a screen whose own code throws.
 import type { Router } from 'vue-router';
 
@@ -25,8 +27,9 @@ const VIEW_LOAD_ERROR_PATTERNS = [
   'unable to preload css',
 ];
 
-/** True when `error` is the browser failing to FETCH a screen's file, not the screen's own code throwing. */
-export function isViewLoadError(error: unknown): boolean {
+/** True when `error` is the browser failing to FETCH a file of the page (a screen's, or a piece it loads), not its own
+ *  code throwing. */
+export function isViewLoadError(error: unknown): error is Error {
   if (!(error instanceof Error)) return false;
   const message = error.message.toLowerCase();
   return VIEW_LOAD_ERROR_PATTERNS.some((pattern) => message.includes(pattern));
@@ -65,6 +68,25 @@ export function appNameOf(me: SessionMe | undefined, path: string): string | und
 }
 
 /**
+ * Once the server answers for the file `error` says never arrived (a 404 is the deploy), `open`s `href` in a fresh
+ * document, which brings the new version, and true; false, with nothing opened, offline or without an answer.
+ */
+async function openAfresh(error: Error, href: string, open: (url: string) => void): Promise<boolean> {
+  const probe = failedFileOf(error) ?? href;
+  if (window.navigator.onLine === false || !(await serverAnswers(probe, VIEW_LOAD_CHECK_MS))) return false;
+  open(href);
+  return true;
+}
+
+/**
+ * For a piece a screen loads on demand whose file never arrived (`isViewLoadError`): the page loads again once the
+ * server answers for that file, and true; false when nothing answers, for the screen to say so where the piece goes.
+ */
+export function reloadAfresh(error: Error): Promise<boolean> {
+  return openAfresh(error, window.location.href, () => window.location.reload());
+}
+
+/**
  * Installs the recovery on the shell's router; `open` is a document navigation (the router's `redirect`), `nameOf`
  * the app a path belongs to, for the notice.
  */
@@ -83,7 +105,6 @@ export function installViewLoadRecovery(
     const href = sameOriginHref(router.resolve(to.fullPath).href, window.location.href);
     const app = nameOf(to.path);
     const message = app ? shellText('launcher.openFailed').replace('{app}', app) : shellText('viewLoad.failed');
-    const probe = failedFileOf(error) ?? href;
     const sayIt = (retry: () => void) =>
       toast({
         message,
@@ -94,10 +115,7 @@ export function installViewLoadRecovery(
       });
 
     const recover = async (): Promise<void> => {
-      if (href && probe && window.navigator.onLine !== false && (await serverAnswers(probe, VIEW_LOAD_CHECK_MS))) {
-        open(href);
-        return;
-      }
+      if (href && (await openAfresh(error, href, open))) return;
       console.error(error);
       sayIt(href ? () => void recover() : () => window.location.reload());
     };
