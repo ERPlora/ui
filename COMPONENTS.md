@@ -180,6 +180,9 @@ TPV, no lleva «Cobrar».
   con el cursor se desplaza a la vista dentro de su caja, con su etiqueta (`src/shell/boot/keyboard-fit.ts`). En iOS,
   `createShell` deja fuera la ayuda de Ionic con el teclado (`scrollAssist`), que cuenta con uno de 290 px, más bajo
   que el del iPhone con su barra de sugerencias. En Android no cambia nada. Ninguna pantalla tiene que hacer nada.
+  Una pieza que coloca algo contando desde el borde de abajo lo cuenta desde la app (`appFrame`,
+  `src/shell/app-frame.ts`, interna) y no desde la ventana, que con el teclado del iPhone sigue midiendo la pantalla
+  entera: la lista del `Combo` y los avisos de abajo lo hacen así.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`
