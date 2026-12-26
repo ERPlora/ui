@@ -60,6 +60,7 @@ export type { CreateShellOptions } from './createShell';
 export { createAuthGate, createShellRouter, HOME_ROUTE, NOT_FOUND_ROUTE, NOT_IN_APP_ROUTE, webOnlyGate } from './router';
 export type { ShellRouterOptions } from './router';
 export { screenTitle } from './screen-title';
+export { isViewLoadError, reloadAfresh } from './view-load';
 export { createShellSession, logout, provideSession, SESSION_KEY, sessionReady, useSession } from './session';
 export type {
   SessionApp,
