@@ -8,7 +8,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('./toast', () => ({ toast }));
 
 import { createShellRouter } from './router';
-import { failedFileOf } from './view-load';
+import { failedFileOf, reloadAfresh } from './view-load';
 import { createShellSession, type SessionMe, type SessionStatus } from './session';
 
 const Page = { template: '<div />' };
@@ -273,5 +273,48 @@ describe('a screen whose file is gone after a deploy', () => {
     expect(redirect).not.toHaveBeenCalled();
     expect(toast).not.toHaveBeenCalled();
     expect(consoleError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('dynamically imported') }));
+  });
+});
+
+// Past the router, a screen loads some pieces only when they are needed (the reader of a PDF in a file's viewer). After
+// a deploy the old one is gone just the same, and the page itself is what has to load again, never a «damaged file».
+describe('a piece a screen loads on demand, gone after a deploy', () => {
+  const lostReader = () =>
+    new TypeError('Failed to fetch dynamically imported module: http://localhost:3000/static/spa/assets/pdf.worker-0ld.js');
+
+  function stubReload() {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, href: window.location.href, reload });
+    return reload;
+  }
+
+  it('loads the page again once the server answers for that very file', async () => {
+    const check = answers();
+    vi.stubGlobal('fetch', check);
+    const reload = stubReload();
+    await expect(reloadAfresh(lostReader())).resolves.toBe(true);
+    expect(check).toHaveBeenCalledWith('http://localhost:3000/static/spa/assets/pdf.worker-0ld.js', {
+      method: 'HEAD',
+      cache: 'no-store',
+      mode: 'no-cors',
+    });
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('without an answer the page stays as it is, for the screen to say the file did not arrive', async () => {
+    vi.stubGlobal('fetch', noAnswer());
+    const reload = stubReload();
+    await expect(reloadAfresh(lostReader())).resolves.toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('offline it does not even ask the server, and the page stays', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const check = answers();
+    vi.stubGlobal('fetch', check);
+    const reload = stubReload();
+    await expect(reloadAfresh(lostReader())).resolves.toBe(false);
+    expect(check).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
   });
 });

@@ -294,6 +294,14 @@ describe('FormModal: a refusal lands where the person is', () => {
     expect(spy).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
+  it('brings the reason the page writes itself, under its group, rather than the banner on top', async () => {
+    const wrapper = mountFields((errors) => [marked('name', errors.name), h('small', { 'data-testid': 'days' }, errors.days)]);
+    await settle();
+    await wrapper.setProps({ error: { ...REFUSED, fields: { days: 'Pick at least one day.' } } });
+    await settle();
+    expect(scrolled).toEqual([byTestId('days')]);
+  });
+
   it('with nothing marked, brings the banner, which says why', async () => {
     const wrapper = mountFields(() => [marked('name', undefined)]);
     await settle();

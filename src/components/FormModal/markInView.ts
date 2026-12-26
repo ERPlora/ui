@@ -3,8 +3,8 @@ import { nextTick } from 'vue';
 
 import { writerOf } from './formFields';
 
-/** What a form paints on a field that is wrong or missing, and on a phrase written apart (`data-missing`). */
-const MARKED = '.ion-invalid, [data-missing]';
+/** What a form paints on a field that is wrong or missing. */
+const MARKED = '.ion-invalid';
 const NOTICE = '.inline-feedback[data-tone="danger"]';
 
 export interface SaidByTheForm {
@@ -36,12 +36,24 @@ export async function comeIntoView(el: Element): Promise<void> {
   if (heightOf(el) !== height) el.scrollIntoView({ block: 'nearest' });
 }
 
+/** Where `root` says `reason` itself: the whole notice it is written in, or else the element holding its text. */
+function sayerOf(root: Element, reason: string): Element | null {
+  const writer = reason ? writerOf(root, reason) : null;
+  const notice = writer?.closest('.inline-feedback');
+  return notice && root.contains(notice) ? notice : writer;
+}
+
+/** The first thing `root` marks: a field (`marked`), a phrase marked `data-missing`, or where the page wrote one of
+ *  `reasons` itself. */
+export function firstMarkIn(root: Element, reasons: readonly string[] = [], marked = MARKED): Element | undefined {
+  const written = reasons.flatMap((reason) => sayerOf(root, reason) ?? []);
+  return firstOf([...root.querySelectorAll(marked), ...root.querySelectorAll('[data-missing]'), ...written]);
+}
+
 /** Once painted, brings into view the first thing `root` marks or, with nothing marked, its red notice. */
 export async function bringMarkIntoView(root: Element | null | undefined, said: SaidByTheForm = {}): Promise<void> {
   await nextTick();
   if (!root) return;
-  const written = (said.reasons ?? []).flatMap((reason) => writerOf(root, reason) ?? []);
-  const mark = firstOf([...root.querySelectorAll(MARKED), ...written]);
-  const target = mark ?? noticeOf(root, said.message);
+  const target = firstMarkIn(root, said.reasons) ?? noticeOf(root, said.message);
   if (target) await comeIntoView(target);
 }

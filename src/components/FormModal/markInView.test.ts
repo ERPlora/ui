@@ -53,6 +53,12 @@ describe('bringMarkIntoView', () => {
     expect(broughtUp()).toEqual(['monday']);
   });
 
+  it('goes to the whole notice a reason the page writes by itself is in, its icon and padding with it', async () => {
+    const root = form('<i id="ok"></i><div id="lines" class="inline-feedback" data-tone="warning"><div class="body">Add a dish.</div></div>');
+    await bringMarkIntoView(root, { reasons: ['Add a dish.'] });
+    expect(broughtUp()).toEqual(['lines']);
+  });
+
   it('with nothing marked, goes to the notice that says the message, whole, and not to another one', async () => {
     const notice = (id: string, text: string) => `<div id="${id}" class="inline-feedback" data-tone="danger"><p>${text}</p></div>`;
     await bringMarkIntoView(form(notice('read', 'Could not read it.') + notice('refused', 'Not today.')), { message: 'Not today.' });
