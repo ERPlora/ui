@@ -11,9 +11,9 @@ vi.mock('./boot/trusted-types.boot', () => ({
   installTrustedTypesPolicy: (...args: unknown[]) => calls.push(['installTrustedTypesPolicy', args]),
 }));
 vi.mock('ionicons', () => ({ addIcons: (icons: unknown) => calls.push(['addIcons', icons]) }));
-const device = vi.hoisted(() => ({ ios: false }));
+const device = vi.hoisted(() => ({ onScreenKeyboard: false }));
 vi.mock('./boot/keyboard-fit', () => ({
-  isIos: () => device.ios,
+  opensAKeyboardOnScreen: () => device.onScreenKeyboard,
   fitTheAppAboveTheKeyboard: (win: unknown) => calls.push(['fitTheAppAboveTheKeyboard', win]),
 }));
 vi.mock('./theme', async (importOriginal) => ({
@@ -111,21 +111,6 @@ describe('createShell', () => {
     expect(taps).toBe(0);
   });
 
-  it("gives back the keyboard's room under the page when a field is left before Ionic listens for it", async () => {
-    await boot();
-    vi.useFakeTimers();
-    const content = document.body.appendChild(document.createElement('ion-content'));
-    const box = content.appendChild(document.createElement('ion-textarea')).appendChild(document.createElement('textarea'));
-    box.focus();
-    content.style.setProperty('--keyboard-offset', '290px');
-    box.blur();
-    vi.advanceTimersByTime(1000);
-    vi.useRealTimers();
-    const room = content.style.getPropertyValue('--keyboard-offset');
-    content.remove();
-    expect(room).toBe('0px');
-  });
-
   it('opens the long list of a field low on the screen over the field, never squeezed into a strip at its foot', async () => {
     await boot();
     const screen = vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(720);
@@ -177,12 +162,12 @@ describe('createShell', () => {
     expect(calls.map(([name]) => name)).not.toContain('fitTheAppAboveTheKeyboard');
   });
 
-  it("on an iPhone or an iPad the app fits above the keyboard, and Ionic's guess of the keyboard stays out", async () => {
-    device.ios = true;
+  it("on a phone or a tablet the app fits above the keyboard, and Ionic's guess of the keyboard stays out", async () => {
+    device.onScreenKeyboard = true;
     try {
       await boot();
     } finally {
-      device.ios = false;
+      device.onScreenKeyboard = false;
     }
     expect(calls.find(([name]) => name === 'IonicVue')?.[1]).toEqual({ mode: 'ios', swipeBackEnabled: false, scrollAssist: false });
     expect(calls.find(([name]) => name === 'fitTheAppAboveTheKeyboard')?.[1]).toBe(window);

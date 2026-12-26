@@ -50,8 +50,7 @@ import AppRoot from './App.vue';
 import { stopClicksOnClosingOverlays } from './boot/closing-overlays';
 import { stopGhostClicks } from './boot/ghost-clicks';
 import { stopClicksOnDisabledButtons } from './boot/ionic-disabled-click';
-import { fitTheAppAboveTheKeyboard, isIos } from './boot/keyboard-fit';
-import { giveBackTheKeyboardRoom } from './boot/keyboard-room';
+import { fitTheAppAboveTheKeyboard, opensAKeyboardOnScreen } from './boot/keyboard-fit';
 import { openPopoversWhereTheyFit } from './boot/popover-room';
 import { repaintSelectsWhenTheirWordsChange } from './boot/select-option-text';
 import { installTrustedTypesPolicy } from './boot/trusted-types.boot';
@@ -190,12 +189,12 @@ export async function createShell(options: CreateShellOptions): Promise<{ app: A
   return { app, router };
 }
 
-/** Ionic's settings. On an iPhone or an iPad the keyboard covers the page: the app fits above it, and Ionic's guess of
- *  the keyboard stays out. */
+/** Ionic's settings. On a phone or a tablet the app fits above the on-screen keyboard, and Ionic's guess of the keyboard
+ *  stays out. */
 function ionicConfig(win: Window): { mode: 'ios'; swipeBackEnabled: false; scrollAssist?: false } {
-  const ios = isIos(win);
-  if (ios) fitTheAppAboveTheKeyboard(win);
-  return { mode: 'ios', swipeBackEnabled: false, ...(ios ? { scrollAssist: false as const } : {}) };
+  const keyboard = opensAKeyboardOnScreen(win);
+  if (keyboard) fitTheAppAboveTheKeyboard(win);
+  return { mode: 'ios', swipeBackEnabled: false, ...(keyboard ? { scrollAssist: false as const } : {}) };
 }
 
 /** How every tap and every Ionic overlay of the page behaves, before the first paint. */
@@ -207,7 +206,6 @@ function bootTapsAndOverlays(page: Document): void {
   // A dialog Ionic is closing still takes taps while it slides away: a tablet's repeated tap never reaches it.
   stopClicksOnClosingOverlays(page);
   openPopoversWhereTheyFit(page);
-  giveBackTheKeyboardRoom(page);
 }
 
 /** The piece of a route that is no screen: its component, loaded on demand when it is a loader (`() => import(…)`). */

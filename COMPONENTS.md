@@ -167,22 +167,17 @@ TPV, no lleva «Cobrar».
   (`willDismiss`) hasta que se va (`didDismiss`) o se vuelve a abrir (`willPresent`), `createShell` para todo toque
   dentro de ella antes de que lo vea nadie (`src/shell/boot/closing-overlays.ts`), en cualquier pantalla, también en
   las que el negocio da a sus clientes sin sesión.
-- **Un campo que pierde el cursor devuelve el sitio del teclado.** En el navegador de un teléfono o una tableta, Ionic
-  guarda 290 px bajo la página (`--keyboard-offset` de su `ion-content`) en cuanto un `ion-input` o un `ion-textarea`
-  coge el cursor, pero tarda cerca de segundo y medio en atender a que lo suelte: un mensaje corto enviado antes dejaba
-  el cuadro del chat a media pantalla, con un hueco debajo. `createShell` devuelve ese sitio cuando ningún campo de la
-  página tiene ya el cursor (`src/shell/boot/keyboard-room.ts`), y lo guarda si el cursor pasa a otro campo de la
-  misma página. Ninguna pantalla tiene que hacer nada.
-- **En el iPhone y el iPad, la app ocupa lo que deja el teclado.** Allí el teclado tapa la parte de abajo de la página
-  en vez de encogerla, y un campo de la mitad de abajo de un formulario se quedaba detrás, en una ventana o en una
-  página, sin sitio para subirlo. Mientras el teclado está fuera, `ion-app` mide lo que queda a la vista
-  (`visualViewport`), como hace el plugin de teclado de Capacitor en una app de iOS con `resize: 'ionic'`, y el campo
-  con el cursor se desplaza a la vista dentro de su caja, con su etiqueta (`src/shell/boot/keyboard-fit.ts`). En iOS,
-  `createShell` deja fuera la ayuda de Ionic con el teclado (`scrollAssist`), que cuenta con uno de 290 px, más bajo
-  que el del iPhone con su barra de sugerencias. En Android no cambia nada. Ninguna pantalla tiene que hacer nada.
+- **En un teléfono o una tableta, la app ocupa lo que deja el teclado.** En el iPhone, el iPad y Chrome de Android el
+  teclado tapa la parte de abajo de la página en vez de encogerla: mientras está fuera, `ion-app` mide lo que queda a la
+  vista (`visualViewport`), como hace el plugin de teclado de Capacitor en una app de iOS con `resize: 'ionic'`. En la
+  app de Android encoge la ventana, y la app con ella. En los dos casos el campo con el cursor se desplaza a la vista
+  dentro de su caja, con su etiqueta, también en un panel que se desplaza dentro de la página, y al cerrarse el teclado
+  la pantalla vuelve entera aunque el campo conserve el cursor (`src/shell/boot/keyboard-fit.ts`). `createShell` deja
+  fuera la ayuda de Ionic con el teclado (`scrollAssist`): cuenta con uno de 290 px, guarda ese sitio bajo la página
+  hasta que el campo suelta el cursor y solo desplaza la página. Ninguna pantalla tiene que hacer nada.
   Una pieza que coloca algo contando desde el borde de abajo lo cuenta desde la app (`appFrame`,
-  `src/shell/app-frame.ts`, interna) y no desde la ventana, que con el teclado del iPhone sigue midiendo la pantalla
-  entera: la lista del `Combo` y los avisos de abajo lo hacen así.
+  `src/shell/app-frame.ts`, interna) y no desde la ventana, que en un navegador con el teclado abierto sigue
+  midiendo la pantalla entera: la lista del `Combo` y los avisos de abajo lo hacen así.
 
 ### `vNativeAria`
 `import { vNativeAria } from '@erplora/ui/shell'`

@@ -49,12 +49,4 @@ describe('DataTable filters panel and the on-screen keyboard', () => {
 
     expect(broughtIntoView).not.toHaveBeenCalled();
   });
-
-  it('Ionic, which listens on its own input, finds the box already marked to be left where it is', async () => {
-    const { host, box } = await withPanelOpen();
-    const heard: boolean[] = [];
-    host.addEventListener('focusin', () => heard.push(box.hasAttribute('data-ionic-skip-scroll-assist')));
-    box.focus();
-    expect(heard).toEqual([true]);
-  });
 });
