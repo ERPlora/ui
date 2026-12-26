@@ -3,9 +3,11 @@
 // when it holds a whole one, read with `serverWhole` as every whole-number field is («1.000» in Spanish is a thousand),
 // else as typed, for the server to refuse under the field. A field changed while the save is on its way stays as typed
 // and still to send. A save with nothing to send sends nothing and says «saved», and the last refusal says nothing more
-// until the next one. While there is something to send, leaving the screen asks first.
-import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
+// until the next one. While there is something to send, leaving the screen asks first, and once the page is out of
+// sight what was discarded goes: Ionic keeps the page mounted and shows it again when its address is opened again.
+import { computed, getCurrentInstance, onScopeDispose, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref, type ShallowRef } from 'vue';
 
+import { followPage } from '../../sdk/page-on-view';
 import { useUnsavedScreen } from '../../shell/unsaved-screen';
 import { serverWhole } from '../DecimalInput/figure';
 import { otherEndsOf, useRefusal } from './refusal';
@@ -80,7 +82,8 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
   const server = (options.server ?? {}) as Partial<Record<Field, SettingsServerField<unknown>>>;
   const together = options.together ?? [];
 
-  /** A save with nothing to send went through after the last refusal: it has nothing more to say. */
+  /** The last refusal has nothing more to say: a save with nothing to send went through after it, or the form went back
+   *  to what is saved. */
   const outdated = shallowRef(false);
   const refusal = useRefusal(command.error, {
     onRefusal: () => {
@@ -124,6 +127,7 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
   });
   const dirty = computed(() => Object.keys(changes.value).length > 0);
   useUnsavedScreen(dirty);
+  releasedOnLeave(() => dirty.value && !command.pending.value, release);
 
   const fieldErrors = computed<Readonly<Record<string, string>>>(() => ({
     ...(outdated.value ? {} : refusal.fieldErrors.value),
@@ -148,6 +152,14 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
     },
     { immediate: true },
   );
+
+  /** What the server has, with nothing to send and nothing more said under the fields. */
+  function release(): void {
+    form.value = original.value && { ...original.value };
+    touched.value = new Set();
+    judged.value = {};
+    outdated.value = true;
+  }
 
   function set<K extends Field>(field: K, value: Form[K]): void {
     if (!form.value) return;
@@ -194,4 +206,18 @@ export function useSettingsForm<Out, Form extends object, In extends object>(
   }
 
   return { form, original, touched, saved, changes, dirty, fieldErrors, showsError, pending: command.pending, error: command.error, set, save };
+}
+
+/** Calls `release` once the Ionic page the calling component is in leaves the view while `discarded` says so; a part
+ *  inside the page hears it through the page. Outside a component, nothing. */
+function releasedOnLeave(discarded: () => boolean, release: () => void): void {
+  const instance = getCurrentInstance();
+  if (!instance) return;
+  const page = followPage(instance, {
+    leave: () => {
+      if (discarded()) release();
+    },
+    enter: () => undefined,
+  });
+  onScopeDispose(page.stop);
 }
