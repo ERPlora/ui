@@ -2,14 +2,17 @@
 // How many of something: one less, the figure and one more (a line of a check, a dish of an order, an option picked
 // twice). It only says what was asked (`change`, as the server reads a quantity: «2», «0.532»); the figure shows what
 // the page keeps, so a refused quantity puts the field back by itself. Whole units unless `decimals`, where a weight
-// or a time is typed in the reader's language («0,532») and shows its unit. The field holds the figure as a person
-// types it, ungrouped («1500»). One less and one more wait at `min` and `max`. A page that turns the stepper off while
-// it saves the figure just asked still gets every tap: one less and one more keep counting from that figure, and what
-// they count meanwhile is asked once the page has saved, so two quick taps on «+» ask for two more.
+// or a time is typed in the reader's language («0,532») and shows its unit. The field shows the figure ungrouped
+// («1500»), and what is typed is read as `DecimalInput` reads it: a whole figure with its thousands («1.000» in Spanish
+// is a thousand), and one with decimals that reads two ways («1.250») stays as typed and says both readings under it,
+// asking nothing until it is settled. One less and one more wait at `min` and `max`. A page that turns the stepper off
+// while it saves the figure just asked still gets every tap: one less and one more keep counting from that figure, and
+// what they count meanwhile is asked once the page has saved, so two quick taps on «+» ask for two more.
 import { IonButton } from '@ionic/vue';
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { readFigure, serverWhole, twoWaysText } from '../DecimalInput/figure';
 import { decimalMark } from '../format';
 import { useComponentLocale } from '../locale';
 import { tellTheForm } from '../tell-the-form';
@@ -48,12 +51,17 @@ const emit = defineEmits<{ change: [quantity: string] }>();
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const locale = useComponentLocale();
 const field = useTemplateRef<HTMLInputElement>('field');
+const doubtId = `ep-quantity-doubt-${useId()}`;
+/** Both readings of the figure with decimals last typed, which reads two ways; `''` when there is no doubt. */
+const doubt = shallowRef('');
 
 const value = computed(() => Number(props.quantity));
 /** The locale's decimal separator, as typed («,» in Spanish). */
 const separator = computed(() => decimalMark(locale.value));
 /** The figure as typed: without trailing zeros, the locale's mark, ungrouped. */
 const shown = computed(() => String(value.value).replace('.', separator.value));
+/** What the field holds: the figure shown, or what the person is typing. */
+const text = shallowRef(shown.value);
 /** The figure last asked while the page saves it, and the one − and + have counted to since. */
 const asked = shallowRef<number | null>(null);
 const counted = shallowRef<number | null>(null);
@@ -65,12 +73,11 @@ const lessDisabled = computed(() => off.value || base.value <= props.min);
 const moreDisabled = computed(() => off.value || (props.max !== undefined && base.value >= props.max));
 
 function reset(): void {
+  doubt.value = '';
+  text.value = shown.value;
   if (field.value) field.value.value = shown.value;
 }
 watch([shown, () => props.disabled], reset);
-
-/** Any decimals with `decimals`: the step of the unit is the server's to judge. */
-const QUANTITY = computed(() => (props.decimals ? /^\d+(?:\.\d+)?$/ : /^\d+$/));
 
 function within(next: number): boolean {
   return next >= props.min && (props.max === undefined || next <= props.max);
@@ -87,6 +94,7 @@ function ask(next: number): void {
 
 /** One less or one more, no further than the floor and the ceiling: one less of half a kilo asks none. */
 function step(by: number): void {
+  reset();
   const next = Math.round(Math.min(props.max ?? Infinity, Math.max(props.min, base.value + by)) * 1000) / 1000;
   if (next === base.value) return;
   if (saving.value) counted.value = next;
@@ -105,67 +113,106 @@ watch(
   },
 );
 
+/** The figure typed, as the server reads it; `null` for none. Any decimals with `decimals`: the step of the unit is
+ *  the server's to judge. */
+function typedFigure(typed: string): string | null {
+  if (!props.decimals) {
+    const whole = serverWhole(typed, locale.value);
+    return typeof whole === 'number' ? String(whole) : null;
+  }
+  const read = readFigure(typed, locale.value);
+  return read.ok ? read.value : null;
+}
+
+function onInput(event: Event): void {
+  text.value = (event.target as HTMLInputElement).value;
+  doubt.value = '';
+}
+
 function onChange(): void {
-  const typed = (field.value?.value ?? '').trim().replace(separator.value, '.').replace(',', '.');
-  if (!QUANTITY.value.test(typed) || Number(typed) === value.value || !within(Number(typed))) {
-    reset();
+  // The field itself is read: what fills it without typing may say only `change`.
+  const typed = field.value?.value ?? text.value;
+  text.value = typed;
+  const figure = typedFigure(typed);
+  if (figure !== null && Number(figure) !== value.value && within(Number(figure))) {
+    doubt.value = '';
+    emit('change', figure);
     return;
   }
-  emit('change', typed);
+  const twoWays = props.decimals ? twoWaysText(typed, locale.value) : '';
+  if (twoWays) doubt.value = twoWays;
+  else reset();
 }
 </script>
 
 <template>
   <span
-    class="ep-quantity"
+    class="ep-quantity-field"
     @click.stop
   >
-    <ion-button
-      fill="clear"
-      class="ep-quantity__btn"
-      :data-testid="`${testid}-minus`"
-      :aria-label="decreaseLabel ?? t('quantityStepper.less')"
-      :title="decreaseLabel ?? t('quantityStepper.less')"
-      :disabled="lessDisabled"
-      @click="step(-1)"
-    >
-      <span aria-hidden="true">−</span>
-    </ion-button>
-    <input
-      ref="field"
-      class="ep-quantity__field"
-      type="text"
-      :inputmode="decimals ? 'decimal' : 'numeric'"
-      :value="shown"
-      :aria-label="label ?? t('quantityStepper.quantity')"
-      :disabled="disabled"
-      :data-testid="`${testid}-field`"
-      @change="onChange"
-      @keydown.enter="($event.target as HTMLInputElement).blur()"
-    >
+    <span class="ep-quantity">
+      <ion-button
+        fill="clear"
+        class="ep-quantity__btn"
+        :data-testid="`${testid}-minus`"
+        :aria-label="decreaseLabel ?? t('quantityStepper.less')"
+        :title="decreaseLabel ?? t('quantityStepper.less')"
+        :disabled="lessDisabled"
+        @click="step(-1)"
+      >
+        <span aria-hidden="true">−</span>
+      </ion-button>
+      <input
+        ref="field"
+        class="ep-quantity__field"
+        type="text"
+        :inputmode="decimals ? 'decimal' : 'numeric'"
+        :value="text"
+        :aria-label="label ?? t('quantityStepper.quantity')"
+        :aria-invalid="doubt ? 'true' : undefined"
+        :aria-describedby="doubt ? doubtId : undefined"
+        :disabled="disabled"
+        :data-testid="`${testid}-field`"
+        @input="onInput"
+        @change="onChange"
+        @keydown.enter="($event.target as HTMLInputElement).blur()"
+      >
+      <span
+        v-if="unit && unit !== 'ud'"
+        class="ep-quantity__unit"
+        :data-testid="`${testid}-unit`"
+      >{{ unit }}</span>
+      <ion-button
+        fill="clear"
+        class="ep-quantity__btn"
+        :data-testid="`${testid}-plus`"
+        :aria-label="increaseLabel ?? t('quantityStepper.more')"
+        :title="increaseLabel ?? t('quantityStepper.more')"
+        :disabled="moreDisabled"
+        @click="step(1)"
+      >
+        <span aria-hidden="true">+</span>
+      </ion-button>
+    </span>
     <span
-      v-if="unit && unit !== 'ud'"
-      class="ep-quantity__unit"
-      :data-testid="`${testid}-unit`"
-    >{{ unit }}</span>
-    <ion-button
-      fill="clear"
-      class="ep-quantity__btn"
-      :data-testid="`${testid}-plus`"
-      :aria-label="increaseLabel ?? t('quantityStepper.more')"
-      :title="increaseLabel ?? t('quantityStepper.more')"
-      :disabled="moreDisabled"
-      @click="step(1)"
-    >
-      <span aria-hidden="true">+</span>
-    </ion-button>
+      v-if="doubt"
+      :id="doubtId"
+      class="ep-quantity__doubt"
+      role="alert"
+      :data-testid="`${testid}-doubt`"
+    >{{ doubt }}</span>
   </span>
 </template>
 
 <style scoped>
+.ep-quantity-field {
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
 .ep-quantity {
   display: inline-flex;
-  flex-shrink: 0;
   align-items: center;
   overflow: hidden;
   background: var(--ion-card-background);
@@ -212,5 +259,16 @@ function onChange(): void {
   padding: 0 0.25rem;
   font-size: 0.72rem;
   color: var(--ion-color-medium);
+}
+.ep-quantity__field[aria-invalid='true'] {
+  color: var(--ion-color-danger);
+}
+/* As wide as the stepper above it, so saying a doubt never moves the stepper nor widens what holds it. */
+.ep-quantity__doubt {
+  inline-size: 0;
+  min-inline-size: 100%;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--ion-color-danger);
 }
 </style>

@@ -107,6 +107,65 @@ describe('QuantityStepper', () => {
     expect(whole.wrapper.emitted('change')).toEqual([['7']]);
   });
 
+  // What fills a field without typing (a paste a browser reports late, an autofill) may say only `change`.
+  it('reads what the field holds when it changes, told of each key or not', async () => {
+    const whole = await setup({ quantity: 2, min: 1, max: 20 });
+    whole.field().value = '7';
+    whole.field().dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(whole.wrapper.emitted('change')).toEqual([['7']]);
+    const weighed = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    weighed.field().value = '1.250';
+    weighed.field().dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    expect(weighed.wrapper.emitted('change')).toBeUndefined();
+    expect(weighed.find('doubt').exists()).toBe(true);
+    expect(weighed.field().value).toBe('1.250');
+  });
+
+  // A whole number has no decimals to mistake them for: «1.000» boxes in Spanish are a thousand, never one.
+  it('reads the thousands of a whole figure as the page’s language writes them', async () => {
+    const es = await setup({ quantity: 5, max: 9999 }, 'es');
+    await type(es.field(), '1.000');
+    await type(es.field(), '2.500');
+    await type(es.field(), '10.000');
+    expect(es.wrapper.emitted('change')).toEqual([['1000'], ['2500']]);
+    expect(es.field().value).toBe('5');
+    const en = await setup({ quantity: 5 }, 'en');
+    await type(en.field(), '1,000');
+    expect(en.wrapper.emitted('change')).toEqual([['1000']]);
+  });
+
+  it('a figure with decimals that reads two ways stays as typed and says both readings, until it is settled', async () => {
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    await type(m.field(), '1.250');
+    expect(m.wrapper.emitted('change')).toBeUndefined();
+    expect(m.field().value).toBe('1.250');
+    const doubt = m.find('doubt');
+    expect(doubt.text()).toBe('Esta cifra se puede leer de dos maneras: «1.250» tanto puede ser 1250 como 1,25. Escribe una de las dos para que no haya duda.');
+    expect(m.field().getAttribute('aria-invalid')).toBe('true');
+    expect(m.field().getAttribute('aria-describedby')).toBe(doubt.attributes('id'));
+    await type(m.field(), '1.250,5');
+    expect(m.wrapper.emitted('change')).toEqual([['1250.5']]);
+    expect(m.find('doubt').exists()).toBe(false);
+    expect(m.field().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('a doubt goes once the figure is changed another way', async () => {
+    const m = await setup({ quantity: '2', decimals: true }, 'en');
+    await type(m.field(), '1,250');
+    expect(m.find('doubt').exists()).toBe(true);
+    await m.click('plus');
+    expect(m.find('doubt').exists()).toBe(false);
+    expect(m.wrapper.emitted('change')).toEqual([['3']]);
+    expect(m.field().value).toBe('2');
+    await type(m.field(), '1,250');
+    m.field().value = '1';
+    m.field().dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    expect(m.find('doubt').exists()).toBe(false);
+  });
+
   it('shows a weight in the reader’s language with its unit, and sends it as the server reads it', async () => {
     const units = await setup({ quantity: '2.000', unit: 'ud', decimals: true });
     expect(units.field().value).toBe('2');
