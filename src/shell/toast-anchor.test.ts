@@ -12,6 +12,11 @@ function shell(pages: string): void {
       <ion-menu><ion-content></ion-content><ion-footer class="sidebar-foot" data-id="menu"></ion-footer></ion-menu>
       <ion-router-outlet id="main">${pages}</ion-router-outlet>
     </ion-app>`;
+  appEndsAt(window.innerHeight);
+}
+/** Where the app ends on the screen: at its bottom edge, or at an iPhone's keyboard. */
+function appEndsAt(bottom: number): void {
+  document.querySelector('ion-app')!.getBoundingClientRect = () => new DOMRect(0, 0, 390, bottom);
 }
 const byId = (id: string) => document.querySelector(`[data-id="${id}"]`);
 const pageWithBar = (id: string) => `<div class="ion-page"><ion-content></ion-content><ion-footer data-id="${id}"></ion-footer></div>`;
@@ -91,6 +96,14 @@ describe('the bar a toast sits above while a dialog is open: the foot of the dia
 
   it('the whole of an action sheet, which is all buttons', () => {
     const bar = dialogWith('ion-action-sheet', `<div class="action-sheet-wrapper" data-id="bar"></div>`, atTheFoot);
+    expect(toastAnchor()).toBe(bar);
+  });
+
+  // On an iPhone the app takes only what the on-screen keyboard leaves, and the stack stands inside it: a notice covered
+  // «Cancel» and «Save» of the form being typed in.
+  it('the row of buttons of a form sheet that ends at the keyboard of an iPhone', () => {
+    const bar = dialogWith('ion-modal', `<form><div class="ep-form-modal__footer" data-id="bar"></div></form>`, { top: 308, bottom: 377 });
+    appEndsAt(377);
     expect(toastAnchor()).toBe(bar);
   });
 

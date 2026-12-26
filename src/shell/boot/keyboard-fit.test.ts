@@ -81,6 +81,14 @@ describe('fitTheAppAboveTheKeyboard', () => {
     expect(sizeOf(app).top).toBe('0px');
   });
 
+  it('ends at the keyboard at every interface size: its place is written in the page’s own pixels', () => {
+    Object.defineProperty(app, 'currentCSSZoom', { value: 1.25, configurable: true });
+
+    keyboard(362, 100);
+
+    expect(sizeOf(app)).toEqual({ top: '80px', bottom: 'auto', height: '320px' });
+  });
+
   it('gives the whole screen back once the keyboard goes', () => {
     keyboard(KEYBOARD);
     keyboard(0);

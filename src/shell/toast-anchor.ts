@@ -4,6 +4,7 @@
 import { onScopeDispose, shallowRef, triggerRef, watch } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
 
+import { appFrame } from './app-frame';
 import type { Toast } from './toast-store';
 
 /** Not a bar of the screen on view: a page left behind in the stack, a closed overlay, the side
@@ -15,7 +16,7 @@ const DIALOGS = 'ion-modal, ion-popover, ion-alert, ion-action-sheet, ion-loadin
 /** A screen's or a dialog's bottom bar: Ionic's footer, the buttons of a FormModal, and an action sheet, all buttons. */
 const BOTTOM_BARS = 'ion-footer, .ep-form-modal__footer, ion-action-sheet .action-sheet-wrapper';
 
-/** How far up the collapsed bottom stack reaches from the foot of the screen: a dialog's bar lower down is under it. */
+/** How far up the collapsed bottom stack reaches from the foot of the app: a dialog's bar lower down is under it. */
 const STACK_REACH_PX = 100;
 
 /** The bottom bar of the screen on view; `undefined` when the screen has none, and the stack keeps the bottom edge. */
@@ -25,7 +26,7 @@ export function toastAnchor(): HTMLElement | undefined {
 
 /** A page's bar is at its foot; a dialog's, only in a sheet from the bottom, not in a card in the middle of the screen. */
 function underStack(bar: HTMLElement): boolean {
-  return !bar.closest(DIALOGS) || bar.getBoundingClientRect().bottom > window.innerHeight - STACK_REACH_PX;
+  return !bar.closest(DIALOGS) || bar.getBoundingClientRect().bottom > appFrame().bottom - STACK_REACH_PX;
 }
 
 /** Whether `el` belongs to the screen on view and is painted. */

@@ -7,6 +7,8 @@
 // its suggestions bar, and moves the field by that guess.
 import { isPlatform } from '@ionic/vue';
 
+import { cssZoomOf } from '../css-zoom';
+
 /** Less than this is the browser's own bars, never a keyboard (Ionic's own threshold). */
 const KEYBOARD_MIN_PX = 150;
 const FIELD = 'ion-input, ion-textarea, ion-searchbar';
@@ -39,9 +41,10 @@ export function fitTheAppAboveTheKeyboard(win: Window): () => void {
       SIZE.forEach((side) => app.style.removeProperty(side));
       return;
     }
-    app.style.top = `${view.offsetTop}px`;
+    const zoom = cssZoomOf(app);
+    app.style.top = `${view.offsetTop / zoom}px`;
     app.style.bottom = 'auto';
-    app.style.height = `${view.height}px`;
+    app.style.height = `${view.height / zoom}px`;
   };
 
   const onResize = (): void => {

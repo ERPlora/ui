@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, type Ref, ref } from 'vue';
 
+import { appFrame } from '../../shell/app-frame';
 import { cssZoomOf } from '../../shell/css-zoom';
 
 /** Space kept between the list and the edge of the window. */
@@ -14,9 +15,9 @@ interface Placement {
   side: 'bottom' | 'top';
   /** The list's highest height: the room on its side, down (or up) to the window's edge. */
   room: number;
-  /** Under the field: where the list starts (a gap under the field), from the window's top. */
+  /** Under the field: where the list starts (a gap under the field), from the app's top. */
   top: number;
-  /** Over the field: where the list ends (a gap over the field), from the window's bottom. */
+  /** Over the field: where the list ends (a gap over the field), from the app's bottom. */
   bottom: number;
 }
 
@@ -59,6 +60,7 @@ function usePlacement(field: () => HTMLElement | null) {
     const measured = el.getBoundingClientRect();
     const box = { top: measured.top / zoom, bottom: measured.bottom / zoom };
     const view = visible(zoom);
+    const app = appFrame();
     const below = Math.max(0, Math.floor(view.bottom - box.bottom - GAP - EDGE));
     const above = Math.max(0, Math.floor(box.top - view.top - GAP - EDGE));
     let side = placement.value.side;
@@ -72,8 +74,8 @@ function usePlacement(field: () => HTMLElement | null) {
     const next: Placement = {
       side,
       room: side === 'bottom' ? below : above,
-      top: box.bottom + GAP,
-      bottom: window.innerHeight / zoom - box.top + GAP,
+      top: box.bottom + GAP - app.top / zoom,
+      bottom: app.bottom / zoom - box.top + GAP,
     };
     const now = placement.value;
     if (moved(next, now)) placement.value = next;
