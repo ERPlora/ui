@@ -36,10 +36,17 @@ export async function comeIntoView(el: Element): Promise<void> {
   if (heightOf(el) !== height) el.scrollIntoView({ block: 'nearest' });
 }
 
+/** Where `root` says `reason` itself: the whole notice it is written in, or else the element holding its text. */
+function sayerOf(root: Element, reason: string): Element | null {
+  const writer = reason ? writerOf(root, reason) : null;
+  const notice = writer?.closest('.inline-feedback');
+  return notice && root.contains(notice) ? notice : writer;
+}
+
 /** The first thing `root` marks: a field (`marked`), a phrase marked `data-missing`, or where the page wrote one of
  *  `reasons` itself. */
 export function firstMarkIn(root: Element, reasons: readonly string[] = [], marked = MARKED): Element | undefined {
-  const written = reasons.flatMap((reason) => (reason ? (writerOf(root, reason) ?? []) : []));
+  const written = reasons.flatMap((reason) => sayerOf(root, reason) ?? []);
   return firstOf([...root.querySelectorAll(marked), ...root.querySelectorAll('[data-missing]'), ...written]);
 }
 
