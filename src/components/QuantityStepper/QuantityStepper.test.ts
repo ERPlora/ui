@@ -188,6 +188,24 @@ describe('QuantityStepper', () => {
     expect(told).toEqual([true, false, true, false, true, false]);
   });
 
+  // A browser says `change` only when the field holds something else than when it was last left: typed again as it
+  // was, the figure in doubt says nothing more, and what goes on from it must still wait.
+  it('a figure that reads two ways, typed again as it was, still waits: no `change` follows it', async () => {
+    const told: boolean[] = [];
+    const onUnsettled = (unsettled: boolean) => told.push(unsettled);
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true, onUnsettled }, 'es');
+    await type(m.field(), '1.250');
+    const doubt = m.find('doubt').text();
+    for (const typed of ['1', '1.250']) {
+      m.field().value = typed;
+      m.field().dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await settle();
+    expect(m.find('doubt').text()).toBe(doubt);
+    expect(told).toEqual([true, false, true]);
+    expect(m.wrapper.emitted('change')).toBeUndefined();
+  });
+
   it('a figure that reads two ways stays while the page turns it off and on to save something else', async () => {
     const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
     await type(m.field(), '1.250');

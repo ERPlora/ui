@@ -62,6 +62,8 @@ const box = useTemplateRef<HTMLElement>('box');
 const doubtId = `ep-quantity-doubt-${useId()}`;
 /** Both readings of the figure with decimals last typed, which reads two ways; `''` when there is no doubt. */
 const doubt = shallowRef('');
+/** What the field held when the doubt was said. Typed again as it was, no `change` follows: the doubt comes back. */
+let doubted = '';
 // Told as it happens, not on the next render: the tap that leaves the field may be on what goes on from it.
 watch(
   () => doubt.value !== '',
@@ -102,6 +104,7 @@ const moreDisabled = computed(() => off.value || (props.max !== undefined && bas
 
 function reset(): void {
   doubt.value = '';
+  doubted = '';
   text.value = props.errorText ? askedText : shown.value;
   if (field.value) field.value.value = text.value;
 }
@@ -162,7 +165,7 @@ function typedFigure(typed: string): string | null {
 
 function onInput(event: Event): void {
   text.value = (event.target as HTMLInputElement).value;
-  doubt.value = '';
+  doubt.value = doubted && text.value === doubted ? twoWaysText(doubted, locale.value) : '';
 }
 
 function onChange(): void {
@@ -172,13 +175,15 @@ function onChange(): void {
   const figure = typedFigure(typed);
   if (figure !== null && (Number(figure) !== value.value || props.errorText) && within(Number(figure))) {
     doubt.value = '';
+    doubted = '';
     askedText = typed;
     emit('change', figure);
     return;
   }
   const twoWays = props.decimals ? twoWaysText(typed, locale.value) : '';
-  if (twoWays) doubt.value = twoWays;
-  else reset();
+  if (!twoWays) return reset();
+  doubted = typed;
+  doubt.value = twoWays;
 }
 </script>
 
