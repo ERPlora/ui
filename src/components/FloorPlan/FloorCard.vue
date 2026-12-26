@@ -6,6 +6,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { vNativeAria } from '../../shell/native-aria';
 import { FLOOR_BILL_ICON, isBillRequested, occupiedAmount, type FloorTable } from './model';
 import TableGlyph from './TableGlyph.vue';
+import { useLongPress } from './useLongPress';
 
 const props = defineProps<{ table: FloorTable }>();
 const emit = defineEmits<{ select: [id: string]; actions: [id: string] }>();
@@ -21,11 +22,10 @@ function onClick(): void {
   if (props.table.pickable !== false) emit('select', props.table.id);
 }
 
-// A long press on a touch screen, a right click or the menu key: the table's actions, never the browser's menu.
-function onContextMenu(event: MouseEvent): void {
-  event.preventDefault();
-  if (props.table.pickable !== false) emit('actions', props.table.id);
-}
+// A finger held on the card, a right click or the menu key: the table's actions, never the browser's menu.
+const press = useLongPress<FloorTable>((table) => {
+  if (table.pickable !== false) emit('actions', table.id);
+});
 </script>
 
 <template>
@@ -39,7 +39,7 @@ function onContextMenu(event: MouseEvent): void {
     :data-bill="bill ? 'requested' : undefined"
     :data-testid="table.testid"
     @click="onClick"
-    @contextmenu="onContextMenu"
+    v-on="press(table)"
   >
     <span class="floor-card__layout">
       <span
@@ -107,6 +107,9 @@ function onContextMenu(event: MouseEvent): void {
   box-shadow: var(--ep-shadow-sm);
   color: var(--ion-text-color);
   text-align: start;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: border-color 420ms, box-shadow 180ms, opacity 250ms;
 }
 .floor-card::part(native) {
