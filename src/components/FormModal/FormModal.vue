@@ -494,6 +494,11 @@ ion-modal.ep-form-modal .ep-form-modal__body :is(ion-input, ion-textarea, ion-se
 ion-modal.ep-form-modal .ep-form-modal__error {
   margin-bottom: 16px;
 }
+/* The block a sheet opens on takes the focus so a phone's keyboard stays down and a screen reader starts there.
+   Nobody presses it: Safari's ring around it would look like a field or an error. */
+ion-modal.ep-form-modal [data-autofocus][tabindex='-1']:focus {
+  outline: none;
+}
 ion-modal.ep-form-modal .ep-form-modal__reason {
   display: block;
 }
