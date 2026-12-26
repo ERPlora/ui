@@ -9,6 +9,7 @@ beforeEach(fakeFrames);
 afterEach(() => {
   vi.restoreAllMocks();
   restoreWindow();
+  document.body.replaceChildren();
 });
 
 const boxOf = (top: number, bottom: number) => DOMRect.fromRect({ x: 16, y: top, width: 448, height: bottom - top });
@@ -122,6 +123,49 @@ describe('useListPlacement: interface size', () => {
     Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 24, height: 504.6 }, configurable: true });
     list.place(true);
     expect(list.placement.value).toEqual({ side: 'bottom', room: 308, top: 124, bottom: 748 });
+  });
+});
+
+// On an iPhone the app takes only what the on-screen keyboard leaves of the window, and the list is drawn inside the app:
+// counted from the window's bottom, a list over its field went up past the top of the screen.
+describe('useListPlacement: the app shorter than the window (the keyboard of an iPhone)', () => {
+  /** The app and the part in view, from `top` to `bottom` px down the window. */
+  function appBetween(top: number, bottom: number): void {
+    const app = document.body.appendChild(document.createElement('ion-app'));
+    vi.spyOn(app, 'getBoundingClientRect').mockReturnValue(boxOf(top, bottom));
+    Object.defineProperty(window, 'visualViewport', { value: { offsetTop: top, height: bottom - top }, configurable: true });
+  }
+
+  it('over the field, the list ends a gap above it', () => {
+    const list = setup(253, 309, 762);
+    appBetween(0, 377);
+    list.place(true);
+    // From the app's bottom: 377 − 253 + 8.
+    expect(list.placement.value).toMatchObject({ side: 'top', room: 237, bottom: 132 });
+  });
+
+  it('with the page panned under the keyboard, both places count from the app', () => {
+    const list = setup(200, 256, 762);
+    appBetween(120, 497);
+    list.place(true);
+    // Under the field: 256 + 8 − 120. Over it: 497 − 200 + 8.
+    expect(list.placement.value).toEqual({ side: 'bottom', room: 225, top: 144, bottom: 305 });
+  });
+
+  it('at 120 %, in the page’s own pixels', () => {
+    const list = setup(240, 307.2, 762, 1.2);
+    appBetween(0, 384);
+    list.place(true);
+    // Over the field: 320 − 200 + 8.
+    expect(list.placement.value).toMatchObject({ side: 'top', room: 184, bottom: 128 });
+  });
+
+  it('at 120 % with the page panned, where the app starts is counted in the page’s own pixels too', () => {
+    const list = setup(240, 307.2, 762, 1.2);
+    appBetween(120, 504);
+    list.place(true);
+    // Under the field: 256 + 8 − 100. Over it: 420 − 200 + 8.
+    expect(list.placement.value).toEqual({ side: 'bottom', room: 148, top: 164, bottom: 228 });
   });
 });
 
