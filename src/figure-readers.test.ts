@@ -4,13 +4,14 @@
 // A field that reads it its own way (a comma turned into a point, its own pattern of digits, `parseInt` or
 // `parseFloat`) reads «1.000» as 1 and saves another number without a word. A whole-number box is sent with
 // `serverWhole`, or hands its text to the part that sends it with `serverWhole`.
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-const SRC = fileURLToPath(new URL('.', import.meta.url));
+import { readSources } from './testing/sourceFiles';
+
+/** The code of the library's components, shell and client, tests aside. */
+const LIBRARY = ['components/**/*.vue', 'components/**/*.ts', 'shell/**/*.vue', 'shell/**/*.ts', 'sdk/**/*.ts'];
 
 /** The readers of a typed figure. */
 const READERS = ['components/DecimalInput/decimal.ts', 'components/DecimalInput/figure.ts', 'components/MoneyInput/money.ts'];
@@ -46,16 +47,8 @@ const SENT_WHOLE = /\bserverWhole\(/;
 
 const readsOwnWay = (source: string): boolean => [COMMA_TO_POINT, OWN_DIGITS, PARSED].some((pattern) => pattern.test(source));
 
-function sources(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return ['__tests__', 'testing'].includes(entry.name) ? [] : sources(path);
-    const code = entry.name.endsWith('.vue') || (entry.name.endsWith('.ts') && !entry.name.endsWith('.test.ts') && !entry.name.endsWith('.d.ts'));
-    return code ? [path] : [];
-  });
-}
-
-const SOURCES = new Map(sources(SRC).map((file) => [relative(SRC, file).split('\\').join('/'), readFileSync(file, 'utf8')]));
+const read = await readSources({ root: fileURLToPath(new URL('.', import.meta.url)), sources: LIBRARY });
+const SOURCES = new Map(read.files.map((file, index) => [file, read.texts[index]]));
 const filesWhere = (holds: (source: string) => boolean): string[] => [...SOURCES].filter(([, source]) => holds(source)).map(([file]) => file).sort();
 
 describe('a figure a person types in a field of the library', () => {
