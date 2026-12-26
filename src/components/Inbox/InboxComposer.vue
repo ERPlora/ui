@@ -335,6 +335,7 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .inbox-composer-folded {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .inbox-composer {
