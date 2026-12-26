@@ -81,6 +81,7 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
   componente es de cada app
 - el plano de mesas: el plano / el teléfono / la carga / el resumen de la zona / las zonas → `FloorTile` /
   `FloorCards` / `FloorSkeleton` / `FloorSummary` / `FloorZoneTabs`; una mesa dibujada fuera del plano → `TableGlyph`;
+  mantener pulsada una pieza para abrir sus acciones → `useLongPress`;
   de quién es el grupo que se sienta en una mesa Reservada → `FloorPartyChoice`
 - un código QR en un papel que se imprime (el de VeriFactu de un tique o de una factura) → `PaperQrImage`
 - un vídeo de YouTube que no pide nada a Google hasta pulsarlo → `YouTubeEmbed`
@@ -736,8 +737,16 @@ de la cuenta (`ion:receipt-outline`) en lugar del suyo; el texto lo escribe la p
 - **Para qué sirve:** las mesas en el teléfono, dos por fila y ordenadas por número, en una lista con nombre. Cada `FloorCard` es una baldosa táctil: una superficie con un único toque, sin botones ni acciones dentro, con el dibujo de la mesa, el número con sus plazas y el estado escrito con su tiempo y, en una mesa ocupada, el importe de su cuenta (si no cabe al lado, baja debajo del tiempo); una reserva lleva su nombre y su hora debajo, a todo el ancho de la tarjeta, para que el nombre se lea entero; borde del color de su estado (discontinuo si está reservada) y contorno primario cuando es destino. Con la cuenta pedida, el número, el estado (con el icono de la cuenta delante) y el borde van del color de la cuenta pedida.
 - **Úsalo cuando** el plano de mesas se ve en un teléfono.
 - **No lo uses cuando** hay sitio para el plano → `FloorTile`; la tarjeta es de otra cosa: aún no hay baldosa táctil genérica, y se avisa antes de maquetar una.
-- **API:** `FloorCards`: props `tables` (`FloorTable[]`) y `label` (el nombre de la lista); eventos `select(id)` y `actions(id)`. `FloorCard`: prop `table` (su `amount` y su `billRequested`, como en `FloorTile`); evento `select(id)` al tocarla y `actions(id)` al mantenerla pulsada (también con el clic derecho o la tecla de menú: el evento `contextmenu`, sin el menú del navegador); ninguno de los dos sale de una mesa con `pickable: false` (atenuada y anunciada como no disponible, nunca apagada).
+- **API:** `FloorCards`: props `tables` (`FloorTable[]`) y `label` (el nombre de la lista); eventos `select(id)` y `actions(id)`. `FloorCard`: prop `table` (su `amount` y su `billRequested`, como en `FloorTile`); evento `select(id)` al tocarla y `actions(id)` al mantenerla pulsada (`useLongPress`; también con el clic derecho o la tecla de menú, sin el menú del navegador); ninguno de los dos sale de una mesa con `pickable: false` (atenuada y anunciada como no disponible, nunca apagada).
 - **Ionic:** `ion-card` con `button` (al menos 112 px de alto, superficie opaca y nunca cristal), con `TableGlyph`.
+
+### `useLongPress`
+`import { useLongPress } from '@erplora/ui/components'`
+- **Para qué sirve:** abrir las acciones de una pieza al mantenerla pulsada con el dedo, igual en todos los navegadores: a los 500 ms, sin levantar el dedo y también en el iPhone y el iPad, donde el navegador no manda `contextmenu`. Al soltar no cuenta además como un toque, y en Android, que sí lo manda, se abre una sola vez.
+- **Úsalo cuando** una pieza que ya se toca ofrece más acciones al mantenerla pulsada, como una mesa del plano.
+- **No lo uses cuando** la pulsación larga coge algo para moverlo → el arrastre de esa pantalla; las acciones caben a la vista → un botón o el «⋮» de la fila.
+- **API:** `const press = useLongPress<T>((pieza) => …)` y, en cada pieza, `v-on="press(pieza)"`, junto a su `@click` de siempre. Arrastrar más de 10 px, desplazar la página o apoyar otro dedo lo cancela; el clic derecho y la tecla de menú abren lo mismo al momento, sin el menú del navegador. La pieza lleva además en su estilo `user-select: none` y `-webkit-touch-callout: none`, para que el iPhone no seleccione su texto.
+- **Ionic:** ninguno.
 
 ### `FloorSkeleton`
 `import { FloorSkeleton } from '@erplora/ui/components'`

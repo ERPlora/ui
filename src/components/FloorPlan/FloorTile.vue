@@ -93,7 +93,9 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
 .table-tile {
   --tile-shadow: 0 8px 24px color-mix(in srgb, var(--ion-text-color) 11%, transparent);
   position: absolute;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
   animation: table-tile-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .table-tile[data-status='occupied'] {

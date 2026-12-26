@@ -8,5 +8,7 @@ export { default as FloorZoneTabs } from './FloorZoneTabs.vue';
 export { default as TableGlyph } from './TableGlyph.vue';
 export { FLOOR_STAT_ICONS, FLOOR_STATUS_ICONS, FLOOR_WALK_IN, zoneColor } from './model';
 export type * from './model';
+export { useLongPress } from './useLongPress';
+export type { LongPressListeners } from './useLongPress';
 export { useScrollEdges } from './useScrollEdges';
 export type { ScrollEdges } from './useScrollEdges';
