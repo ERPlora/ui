@@ -156,6 +156,25 @@ describe('FloorCard', () => {
     c.wrapper.unmount();
   });
 
+  it('a finger held on it asks for the table actions with no context menu, and lifting it picks nothing', async () => {
+    vi.useFakeTimers();
+    const c = card();
+    const touch = (type: string) => c.host().dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerType: 'touch' }));
+    touch('pointerdown');
+    vi.advanceTimersByTime(500);
+    touch('pointerup');
+    await c.wrapper.trigger('click');
+    vi.useRealTimers();
+    expect(c.wrapper.emitted('actions')).toEqual([['t1']]);
+    expect(c.selected()).toEqual([]);
+    c.wrapper.unmount();
+  });
+
+  it('a finger held on it neither selects its words nor opens what iOS shows over a held touch', () => {
+    expect(rule('.floor-card')).toContain('user-select: none');
+    expect(rule('.floor-card')).toContain('-webkit-touch-callout: none');
+  });
+
   it('keeps its status border, dashed when reserved, and marks a destination with a primary outline apart from it', () => {
     expect(rule('.floor-card')).toMatch(/border: 2px solid var\(--card-edge\)/);
     expect(rule(".floor-card[data-status='reserved']")).toContain('border-style: dashed');
