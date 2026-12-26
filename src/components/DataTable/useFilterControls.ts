@@ -1,24 +1,40 @@
 import { computed, ref, watch } from 'vue';
 
 import { serverDecimal } from '../DecimalInput/decimal';
+import { serverWhole } from '../DecimalInput/figure';
+import { useComponentLocale } from '../locale';
 import type { LabelParams } from './labels';
 import { filterKeys } from './model';
 import type { DataTableColumn, DataTableFilterOption, DataTableFilters, DataTableLabelKey } from './types';
+
+/** A range that steps by whole numbers (a count, minutes). */
+function wholeRange<T>(column: DataTableColumn<T>): boolean {
+  const filter = column.filter;
+  return filter?.type === 'range' && !filter.amount && filter.step !== undefined && Number.isInteger(filter.step);
+}
 
 /** The box of a numeric range's end: a text box, never a number box, which drops the comma a person types in Spanish
  *  on a device in English; the number keyboard when the range steps by whole numbers. A date range's ends are day
  *  fields. */
 function endBox<T>(column: DataTableColumn<T>): Record<string, string> {
-  const filter = column.filter;
-  const whole = filter?.type === 'range' && !filter.amount && filter.step !== undefined && Number.isInteger(filter.step);
-  return { type: 'text', inputmode: whole ? 'numeric' : 'decimal' };
+  return { type: 'text', inputmode: wholeRange(column) ? 'numeric' : 'decimal' };
 }
 
-/** `draft` with each figure of a range that is not an amount as the server reads it («5,2» → «5.2»); what is no figure,
- *  and an amount, as typed, for the page to read. */
-function rangeFigures<T>(columns: DataTableColumn<T>[], draft: DataTableFilters): DataTableFilters {
-  const ends = columns.filter((column) => column.filter?.type === 'range' && !column.filter.amount).flatMap(filterKeys);
-  return Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, ends.includes(name) ? (serverDecimal(value) ?? value) : value]));
+/** An end of a range that is not an amount, as the server reads it: a whole number with the thousands of `locale`
+ *  («1.000» in Spanish is a thousand), any other figure with either decimal mark («5,2» → «5.2»); what is no figure,
+ *  as typed. */
+function rangeFigure(value: string, whole: boolean, locale: string): string {
+  if (!whole) return serverDecimal(value) ?? value;
+  const read = serverWhole(value, locale);
+  return read === null ? value : String(read);
+}
+
+/** `draft` with each end of a range that is not an amount as the server reads it (`rangeFigure`); an amount as typed,
+ *  for the page to read. */
+function figuresOfRanges<T>(columns: DataTableColumn<T>[], draft: DataTableFilters, locale: string): DataTableFilters {
+  const ranges = columns.filter((column) => column.filter?.type === 'range' && !column.filter.amount);
+  const whole = new Map(ranges.flatMap((column) => filterKeys(column).map((name) => [name, wholeRange(column)] as const)));
+  return Object.fromEntries(Object.entries(draft).map(([name, value]) => [name, whole.has(name) ? rangeFigure(value, whole.get(name) === true, locale) : value]));
 }
 
 /** What the server refused (`filterErrors`), as the message of a form field: under its filter's control and on the
@@ -62,6 +78,8 @@ export function useFilterControls<T extends object>(source: {
   label: (key: DataTableLabelKey, params?: LabelParams) => string;
 }) {
   const label = source.label;
+  const locale = useComponentLocale();
+  const rangeFigures = (columns: DataTableColumn<T>[], draft: DataTableFilters): DataTableFilters => figuresOfRanges(columns, draft, locale.value);
   /** The name of a column's (single) filter in `filters`. */
   const filterName = (column: DataTableColumn<T>): string => filterKeys(column)[0] ?? column.key;
   const { errorOf, invalidMark, refused, answerError, settleAnswers } = useRefusedFilters(source);

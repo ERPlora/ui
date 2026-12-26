@@ -79,6 +79,8 @@ export interface DataTableRangeFilter extends DataTableFilterBase {
   keys?: readonly [string, string];
   min?: number;
   max?: number;
+  /** A whole step (`1`) makes it a range of whole numbers: the number keyboard, and its ends read with the thousands of
+   *  the page's language («1.000» in Spanish is a thousand). */
   step?: number;
   /** An amount as the person types it (`2,50`): a text box with the decimal keyboard, sent as typed;
    *  the page reads it and says what it cannot through `filterErrors`. No `min`/`max` then. */
