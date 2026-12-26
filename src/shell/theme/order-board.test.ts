@@ -1,7 +1,7 @@
 // CSS is not applied under happy-dom, so these read the rules of order-board.css themselves.
 import { describe, expect, it } from 'vitest';
 
-import { LITERAL_COLOUR, outweighs, rules, selectorsOf, specificity, themeSheet, valueOf } from './__tests__/sheetRules';
+import { atRuleBody, LITERAL_COLOUR, outweighs, rules, selectorsOf, specificity, themeSheet, valueOf } from './__tests__/sheetRules';
 
 const css = themeSheet('order-board.css');
 
@@ -46,6 +46,14 @@ describe('order-board.css: the board around the order tickets', () => {
 
   it('never splits a quantity from its unit («0,35 kg») on a narrow screen', () => {
     expect(valueOf(css, `${TOTALS} .ep-order-board-totals__num`, 'white-space')).toBe('nowrap');
+  });
+
+  it('keeps the quantities of the totals inside a phone: smaller, and a long dish or station takes more lines', () => {
+    const phone = atRuleBody(css, '@media (max-width: 640px)');
+    expect(valueOf(phone, TOTALS, 'font-size')).toBe('1rem');
+    expect(valueOf(phone, `${TOTALS} td`, 'padding')).toBe('0.6rem 0.5rem');
+    expect(valueOf(css, `${TOTALS} td`, 'overflow-wrap')).toBe('anywhere');
+    expect(valueOf(css, `${TOTALS} td`, 'hyphens')).toBe('auto');
   });
 
   it('spaces the grey lines of a loading card by weight, never by !important', () => {
