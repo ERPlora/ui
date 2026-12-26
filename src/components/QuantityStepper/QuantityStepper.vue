@@ -16,6 +16,7 @@ import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef,
 import { useI18n } from 'vue-i18n';
 
 import { readFigure, serverWhole, twoWaysText } from '../DecimalInput/figure';
+import { comeIntoView } from '../FormModal/markInView';
 import { decimalMark } from '../format';
 import { useComponentLocale } from '../locale';
 import { tellTheForm } from '../tell-the-form';
@@ -57,6 +58,7 @@ const emit = defineEmits<{ change: [quantity: string]; unsettled: [unsettled: bo
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const locale = useComponentLocale();
 const field = useTemplateRef<HTMLInputElement>('field');
+const box = useTemplateRef<HTMLElement>('box');
 const doubtId = `ep-quantity-doubt-${useId()}`;
 /** Both readings of the figure with decimals last typed, which reads two ways; `''` when there is no doubt. */
 const doubt = shallowRef('');
@@ -71,6 +73,13 @@ onBeforeUnmount(() => {
 });
 /** What is said under the stepper. */
 const problem = computed(() => doubt.value || props.errorText);
+// Said, it comes into view with the figure it speaks of: in a low box (a check on a phone) it fell under its foot.
+watch(
+  () => problem.value !== '',
+  (said) => {
+    if (said) void nextTick(() => box.value && comeIntoView(box.value));
+  },
+);
 
 const value = computed(() => Number(props.quantity));
 /** The locale's decimal separator, as typed («,» in Spanish). */
@@ -175,6 +184,7 @@ function onChange(): void {
 
 <template>
   <span
+    ref="box"
     class="ep-quantity-field"
     @click.stop
   >

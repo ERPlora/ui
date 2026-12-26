@@ -2,7 +2,7 @@
 // order, an option picked twice). It only says what was asked; the figure shows what the page keeps, so a refused
 // quantity puts the field back. Whole units unless `decimals`, where a weight is typed in the reader's language.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
@@ -63,6 +63,10 @@ async function turnedOff(m: Awaited<ReturnType<typeof setup>>) {
   await settle();
   expect([disabled(m.find('plus').element), disabled(m.find('minus').element)]).toEqual([true, true]);
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('QuantityStepper', () => {
   it('one more and one less ask a unit more or less, with their names for a screen reader', async () => {
@@ -231,6 +235,24 @@ describe('QuantityStepper', () => {
     await step.wrapper.setProps({ disabled: true, errorText: '' });
     await step.wrapper.setProps({ disabled: false, errorText: 'No.' });
     expect(step.field().value).toBe('1,532');
+  });
+
+  // In a check on a low phone the stepper's line sits in a box a few lines high, and words that appeared under it fell
+  // under the box's foot: what the person just typed and why it is not taken come into view together.
+  it('words said under it bring the stepper and its words into view; a figure taken brings nothing', async () => {
+    const seen = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    await type(m.field(), '0,8');
+    expect(seen).not.toHaveBeenCalled();
+    await type(m.field(), '1.250');
+    expect(seen.mock.contexts).toEqual([m.wrapper.element]);
+    expect(seen).toHaveBeenCalledWith({ block: 'nearest' });
+    seen.mockClear();
+    await type(m.field(), '1,25');
+    await m.wrapper.setProps({ disabled: true });
+    await m.wrapper.setProps({ disabled: false, errorText: OFF_GRID });
+    await settle();
+    expect(seen.mock.contexts).toEqual([m.wrapper.element]);
   });
 
   it('shows a weight in the reader’s language with its unit, and sends it as the server reads it', async () => {
