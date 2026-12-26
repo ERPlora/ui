@@ -106,7 +106,7 @@ async function submit(): Promise<void> {
     files.value = [];
     text.value = '';
     emit('sent');
-    // On a touch screen the keyboard closed on sending, and Ionic would keep its room under the box while it has the cursor.
+    // On a touch screen the keyboard closed on sending, and the cursor back in the box would bring it up over the thread.
     if (!touchScreen()) void composer.value?.focus();
   } catch (reason) {
     failure.value = failureText(reason);
