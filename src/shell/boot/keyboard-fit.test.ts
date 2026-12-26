@@ -52,6 +52,7 @@ const nextFrame = () => vi.advanceTimersToNextFrame();
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(SCREEN);
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(375);
   screen = standInViewport();
   app = document.body.appendChild(document.createElement('ion-app'));
   stop = fitTheAppAboveTheKeyboard(window);
@@ -132,7 +133,6 @@ describe('fitTheAppAboveTheKeyboard', () => {
     it('keeps the app whole, and the field with the cursor comes into view, and the next one too', () => {
       const first = field();
       const second = field();
-      windowOf(SCREEN);
       first.box.focus();
 
       windowOf(SCREEN - KEYBOARD);
@@ -146,7 +146,6 @@ describe('fitTheAppAboveTheKeyboard', () => {
 
     it('moves nothing once the keyboard goes, though the field keeps the cursor, nor when the screen is turned', () => {
       const { box, scrolled } = field();
-      windowOf(SCREEN);
       box.focus();
       windowOf(SCREEN - KEYBOARD);
       scrolled.length = 0;
