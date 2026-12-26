@@ -1,7 +1,11 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h, nextTick } from 'vue';
 
+import { componentCss, declaration } from '../__tests__/themeContrast';
 import * as components from '../index';
 import { MODES, mountPiece, prop, unmountAll } from './__tests__/harness';
 import InboxComposer from './InboxComposer.vue';
@@ -10,6 +14,8 @@ import InboxComposerMode from './InboxComposerMode.vue';
 import InboxNoteForm from './InboxNoteForm.vue';
 
 type Box = HTMLElement & { value?: string; placeholder?: string; readonly?: boolean };
+
+const COMPOSER_CSS = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'InboxComposer.vue'));
 
 /** Mounted as a page uses it: `v-model`, `v-model:open` and `v-model:mode`. */
 function mountComposer(props: Record<string, unknown> = {}, slots: Record<string, (props: never) => unknown> = {}, locale = 'en'): VueWrapper {
@@ -84,6 +90,11 @@ describe('InboxComposer', () => {
       await nextTick();
       await nextTick();
       expect(document.activeElement?.closest('[data-testid="composer-note"]')).not.toBeNull();
+    });
+
+    it('lets its column shrink below the invite, so a narrow phone cuts the line with «…» instead of widening the page', () => {
+      // A grid column without a declared size never gets narrower than the whole unwrapped invite.
+      expect(declaration(COMPOSER_CSS, '.inbox-composer-folded', 'grid-template-columns')).toBe('minmax(0, 1fr)');
     });
   });
 
