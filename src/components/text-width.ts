@@ -1,8 +1,10 @@
 /** The widths of the letters unlike the others, and the width of the others, in ems. */
 const LETTERS: readonly (readonly [RegExp, number])[] = [
   [/[MWmw]/, 0.95],
-  [/[fijlt\s\-.,:·]/, 0.4],
-  [/\p{Lu}/u, 0.67],
+  [/-/, 0.5],
+  [/[fijlt\s.,:·]/, 0.4],
+  [/\p{Lu}/u, 0.75],
+  [/[\d€]/, 0.66],
 ];
 const OTHER_LETTER = 0.61;
 

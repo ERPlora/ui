@@ -19,6 +19,16 @@ describe('boldWidth', () => {
     expect(boldWidth(text)).toBeLessThanOrEqual(real * 1.2);
   });
 
+  // A Mac's own font in Chrome, wider the smaller it is: extra bold at 11 px, where a table's number breaks at its hyphen.
+  it.each([
+    ['ZZA-3', 3.283],
+    ['HOY-2', 3.386],
+    ['10-2', 2.399],
+  ])('never takes the number of a table «%s» for narrower than a Mac writes it, nor for much wider', (text, real) => {
+    expect(boldWidth(text)).toBeGreaterThanOrEqual(real);
+    expect(boldWidth(text)).toBeLessThanOrEqual(real * 1.2);
+  });
+
   // Amounts as the pages format them, with tabular figures: the widest of Roboto Bold and a Mac's own font in Chrome.
   it.each([
     ['€11,325,374.84', 7.839],
