@@ -1079,6 +1079,13 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   ventanas que se cierran a la vez devuelven la pantalla de debajo al lector de pantalla. Es un fallo abierto de Ionic
   (ionic-framework#29396), también en Ionic 9; lo comprueba `src/ionic-core-overlays.test.ts`, y al subir de versión el
   arreglo se conserva mientras esa prueba caiga sin él.
+  Y hace que un componente `scoped` de Ionic (`ion-buttons`, `ion-header`, `ion-footer`, `ion-label`) suelte lo que Vue
+  le quita: al quitar un hijo que había colocado, Ionic deja en el componente el texto vacío que marcaba de dónde venía,
+  y ese texto sigue apuntando al hijo. Cada botón que salía de una barra que sigue montada (una pantalla que Ionic guarda
+  debajo de la siguiente, un botón tras un `v-if`) se quedaba en memoria con su icono, sus oyentes y su componente, y el
+  Hub instalado en un iPhone crecía cientos de megas en un turno. Es un fallo de Stencil, también en su versión de hoy;
+  lo comprueba `src/ionic-core-slot-markers.test.ts`, y al subir de versión el arreglo se conserva mientras esa prueba
+  caiga sin él.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al
