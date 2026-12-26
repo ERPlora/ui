@@ -228,6 +228,9 @@ describe('QuantityStepper', () => {
     const step = await refusedOnASavingPage();
     await step.click('plus');
     expect(step.wrapper.emitted('change')).toEqual([['1.2505'], ['1.532']]);
+    await step.wrapper.setProps({ disabled: true, errorText: '' });
+    await step.wrapper.setProps({ disabled: false, errorText: 'No.' });
+    expect(step.field().value).toBe('1,532');
   });
 
   it('shows a weight in the reader’s language with its unit, and sends it as the server reads it', async () => {
