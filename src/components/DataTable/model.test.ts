@@ -435,6 +435,9 @@ describe('filterRows (client mode)', () => {
     expect(kept({ total_from: '1,000.50' }, 'en')).toEqual(['b', 'c']);
     expect(kept({ total_to: '1.250' }, 'es'), '«1.250» is 1250 or 1,25: it is not guessed').toEqual(['a', 'b', 'c']);
     expect(amountEnds(total, { total_from: '1.000,50', total_to: 'x', name: '1.250' }, 'es')).toEqual({ total_from: '1000.5', total_to: '', name: '1.250' });
+    // A range that is no amount reaches the table already as the server reads it: «1.250» there is one and a quarter.
+    const rate = col({ key: 'rate', filter: { type: 'range' } });
+    expect(amountEnds([...total, rate], { rate_to: '1.250' }, 'es')).toEqual({ rate_to: '1.250' });
   });
 
   it('a yes/no: `true` keeps what is on, `false` what is off', () => {
