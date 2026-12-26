@@ -5,14 +5,18 @@
 // or a time is typed in the reader's language («0,532») and shows its unit. The field shows the figure ungrouped
 // («1500»), and what is typed is read as `DecimalInput` reads it: a whole figure with its thousands («1.000» in Spanish
 // is a thousand), and one with decimals that reads two ways («1.250») stays as typed and says both readings under it,
-// asking nothing until it is settled. One less and one more wait at `min` and `max`. A page that turns the stepper off
-// while it saves the figure just asked still gets every tap: one less and one more keep counting from that figure, and
-// what they count meanwhile is asked once the page has saved, so two quick taps on «+» ask for two more.
+// asking nothing until it is settled; while it holds one, it tells the page (`unsettled`), so that what goes on from
+// the figure waits. A figure the page refused with words (`errorText`) stays as typed with the words under it, and a
+// figure typed then is asked even if it is the one the page keeps. One less and one more wait at `min` and `max`. A
+// page that turns the stepper off while it saves the figure just asked still gets every tap: one less and one more
+// keep counting from that figure, and what they count meanwhile is asked once the page has saved, so two quick taps
+// on «+» ask for two more.
 import { IonButton } from '@ionic/vue';
-import { computed, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { readFigure, serverWhole, twoWaysText } from '../DecimalInput/figure';
+import { comeIntoView } from '../FormModal/markInView';
 import { decimalMark } from '../format';
 import { useComponentLocale } from '../locale';
 import { tellTheForm } from '../tell-the-form';
@@ -33,7 +37,9 @@ const props = withDefaults(
     label?: string;
     decreaseLabel?: string;
     increaseLabel?: string;
-    /** Prefix of the `data-testid` hooks (`-minus`, `-field`, `-unit`, `-plus`). */
+    /** The page's words for the figure it was last asked and refused; the field keeps that figure as typed. */
+    errorText?: string;
+    /** Prefix of the `data-testid` hooks (`-minus`, `-field`, `-unit`, `-plus`, `-doubt`, `-error`). */
     testid?: string;
   }>(),
   {
@@ -43,17 +49,39 @@ const props = withDefaults(
     label: undefined,
     decreaseLabel: undefined,
     increaseLabel: undefined,
+    errorText: '',
     testid: 'quantity-stepper',
   },
 );
-const emit = defineEmits<{ change: [quantity: string] }>();
+const emit = defineEmits<{ change: [quantity: string]; unsettled: [unsettled: boolean] }>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const locale = useComponentLocale();
 const field = useTemplateRef<HTMLInputElement>('field');
+const box = useTemplateRef<HTMLElement>('box');
 const doubtId = `ep-quantity-doubt-${useId()}`;
 /** Both readings of the figure with decimals last typed, which reads two ways; `''` when there is no doubt. */
 const doubt = shallowRef('');
+/** What the field held when the doubt was said. Typed again as it was, no `change` follows: the doubt comes back. */
+let doubted = '';
+// Told as it happens, not on the next render: the tap that leaves the field may be on what goes on from it.
+watch(
+  () => doubt.value !== '',
+  (unsettled) => emit('unsettled', unsettled),
+  { flush: 'sync' },
+);
+onBeforeUnmount(() => {
+  doubt.value = '';
+});
+/** What is said under the stepper. */
+const problem = computed(() => doubt.value || props.errorText);
+// Said, it comes into view with the figure it speaks of: in a low box (a check on a phone) it fell under its foot.
+watch(
+  () => problem.value !== '',
+  (said) => {
+    if (said) void nextTick(() => box.value && comeIntoView(box.value));
+  },
+);
 
 const value = computed(() => Number(props.quantity));
 /** The locale's decimal separator, as typed («,» in Spanish). */
@@ -62,6 +90,8 @@ const separator = computed(() => decimalMark(locale.value));
 const shown = computed(() => String(value.value).replace('.', separator.value));
 /** What the field holds: the figure shown, or what the person is typing. */
 const text = shallowRef(shown.value);
+/** The figure last asked, as the field held it: what it shows again if the page refuses it with words. */
+let askedText = shown.value;
 /** The figure last asked while the page saves it, and the one − and + have counted to since. */
 const asked = shallowRef<number | null>(null);
 const counted = shallowRef<number | null>(null);
@@ -74,10 +104,18 @@ const moreDisabled = computed(() => off.value || (props.max !== undefined && bas
 
 function reset(): void {
   doubt.value = '';
-  text.value = shown.value;
-  if (field.value) field.value.value = shown.value;
+  doubted = '';
+  text.value = props.errorText ? askedText : shown.value;
+  if (field.value) field.value.value = text.value;
 }
-watch([shown, () => props.disabled], reset);
+watch([shown, () => props.errorText], reset);
+// Turned off and on while the page saves, the field shows what it keeps; one that reads two ways waits for the person.
+watch(
+  () => props.disabled,
+  () => {
+    if (!doubt.value) reset();
+  },
+);
 
 function within(next: number): boolean {
   return next >= props.min && (props.max === undefined || next <= props.max);
@@ -85,6 +123,7 @@ function within(next: number): boolean {
 
 function ask(next: number): void {
   asked.value = next;
+  askedText = String(next).replace('.', separator.value);
   emit('change', String(next));
   // A page that does not turn the stepper off as it takes the figure is done with it.
   void nextTick(() => {
@@ -126,7 +165,7 @@ function typedFigure(typed: string): string | null {
 
 function onInput(event: Event): void {
   text.value = (event.target as HTMLInputElement).value;
-  doubt.value = '';
+  doubt.value = doubted && text.value === doubted ? twoWaysText(doubted, locale.value) : '';
 }
 
 function onChange(): void {
@@ -134,19 +173,23 @@ function onChange(): void {
   const typed = field.value?.value ?? text.value;
   text.value = typed;
   const figure = typedFigure(typed);
-  if (figure !== null && Number(figure) !== value.value && within(Number(figure))) {
+  if (figure !== null && (Number(figure) !== value.value || props.errorText) && within(Number(figure))) {
     doubt.value = '';
+    doubted = '';
+    askedText = typed;
     emit('change', figure);
     return;
   }
   const twoWays = props.decimals ? twoWaysText(typed, locale.value) : '';
-  if (twoWays) doubt.value = twoWays;
-  else reset();
+  if (!twoWays) return reset();
+  doubted = typed;
+  doubt.value = twoWays;
 }
 </script>
 
 <template>
   <span
+    ref="box"
     class="ep-quantity-field"
     @click.stop
   >
@@ -169,8 +212,8 @@ function onChange(): void {
         :inputmode="decimals ? 'decimal' : 'numeric'"
         :value="text"
         :aria-label="label ?? t('quantityStepper.quantity')"
-        :aria-invalid="doubt ? 'true' : undefined"
-        :aria-describedby="doubt ? doubtId : undefined"
+        :aria-invalid="problem ? 'true' : undefined"
+        :aria-describedby="problem ? doubtId : undefined"
         :disabled="disabled"
         :data-testid="`${testid}-field`"
         @input="onInput"
@@ -195,12 +238,12 @@ function onChange(): void {
       </ion-button>
     </span>
     <span
-      v-if="doubt"
+      v-if="problem"
       :id="doubtId"
       class="ep-quantity__doubt"
       role="alert"
-      :data-testid="`${testid}-doubt`"
-    >{{ doubt }}</span>
+      :data-testid="doubt ? `${testid}-doubt` : `${testid}-error`"
+    >{{ problem }}</span>
   </span>
 </template>
 

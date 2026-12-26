@@ -2,7 +2,7 @@
 // order, an option picked twice). It only says what was asked; the figure shows what the page keeps, so a refused
 // quantity puts the field back. Whole units unless `decimals`, where a weight is typed in the reader's language.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
@@ -63,6 +63,10 @@ async function turnedOff(m: Awaited<ReturnType<typeof setup>>) {
   await settle();
   expect([disabled(m.find('plus').element), disabled(m.find('minus').element)]).toEqual([true, true]);
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('QuantityStepper', () => {
   it('one more and one less ask a unit more or less, with their names for a screen reader', async () => {
@@ -164,6 +168,109 @@ describe('QuantityStepper', () => {
     m.field().dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
     expect(m.find('doubt').exists()).toBe(false);
+  });
+
+  // A till must not charge nor send to the kitchen the figure from before while one typed waits to be settled.
+  it('tells the page while it holds a figure that reads two ways, and once it no longer does', async () => {
+    const told: boolean[] = [];
+    const onUnsettled = (unsettled: boolean) => told.push(unsettled);
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true, onUnsettled }, 'es');
+    m.field().value = '1.250';
+    m.field().dispatchEvent(new Event('change', { bubbles: true }));
+    expect(told).toEqual([true]);
+    await type(m.field(), '1,25');
+    expect(told).toEqual([true, false]);
+    await type(m.field(), '1.250');
+    await m.click('minus');
+    expect(told).toEqual([true, false, true, false]);
+    await type(m.field(), '1.250');
+    m.wrapper.unmount();
+    expect(told).toEqual([true, false, true, false, true, false]);
+  });
+
+  // A browser says `change` only when the field holds something else than when it was last left: typed again as it
+  // was, the figure in doubt says nothing more, and what goes on from it must still wait.
+  it('a figure that reads two ways, typed again as it was, still waits: no `change` follows it', async () => {
+    const told: boolean[] = [];
+    const onUnsettled = (unsettled: boolean) => told.push(unsettled);
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true, onUnsettled }, 'es');
+    await type(m.field(), '1.250');
+    const doubt = m.find('doubt').text();
+    for (const typed of ['1', '1.250']) {
+      m.field().value = typed;
+      m.field().dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await settle();
+    expect(m.find('doubt').text()).toBe(doubt);
+    expect(told).toEqual([true, false, true]);
+    expect(m.wrapper.emitted('change')).toBeUndefined();
+  });
+
+  it('a figure that reads two ways stays while the page turns it off and on to save something else', async () => {
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    await type(m.field(), '1.250');
+    await m.wrapper.setProps({ disabled: true });
+    await m.wrapper.setProps({ disabled: false });
+    expect(m.field().value).toBe('1.250');
+    expect(m.find('doubt').exists()).toBe(true);
+    expect(m.wrapper.emitted('unsettled')).toEqual([[true]]);
+  });
+
+  const OFF_GRID = 'La cantidad no encaja con el escalón del producto (0,001 kg).';
+
+  /** The page asked and refused: off while it saves, back on with the words of the refusal. */
+  async function refusedOnASavingPage() {
+    const m = await setup({ quantity: '0.532', unit: 'kg', decimals: true }, 'es');
+    await type(m.field(), '1,2505');
+    await m.wrapper.setProps({ disabled: true });
+    await m.wrapper.setProps({ disabled: false, errorText: OFF_GRID });
+    await settle();
+    return m;
+  }
+
+  it('a figure the page refused stays as typed, with the page’s words under it', async () => {
+    const m = await refusedOnASavingPage();
+    expect(m.wrapper.emitted('change')).toEqual([['1.2505']]);
+    expect(m.field().value).toBe('1,2505');
+    const words = m.find('error');
+    expect(words.text()).toBe(OFF_GRID);
+    expect(m.field().getAttribute('aria-invalid')).toBe('true');
+    expect(m.field().getAttribute('aria-describedby')).toBe(words.attributes('id'));
+    await m.wrapper.setProps({ errorText: '' });
+    expect(m.field().value).toBe('0,532');
+    expect(m.find('error').exists()).toBe(false);
+    expect(m.field().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  // Only the page takes its words away: the figure it keeps, typed again, is asked so that it can.
+  it('with the page’s words under it, a figure typed is asked even when it is the one the page keeps', async () => {
+    const m = await refusedOnASavingPage();
+    await type(m.field(), '0,532');
+    expect(m.wrapper.emitted('change')).toEqual([['1.2505'], ['0.532']]);
+    const step = await refusedOnASavingPage();
+    await step.click('plus');
+    expect(step.wrapper.emitted('change')).toEqual([['1.2505'], ['1.532']]);
+    await step.wrapper.setProps({ disabled: true, errorText: '' });
+    await step.wrapper.setProps({ disabled: false, errorText: 'No.' });
+    expect(step.field().value).toBe('1,532');
+  });
+
+  // In a check on a low phone the stepper's line sits in a box a few lines high, and words that appeared under it fell
+  // under the box's foot: what the person just typed and why it is not taken come into view together.
+  it('words said under it bring the stepper and its words into view; a figure taken brings nothing', async () => {
+    const seen = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const m = await setup({ quantity: '0.500', unit: 'kg', decimals: true }, 'es');
+    await type(m.field(), '0,8');
+    expect(seen).not.toHaveBeenCalled();
+    await type(m.field(), '1.250');
+    expect(seen.mock.contexts).toEqual([m.wrapper.element]);
+    expect(seen).toHaveBeenCalledWith({ block: 'nearest' });
+    seen.mockClear();
+    await type(m.field(), '1,25');
+    await m.wrapper.setProps({ disabled: true });
+    await m.wrapper.setProps({ disabled: false, errorText: OFF_GRID });
+    await settle();
+    expect(seen.mock.contexts).toEqual([m.wrapper.element]);
   });
 
   it('shows a weight in the reader’s language with its unit, and sends it as the server reads it', async () => {
