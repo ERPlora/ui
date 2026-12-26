@@ -180,6 +180,19 @@ describe('fitTheAppAboveTheKeyboard', () => {
     expect(sizeOf(app)).toEqual({ top: '', bottom: '', height: '' });
   });
 
+  it("the browser's bars move no field either, whether they cover the page or shorten the window", () => {
+    const { box, scrolled } = field();
+    box.focus();
+
+    keyboard(80);
+    nextFrame();
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(SCREEN - 80);
+    keyboard(0);
+    nextFrame();
+
+    expect(scrolled).toEqual([]);
+  });
+
   it('stops following the keyboard when told, and gives the screen back', () => {
     keyboard(KEYBOARD);
     stop();
