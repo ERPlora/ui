@@ -1,6 +1,7 @@
 // @vitest-environment node
-// A figure a person types in a field of the library (a quantity, minutes, a count) is read by the readers of
-// `DecimalInput` and `MoneyInput`, which know the thousands of the page's language: «1.000» in Spanish is a thousand.
+// A figure a person types in a field of the library (a quantity, minutes, a count, the ends of a table's range filter) is
+// read by the readers of `DecimalInput` and `MoneyInput`, which know the thousands of the page's language: «1.000» in
+// Spanish is a thousand.
 // A field that reads it its own way (a comma turned into a point, its own pattern of digits, `parseInt` or
 // `parseFloat`) reads «1.000» as 1 and saves another number without a word. A whole-number box is sent with
 // `serverWhole`, or hands its text to the part that sends it with `serverWhole`.
@@ -26,12 +27,6 @@ const NOT_TYPED: Record<string, string> = {
   'shell/boot/popover-room.ts': 'a CSS length the browser computes',
 };
 
-/** The boxes of a figure that still read it their own way, and what they get wrong. */
-const STILL_OWN: Record<string, string> = {
-  'components/DataTable/model.ts': 'the ends of a range filter on an amount, read with a comma turned into a point',
-  'components/DataTable/useFilterControls.ts': 'the ends of a range filter on whole numbers, sent with the reader of a single mark',
-};
-
 /** The whole-number boxes that hand their text on, and the parts that send it. */
 const HANDED_ON: Record<string, string[]> = {
   // Its `v-model` is the text as typed: the page sends it with `serverWhole`.
@@ -53,20 +48,20 @@ const filesWhere = (holds: (source: string) => boolean): string[] => [...SOURCES
 
 describe('a figure a person types in a field of the library', () => {
   it('is read by the readers of DecimalInput and MoneyInput, never its own way', () => {
-    const own = filesWhere(readsOwnWay).filter((file) => !(file in STILL_OWN));
+    const own = filesWhere(readsOwnWay);
     expect(own).toEqual([...READERS, ...Object.keys(NOT_TYPED)].sort());
   });
 
   it('in a whole-number box, is sent with serverWhole, which reads «1.000» in Spanish as a thousand', () => {
     const boxes = filesWhere((source) => WHOLE_BOX.test(source));
-    const byHand = boxes.filter((file) => !(file in HANDED_ON) && !(file in STILL_OWN) && !SENT_WHOLE.test(SOURCES.get(file) ?? ''));
+    const byHand = boxes.filter((file) => !(file in HANDED_ON) && !SENT_WHOLE.test(SOURCES.get(file) ?? ''));
     expect(byHand).toEqual([]);
     expect(Object.keys(HANDED_ON).filter((box) => !boxes.includes(box))).toEqual([]);
     expect(Object.values(HANDED_ON).flat().filter((part) => !SENT_WHOLE.test(SOURCES.get(part) ?? ''))).toEqual([]);
   });
 
   it('the lists name files that are there and still need their place', () => {
-    const named = [...READERS, ...Object.keys(NOT_TYPED), ...Object.keys(STILL_OWN), ...Object.keys(HANDED_ON)];
+    const named = [...READERS, ...Object.keys(NOT_TYPED), ...Object.keys(HANDED_ON)];
     expect(named.filter((file) => !SOURCES.has(file))).toEqual([]);
     expect(Object.keys(NOT_TYPED).filter((file) => !readsOwnWay(SOURCES.get(file) ?? ''))).toEqual([]);
   });

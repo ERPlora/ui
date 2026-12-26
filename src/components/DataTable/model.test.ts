@@ -10,6 +10,7 @@ import {
   filterCount,
   filterKeys,
   filterRows,
+  amountEnds,
   pagerState,
   rowKeyOf,
   sameRecords,
@@ -418,8 +419,22 @@ describe('filterRows (client mode)', () => {
 
   it('a range with named ends reads them; an amount is read as typed, with a decimal comma', () => {
     const named = [col({ key: 'rate', filter: { type: 'range', keys: ['rateMin', 'rateMax'], amount: true } })];
-    expect(ids(filterRows(ROWS, named, { rateMin: '9,5', rateMax: '21,0' }))).toEqual(['1', '2']);
+    expect(ids(filterRows(ROWS, named, amountEnds(named, { rateMin: '9,5', rateMax: '21,0' }, 'es')))).toEqual(['1', '2']);
     expect(ids(filterRows(ROWS, named, { rate_from: '20' }))).toEqual(['1', '2', '3', '4']);
+  });
+
+  it('an amount end is read with the thousands of the page’s language; one that reads two ways filters nothing', () => {
+    const rows: Row[] = [
+      { id: 'a', total: 999.5 },
+      { id: 'b', total: 1000.5 },
+      { id: 'c', total: 1500 },
+    ];
+    const total = [col({ key: 'total', filter: { type: 'range', amount: true } })];
+    const kept = (filters: Record<string, string>, locale: string) => ids(filterRows(rows, total, amountEnds(total, filters, locale)));
+    expect(kept({ total_from: '1.000,50' }, 'es')).toEqual(['b', 'c']);
+    expect(kept({ total_from: '1,000.50' }, 'en')).toEqual(['b', 'c']);
+    expect(kept({ total_to: '1.250' }, 'es'), '«1.250» is 1250 or 1,25: it is not guessed').toEqual(['a', 'b', 'c']);
+    expect(amountEnds(total, { total_from: '1.000,50', total_to: 'x', name: '1.250' }, 'es')).toEqual({ total_from: '1000.5', total_to: '', name: '1.250' });
   });
 
   it('a yes/no: `true` keeps what is on, `false` what is off', () => {

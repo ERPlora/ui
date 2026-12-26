@@ -87,6 +87,12 @@ describe('the other filter types', () => {
     expect(text(byTestId(t, 'rules-filters-count')[0])).toBe('4');
   });
 
+  it('client mode: an amount is read in the table’s language («1,500» is one and a half in Spanish)', async () => {
+    const t = mountTable({ ...more, rows: [...MORE_ROWS, { id: '4', code: 'D-4', total: 1.25 }], filters: { total_max: '1,500' } }, { locale: 'es' });
+    await settle();
+    expect(ids(t)).toEqual(['4']);
+  });
+
   it('server mode: what the panel applies is asked for, all at once', async () => {
     const t = mountTable({ ...more, serverSide: true, total: 3, pageSizeOptions: [10] }, { attachTo: document.body });
     await settle();

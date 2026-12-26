@@ -20,6 +20,7 @@
 import { computed, provide, ref } from 'vue';
 
 import { FileDropOverlay, useFileDrop } from '../FileDrop';
+import { useComponentLocale } from '../locale';
 import DataTableColumnsModal from './DataTableColumnsModal.vue';
 import DataTableFilterPanel from './DataTableFilterPanel.vue';
 import DataTableInfinite from './DataTableInfinite.vue';
@@ -31,7 +32,7 @@ import DataTableTable from './DataTableTable.vue';
 import DataTableToolbar from './DataTableToolbar.vue';
 import { useDataTableLabels } from './labels';
 import { type DataTableListTools, filtersOfTheList, toolCount } from './listTools';
-import { filterKeys, filterRows, rowKeyOf, searchRows } from './model';
+import { amountEnds, filterKeys, filterRows, rowKeyOf, searchRows } from './model';
 import { NAME_SYLLABLES } from './nameSyllables';
 import { DATA_TABLE_DEFAULTS, type DataTableEmits, type DataTableProps, type DataTableSlots } from './props';
 import { actionsCellWidths, listRowActions } from './rowActions';
@@ -63,6 +64,7 @@ const slots = defineSlots<DataTableSlots<T>>();
 const root = ref<HTMLElement | null>(null);
 const table = ref<{ $el: HTMLElement } | null>(null);
 const { text: label } = useDataTableLabels(() => props.labels);
+const locale = useComponentLocale();
 const hooks = computed(() => props.testid?.trim() || undefined);
 const tid = (suffix: string): string | undefined => (hooks.value ? `${hooks.value}-${suffix}` : undefined);
 const keyOf = (row: T): string => rowKeyOf(row, props.rowKey ?? ('id' as DataTableRowKey<T>));
@@ -131,9 +133,10 @@ const { q, onSearch, resetSearch } = useSearch(props, {
   update: (value) => emit('update:search', value),
   clearFilters,
 });
-const clientRows = computed(() =>
-  sorting.sortedRows(filterRows(searchRows(props.rows, props.searchKeys, q.value), filterColumns.value, filterValues.value)),
-);
+const clientRows = computed(() => {
+  const filters = amountEnds(filterColumns.value, filterValues.value, locale.value);
+  return sorting.sortedRows(filterRows(searchRows(props.rows, props.searchKeys, q.value), filterColumns.value, filters));
+});
 
 // ── The list's tools: «Download», «Import» and the project's pieces ──────────────────────────
 const listQuery = computed(() => props.table?.listQuery.value);

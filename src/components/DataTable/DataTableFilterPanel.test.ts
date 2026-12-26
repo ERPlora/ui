@@ -134,6 +134,23 @@ describe('DataTableFilterPanel', () => {
     expect(m.panel().emitted('apply')).toEqual([[{ rate_from: '5.2', rate_to: 'abc', total_from: '95,40' }]]);
   });
 
+  it('hands an end of a range of whole numbers over with the thousands of the page’s language; one with decimals as typed', async () => {
+    const members: DataTableColumn<Row> = { key: 'members', label: 'Members', filter: { type: 'range', min: 0, step: 1 } };
+    const spanish = mountPanel({ columns: [members] }, 'es');
+    await settle();
+    edit(control(spanish, 'members_from'), 'ionInput', '1.000');
+    edit(control(spanish, 'members_to'), 'ionInput', '1,000');
+    await click(button(spanish, 'apply'));
+    expect(spanish.panel().emitted('apply')).toEqual([[{ members_from: '1000', members_to: '1,000' }]]);
+    spanish.wrapper.unmount();
+    const english = mountPanel({ columns: [members] }, 'en');
+    await settle();
+    edit(control(english, 'members_from'), 'ionInput', '1,000');
+    edit(control(english, 'members_to'), 'ionInput', '1.5');
+    await click(button(english, 'apply'));
+    expect(english.panel().emitted('apply')).toEqual([[{ members_from: '1000', members_to: '1.5' }]]);
+  });
+
   it('picks days in the app’s calendar: a day under its column, a range’s ends under «From» / «To» in their column’s group', async () => {
     const issued: DataTableColumn<Row> = { key: 'issued', label: 'Issued', filter: { type: 'daterange' } };
     const m = mountPanel({ columns: [...COLUMNS, issued], applied: { issued_from: '2026-10-01' } });
