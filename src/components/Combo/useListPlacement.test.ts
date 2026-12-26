@@ -159,6 +159,14 @@ describe('useListPlacement: the app shorter than the window (the keyboard of an 
     // Over the field: 320 − 200 + 8.
     expect(list.placement.value).toMatchObject({ side: 'top', room: 184, bottom: 128 });
   });
+
+  it('at 120 % with the page panned, where the app starts is counted in the page’s own pixels too', () => {
+    const list = setup(240, 307.2, 762, 1.2);
+    appBetween(120, 504);
+    list.place(true);
+    // Under the field: 256 + 8 − 100. Over it: 420 − 200 + 8.
+    expect(list.placement.value).toEqual({ side: 'bottom', room: 148, top: 164, bottom: 228 });
+  });
 });
 
 describe('useListPlacement: open', () => {
