@@ -117,6 +117,34 @@ describe('the bar a toast sits above while a dialog is open: the foot of the dia
 
 // A notice is often asked in the same breath as what changes the screen, so its bar is the one on view once that has
 // run, not the one there when it is asked.
+/**
+ * A page's dialog as Ionic leaves it on screen, over the page it hides (`aria-hidden` on the outlet): inline (opened
+ * by `isOpen`, no controller). `letGo` is what Ionic does once the dialog starts to close: it gives the page back and
+ * says `willDismiss`.
+ */
+function openDialog(inner = ''): { dialog: HTMLElement & { isOpen: boolean; presented: boolean }; letGo: () => void } {
+  const outlet = document.querySelector('ion-router-outlet')!;
+  outlet.setAttribute('aria-hidden', 'true');
+  let willDismiss: (detail: unknown) => void = () => {};
+  const dialog = Object.assign(document.createElement('ion-modal'), {
+    isOpen: true,
+    presented: true,
+    hasController: false,
+    onWillDismiss: () => new Promise((resolve) => (willDismiss = resolve)),
+    onDidDismiss: () => new Promise(() => {}),
+  });
+  dialog.innerHTML = inner;
+  document.querySelector('ion-app')!.append(dialog);
+  return {
+    dialog,
+    letGo: () => {
+      outlet.removeAttribute('aria-hidden');
+      dialog.presented = false;
+      willDismiss({});
+    },
+  };
+}
+
 describe('the bar once the screen the toast shows on has settled', () => {
   // Back from a payment, `open = false` and the notice come in one go, while the dialog is still open. Ionic gives the
   // page back (drops the outlet's `aria-hidden`) once the dialog starts to close, a few promises later.
@@ -137,34 +165,6 @@ describe('the bar once the screen the toast shows on has settled', () => {
     document.querySelector('ion-router-outlet')!.insertAdjacentHTML('beforeend', pageWithBar('next'));
     expect(await anchor).toBe(byId('next'));
   });
-
-  /**
-   * A page's dialog as Ionic leaves it on screen, over the page it hides (`aria-hidden` on the outlet): inline (opened
-   * by `isOpen`, no controller). `letGo` is what Ionic does once the dialog starts to close: it gives the page back and
-   * says `willDismiss`.
-   */
-  function openDialog(inner = ''): { dialog: HTMLElement & { isOpen: boolean; presented: boolean }; letGo: () => void } {
-    const outlet = document.querySelector('ion-router-outlet')!;
-    outlet.setAttribute('aria-hidden', 'true');
-    let willDismiss: (detail: unknown) => void = () => {};
-    const dialog = Object.assign(document.createElement('ion-modal'), {
-      isOpen: true,
-      presented: true,
-      hasController: false,
-      onWillDismiss: () => new Promise((resolve) => (willDismiss = resolve)),
-      onDidDismiss: () => new Promise(() => {}),
-    });
-    dialog.innerHTML = inner;
-    document.querySelector('ion-app')!.append(dialog);
-    return {
-      dialog,
-      letGo: () => {
-        outlet.removeAttribute('aria-hidden');
-        dialog.presented = false;
-        willDismiss({});
-      },
-    };
-  }
 
   // In Chrome, back from a payment the dialog is set to close (`isOpen` false at Vue's next flush) and the notice asked
   // in one go, but Ionic lets the dialog go only once its own lock is free, ~300 ms later; till then the page stays
@@ -260,6 +260,20 @@ describe('useToastAnchor', () => {
     return scope.run(() => useToastAnchor(bottom))!;
   }
 
+  /** The elements whose size is followed now, each with what tells its change. */
+  function watchedSizes(): Map<Element, () => void> {
+    const watched = new Map<Element, () => void>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly changed: () => void) {}
+        observe = (el: Element) => void watched.set(el, this.changed);
+        disconnect = () => watched.clear();
+      },
+    );
+    return watched;
+  }
+
   it('reads the bar each time a toast comes to the bottom edge, and keeps it while toasts only leave', async () => {
     shell(pageWithBar('first'));
     const bottom = shallowRef<readonly Toast[]>([]);
@@ -323,15 +337,7 @@ describe('useToastAnchor', () => {
   // The page can take a window away without closing it, and Ionic says nothing on the page then: a notice above its
   // buttons stayed in the middle of the screen, over nothing, or above the top edge once it was placed again.
   it('reads the bar again when the bar it sits above leaves the page, though no dialog said it closed', async () => {
-    const watched = new Map<Element, () => void>();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(private readonly changed: () => void) {}
-        observe = (el: Element) => void watched.set(el, this.changed);
-        disconnect = () => watched.clear();
-      },
-    );
+    const watched = watchedSizes();
     try {
       shell(pageWithBar('tabbar'));
       const outlet = document.querySelector('ion-router-outlet')!;
@@ -352,6 +358,63 @@ describe('useToastAnchor', () => {
       watched.get(gone)!();
       await vi.waitFor(() => expect(anchor.value).toBe(tabbar));
       scope.stop();
+      expect(watched.size).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  // On a tablet held upright a window is a card in the middle, its buttons far from the notice, which stands at the edge
+  // of the screen: with the window gone, over the tabs of the page.
+  it('reads the bar again when a window that gave it no bar leaves the page, though it never said it closed', async () => {
+    const watched = watchedSizes();
+    try {
+      shell(pageWithBar('tabbar'));
+      const { dialog } = openDialog();
+      const anchor = anchorFor(shallowRef<readonly Toast[]>([toastOf('a')]));
+      await vi.waitFor(() => expect(watched.has(dialog)).toBe(true));
+      expect(anchor.value).toBeUndefined();
+
+      const changed = watched.get(dialog)!;
+      dialog.remove();
+      dialog.checkVisibility = () => false;
+      document.querySelector('ion-router-outlet')!.removeAttribute('aria-hidden');
+      changed();
+      await vi.waitFor(() => expect(anchor.value).toBe(byId('tabbar')));
+      expect([...watched.keys()]).toEqual([byId('tabbar')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('follows the bar only while there is a toast above it', async () => {
+    const watched = watchedSizes();
+    try {
+      shell(pageWithBar('tabbar'));
+      const bottom = shallowRef<readonly Toast[]>([toastOf('a')]);
+      anchorFor(bottom);
+      await vi.waitFor(() => expect(watched.has(byId('tabbar')!)).toBe(true));
+      bottom.value = [];
+      await vi.waitFor(() => expect(watched.size).toBe(0));
+      bottom.value = [toastOf('b')];
+      await vi.waitFor(() => expect(watched.has(byId('tabbar')!)).toBe(true));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    ['the toast', (bottom: Ref<readonly Toast[]>) => void (bottom.value = [])],
+    ['the stack', () => scope.stop()],
+  ])('follows no bar when %s has gone before the bar was read', async (_, goes) => {
+    const watched = watchedSizes();
+    try {
+      shell(pageWithBar('tabbar'));
+      const bottom = shallowRef<readonly Toast[]>([toastOf('a')]);
+      const anchor = anchorFor(bottom);
+      goes(bottom);
+      await vi.waitFor(() => expect(anchor.value).toBe(byId('tabbar')));
+      await new Promise((later) => setTimeout(later, 20));
       expect(watched.size).toBe(0);
     } finally {
       vi.unstubAllGlobals();

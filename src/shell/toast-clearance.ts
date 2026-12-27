@@ -1,7 +1,7 @@
 // Where a notice of the shell (a stack of toasts, the card of a new notice) sits clear of the controls of the screen: a
 // notice over a button takes the tap meant for the button. What lies under it is read as the browser hit-tests a tap
-// there, with the notice and a dialog on its way out left out, so a control hidden behind a dialog, scrolled out of its box or under another layer
-// does not count.
+// there, with the notice and a dialog on its way out left out, so a control hidden behind a dialog, scrolled out of its
+// box or under another layer does not count.
 
 import { isLeaving } from './leaving-dialog';
 

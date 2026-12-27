@@ -87,45 +87,51 @@ export async function toastAnchorOnShow(): Promise<HTMLElement | undefined> {
 /** What Ionic's dialogs say on the page once one is open, on its way out or gone. */
 const DIALOG_EVENTS = ['didPresent', 'willDismiss', 'didDismiss'];
 
-/** Runs `gone` when the bar it follows leaves the screen without a dialog saying so: a page that takes its window away
- *  while it closes. A bar taken out of the page measures nothing, a change of size as any other. */
-function createBarWatch(gone: () => void) {
-  let bar: HTMLElement | undefined;
+/** Runs `gone` when something the stack was placed by, its bar or a dialog, leaves the screen without a dialog saying so:
+ *  a page that takes its window away while it closes. What is taken out of the page measures nothing, a change of size
+ *  as any other. */
+function createSightWatch(gone: () => void) {
+  let followed: readonly HTMLElement[] = [];
   const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-    if (bar && !isOnView(bar)) gone();
+    if (!followed.every(isOnView)) gone();
   });
   return {
-    follow(next: HTMLElement | undefined): void {
-      if (next === bar) return;
+    follow(next: readonly HTMLElement[]): void {
       sizes?.disconnect();
-      bar = next;
-      if (bar) sizes?.observe(bar);
+      followed = next;
+      for (const el of followed) sizes?.observe(el);
     },
-    stop: (): void => sizes?.disconnect(),
   };
+}
+
+/** The bar the stack sits above and the dialogs on view, whose buttons it stands clear of. */
+function placedBy(bar: HTMLElement | undefined): HTMLElement[] {
+  return [...(bar ? [bar] : []), ...[...document.querySelectorAll<HTMLElement>(DIALOGS)].filter(isOnView)];
 }
 
 /**
  * The bar the bottom stack sits above, read again ({@link toastAnchorOnShow}) whenever a toast comes on screen at the
- * bottom edge or, over the toasts on screen, a dialog opens or closes, the window changes size or the bar goes; kept while
- * toasts only leave, so the ones on screen do not jump. Every read is said, also of the same bar: what the screen shows
- * under the stack may have changed.
+ * bottom edge or, over the toasts on screen, a dialog opens or closes, the window changes size or what it was placed by
+ * goes; kept while toasts only leave, so the ones on screen do not jump. Every read is said, also of the same bar: what
+ * the screen shows under the stack may have changed.
  */
 export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonly<ShallowRef<HTMLElement | undefined>> {
   const anchor = shallowRef<HTMLElement | undefined>();
   const readAgain = (): void => {
     if (bottom.value.length) void read();
   };
-  const barWatch = createBarWatch(readAgain);
+  const sight = createSightWatch(readAgain);
+  let over = false;
   const read = async (): Promise<void> => {
     anchor.value = await toastAnchorOnShow();
     triggerRef(anchor);
-    barWatch.follow(anchor.value);
+    sight.follow(over || !bottom.value.length ? [] : placedBy(anchor.value));
   };
   watch(
     bottom,
     (now, before = []) => {
       if (now.some((toast) => !before.includes(toast))) void read();
+      if (!now.length) sight.follow([]);
     },
     { immediate: true },
   );
@@ -134,7 +140,8 @@ export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonl
   onScopeDispose(() => {
     for (const name of DIALOG_EVENTS) document.removeEventListener(name, readAgain);
     window.removeEventListener('resize', readAgain);
-    barWatch.stop();
+    over = true;
+    sight.follow([]);
   });
   return anchor;
 }
