@@ -69,6 +69,12 @@
     margin-inline-end: revert-layer;
   }
 
+  /* Whatever starts a row (the photo of a dish, the spinner of a row that loads) keeps Ionic's 16px to the row's text;
+     what has a margin of its own keeps that one (the row icons of polish.css, a ticket's thumbnail). */
+  ion-item > [slot="start"] {
+    margin-inline-end: revert-layer;
+  }
+
   /* Preflight also takes the margin a paragraph has in the browser, and an outlined field draws its raised label over
      its top edge, 6px into the text above it. The paragraph right above a field, or above the block a field opens (a
      form, a field's own wrapper), keeps the gap most forms leave between two fields. Not layered, a page's own
