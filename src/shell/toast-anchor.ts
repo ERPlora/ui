@@ -6,6 +6,7 @@ import type { Ref, ShallowRef } from 'vue';
 
 import { appFrame } from './app-frame';
 import { DIALOGS, isLeaving } from './leaving-dialog';
+import { onScreenChange } from './screen-change';
 import type { Toast } from './toast-store';
 
 /** Not a bar of the screen on view: a page left behind in the stack, a closed overlay, the side
@@ -84,9 +85,6 @@ export async function toastAnchorOnShow(): Promise<HTMLElement | undefined> {
   return toastAnchor();
 }
 
-/** What Ionic's dialogs say on the page once one is open, on its way out or gone. */
-const DIALOG_EVENTS = ['didPresent', 'willDismiss', 'didDismiss'];
-
 /** Runs `gone` when something the stack was placed by, its bar or a dialog, leaves the screen without a dialog saying so:
  *  a page that takes its window away while it closes. What is taken out of the page measures nothing, a change of size
  *  as any other. */
@@ -111,9 +109,10 @@ function placedBy(bar: HTMLElement | undefined): HTMLElement[] {
 
 /**
  * The bar the bottom stack sits above, read again ({@link toastAnchorOnShow}) whenever a toast comes on screen at the
- * bottom edge or, over the toasts on screen, a dialog opens or closes, the window changes size or what it was placed by
- * goes; kept while toasts only leave, so the ones on screen do not jump. Every read is said, also of the same bar: what
- * the screen shows under the stack may have changed.
+ * bottom edge or, over the toasts on screen, the screen under them changes (another page, a dialog, a scroll, a control
+ * turned on or off: `onScreenChange`), the window changes size or what it was placed by goes; kept while toasts only
+ * leave, so the ones on screen do not jump. Every read is said, also of the same bar: what the screen shows under the
+ * stack may have changed.
  */
 export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonly<ShallowRef<HTMLElement | undefined>> {
   const anchor = shallowRef<HTMLElement | undefined>();
@@ -135,10 +134,9 @@ export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonl
     },
     { immediate: true },
   );
-  for (const name of DIALOG_EVENTS) document.addEventListener(name, readAgain);
+  onScreenChange(readAgain, bottom);
   window.addEventListener('resize', readAgain);
   onScopeDispose(() => {
-    for (const name of DIALOG_EVENTS) document.removeEventListener(name, readAgain);
     window.removeEventListener('resize', readAgain);
     over = true;
     sight.follow([]);
