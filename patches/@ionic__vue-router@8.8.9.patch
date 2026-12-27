@@ -1,5 +1,5 @@
 diff --git a/dist/index.js b/dist/index.js
-index 8874f817c2a57c63f4d3f9313d843c05fac8e338..92d5fa08c52ba15bb8730948a200dc15f97b437b 100644
+index 8874f817c2a57c63f4d3f9313d843c05fac8e338..5568a94f381e09968ad3b479a830237cee1f4fe9 100644
 --- a/dist/index.js
 +++ b/dist/index.js
 @@ -251,6 +251,24 @@ const createIonRouter = (opts, router) => {
@@ -145,7 +145,27 @@ index 8874f817c2a57c63f4d3f9313d843c05fac8e338..92d5fa08c52ba15bb8730948a200dc15
                  if (routeInfo.lastPathname === routeInfo.pushedByRoute ||
                      /**
                       * We need to exclude tab switches/tab
-@@ -621,7 +709,7 @@ const createIonRouter = (opts, router) => {
+@@ -583,7 +671,18 @@ const createIonRouter = (opts, router) => {
+              * action by ensuring historySize > 0.
+              */
+             const isReplacing = historySize === historyDiff && historySize > 0 && action === "replace";
+-            if (historySize > historyDiff || isReplacing) {
++            if (historyDiff < 0) {
++                /**
++                 * ERPlora patch: a step to an entry before the first one known. A reload starts the count on the
++                 * page loaded and knows nothing of the entries before it, so the count starts again on this one,
++                 * as on a first load. Kept as it was, it stayed one place off: the page loaded stood for the entry
++                 * the browser is on, a change of address there took its place, and after Forward the next Back
++                 * changed the address while the screen left stayed on view.
++                 */
++                locationHistory.clearHistory();
++                locationHistory.add(routeInfo);
++            }
++            else if (historySize > historyDiff || isReplacing) {
+                 /**
+                  * When navigating back through the history,
+                  * if users then push a new route the future
+@@ -621,7 +720,7 @@ const createIonRouter = (opts, router) => {
              }
              currentRouteInfo = routeInfo;
          }
@@ -154,7 +174,7 @@ index 8874f817c2a57c63f4d3f9313d843c05fac8e338..92d5fa08c52ba15bb8730948a200dc15
          historyChangeListeners.forEach((cb) => cb(currentRouteInfo));
      };
      const getCurrentRouteInfo = () => currentRouteInfo;
-@@ -665,7 +753,7 @@ const createIonRouter = (opts, router) => {
+@@ -665,7 +764,7 @@ const createIonRouter = (opts, router) => {
          const [pathname, search] = beforeHash.split("?");
          const hrefSearch = search ? `?${search}` : "";
          if (routeInfo) {
@@ -163,7 +183,7 @@ index 8874f817c2a57c63f4d3f9313d843c05fac8e338..92d5fa08c52ba15bb8730948a200dc15
              /**
               * When going back to a tab
               * you just left, it's possible
-@@ -763,12 +851,12 @@ const createIonRouter = (opts, router) => {
+@@ -763,12 +862,12 @@ const createIonRouter = (opts, router) => {
          historyChangeListeners.push(cb);
      };
      const setIncomingRouteParams = (routerAction = "push", routerDirection = "forward", routerAnimation, tab) => {
