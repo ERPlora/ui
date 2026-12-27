@@ -10,7 +10,7 @@ import { createHeaderProvider } from '../../sdk/headers';
 import type { AssistantCard } from './card';
 import type { Reason } from './grounding';
 import type { ChatMessage, HandedFile } from './history';
-import type { PageToolSpec } from './pageTools';
+import type { PageNow, PageToolSpec } from './pageTools';
 
 export interface PendingCall {
   call_id: string;
@@ -33,6 +33,8 @@ export interface TurnBody {
   setup?: boolean;
   /** What the open page offers, as it stands when the round goes out; none, left out. */
   page_tools?: PageToolSpec[];
+  /** What the open page said of itself when the person sent the message; none, left out. */
+  page_now?: PageNow;
 }
 
 export type TurnFrame =

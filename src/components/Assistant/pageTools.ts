@@ -16,7 +16,13 @@ export interface AssistantPageTool {
   /** Does it on the page. What it answers is what the model hears: a text, or anything else as JSON; an error it
    *  throws, why it could not, an `ApiError` with its fields. `signal` is aborted by «Stop». */
   run: (args: Record<string, unknown>, signal: AbortSignal, call: PageCall) => unknown;
+  /** What of the page changes there without the model, as data (JSON): read when the person sends a message, which the
+   *  host tells the model beside it. */
+  now?: () => unknown;
 }
+
+/** What the open pages said of themselves when the person sent a message, by the name of the tool that says it. */
+export type PageNow = Record<string, unknown>;
 
 /** The call a page answers: its id and the continuation of the round that asked for it, for a page whose work needs the
  *  model again on its server, which hands both to the host's gateway so that work is part of the same request. */
@@ -65,6 +71,12 @@ export function offeredPageTools(): OfferedPageTools {
 
 export function pageToolSpecs(offered: OfferedPageTools): PageToolSpec[] {
   return [...offered.values()].map(({ tool: { name, description, parameters } }) => ({ name, description, parameters }));
+}
+
+/** What the open pages say of themselves now, copied: what changes on them afterwards is not in it; none, undefined. */
+export function pageNow(): PageNow | undefined {
+  const said = [...offeredPageTools().values()].flatMap(({ tool }) => (tool.now ? [[tool.name, tool.now()] as const] : []));
+  return said.length ? (JSON.parse(JSON.stringify(Object.fromEntries(said))) as PageNow) : undefined;
 }
 
 function notDone(outcome: PageAnswer['outcome'], error: { code: string; message: string; fields?: FieldErrors }): PageAnswer {

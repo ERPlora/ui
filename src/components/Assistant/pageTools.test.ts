@@ -58,6 +58,55 @@ describe('what a turn carries of the open page', () => {
   });
 });
 
+describe('what a page says of itself with the message of the person', () => {
+  /** A page whose tool proposes on it, and that says what `waits` there. */
+  function sheet(waits: string[]) {
+    const run = vi.fn<AssistantPageTool['run']>(() => void waits.push('Paint'));
+    return openPage({ ...proposeTool(run), now: () => ({ waits }) });
+  }
+
+  it('is as it was when they sent it, in every round of the turn: what the turn does there is not told as already there', async () => {
+    const waits = ['Walls'];
+    sheet(waits);
+    const { post, bodies } = hub(asks(PROPOSE), says('Hecho.'), says('Dos.'));
+    const assistant = assistantWith(post);
+    await assistant.ask('añade pintura');
+    waits.shift();
+    await assistant.ask('¿qué queda?');
+    expect(bodies.map((body) => body.page_now)).toEqual([
+      { sheet_propose: { waits: ['Walls'] } },
+      { sheet_propose: { waits: ['Walls'] } },
+      { sheet_propose: { waits: ['Paint'] } },
+    ]);
+  });
+
+  it('is never kept in the conversation nor painted in the panel, and no tool carries it', async () => {
+    sheet(['Walls']);
+    const { post, bodies } = hub(says('Hola.'));
+    const assistant = assistantWith(post);
+    await assistant.ask('Hola');
+    expect(JSON.stringify(assistant.state.thread)).not.toContain('Walls');
+    expect(JSON.stringify([bodies[0].messages, bodies[0].page_tools])).not.toContain('Walls');
+    expect(bodies[0].page_tools).toEqual([SPEC]);
+  });
+
+  it('is read again when the person asks the last question again', async () => {
+    const waits = ['Walls'];
+    sheet(waits);
+    const { post, bodies } = hub([{ type: 'error', code: 'assistant.unavailable' }], says('Nada.'));
+    const assistant = assistantWith(post);
+    await assistant.ask('¿qué queda?');
+    waits.shift();
+    await assistant.retry();
+    expect(bodies.map((body) => body.page_now)).toEqual([{ sheet_propose: { waits: ['Walls'] } }, { sheet_propose: { waits: [] } }]);
+  });
+
+  it('is nothing for a page that says nothing of itself', async () => {
+    const { bodies } = await turnWith(proposeTool(), says('Hola.'));
+    expect(bodies[0]).not.toHaveProperty('page_now');
+  });
+});
+
 describe("the model asks for a page's tool", () => {
   it('the page does it with the arguments, and the model goes on with what it answered', async () => {
     const run = vi.fn<AssistantPageTool['run']>(async () => ({ added: 'Formación', subtotal: 18000 }));
