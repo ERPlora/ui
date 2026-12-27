@@ -1,7 +1,9 @@
 // Where a notice of the shell (a stack of toasts, the card of a new notice) sits clear of the controls of the screen: a
 // notice over a button takes the tap meant for the button. What lies under it is read as the browser hit-tests a tap
-// there, with the notice left out, so a control hidden behind a dialog, scrolled out of its box or under another layer
-// does not count.
+// there, with the notice and a dialog on its way out left out, so a control hidden behind a dialog, scrolled out of its
+// box or under another layer does not count.
+
+import { isLeaving } from './leaving-dialog';
 
 /** Room between the stack and a control below it. */
 export const CLEARANCE_GAP_PX = 12;
@@ -68,7 +70,7 @@ function rowReader(room: StackRoom, toasts: readonly Element[]): RowReader {
   for (let x = room.left + 1; x < room.right - 1; x += COLUMN_STEP_PX) xs.push(x);
   xs.push(room.right - 1);
   const controlAt = (x: number, y: number) =>
-    document.elementsFromPoint(x, y).find((el) => !toasts.some((toast) => toast.contains(el)))?.closest(CONTROLS) ?? undefined;
+    document.elementsFromPoint(x, y).find((el) => !toasts.some((toast) => toast.contains(el)) && !isLeaving(el))?.closest(CONTROLS) ?? undefined;
   return (y) => {
     for (const x of xs) {
       const control = controlAt(x, y);
