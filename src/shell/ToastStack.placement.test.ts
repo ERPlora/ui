@@ -136,6 +136,25 @@ describe('ToastStack: clear of the controls of the screen', () => {
     for (const edge of ['bottom', 'top'] as const) expect(toasts).toContain(stackAt(edge).element);
   });
 
+  // A notice that stays, placed on Appointments › Recurring, kept its place on Sales › Settings and took the tap meant
+  // for «Save». The bottom stack is placed again with the bar it reads then (toast-anchor.ts).
+  it('at the top edge places itself again when the screen under it changes, and not with no toast there', async () => {
+    const next = document.createElement('div');
+    document.body.append(next);
+    const comesOnView = async () => {
+      next.dispatchEvent(new CustomEvent('ionViewDidEnter', { bubbles: false }));
+      await new Promise((frame) => requestAnimationFrame(frame));
+      await flushPromises();
+    };
+    await comesOnView();
+    expect(lastRoom('top')).toBeUndefined();
+
+    await shownOnTop();
+    clearance.placeClearOfControls.mockImplementation((room) => stays(room, room.edge === 'top' ? 60 : 0));
+    await comesOnView();
+    expect(paddingOf('top')).toBe('60px');
+  });
+
   it('places itself again when the window changes size', async () => {
     await shown();
     const calls = clearance.placeClearOfControls.mock.calls.length;

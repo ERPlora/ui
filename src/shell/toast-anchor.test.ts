@@ -421,6 +421,19 @@ describe('useToastAnchor', () => {
     }
   });
 
+  // A notice that stays, placed above the bar of Appointments › Recurring, kept its place on Sales › Settings.
+  it('reads the bar again when another page comes on view under toasts on screen, or the screen stops scrolling', async () => {
+    shell(pageWithBar('first'));
+    const anchor = anchorFor(shallowRef<readonly Toast[]>([toastOf('a')]));
+    await vi.waitFor(() => expect(anchor.value).toBe(byId('first')));
+    shell(pageWithBar('second'));
+    document.querySelector('.ion-page')!.dispatchEvent(new CustomEvent('ionViewDidEnter', { bubbles: false }));
+    await vi.waitFor(() => expect(anchor.value).toBe(byId('second')));
+    shell(pageWithBar('third'));
+    document.querySelector('.ion-page')!.dispatchEvent(new Event('scroll'));
+    await vi.waitFor(() => expect(anchor.value).toBe(byId('third')));
+  });
+
   it('stops listening to the dialogs once it is gone', async () => {
     shell(pageWithBar('first'));
     const anchor = anchorFor(shallowRef<readonly Toast[]>([toastOf('a')]));

@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { onScreenChange } from './screen-change';
 import { screenSettled, useToastAnchor } from './toast-anchor';
 import { placeClearOfControls } from './toast-clearance';
 import { stackExtent, toastPlacement } from './toast-motion';
@@ -149,12 +150,15 @@ onMounted(() => {
   motionQuery?.addEventListener?.('change', onMotionChange);
 });
 onUpdated(measure);
-// A stack is placed once whatever its new toast came with has changed the screen (the bar is read then): while toasts
-// only leave it stays where it is.
+// A stack is placed once whatever its new toast came with has changed the screen (the bar is read then), and again
+// whenever the screen under it changes: while toasts only leave it stays where it is.
 watch(anchor, () => place('bottom'));
 watch(top, (now, before = []) => {
   if (now.some((toast) => !before.includes(toast))) void screenSettled().then(() => place('top'));
 });
+onScreenChange(() => {
+  if (top.value.length) void screenSettled().then(() => place('top'));
+}, top);
 onBeforeUnmount(() => {
   if (EDGES.some(expanded)) resume();
   window.removeEventListener('resize', onResize);
