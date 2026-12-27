@@ -138,6 +138,31 @@ export function contrast(a: Rgb, b: Rgb): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** What `fill` shows over the opaque `under`: a wash (`color-mix(in srgb, a p%, transparent)`) lets `under` through by
+ *  the rest, any other colour covers it. */
+export function painted(fill: string, under: Rgb, scope: Vars, depth = 0): Rgb {
+  const v = fill.trim();
+  if (depth > 20) throw new Error(`cyclic var(): ${fill}`);
+  if (v.startsWith('var(')) {
+    const [name, ...fallback] = args(v, 'var');
+    if (name in scope) return painted(scope[name], under, scope, depth + 1);
+    if (!fallback.length) throw new Error(`${name} is not defined and has no fallback`);
+    return painted(fallback.join(','), under, scope, depth + 1);
+  }
+  if (v.startsWith('color-mix(')) {
+    const [space, first, second] = args(v, 'color-mix');
+    if (space === 'in srgb' && second === 'transparent') {
+      const at = first.lastIndexOf(' ');
+      return mix(colour(first.slice(0, at), scope), under, percent(resolved(first.slice(at + 1), scope)));
+    }
+  }
+  return colour(v, scope);
+}
+
+/** The least a field with no border stands out from the surface under it, its fill being all that shows where it is:
+ *  the light theme's first grey on a white card (1.10:1), which reads as a field. */
+export const FILL_SEPARATION = 1.1;
+
 // The theme, layer by layer in cascade order (specificity, then source order: Ionic's sheets load
 // before ours, `variables.css` before `palettes.css`; the shell runs Ionic in `ios` mode).
 const ionicDarkCss = ionicCss('palettes/dark.class.css');

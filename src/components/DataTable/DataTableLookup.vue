@@ -268,8 +268,9 @@ onBeforeUnmount(() => clearTimeout(typing));
 .data-table-lookup__chosen { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-height: 38px; padding: 0 0.25rem 0 0.75rem; border: 1px solid var(--control-border, rgba(0, 0, 0, 0.2)); border-radius: 10px; font-size: 14px; }
 .data-table-lookup__chosen-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .data-table-lookup__chosen ion-button { margin: 0; }
-/* The search box: Ionic's grey searchbar field, as the table's own search. */
-.data-table-lookup__search { box-sizing: border-box; width: 100%; min-height: 38px; padding: 0 0.75rem; border: 0; border-radius: 10px; font: inherit; font-size: 14px; color: var(--color, inherit); background: var(--ion-color-step-50, rgba(118, 118, 128, 0.12)); }
+/* The search box: Ionic's grey searchbar field, as the table's own search: a wash of the text colour, which stands out
+   from any surface (the theme's first grey is the very colour of a card in dark). */
+.data-table-lookup__search { box-sizing: border-box; width: 100%; min-height: 38px; padding: 0 0.75rem; border: 0; border-radius: 10px; font: inherit; font-size: 14px; color: var(--color, inherit); background: color-mix(in srgb, var(--ion-text-color, #1a1c20) 7%, transparent); }
 .data-table-lookup__search:focus-visible { outline: 2px solid var(--ion-color-primary, #0091ce); outline-offset: 1px; }
 .data-table-lookup__search[aria-invalid='true'] { box-shadow: inset 0 0 0 1px var(--ion-color-danger, #c5000f); }
 .data-table-lookup__state { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 13px; color: var(--color-muted, inherit); }
@@ -278,7 +279,7 @@ onBeforeUnmount(() => clearTimeout(typing));
 .data-table-lookup__state--error ion-button { margin: 0; }
 .data-table-lookup__list { margin: 0; padding: 0.25rem 0; list-style: none; max-height: 15rem; overflow: auto; border: 1px solid var(--border-color, rgba(0, 0, 0, 0.12)); border-radius: 10px; }
 .data-table-lookup__option { min-height: 40px; display: flex; align-items: center; padding: 0 0.75rem; font-size: 14px; cursor: pointer; }
-.data-table-lookup__option:hover, .data-table-lookup__option--active { background: var(--ion-color-step-50, rgba(0, 0, 0, 0.05)); }
+.data-table-lookup__option:hover, .data-table-lookup__option--active { background: color-mix(in srgb, var(--ion-text-color, #1a1c20) 7%, transparent); }
 .data-table-lookup__option[aria-selected='true'] { font-weight: 600; color: var(--ion-color-primary, #0091ce); }
 .data-table-lookup__error { margin: 0; font-size: 12px; color: var(--ion-color-danger, #c5000f); }
 </style>
