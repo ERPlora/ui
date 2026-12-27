@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils';
 import { createApp, inject, ref } from 'vue';
-import { createMemoryHistory } from 'vue-router';
+import { createMemoryHistory, createWebHistory, type Router, type RouterHistory } from 'vue-router';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const ionicCreateRouter = vi.hoisted(() => ({ calls: 0 }));
@@ -232,6 +232,14 @@ describe('web-only routes', () => {
   });
 });
 
+/** The router installed in an app, and the navigation Ionic provides with it (`navManager`). */
+async function navigationOf<T>(router: Router): Promise<T> {
+  const app = createApp({ render: () => null });
+  app.use(router);
+  await router.isReady();
+  return app.runWithContext(() => inject('navManager')) as T;
+}
+
 // Ionic stages what a navigation asks for (its direction) and reads it back once the router confirms it. A navigation
 // the router turns down, such as a tap on the screen on view (the menu's «Home» on Home) or one a guard stops, must
 // leave nothing staged: the next navigation took it as its own, and the outlet kept the page on view over the one it
@@ -244,11 +252,7 @@ describe("Ionic's staged navigation", () => {
 
   async function installed() {
     const { router, sessionMe } = setup(me({ id: 'u1', label: 'Ana' }));
-    const app = createApp({ render: () => null });
-    app.use(router);
-    await router.isReady();
-    const nav = app.runWithContext(() => inject('navManager')) as NavManager;
-    return { router, nav, sessionMe };
+    return { router, nav: await navigationOf<NavManager>(router), sessionMe };
   }
 
   it('a tap on the screen on view does not steer the next navigation', async () => {
@@ -269,5 +273,51 @@ describe("Ionic's staged navigation", () => {
     sessionMe.value = me({ id: 'u1', label: 'Ana' });
     await router.push('/demo/items');
     expect(nav.getCurrentRouteInfo()).toMatchObject({ pathname: '/demo/items', routerDirection: 'forward' });
+  });
+});
+
+// Ionic finds the screen of each history entry by its place from the first one it knows. A reload starts that count on
+// the page loaded; a Back to the page under it, before that first entry, left the count one place off, so Ionic took the
+// page loaded for the entry the browser was on, and a screen that then changed only its address (Home's «Activity» tab)
+// took its place: after Forward, the next Back went on to Home's address with the app still on view. The whole walk is
+// the Hub's browser test; the test DOM drops the entries ahead on a change of address, so Forward is not walked here.
+describe("Ionic's count of the history after a reload", () => {
+  interface NavManager {
+    goBack: () => void;
+    getLeavingRouteInfo: () => { pathname: string };
+  }
+
+  const routes = [
+    { path: '/', component: Page },
+    { path: '/demo/items', component: Page },
+  ];
+  let histories: RouterHistory[] = [];
+
+  async function opened() {
+    const history = createWebHistory();
+    histories.push(history);
+    const router = createShellRouter(routes, { session: createShellSession(ref(me({ id: 'u1', label: 'Ana' })), ref('live')), history });
+    return { router, nav: await navigationOf<NavManager>(router) };
+  }
+
+  afterEach(() => {
+    for (const history of histories) history.destroy();
+    histories = [];
+  });
+
+  it('after a Back past the page loaded, Ionic is on the entry the browser is on, also once it changes its address', async () => {
+    window.history.replaceState(null, '', '/');
+    const before = await opened();
+    await before.router.push('/demo/items');
+    histories.pop()?.destroy();
+    const { router, nav } = await opened();
+
+    nav.goBack();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'));
+    await flushPromises();
+    expect(nav.getLeavingRouteInfo()).toMatchObject({ pathname: '/' });
+
+    await router.replace({ path: '/', hash: '#activity' });
+    expect(nav.getLeavingRouteInfo()).toMatchObject({ pathname: '/' });
   });
 });
