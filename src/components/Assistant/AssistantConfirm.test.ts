@@ -105,6 +105,36 @@ describe('AssistantConfirm', () => {
     expect(wrapper.emitted('decide')).toEqual([[true, '3', false]]);
   });
 
+  it('a dangerous one says every item of a list, also past four, before it is confirmed (a day’s menu from a photo)', async () => {
+    const mains = [
+      'Entra: Paella de marisco (nuevo en Inventario)', 'Entra: Lubina a la plancha (nuevo en Inventario)',
+      'Sale: Grilled sea bass', 'Sale: House burger', 'Se queda: Grilled rib-eye steak (siempre en el menú)',
+    ];
+    const renew: AssistantCard = {
+      ...HIGH,
+      operation: 'combo.combo.renew',
+      app: 'combo',
+      app_name: 'Menús y combos',
+      action: 'renew',
+      fields: [
+        { name: 'combo', label: 'Menú', kind: 'text', value: 'Menú del día' },
+        { name: 'Segundo', label: 'Segundo', kind: 'list', value: mains, named: true, titled: true },
+      ],
+      count: null,
+      confirm_word: 'CONFIRMAR',
+      preview: [{ name: 'Segundo', label: 'Segundo', kind: 'list', value: mains, named: true, titled: true }],
+    };
+    const { dialog } = await card(renew);
+    expect(dialog.props('consequences')).toEqual(['Menú: Menú del día', `Segundo: ${mains.join(', ')}`]);
+    expect(document.querySelector('.assistant-confirm-preview-lines')?.textContent?.trim()).toBe(`Segundo: ${mains.join(', ')}`);
+    expect(body()).not.toContain('más');
+    document.body.innerHTML = '';
+    // A normal write's line too: every product it adds.
+    const products = { name: 'products', label: 'Productos', kind: 'list' as const, value: ['A', 'B', 'C', 'D', 'E'], named: true };
+    await card(serviceCard([products]));
+    expect(body()).toContain('Productos: A, B, C, D, E');
+  });
+
   it.each([
     ['es', 1, 'Afecta a 1 registro.'],
     ['es', 3, 'Afecta a 3 registros.'],

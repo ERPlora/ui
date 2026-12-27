@@ -81,8 +81,8 @@ describe('each datum', () => {
 });
 
 describe('a datum that is a list', () => {
-  // A list the server put in words (`named`) is said one record after another, like tags or pills; past four, the first
-  // three and how many more. A list of texts sent as they are (codes nobody names) still says how many.
+  // A list the server put in words (`named`) is said one record after another, every one: the card is what the person
+  // checks before it runs. A list of texts sent as they are (codes nobody names) still says how many.
   const list = (value: unknown[], named = true) => ({ name: 'printers', label: 'Impresoras', kind: 'list' as const, value, named });
   /** The screen's words, with their values and the plural the catalogue picks (`a | b | c`: none, one, more). */
   const spoken = (catalogue: unknown) => ({
@@ -102,10 +102,15 @@ describe('a datum that is a list', () => {
     expect(cardLine(card({ fields: [list(['Caja'])] }), spoken(en))).toBe('Caja');
   });
 
-  it('up to four, every one; past four, the first three and how many more', () => {
-    expect(fieldText(list(['A', 'B', 'C', 'D']), spoken(es))).toBe('A, B, C, D');
-    expect(fieldText(list(['A', 'B', 'C', 'D', 'E']), spoken(es))).toBe('A, B, C y 2 más');
-    expect(fieldText(list(['A', 'B', 'C', 'D', 'E', 'F', 'G']), spoken(en))).toBe('A, B, C and 4 more');
+  it('says every one it names, also past four: a course of the day\'s menu, what comes in, goes out and stays', () => {
+    const course = [
+      'Entra: Paella de marisco (nuevo en Inventario)', 'Entra: Lubina a la plancha (nuevo en Inventario)',
+      'Sale: Grilled sea bass', 'Sale: House burger', 'Se queda: Grilled rib-eye steak (siempre en el menú)',
+    ];
+    expect(fieldText(list(course), spoken(es))).toBe(course.join(', '));
+    expect(fieldText(list(['A', 'B', 'C', 'D', 'E', 'F', 'G']), spoken(en))).toBe('A, B, C, D, E, F, G');
+    // Only one it cannot name counts among the more, after all it names.
+    expect(fieldText(list(['A', 'B', 'C', 'D', 'E', null]), spoken(es))).toBe('A, B, C, D, E y 1 más');
   });
 
   it('one it cannot name (left out: not there, or not the person’s to read) counts among the more, never by its id', () => {
@@ -187,7 +192,10 @@ describe('a datum that is a list', () => {
       name: ['Año Nuevo', 'Epifanía del Señor', 'Viernes Santo', 'Fiesta del Trabajo', 'Asunción de la Virgen'][index],
       intervals: [],
     }));
-    expect(fieldText(list(holidays), spoken(es))).toBe('1 ene 2027 · Año Nuevo, 6 ene 2027 · Epifanía del Señor, 26 mar 2027 · Viernes Santo y 2 más');
+    expect(fieldText(list(holidays), spoken(es))).toBe(
+      '1 ene 2027 · Año Nuevo, 6 ene 2027 · Epifanía del Señor, 26 mar 2027 · Viernes Santo, 1 may 2027 · Fiesta del Trabajo, ' +
+        '15 ago 2027 · Asunción de la Virgen',
+    );
     // A manual invoice's line: what is invoiced and its tax category, then its quantity and its price.
     const line = { description: 'Room hire', quantity: '1', unit_price: { kind: 'money', value: 12397 }, tax_category_key: 'General' };
     expect(fieldText(list([line]), { ...spoken(en), locale: 'en' })).toBe('Room hire · General · 1 · €123.97');
@@ -204,7 +212,9 @@ describe('a datum that is a list', () => {
 
   it('moments said with a comma are told apart: a semicolon between them (appointment.appointment.bulk_create’s starts)', () => {
     const starts = list(['2 nov 2026, 10:00', '9 nov 2026, 10:00', '16 nov 2026, 10:00', '23 nov 2026, 10:00', '30 nov 2026, 10:00']);
-    expect(fieldText(starts, spoken(es))).toBe('2 nov 2026, 10:00; 9 nov 2026, 10:00; 16 nov 2026, 10:00 y 2 más');
+    expect(fieldText(starts, spoken(es))).toBe(
+      '2 nov 2026, 10:00; 9 nov 2026, 10:00; 16 nov 2026, 10:00; 23 nov 2026, 10:00; 30 nov 2026, 10:00',
+    );
     expect(fieldText(list(['2 nov 2026, 10:00', '9 nov 2026, 10:00']), spoken(es))).toBe('2 nov 2026, 10:00; 9 nov 2026, 10:00');
     // Names without a comma keep the comma between them.
     expect(fieldText(list(['Caja', 'Cocina']), spoken(es))).toBe('Caja, Cocina');
