@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fitTheAppAboveTheKeyboard } from './keyboard-fit';
+import { fitTheAppAboveTheKeyboard, opensAKeyboardOnScreen } from './keyboard-fit';
 
 /** The screen of an iPhone 13 mini with the Hub on its home screen, and its keyboard with the suggestions bar. */
 const SCREEN = 762;
@@ -18,7 +18,7 @@ function standInViewport(): StandIn & { view: EventTarget } {
   const state: StandIn = { covered: 0, offsetTop: 0, scale: 1 };
   const view = new EventTarget();
   Object.defineProperties(view, {
-    height: { get: () => (SCREEN - state.covered) / state.scale },
+    height: { get: () => (window.innerHeight - state.covered) / state.scale },
     width: { get: () => 375 / state.scale },
     offsetTop: { get: () => state.offsetTop },
     scale: { get: () => state.scale },
@@ -52,6 +52,7 @@ const nextFrame = () => vi.advanceTimersToNextFrame();
 beforeEach(() => {
   vi.useFakeTimers();
   vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(SCREEN);
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(375);
   screen = standInViewport();
   app = document.body.appendChild(document.createElement('ion-app'));
   stop = fitTheAppAboveTheKeyboard(window);
@@ -120,6 +121,42 @@ describe('fitTheAppAboveTheKeyboard', () => {
     expect(second.scrolled).toEqual([{ block: 'nearest' }]);
   });
 
+  describe('a window that shrinks for the keyboard (the Android app)', () => {
+    /** The keyboard comes up, or goes: the window itself is shorter, and nothing of it is covered. */
+    function windowOf(height: number, width = 375): void {
+      vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(height);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(width);
+      keyboard(0);
+      nextFrame();
+    }
+
+    it('keeps the app whole, and the field with the cursor comes into view, and the next one too', () => {
+      const first = field();
+      const second = field();
+      first.box.focus();
+
+      windowOf(SCREEN - KEYBOARD);
+      second.box.focus();
+      nextFrame();
+
+      expect(sizeOf(app)).toEqual({ top: '', bottom: '', height: '' });
+      expect(first.scrolled).toEqual([{ block: 'nearest' }]);
+      expect(second.scrolled).toEqual([{ block: 'nearest' }]);
+    });
+
+    it('moves nothing once the keyboard goes, though the field keeps the cursor, nor when the screen is turned', () => {
+      const { box, scrolled } = field();
+      box.focus();
+      windowOf(SCREEN - KEYBOARD);
+      scrolled.length = 0;
+
+      windowOf(SCREEN);
+      windowOf(375, SCREEN);
+
+      expect(scrolled).toEqual([]);
+    });
+  });
+
   it('leaves a field alone while no keyboard covers it (a hardware keyboard, a desk)', () => {
     const { box, scrolled } = field();
 
@@ -143,6 +180,19 @@ describe('fitTheAppAboveTheKeyboard', () => {
     expect(sizeOf(app)).toEqual({ top: '', bottom: '', height: '' });
   });
 
+  it("the browser's bars move no field either, whether they cover the page or shorten the window", () => {
+    const { box, scrolled } = field();
+    box.focus();
+
+    keyboard(80);
+    nextFrame();
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(SCREEN - 80);
+    keyboard(0);
+    nextFrame();
+
+    expect(scrolled).toEqual([]);
+  });
+
   it('stops following the keyboard when told, and gives the screen back', () => {
     keyboard(KEYBOARD);
     stop();
@@ -158,5 +208,24 @@ describe('fitTheAppAboveTheKeyboard', () => {
     stop = fitTheAppAboveTheKeyboard(window);
 
     expect(sizeOf(app)).toEqual({ top: '', bottom: '', height: '' });
+  });
+});
+
+describe('opensAKeyboardOnScreen', () => {
+  /** A window of its own: Ionic keeps what it finds out about each one. */
+  function deviceOf(userAgent: string, finger: boolean): Window {
+    return {
+      navigator: { userAgent },
+      document: { documentElement: document.createElement('html') },
+      matchMedia: () => ({ matches: finger }),
+    } as unknown as Window;
+  }
+
+  it.each([
+    ['an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15', true, true],
+    ['an Android tablet', 'Mozilla/5.0 (Linux; Android 16; TB361FU) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36', true, true],
+    ['a desk', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36', false, false],
+  ])('%s: %s', (_device, userAgent, finger, opens) => {
+    expect(opensAKeyboardOnScreen(deviceOf(userAgent, finger))).toBe(opens);
   });
 });

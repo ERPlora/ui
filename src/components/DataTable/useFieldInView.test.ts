@@ -8,8 +8,6 @@ import { defineComponent, h } from 'vue';
 import { mockResizeObserver } from '../../testing/dataTable';
 import { useFieldInView } from './useFieldInView';
 
-const SKIP_SCROLL_ASSIST = 'data-ionic-skip-scroll-assist';
-
 let sizes: { fire: () => void };
 let keyboard: EventTarget;
 let brought: string[];
@@ -115,19 +113,5 @@ describe('useFieldInView', () => {
     sizes.fire();
     keyboard.dispatchEvent(new Event('resize'));
     expect(taken()).toEqual([]);
-  });
-
-  it.each([
-    ['the cursor', 'key-box'],
-    ['the focus on the button that clears it', 'key-clear'],
-  ])('%s: Ionic finds its box marked to be left where it is, and only for as long', (_what, focused) => {
-    const { wrapper, focus, box } = mountPanel();
-    const heard: (string | null)[] = [];
-    // As Ionic listens: on the field itself, while the event goes up.
-    wrapper.get('#key').element.addEventListener('focusin', () => heard.push(box('key-box').getAttribute(SKIP_SCROLL_ASSIST)));
-    focus(focused);
-    expect(heard).toEqual(['true']);
-    box(focused).blur();
-    expect(box('key-box').hasAttribute(SKIP_SCROLL_ASSIST)).toBe(false);
   });
 });
