@@ -1,7 +1,7 @@
 // Test double of Ionic Vue's inline `IonModal` (an overlay only presents itself in a real browser,
 // like the DataTable's `ion-popover`). It keeps the contract our dialogs rely on:
-//   - the `ion-modal` element is always there (attributes on it); its content exists only while
-//     presented, inside `div.ion-delegate-host.ion-page`, as Ionic Vue renders it;
+//   - the `ion-modal` element is always there (attributes on it); its content is mounted on presenting and stays
+//     until `didDismiss`, inside `div.ion-delegate-host.ion-page`, as Ionic Vue renders it;
 //   - `isOpen` true → `willPresent`, then `didPresent` on the next tick; false → `willDismiss` and
 //     `didDismiss` (detail `{ role }`), which `holdLeaveAnimations()` holds back as Ionic's leave animation does;
 //   - like Ionic's overlay manager, Escape on the document and a tap on the backdrop dismiss it with
@@ -60,10 +60,13 @@ export const IonModalStub = defineComponent({
   emits: ['willPresent', 'didPresent', 'willDismiss', 'didDismiss'],
   setup(props, { attrs, slots, emit, expose }) {
     const presented = shallowRef(false);
+    /** Its content: painted while presented and while its leave plays, as Ionic Vue keeps it until `didDismiss`. */
+    const painted = shallowRef(false);
 
     function present(): void {
       if (presented.value) return;
       presented.value = true;
+      painted.value = true;
       emit('willPresent');
       void nextTick().then(() => emit('didPresent'));
     }
@@ -72,7 +75,10 @@ export const IonModalStub = defineComponent({
       if (!presented.value) return false;
       presented.value = false;
       emit('willDismiss', dismissEvent('willDismiss', role));
-      const leave = () => emit('didDismiss', dismissEvent('didDismiss', role));
+      const leave = () => {
+        if (!presented.value) painted.value = false;
+        emit('didDismiss', dismissEvent('didDismiss', role));
+      };
       if (heldLeaves) heldLeaves.push(leave);
       else leave();
       return true;
@@ -111,7 +117,7 @@ export const IonModalStub = defineComponent({
       h(
         'div',
         { ...attrs, ref: 'host', 'data-stub': 'ion-modal', 'data-backdrop-dismiss': String(props.backdropDismiss) },
-        presented.value ? [h('div', { class: 'ion-delegate-host ion-page' }, slots.default?.())] : [],
+        painted.value ? [h('div', { class: 'ion-delegate-host ion-page' }, slots.default?.())] : [],
       );
   },
 });
