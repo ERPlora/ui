@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Where the customer writes to support: a text, files or both, sent in one go. What is written leaves the box only once
-// the server has kept it; a refusal says why and leaves everything as it was, to send it again.
-import { computed, onBeforeUnmount, shallowRef, useTemplateRef } from 'vue';
+// the server has kept it; a refusal says why and leaves everything as it was, to send it again. It is the box's own, or
+// the page's (`writing`), which outlives the box.
+import { computed, onBeforeUnmount, reactive, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '../../sdk/errors';
@@ -12,13 +13,14 @@ import { base64Of, MessageComposer, touchScreen } from '../MessageComposer';
 import { attachmentKind, type AttachmentKind, MAX_BYTES, MAX_FILES, type Refusal, takeFiles } from './attachments';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import type { SupportChatDraft, SupportChatSend } from './types';
+import type { SupportChatDraft, SupportChatSend, SupportChatWriting } from './types';
 
 const props = defineProps<{
   send: SupportChatSend;
   canSend: boolean;
   /** The mailbox support reads, offered when a message cannot be sent; none, nothing is offered. */
   supportEmail: string;
+  writing?: SupportChatWriting;
 }>();
 
 const emit = defineEmits<{ sent: [] }>();
@@ -38,54 +40,71 @@ interface DraftFile {
 class UnreadableFile extends Error {}
 
 const composer = useTemplateRef<InstanceType<typeof MessageComposer>>('composer');
-const text = shallowRef('');
-const files = shallowRef<DraftFile[]>([]);
+const ownWriting = reactive<SupportChatWriting>({ text: '', files: [], sending: false });
+const writing = computed(() => reactive(props.writing ?? ownWriting));
 const refusal = shallowRef<Refusal | null>(null);
 const failure = shallowRef('');
-const sending = shallowRef(false);
-let lastId = 0;
-
-const sendable = computed(() => props.canSend && (text.value.trim() !== '' || files.value.length > 0));
+const sendable = computed(() => props.canSend && (writing.value.text.trim() !== '' || writing.value.files.length > 0));
 const limitText = computed(() => {
   if (!refusal.value) return '';
   const { key, name } = refusal.value;
   return t(`supportChat.${key}`, { name, count: MAX_FILES, size: formatFileSize(MAX_BYTES, locale.value) });
 });
 
-function attach(picked: File[]): void {
-  const result = takeFiles(picked, files.value.map((held) => held.file));
-  refusal.value = result.refusal;
-  const added = result.taken.map((file): DraftFile => {
-    const kind = attachmentKind(file.type);
-    lastId += 1;
-    return { id: lastId, file, kind, preview: kind === 'file' ? '' : URL.createObjectURL(file) };
-  });
-  files.value = [...files.value, ...added];
-}
+// The previews are the box's: made for what is attached, and freed with what leaves it and when the box goes.
+const shown = new Map<File, DraftFile>();
+const files = shallowRef<DraftFile[]>([]);
+let lastId = 0;
 
-function letGo(held: readonly DraftFile[]): void {
+function letGo(held: Iterable<DraftFile>): void {
   for (const { preview } of held) if (preview) URL.revokeObjectURL(preview);
 }
 
+function remember(file: File): DraftFile {
+  const kind = attachmentKind(file.type);
+  lastId += 1;
+  const held = { id: lastId, file, kind, preview: kind === 'file' ? '' : URL.createObjectURL(file) };
+  shown.set(file, held);
+  return held;
+}
+
+function show(attached: readonly File[]): void {
+  for (const [file, held] of shown) {
+    if (attached.includes(file)) continue;
+    letGo([held]);
+    shown.delete(file);
+  }
+  files.value = attached.map((file) => shown.get(file) ?? remember(file));
+}
+
+watch(() => writing.value.files, show, { immediate: true, flush: 'sync' });
+onBeforeUnmount(() => {
+  letGo(shown.values());
+  shown.clear();
+});
+
+function attach(picked: File[]): void {
+  const result = takeFiles(picked, writing.value.files);
+  refusal.value = result.refusal;
+  writing.value.files = [...writing.value.files, ...result.taken];
+}
+
 function remove(gone: DraftFile): void {
-  letGo([gone]);
-  files.value = files.value.filter((held) => held !== gone);
+  writing.value.files = writing.value.files.filter((file) => file !== gone.file);
   refusal.value = null;
   void composer.value?.focus();
 }
 
-onBeforeUnmount(() => letGo(files.value));
-
-async function draft(): Promise<SupportChatDraft> {
+async function draft(own: SupportChatWriting): Promise<SupportChatDraft> {
   const attachments = await Promise.all(
-    files.value.map(async ({ file }) => {
+    own.files.map(async (file) => {
       const data = await base64Of(file).catch(() => {
         throw new UnreadableFile(t('supportChat.unreadable', { name: file.name }));
       });
       return { name: file.name, content_type: file.type || 'application/octet-stream', data };
     }),
   );
-  return { text: text.value.trim(), attachments };
+  return { text: own.text.trim(), attachments };
 }
 
 function failureText(reason: unknown): string {
@@ -96,22 +115,22 @@ function failureText(reason: unknown): string {
   return `${why} ${t('supportChat.byEmail', { email: props.supportEmail })}`;
 }
 
+// What is on its way belongs to what it was written in, also once the box is gone.
 async function submit(): Promise<void> {
-  sending.value = true;
+  const own = writing.value;
+  own.sending = true;
   refusal.value = null;
   failure.value = '';
   try {
-    if ((await props.send(await draft())) === false) return;
-    letGo(files.value);
-    files.value = [];
-    text.value = '';
+    if ((await props.send(await draft(own))) === false) return;
+    Object.assign(own, { text: '', files: [] });
     emit('sent');
     // On a touch screen the keyboard closed on sending, and the cursor back in the box would bring it up over the thread.
     if (!touchScreen()) void composer.value?.focus();
   } catch (reason) {
     failure.value = failureText(reason);
   } finally {
-    sending.value = false;
+    own.sending = false;
   }
 }
 </script>
@@ -119,16 +138,16 @@ async function submit(): Promise<void> {
 <template>
   <MessageComposer
     ref="composer"
-    v-model="text"
+    v-model="writing.text"
     class="support-chat-composer"
     testid="support-chat"
     name="support-message"
     :label="t('supportChat.placeholder')"
     :maxlength="MAX_TEXT"
     :attach-label="t('supportChat.attach')"
-    :send-label="sending ? t('supportChat.sending') : t('supportChat.send')"
+    :send-label="writing.sending ? t('supportChat.sending') : t('supportChat.send')"
     :can-send="sendable"
-    :sending="sending"
+    :sending="writing.sending"
     @send="submit"
     @files="attach"
   >
@@ -187,7 +206,7 @@ async function submit(): Promise<void> {
             type="button"
             class="support-chat-composer__remove"
             data-testid="support-chat-draft-remove"
-            :disabled="sending"
+            :disabled="writing.sending"
             :aria-label="t('supportChat.remove', { name: held.file.name })"
             :title="t('supportChat.remove', { name: held.file.name })"
             @click="remove(held)"
