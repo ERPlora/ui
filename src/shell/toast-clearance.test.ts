@@ -88,6 +88,18 @@ describe('the foot of the bottom stack, clear of the controls of the screen', ()
     expect(clearOfControls(ROOM, [stack])).toBe(680 - CLEARANCE_GAP_PX);
   });
 
+  // The notice of what a window saved comes while the window slides away, and rose above the fields it was taking with it.
+  it('looks through a dialog on its way out to the page it leaves, and not through one that is open', () => {
+    const dialog = element('<ion-modal><ion-input></ion-input></ion-modal>') as HTMLElement & { presented: boolean };
+    const field = dialog.firstElementChild!;
+    const button = element('<ion-button>Print</ion-button>');
+    screen([at(element('<div class="ion-page"></div>'), 0, 0, 1280, 800), at(button, 600, 700, 700, 724), at(dialog, 0, 0, 1280, 800), at(field, 500, 600, 800, 728)]);
+    dialog.presented = true;
+    expect(clearOfControls(ROOM, [])).toBe(600 - CLEARANCE_GAP_PX);
+    dialog.presented = false;
+    expect(clearOfControls(ROOM, [])).toBe(700 - CLEARANCE_GAP_PX);
+  });
+
   it('counts whatever a tap acts on, also through what it holds', () => {
     const controls = [
       '<button><span data-id="inner">Undo</span></button>',
