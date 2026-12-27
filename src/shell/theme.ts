@@ -8,7 +8,7 @@
 // app registers `setThemePersister(fn)` to save the person's mode. The interface size is the device's, whoever uses it.
 import { computed, ref } from 'vue';
 
-import { BRAND_PALETTE_IDS, type BrandPaletteId } from './brandbook';
+import { BRAND_PALETTE_IDS, BRAND_PALETTES, type BrandPaletteId } from './brandbook';
 import { readDeviceSetting, writeDeviceSetting } from './device-settings';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -59,6 +59,20 @@ function applyMode(mode: ThemeMode): void {
   _systemDark.value = prefersDark();
   const dark = mode === 'dark' || (mode === 'system' && _systemDark.value);
   document.documentElement.classList.toggle('ion-palette-dark', dark);
+  paintStatusBar();
+}
+
+/** The device paints the strip of the hour and the battery over an installed Hub with the page's `theme-color`: the
+ *  canvas under the topbar, in the mode and palette on view. */
+function paintStatusBar(): void {
+  const palette = BRAND_PALETTES.find((brand) => brand.id === themePalette.value) ?? BRAND_PALETTES[0];
+  let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.append(meta);
+  }
+  meta.content = (isDark.value ? palette.dark : palette.light).canvas;
 }
 
 /** Sets the mode in memory only. */
@@ -124,6 +138,7 @@ function applyPalette(): void {
   if (p === 'erplora') root.removeAttribute('data-ep-palette');
   else root.setAttribute('data-ep-palette', p);
   rememberPalette(p);
+  paintStatusBar();
 }
 
 /** Sets (or clears, with '') the personal override in memory. */

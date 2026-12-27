@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BRAND_PALETTES } from './brandbook';
 import {
   applyUserThemePreferences,
   bootTheme,
@@ -332,5 +333,45 @@ describe('palette cookie (ep_palette)', () => {
     vi.stubGlobal('location', { ...window.location, protocol: 'https:' });
     setHubPalette('ocean');
     expect(written.at(-1)).toBe('ep_palette=ocean; path=/; max-age=31536000; SameSite=Lax; Secure');
+  });
+});
+
+// The strip of the hour and the battery over the Hub installed on a phone takes the page's `theme-color`; without one,
+// the phone painted it with the manifest's fixed light colour on some loads and the page's on others.
+describe('the colour of the device’s status bar (theme-color)', () => {
+  const barColour = () => [...document.head.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.getAttribute('content'));
+
+  beforeEach(() => document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove()));
+
+  it('is the canvas under the topbar of the mode on view, light or dark, in one tag', () => {
+    bootTheme();
+    expect(barColour()).toEqual(['#f6f7f9']);
+    setThemeMode('dark');
+    expect(barColour()).toEqual(['#0b0c0e']);
+  });
+
+  it('follows the system while the mode is the system’s', () => {
+    bootTheme();
+    dark = true;
+    listeners.forEach((cb) => cb());
+    expect(barColour()).toEqual(['#0b0c0e']);
+  });
+
+  it('is the canvas of the palette painted, the person’s or the business’s', () => {
+    setThemeMode('dark');
+    setHubPalette('terracotta');
+    expect(barColour()).toEqual(['#0B0A09']);
+    setThemeMode('light');
+    setLocalPalette('ocean');
+    expect(barColour()).toEqual([BRAND_PALETTES.find((palette) => palette.id === 'ocean')?.light.canvas]);
+  });
+
+  it('takes the tag the page already has instead of adding a second one', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#123456';
+    document.head.append(meta);
+    setThemeMode('dark');
+    expect(barColour()).toEqual(['#0b0c0e']);
   });
 });
