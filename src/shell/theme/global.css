@@ -64,8 +64,9 @@
     margin-block: revert-layer;
   }
 
-  /* The side of the gap to the value at the end of a row (Ionic's 8px) comes back only in a row with a value. */
-  ion-item > ion-label:has(~ ion-note[slot="end"]) {
+  /* The side of the gap to what ends a row (a value, a switch, a button) comes back only in a row that has it. Ionic's
+     8px are the text's: it draws none on the switch. */
+  ion-item > ion-label:has(~ [slot="end"]) {
     margin-inline-end: revert-layer;
   }
 
