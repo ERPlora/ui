@@ -69,6 +69,12 @@
     margin-inline-end: revert-layer;
   }
 
+  /* A photo at the start of a row (a dish of a menu) keeps Ionic's 16px to the row's text; a thumbnail with a margin of
+     its own keeps that one. */
+  ion-item > ion-thumbnail[slot="start"] {
+    margin-inline-end: revert-layer;
+  }
+
   /* Preflight also takes the margin a paragraph has in the browser, and an outlined field draws its raised label over
      its top edge, 6px into the text above it. The paragraph right above a field, or above the block a field opens (a
      form, a field's own wrapper), keeps the gap most forms leave between two fields. Not layered, a page's own

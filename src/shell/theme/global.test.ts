@@ -127,8 +127,18 @@ describe('global.css: a text does not touch what follows it', () => {
     expect(baseRule('ion-item > ion-label:has(~ ion-note[slot="end"])')).toBe('margin-inline-end: revert-layer;');
   });
 
+  // A photo at the start of a row (a dish of a menu) would sit against the row's text: Ionic's 16px between them comes
+  // back. A thumbnail that sets its own margin keeps it: that rule is not layered.
+  it('a thumbnail at the start of a row keeps Ionic’s gap to the row’s text, and only that', () => {
+    expect(baseRule('ion-item > ion-thumbnail[slot="start"]')).toBe('margin-inline-end: revert-layer;');
+  });
+
   it('no other base rule touches what an ion-item holds', () => {
-    expect(baseSelectors('ion-item')).toEqual(['ion-item > ion-label', 'ion-item > ion-label:has(~ ion-note[slot="end"])']);
+    expect(baseSelectors('ion-item')).toEqual([
+      'ion-item > ion-label',
+      'ion-item > ion-label:has(~ ion-note[slot="end"])',
+      'ion-item > ion-thumbnail[slot="start"]',
+    ]);
   });
 });
 
