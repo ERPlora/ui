@@ -426,12 +426,12 @@ describe('useToastAnchor', () => {
     shell(pageWithBar('first'));
     const anchor = anchorFor(shallowRef<readonly Toast[]>([toastOf('a')]));
     await vi.waitFor(() => expect(anchor.value).toBe(byId('first')));
-    shell(pageWithBar('second'));
-    document.querySelector('.ion-page')!.dispatchEvent(new CustomEvent('ionViewDidEnter', { bubbles: false }));
-    await vi.waitFor(() => expect(anchor.value).toBe(byId('second')));
-    shell(pageWithBar('third'));
-    document.querySelector('.ion-page')!.dispatchEvent(new Event('scroll'));
-    await vi.waitFor(() => expect(anchor.value).toBe(byId('third')));
+    const changes = { second: new CustomEvent('ionViewDidEnter', { bubbles: false }), third: new Event('scroll') };
+    for (const [id, change] of Object.entries(changes)) {
+      shell(pageWithBar(id));
+      document.querySelector('.ion-page')!.dispatchEvent(change);
+      await vi.waitFor(() => expect(anchor.value).toBe(byId(id)));
+    }
   });
 
   it('stops listening to the dialogs once it is gone', async () => {
