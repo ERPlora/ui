@@ -293,21 +293,25 @@ describe('palette', () => {
   });
 });
 
-// The server paints the palette into the HTML before the SPA boots (`live/spa.py` reads this cookie
-// into `<html data-ep-palette>`): without it, every load flashed the default palette first.
-describe('palette cookie (ep_palette)', () => {
-  let written: string[];
-
+/** The cookies the theme writes during each test of the block that calls it, in order. */
+function cookiesWritten(): string[] {
+  const written: string[] = [];
   beforeEach(() => {
-    written = [];
+    written.length = 0;
     vi.spyOn(document, 'cookie', 'set').mockImplementation((value: string) => {
       written.push(value);
     });
   });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
+  return written;
+}
+
+// The server paints the palette into the HTML before the SPA boots (`live/spa.py` reads this cookie
+// into `<html data-ep-palette>`): without it, every load flashed the default palette first.
+describe('palette cookie (ep_palette)', () => {
+  const written = cookiesWritten();
 
   it('remembers the effective palette on every change, for the whole site, for a year', () => {
     setHubPalette('forest');
@@ -333,6 +337,25 @@ describe('palette cookie (ep_palette)', () => {
     vi.stubGlobal('location', { ...window.location, protocol: 'https:' });
     setHubPalette('ocean');
     expect(written.at(-1)).toBe('ep_palette=ocean; path=/; max-age=31536000; SameSite=Lax; Secure');
+  });
+});
+
+// The server names the status bar's colour in the HTML before the SPA boots (`live/spa.py` reads this cookie with
+// ep_palette): an iPhone keeps the colour it finds first, and a tag the SPA adds once running comes too late.
+describe('mode cookie (ep_mode)', () => {
+  const written = cookiesWritten();
+
+  it('remembers the mode the person chose, the system’s too, for the whole site, for a year', () => {
+    setThemeMode('dark');
+    expect(written.filter((cookie) => cookie.startsWith('ep_mode='))).toEqual(['ep_mode=dark; path=/; max-age=31536000; SameSite=Lax']);
+    chooseThemeMode('system');
+    expect(written.at(-1)).toBe('ep_mode=system; path=/; max-age=31536000; SameSite=Lax');
+  });
+
+  it('is Secure over https', () => {
+    vi.stubGlobal('location', { ...window.location, protocol: 'https:' });
+    toggleTheme();
+    expect(written.filter((cookie) => cookie.startsWith('ep_mode=')).at(-1)).toMatch(/^ep_mode=(light|dark); path=\/; max-age=31536000; SameSite=Lax; Secure$/);
   });
 });
 
@@ -364,6 +387,45 @@ describe('the colour of the device’s status bar (theme-color)', () => {
     setThemeMode('light');
     setLocalPalette('ocean');
     expect(barColour()).toEqual([BRAND_PALETTES.find((palette) => palette.id === 'ocean')?.light.canvas]);
+  });
+
+  it('paints every tag the server wrote for the device to choose by its scheme, so none says another mode', () => {
+    for (const media of ['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)']) {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.media = media;
+      meta.content = '#123456';
+      document.head.append(meta);
+    }
+    setThemeMode('light');
+    expect(barColour()).toEqual(['#f6f7f9', '#f6f7f9']);
+  });
+
+  // The person's preferences arrive after the boot: painting the system's mode in between left the server's tag saying
+  // the other colour for a moment, and an installed iPhone kept that one on some loads.
+  it('boots in the mode this device painted last, so the tag the server wrote keeps its colour', async () => {
+    dark = true;
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#f6f7f9';
+    document.head.append(meta);
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('ep_palette=erplora; ep_mode=light');
+    vi.resetModules();
+    const fresh = await import('./theme');
+    vi.restoreAllMocks();
+    fresh.bootTheme();
+    expect(fresh.themeMode.value).toBe('light');
+    expect(barColour()).toEqual(['#f6f7f9']);
+    expect(html.classList.contains('ion-palette-dark')).toBe(false);
+  });
+
+  it('boots in the system’s mode on a device that remembers none, or one it does not know', async () => {
+    for (const cookie of ['', 'ep_mode=sunset', 'not_ep_mode=dark']) {
+      vi.spyOn(document, 'cookie', 'get').mockReturnValue(cookie);
+      vi.resetModules();
+      expect((await import('./theme')).themeMode.value).toBe('system');
+      vi.restoreAllMocks();
+    }
   });
 
   it('takes the tag the page already has instead of adding a second one', () => {
