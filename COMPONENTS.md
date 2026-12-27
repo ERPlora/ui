@@ -1090,6 +1090,13 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   Hub instalado en un iPhone crecía cientos de megas en un turno. Es un fallo de Stencil, también en su versión de hoy;
   lo comprueba `src/ionic-core-slot-markers.test.ts`, y al subir de versión el arreglo se conserva mientras esa prueba
   caiga sin él.
+  Y hace que un `ion-segment` cambie de pestaña con el clic, no al levantar el dedo: Ionic lo trae con el gesto de
+  arrastrar la pestaña encendido, y con él un toque cambia la pestaña antes de que el navegador haga el clic de ese
+  toque. Si la pestaña nueva cambia lo que hay alrededor (más horas que hacen crecer una ventana y la recolocan, una
+  barra de otro alto), el clic cae en lo que la pestaña nueva ha puesto bajo el dedo: un toque en la pestaña de la tarde
+  de «Nueva cita» elegía una hora. El gesto queda apagado salvo en un `ion-segment` que lo pida con
+  `:swipe-gesture="true"`, y la página no pone nada; lo comprueba `src/ionic-core-segment.test.ts`, y al subir de versión
+  el arreglo se conserva.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al
