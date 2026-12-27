@@ -1,7 +1,8 @@
 // The mode goes on <html> as Ionic's `ion-palette-dark` class and the palette as the `data-ep-palette`
 // attribute, which `live/spa.html` also sets before the SPA boots, so a rename touches both. The palette
 // painted last is remembered in the `ep_palette` cookie, which `live/spa.py` reads to paint that
-// attribute on the next load (no flash of the default palette).
+// attribute on the next load (no flash of the default palette); the mode chosen last, in `ep_mode`, which it reads with
+// the palette to name the colour of the device's status bar in the HTML.
 //
 // The palette has two layers: the hub's global one (set by an admin, through `setHubPalette`) and a
 // per-user override ('' follows the global one). The person's mode and palette live in the user profile API, and the
@@ -66,19 +67,22 @@ function applyMode(mode: ThemeMode): void {
  *  canvas under the topbar, in the mode and palette on view. */
 function paintStatusBar(): void {
   const palette = BRAND_PALETTES.find((brand) => brand.id === themePalette.value) ?? BRAND_PALETTES[0];
-  let meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
+  const metas = [...document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+  if (!metas.length) {
+    const meta = document.createElement('meta');
     meta.name = 'theme-color';
     document.head.append(meta);
+    metas.push(meta);
   }
-  meta.content = (isDark.value ? palette.dark : palette.light).canvas;
+  // The server writes one per scheme while the mode follows the device's: each says the colour on view.
+  for (const meta of metas) meta.content = (isDark.value ? palette.dark : palette.light).canvas;
 }
 
-/** Sets the mode in memory only. */
+/** Sets the mode and remembers it for the server. */
 export function setThemeMode(mode: ThemeMode): void {
   _mode.value = mode;
   applyMode(mode);
+  remember(MODE_COOKIE, mode);
 }
 
 let persister: ((mode: ThemeMode) => void) | undefined;
@@ -116,14 +120,16 @@ export const themePalette = computed<ThemePalette>(() => _localPalette.value || 
 /** Does the user have a personal override (not following the hub's global palette)? */
 export const hasLocalPalette = computed<boolean>(() => _localPalette.value !== '');
 
-/** Cookie the server reads to paint the palette before the SPA boots (`PALETTE_COOKIE` of `live/spa.py`). */
+/** Cookies the server reads before the SPA boots (`PALETTE_COOKIE` and `MODE_COOKIE` of `live/spa.py`). */
 const PALETTE_COOKIE = 'ep_palette';
-const PALETTE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+const MODE_COOKIE = 'ep_mode';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-/** Remembers the palette for the server, site-wide; `Secure` whenever the page is served over https. */
-function rememberPalette(palette: ThemePalette): void {
+/** Remembers a choice for the server, site-wide; `Secure` whenever the page is served over https. */
+function remember(cookie: string, value: string): void {
+  if (typeof document === 'undefined') return;
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${PALETTE_COOKIE}=${palette}; path=/; max-age=${PALETTE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+  document.cookie = `${cookie}=${value}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
 /**
@@ -137,7 +143,7 @@ function applyPalette(): void {
   const root = document.documentElement;
   if (p === 'erplora') root.removeAttribute('data-ep-palette');
   else root.setAttribute('data-ep-palette', p);
-  rememberPalette(p);
+  remember(PALETTE_COOKIE, p);
   paintStatusBar();
 }
 

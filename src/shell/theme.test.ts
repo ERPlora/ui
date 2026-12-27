@@ -336,6 +336,36 @@ describe('palette cookie (ep_palette)', () => {
   });
 });
 
+// The server names the status bar's colour in the HTML before the SPA boots (`live/spa.py` reads this cookie with
+// ep_palette): an iPhone keeps the colour it finds first, and a tag the SPA adds once running comes too late.
+describe('mode cookie (ep_mode)', () => {
+  let written: string[];
+
+  beforeEach(() => {
+    written = [];
+    vi.spyOn(document, 'cookie', 'set').mockImplementation((value: string) => {
+      written.push(value);
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('remembers the mode the person chose, the system’s too, for the whole site, for a year', () => {
+    setThemeMode('dark');
+    expect(written.filter((cookie) => cookie.startsWith('ep_mode='))).toEqual(['ep_mode=dark; path=/; max-age=31536000; SameSite=Lax']);
+    chooseThemeMode('system');
+    expect(written.at(-1)).toBe('ep_mode=system; path=/; max-age=31536000; SameSite=Lax');
+  });
+
+  it('is Secure over https', () => {
+    vi.stubGlobal('location', { ...window.location, protocol: 'https:' });
+    toggleTheme();
+    expect(written.filter((cookie) => cookie.startsWith('ep_mode=')).at(-1)).toMatch(/^ep_mode=(light|dark); path=\/; max-age=31536000; SameSite=Lax; Secure$/);
+  });
+});
+
 // The strip of the hour and the battery over the Hub installed on a phone takes the page's `theme-color`; without one,
 // the phone painted it with the manifest's fixed light colour on some loads and the page's on others.
 describe('the colour of the device’s status bar (theme-color)', () => {
@@ -364,6 +394,18 @@ describe('the colour of the device’s status bar (theme-color)', () => {
     setThemeMode('light');
     setLocalPalette('ocean');
     expect(barColour()).toEqual([BRAND_PALETTES.find((palette) => palette.id === 'ocean')?.light.canvas]);
+  });
+
+  it('paints every tag the server wrote for the device to choose by its scheme, so none says another mode', () => {
+    for (const media of ['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)']) {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.media = media;
+      meta.content = '#123456';
+      document.head.append(meta);
+    }
+    setThemeMode('light');
+    expect(barColour()).toEqual(['#f6f7f9', '#f6f7f9']);
   });
 
   it('takes the tag the page already has instead of adding a second one', () => {
