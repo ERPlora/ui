@@ -69,9 +69,9 @@
     margin-inline-end: revert-layer;
   }
 
-  /* A photo at the start of a row (a dish of a menu) keeps Ionic's 16px to the row's text; a thumbnail with a margin of
-     its own keeps that one. */
-  ion-item > ion-thumbnail[slot="start"] {
+  /* Whatever starts a row (the photo of a dish, the spinner of a row that loads) keeps Ionic's 16px to the row's text;
+     what has a margin of its own keeps that one (the row icons of polish.css, a ticket's thumbnail). */
+  ion-item > [slot="start"] {
     margin-inline-end: revert-layer;
   }
 
