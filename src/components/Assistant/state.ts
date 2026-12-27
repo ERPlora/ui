@@ -15,6 +15,7 @@ import {
   saveThread,
   withoutUnansweredCalls,
 } from './history';
+import { pageNow } from './pageTools';
 import { type Decision, postTurn } from './stream';
 import { run, type TurnContext, type TurnDeps, type TurnState } from './turn';
 
@@ -108,7 +109,7 @@ function begin(s: Session, question: string): void {
   // The reactive copy: what the frames write is what the panel paints.
   s.turn = {
     bubble: s.state.thread.bubbles.at(-1)!, question, pending: [], continuation: null, executed: [], results: [], web: false,
-    lastMessageOnly: s.lastMessageOnly,
+    lastMessageOnly: s.lastMessageOnly, pageNow: pageNow(),
   };
 }
 

@@ -4,7 +4,7 @@ import type { AssistantCard } from './card';
 import type { AssistantUsage } from './config';
 import type { Executed } from './grounding';
 import type { Bubble, ChatMessage, Thread } from './history';
-import { type OfferedPageTools, pageToolSpecs } from './pageTools';
+import { type OfferedPageTools, type PageNow, pageToolSpecs } from './pageTools';
 import { type Decision, fromTheWeb, type PendingCall, type TurnBody, type TurnFrame } from './stream';
 
 export interface Turn {
@@ -20,6 +20,9 @@ export interface Turn {
   sources?: string[];
   /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
   lastMessageOnly?: boolean;
+  /** What the open pages said of themselves when the question went out: the same in every round of the turn, so what the
+   *  turn does on them is heard from its calls alone. Never part of the conversation. */
+  pageNow?: PageNow;
 }
 
 type DoneFrame = Extract<TurnFrame, { type: 'done' }>;
@@ -122,7 +125,8 @@ function withoutImageNames(conversation: ChatMessage[]): ChatMessage[] {
 }
 
 /** The request of a round of `turn`, in the conversation of `host.thread`: each attached image with its name only for a
- *  host whose turn takes it (`imageNames`), and what the open pages offer (`pageTools`), if anything. */
+ *  host whose turn takes it (`imageNames`), what the open pages offer (`pageTools`) and what they said of themselves
+ *  when the question went out, if anything. */
 export function bodyOf(
   turn: Turn,
   host: { thread: Thread; imageNames?: boolean; pageTools?: OfferedPageTools },
@@ -135,6 +139,7 @@ export function bodyOf(
   if (turn.pending.length) body.pending = turn.pending;
   if (decision) body.decision = decision;
   if (pageTools?.size) body.page_tools = pageToolSpecs(pageTools);
+  if (turn.pageNow) body.page_now = turn.pageNow;
   return body;
 }
 
