@@ -75,7 +75,8 @@ function place(edge: ToastPosition): void {
   insets[edge] = inset > 0 ? `${inset}px` : undefined;
 }
 
-const placeBoth = (): void => EDGES.forEach(place);
+/** The bottom stack is placed again once its bar has been read for the new size (`useToastAnchor`). */
+const onResize = (): void => place('top');
 
 function placementStyle(edge: ToastPosition, index: number): Record<string, string | undefined> {
   const { offset, scale, height } = toastPlacement(index, heightsOf(edge), expanded(edge));
@@ -143,7 +144,7 @@ const transitionName = computed(() => (reducedMotion.value ? 'ep-toast-fade' : '
 
 onMounted(() => {
   measure();
-  window.addEventListener('resize', placeBoth);
+  window.addEventListener('resize', onResize);
   document.addEventListener('pointerdown', onDocumentPointerDown, true);
   motionQuery?.addEventListener?.('change', onMotionChange);
 });
@@ -156,7 +157,7 @@ watch(top, (now, before = []) => {
 });
 onBeforeUnmount(() => {
   if (EDGES.some(expanded)) resume();
-  window.removeEventListener('resize', placeBoth);
+  window.removeEventListener('resize', onResize);
   document.removeEventListener('pointerdown', onDocumentPointerDown, true);
   motionQuery?.removeEventListener?.('change', onMotionChange);
 });

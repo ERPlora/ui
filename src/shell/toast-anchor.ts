@@ -5,13 +5,12 @@ import { onScopeDispose, shallowRef, triggerRef, watch } from 'vue';
 import type { Ref, ShallowRef } from 'vue';
 
 import { appFrame } from './app-frame';
+import { DIALOGS, isLeaving } from './leaving-dialog';
 import type { Toast } from './toast-store';
 
 /** Not a bar of the screen on view: a page left behind in the stack, a closed overlay, the side
  *  menu, or what Ionic hides from assistive tech while a dialog is open. */
 const NOT_ON_VIEW = '.ion-page-hidden, .overlay-hidden, ion-menu, [aria-hidden="true"], [inert]';
-
-const DIALOGS = 'ion-modal, ion-popover, ion-alert, ion-action-sheet, ion-loading';
 
 /** A screen's or a dialog's bottom bar: Ionic's footer, the buttons of a FormModal, and an action sheet, all buttons. */
 const BOTTOM_BARS = 'ion-footer, .ep-form-modal__footer, ion-action-sheet .action-sheet-wrapper';
@@ -29,9 +28,9 @@ function underStack(bar: HTMLElement): boolean {
   return !bar.closest(DIALOGS) || bar.getBoundingClientRect().bottom > appFrame().bottom - STACK_REACH_PX;
 }
 
-/** Whether `el` belongs to the screen on view and is painted. */
+/** Whether `el` belongs to the screen on view and is painted; a dialog that is closing takes what it holds with it. */
 export function isOnView(el: HTMLElement): boolean {
-  return !el.closest(NOT_ON_VIEW) && painted(el);
+  return !el.closest(NOT_ON_VIEW) && !isLeaving(el) && painted(el);
 }
 
 /** Painted: a footer hidden by CSS (immersive mode) measures 0s, and the stack would sit off the screen.
@@ -47,15 +46,15 @@ type Dialog = HTMLElement & Pick<HTMLIonModalElement, 'isOpen' | 'hasController'
  *  that says no) does not keep the notice, which then shows where it can. */
 const CLOSING_DIALOG_WAIT_MS = 2000;
 
-/** The page's dialogs set to close (`isOpen` false) that are still on screen: about to close, or closing. */
+/** The page's dialogs set to close (`isOpen` false) that have not given the page back yet. */
 function closingDialogs(): Dialog[] {
   return [...document.querySelectorAll<Dialog>(DIALOGS)].filter(
-    (dialog) => !dialog.hasController && !dialog.isOpen && !dialog.classList.contains('overlay-hidden'),
+    (dialog) => !dialog.hasController && !dialog.isOpen && !dialog.classList.contains('overlay-hidden') && !isLeaving(dialog),
   );
 }
 
 /** Once `dialog` has given the page back: when it starts to close (its `willDismiss`, Ionic drops the outlet's
- *  `aria-hidden` just before), or when it is gone if it was already closing. */
+ *  `aria-hidden` just before). */
 function pageBackFrom(dialog: Dialog): Promise<void> {
   return new Promise((back) => {
     const done = (): void => {
@@ -85,33 +84,64 @@ export async function toastAnchorOnShow(): Promise<HTMLElement | undefined> {
   return toastAnchor();
 }
 
-/** What Ionic's dialogs say on the page once one is open or gone. */
-const DIALOG_EVENTS = ['didPresent', 'didDismiss'];
+/** What Ionic's dialogs say on the page once one is open, on its way out or gone. */
+const DIALOG_EVENTS = ['didPresent', 'willDismiss', 'didDismiss'];
+
+/** Runs `gone` when something the stack was placed by, its bar or a dialog, leaves the screen without a dialog saying so:
+ *  a page that takes its window away while it closes. What is taken out of the page measures nothing, a change of size
+ *  as any other. */
+function createSightWatch(gone: () => void) {
+  let followed: readonly HTMLElement[] = [];
+  const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+    if (!followed.every(isOnView)) gone();
+  });
+  return {
+    follow(next: readonly HTMLElement[]): void {
+      sizes?.disconnect();
+      followed = next;
+      for (const el of followed) sizes?.observe(el);
+    },
+  };
+}
+
+/** The bar the stack sits above and the dialogs on view, whose buttons it stands clear of. */
+function placedBy(bar: HTMLElement | undefined): HTMLElement[] {
+  return [...(bar ? [bar] : []), ...[...document.querySelectorAll<HTMLElement>(DIALOGS)].filter(isOnView)];
+}
 
 /**
  * The bar the bottom stack sits above, read again ({@link toastAnchorOnShow}) whenever a toast comes on screen at the
- * bottom edge or a dialog opens or closes over the toasts on screen, and kept while toasts only leave, so the ones on
- * screen do not jump. Every read is said, also of the same bar: what the screen shows under the stack may have changed.
+ * bottom edge or, over the toasts on screen, a dialog opens or closes, the window changes size or what it was placed by
+ * goes; kept while toasts only leave, so the ones on screen do not jump. Every read is said, also of the same bar: what
+ * the screen shows under the stack may have changed.
  */
 export function useToastAnchor(bottom: Readonly<Ref<readonly Toast[]>>): Readonly<ShallowRef<HTMLElement | undefined>> {
   const anchor = shallowRef<HTMLElement | undefined>();
+  const readAgain = (): void => {
+    if (bottom.value.length) void read();
+  };
+  const sight = createSightWatch(readAgain);
+  let over = false;
   const read = async (): Promise<void> => {
     anchor.value = await toastAnchorOnShow();
     triggerRef(anchor);
+    sight.follow(over || !bottom.value.length ? [] : placedBy(anchor.value));
   };
   watch(
     bottom,
     (now, before = []) => {
       if (now.some((toast) => !before.includes(toast))) void read();
+      if (!now.length) sight.follow([]);
     },
     { immediate: true },
   );
-  const onDialog = (): void => {
-    if (bottom.value.length) void read();
-  };
-  for (const name of DIALOG_EVENTS) document.addEventListener(name, onDialog);
+  for (const name of DIALOG_EVENTS) document.addEventListener(name, readAgain);
+  window.addEventListener('resize', readAgain);
   onScopeDispose(() => {
-    for (const name of DIALOG_EVENTS) document.removeEventListener(name, onDialog);
+    for (const name of DIALOG_EVENTS) document.removeEventListener(name, readAgain);
+    window.removeEventListener('resize', readAgain);
+    over = true;
+    sight.follow([]);
   });
   return anchor;
 }
