@@ -64,9 +64,16 @@
     margin-block: revert-layer;
   }
 
-  /* The side of the gap to the value at the end of a row (Ionic's 8px) comes back only in a row with a value. */
-  ion-item > ion-label:has(~ ion-note[slot="end"]) {
+  /* The side of the gap to what ends a row (a value, a switch, a button) comes back only in a row that has it. Ionic's
+     8px are the text's: it draws none on the switch. */
+  ion-item > ion-label:has(~ [slot="end"]) {
     margin-inline-end: revert-layer;
+  }
+
+  /* Ionic draws that gap only on a label: a text of another kind (the words of a checkbox, a block with a label in it)
+     gets the same 8px. */
+  ion-item > :not(ion-label, [slot]):has(+ [slot="end"]) {
+    margin-inline-end: 8px;
   }
 
   /* Whatever starts a row (the photo of a dish, the spinner of a row that loads) keeps Ionic's 16px to the row's text;

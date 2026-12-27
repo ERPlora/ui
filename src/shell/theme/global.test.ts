@@ -123,8 +123,14 @@ describe('global.css: a text does not touch what follows it', () => {
     expect(baseRule('ion-item > ion-label')).toBe('margin-block: revert-layer;');
   });
 
-  it('the text of a row keeps Ionic’s gap to the value at its end, and only that', () => {
-    expect(baseRule('ion-item > ion-label:has(~ ion-note[slot="end"])')).toBe('margin-inline-end: revert-layer;');
+  // Ionic draws that gap on the text, not on what ends the row: a switch there has no margin at all.
+  it('the text of a row keeps Ionic’s gap to whatever ends it (a value, a switch, a button), and only that', () => {
+    expect(baseRule('ion-item > ion-label:has(~ [slot="end"])')).toBe('margin-inline-end: revert-layer;');
+  });
+
+  // Ionic gives no gap to a text that is not a label (the words of a checkbox, a block with a label in it).
+  it('a row whose text is not a label keeps the same 8px to what ends it', () => {
+    expect(baseRule('ion-item > :not(ion-label, [slot]):has(+ [slot="end"])')).toBe('margin-inline-end: 8px;');
   });
 
   // Whatever starts a row (the photo of a dish, the spinner of a row that loads) would sit against the row's text:
@@ -136,7 +142,8 @@ describe('global.css: a text does not touch what follows it', () => {
   it('no other base rule touches what an ion-item holds', () => {
     expect(baseSelectors('ion-item')).toEqual([
       'ion-item > ion-label',
-      'ion-item > ion-label:has(~ ion-note[slot="end"])',
+      'ion-item > ion-label:has(~ [slot="end"])',
+      'ion-item > :not(ion-label, [slot]):has(+ [slot="end"])',
       'ion-item > [slot="start"]',
     ]);
   });
