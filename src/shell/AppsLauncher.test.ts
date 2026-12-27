@@ -159,6 +159,13 @@ describe('AppsLauncher (the topbar door to the apps: «My apps» sheet, nav laun
     wrapper.unmount();
   });
 
+  // Until the syllables arrive, or if they never do, a word wider than its tile is cut, not split at any letter.
+  it('a name never breaks inside a word without its hyphen, and what does not fit ends in «…»', () => {
+    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppsLauncher.vue'));
+    expect(declaration(css, '.apps-launcher-name', 'overflow-wrap')).toBe('normal');
+    expect(declaration(css, '.apps-launcher-name', 'text-overflow')).toBe('ellipsis');
+  });
+
   // In Chrome on a tablet `vh` also counts the address bar and grows with the interface size: a sheet capped by it
   // came out taller than the page, its ✕ cut off. The sheet is capped by the page it covers, Ionic's wrapper (the
   // `content` part) is a column and its page shrinks into it, so the tiles scroll under the title.
