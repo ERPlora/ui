@@ -1065,7 +1065,7 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
 - Los huecos de un texto con lo que le sigue los da el tema (`src/shell/theme/global.css`), y la página no les pone
   margen: un párrafo justo encima de un campo con contorno, o del bloque que el campo abre (un formulario, la envoltura
   de otro componente), deja 14 px, lo que la mayoría de los formularios deja entre dos campos; en una ventana `FormModal`, todo campo con contorno que va directamente en su slot, o el bloque que abre (una fecha, un buscador), deja esos 14 px con lo que tenga encima, sea un campo, un párrafo o un aviso (si lo de arriba ya deja más, queda lo suyo); fuera de ese slot, los campos de un formulario, uno bajo otro, van en un bloque con la clase `ep-form-fields`, que deja entre ellos esos 14 px sin una regla propia de la página; el texto de una fila
-  (`ion-label`) deja el hueco de Ionic (8 px) con lo que acaba la fila (`slot="end"`: un valor, un interruptor, un botón) y sus 10 px arriba y abajo
+  deja el hueco de Ionic (8 px) con lo que acaba la fila (`slot="end"`: un valor, un interruptor, un botón), sea un `ion-label`, una casilla u otro bloque, y el `ion-label` deja además sus 10 px arriba y abajo
   dentro de la raya de la fila, así que un texto de tres líneas o más no la toca y una fila de una línea no cambia de
   alto. Una rejilla con `gap` ya separa sus textos: su párrafo lleva `margin: 0`, que gana.
 - Las listas de un texto corrido (los pasos de una guía, los puntos de un aviso largo) llevan su número o su viñeta y

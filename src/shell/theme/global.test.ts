@@ -128,6 +128,11 @@ describe('global.css: a text does not touch what follows it', () => {
     expect(baseRule('ion-item > ion-label:has(~ [slot="end"])')).toBe('margin-inline-end: revert-layer;');
   });
 
+  // Ionic gives no gap to a text that is not a label (the words of a checkbox, a block with a label in it).
+  it('a row whose text is not a label keeps the same 8px to what ends it', () => {
+    expect(baseRule('ion-item > :not(ion-label, [slot]):has(+ [slot="end"])')).toBe('margin-inline-end: 8px;');
+  });
+
   // Whatever starts a row (the photo of a dish, the spinner of a row that loads) would sit against the row's text:
   // Ionic's 16px between them comes back. What sets its own margin keeps it: that rule is not layered.
   it('what starts a row keeps Ionic’s gap to the row’s text, and only that', () => {
@@ -138,6 +143,7 @@ describe('global.css: a text does not touch what follows it', () => {
     expect(baseSelectors('ion-item')).toEqual([
       'ion-item > ion-label',
       'ion-item > ion-label:has(~ [slot="end"])',
+      'ion-item > :not(ion-label, [slot]):has(+ [slot="end"])',
       'ion-item > [slot="start"]',
     ]);
   });
