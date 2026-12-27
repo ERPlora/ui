@@ -54,6 +54,16 @@ describe('SupportChat', () => {
     expect((root as Record<string, unknown>).SupportChat).toBe(SupportChat);
   });
 
+  it('the box writes in what the page keeps, and shows what the page kept', async () => {
+    const writing = { text: 'Hola', files: [], sending: false };
+    const wrapper = chat({ writing });
+    const box = wrapper.get(id('input')).element as HTMLElement & { value: string };
+    expect(box.value).toBe('Hola');
+    box.dispatchEvent(new CustomEvent('ionInput', { detail: { value: 'Hola, Ana' } }));
+    await flushPromises();
+    expect(writing.text).toBe('Hola, Ana');
+  });
+
   it('says the same in English and in Spanish', () => {
     expect(Object.keys(es.supportChat)).toEqual(Object.keys(en.supportChat));
   });

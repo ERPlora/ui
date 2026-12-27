@@ -27,6 +27,15 @@ export interface SupportChatDraft {
   attachments: { name: string; content_type: string; data: string }[];
 }
 
+/** What is written in the box and not sent yet. A page that keeps it, one per conversation, gives it back to the box
+ *  when that conversation opens again; the box writes in it, also once it is gone, when its message is kept. */
+export interface SupportChatWriting {
+  text: string;
+  files: File[];
+  /** On its way: its answer empties it, or leaves it as it was, to send again. */
+  sending: boolean;
+}
+
 /** The page's sending: resolves once the message is kept, rejects with the command's error (an `ApiError`) otherwise.
  *  Resolving `false` holds it back without a word above the box: the page says why itself, under its own field. */
 export type SupportChatSend = (draft: SupportChatDraft) => Promise<unknown>;
