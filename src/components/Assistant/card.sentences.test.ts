@@ -33,8 +33,9 @@ describe('a list of sentences', () => {
     expect(fieldText(list([sentence, 'Caja, Cocina']), format)).toBe(`${sentence}\nCaja, Cocina`);
   });
 
-  it('past four, how many more goes on a line of its own', () => {
-    expect(fieldText(list([...NOTES, 'Cuatro.', 'Cinco.']), format)).toBe(`${NOTES.join('\n')}\n y 2 más`);
+  it('past four, every one on its line; how many it cannot say goes on a line of its own', () => {
+    expect(fieldText(list([...NOTES, 'Cuatro.', 'Cinco.']), format)).toBe([...NOTES, 'Cuatro.', 'Cinco.'].join('\n'));
+    expect(fieldText(list([...NOTES, null]), format)).toBe(`${NOTES.join('\n')}\n y 1 más`);
   });
 
   it('keeps names that end in an abbreviation apart', () => {

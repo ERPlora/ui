@@ -105,10 +105,6 @@ function compact(value: unknown, format: CardFormat): string {
   return parts.filter(Boolean).join(Array.isArray(value) ? ', ' : ' · ');
 }
 
-/** The items a list says by name: up to this many, every one; past it, one fewer and how many more (Odoo's tags list,
- *  «A, B, C y 2 más»: never «and 1 more» for an item that could have been named). */
-const LIST_NAMES = 4;
-
 /** A figure of a line as the server sends it (`live.assistant._FIGURE`): a number, or the text of a decimal («2.500»). */
 const DECIMAL = /^-?\d+(?:\.\d+)?$/;
 
@@ -152,16 +148,15 @@ function separatorOf(items: readonly string[]): string {
   return items.some((item) => item.includes(',')) ? '; ' : ', ';
 }
 
-/** A list in words, when the server said its items in words
- *  (`named`): one after another (`separatorOf`), the ones it cannot say among the more; else, or none it can say, how
- *  many it carries. */
+/** A list in words, when the server said its items in words (`named`): every one it can say, one after another
+ *  (`separatorOf`), since the card is what the person checks before it runs; the ones it cannot say counted as the
+ *  more; else, or none it can say, how many it carries. */
 function listText(items: readonly unknown[], named: boolean, format: CardFormat): string {
   const said = named ? items.map((item) => listItem(item, format)).filter(Boolean) : [];
   if (said.length === 0) return format.t('assistant.card.items', { count: items.length });
-  const shown = said.slice(0, items.length <= LIST_NAMES ? LIST_NAMES : LIST_NAMES - 1);
-  const more = items.length - shown.length;
-  const separator = separatorOf(shown);
-  const text = shown.join(separator);
+  const more = items.length - said.length;
+  const separator = separatorOf(said);
+  const text = said.join(separator);
   if (more === 0) return text;
   return format.t('assistant.card.more', { items: separator === '\n' ? `${text}\n` : text, count: more });
 }
