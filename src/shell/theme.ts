@@ -44,7 +44,20 @@ function prefersDark(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
-const _mode = ref<ThemeMode>('system');
+/** Cookies the server reads before the SPA boots (`PALETTE_COOKIE` and `MODE_COOKIE` of `live/spa.py`). */
+const PALETTE_COOKIE = 'ep_palette';
+const MODE_COOKIE = 'ep_mode';
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** The mode this device painted last, the one the server named the status bar's colour with: the boot paints it until
+ *  the person's preferences arrive, so the server's tag never says the system's colour in between. */
+function rememberedMode(): ThemeMode {
+  if (typeof document === 'undefined') return 'system';
+  const said = new RegExp(`(?:^|; )${MODE_COOKIE}=(light|dark)(?:;|$)`).exec(document.cookie);
+  return (said?.[1] as ThemeMode | undefined) ?? 'system';
+}
+
+const _mode = ref<ThemeMode>(rememberedMode());
 const _systemDark = ref(false);
 
 export const themeMode = computed<ThemeMode>(() => _mode.value);
@@ -119,11 +132,6 @@ export const themePalette = computed<ThemePalette>(() => _localPalette.value || 
 
 /** Does the user have a personal override (not following the hub's global palette)? */
 export const hasLocalPalette = computed<boolean>(() => _localPalette.value !== '');
-
-/** Cookies the server reads before the SPA boots (`PALETTE_COOKIE` and `MODE_COOKIE` of `live/spa.py`). */
-const PALETTE_COOKIE = 'ep_palette';
-const MODE_COOKIE = 'ep_mode';
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 /** Remembers a choice for the server, site-wide; `Secure` whenever the page is served over https. */
 function remember(cookie: string, value: string): void {

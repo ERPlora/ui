@@ -408,6 +408,33 @@ describe('the colour of the device’s status bar (theme-color)', () => {
     expect(barColour()).toEqual(['#f6f7f9', '#f6f7f9']);
   });
 
+  // The person's preferences arrive after the boot: painting the system's mode in between left the server's tag saying
+  // the other colour for a moment, and an installed iPhone kept that one on some loads.
+  it('boots in the mode this device painted last, so the tag the server wrote keeps its colour', async () => {
+    dark = true;
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#f6f7f9';
+    document.head.append(meta);
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('ep_palette=erplora; ep_mode=light');
+    vi.resetModules();
+    const fresh = await import('./theme');
+    vi.restoreAllMocks();
+    fresh.bootTheme();
+    expect(fresh.themeMode.value).toBe('light');
+    expect(barColour()).toEqual(['#f6f7f9']);
+    expect(html.classList.contains('ion-palette-dark')).toBe(false);
+  });
+
+  it('boots in the system’s mode on a device that remembers none, or one it does not know', async () => {
+    for (const cookie of ['', 'ep_mode=sunset', 'not_ep_mode=dark']) {
+      vi.spyOn(document, 'cookie', 'get').mockReturnValue(cookie);
+      vi.resetModules();
+      expect((await import('./theme')).themeMode.value).toBe('system');
+      vi.restoreAllMocks();
+    }
+  });
+
   it('takes the tag the page already has instead of adding a second one', () => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
