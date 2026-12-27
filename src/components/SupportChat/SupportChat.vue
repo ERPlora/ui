@@ -14,7 +14,13 @@ import es from './locales/es.json';
 import SupportChatComposer from './SupportChatComposer.vue';
 import SupportChatMessage from './SupportChatMessage.vue';
 import { dayLabel, threadDays } from './thread';
-import type { SupportChatAttachment, SupportChatMessage as Message, SupportChatSend, SupportChatSide } from './types';
+import type {
+  SupportChatAttachment,
+  SupportChatMessage as Message,
+  SupportChatSend,
+  SupportChatSide,
+  SupportChatWriting,
+} from './types';
 import { useThreadScroll } from './useThreadScroll';
 
 const props = withDefaults(
@@ -52,6 +58,9 @@ const props = withDefaults(
     /** The IANA zone whose clock tells the days and the hours of the messages, as the business's in the Hub; the
      *  device's without one. */
     timeZone?: string;
+    /** What is written in the box and not sent, when the page keeps it so it outlives the box (one per conversation,
+     *  given back when that conversation opens again); without it, the box keeps its own. */
+    writing?: SupportChatWriting;
   }>(),
   {
     loading: false,
@@ -66,6 +75,7 @@ const props = withDefaults(
     side: 'customer',
     canSend: true,
     timeZone: undefined,
+    writing: undefined,
   },
 );
 
@@ -189,6 +199,7 @@ const days = computed(() => {
       :send="send"
       :can-send="canSend"
       :support-email="supportEmail"
+      :writing="writing"
       @sent="stick"
     >
       <template #fields>

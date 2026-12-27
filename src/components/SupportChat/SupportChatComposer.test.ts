@@ -1,11 +1,12 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { reactive } from 'vue';
 
 import { ApiError } from '../../sdk/errors';
 import { createShellI18n } from '../../shell/i18n';
 import { unnamedButtons } from '../../testing';
 import SupportChatComposer from './SupportChatComposer.vue';
-import type { SupportChatDraft } from './types';
+import type { SupportChatDraft, SupportChatWriting } from './types';
 
 enableAutoUnmount(afterEach);
 
@@ -32,9 +33,9 @@ afterEach(() => {
 
 type Send = (draft: SupportChatDraft) => Promise<unknown>;
 
-function composer(send: Send = async () => undefined, props: { supportEmail?: string; locale?: string } = {}) {
+function composer(send: Send = async () => undefined, props: { supportEmail?: string; locale?: string; writing?: SupportChatWriting } = {}) {
   return mount(SupportChatComposer, {
-    props: { send, canSend: true, supportEmail: props.supportEmail ?? 'help@erplora.test' },
+    props: { send, canSend: true, supportEmail: props.supportEmail ?? 'help@erplora.test', writing: props.writing },
     attachTo: document.body,
     global: { plugins: [createShellI18n({ locale: props.locale ?? 'es' })] },
   });
@@ -256,5 +257,56 @@ describe('SupportChatComposer', () => {
     await attach(wrapper, file('a.png', 'image/png'));
     wrapper.unmount();
     expect(previews).toEqual([]);
+  });
+});
+
+describe('SupportChatComposer, with what is written kept by the page', () => {
+  const kept = () => reactive<SupportChatWriting>({ text: '', files: [], sending: false });
+
+  it('writes in it, and a new box over it gives back the text and the files, with their previews', async () => {
+    const writing = kept();
+    const first = composer(undefined, { writing });
+    await type(first, 'Hola');
+    await attach(first, file('a.png', 'image/png'), file('b.pdf', 'application/pdf'));
+    expect([writing.text, writing.files.map(({ name }) => name)]).toEqual(['Hola', ['a.png', 'b.pdf']]);
+    first.unmount();
+    expect(previews).toEqual([]);
+
+    const again = composer(undefined, { writing });
+    expect([box(again).value, names(again), sendDisabled(again)]).toEqual(['Hola', ['a.png', 'b.pdf'], false]);
+    expect(again.get('.support-chat-composer__preview img').attributes('src')).toBe(previews[0]);
+    await again.findAll(id('draft-remove'))[0].trigger('click');
+    expect([writing.files.map(({ name }) => name), previews]).toEqual([['b.pdf'], []]);
+  });
+
+  it('a message on its way when the box goes is emptied from it once kept, and a new box does not send it twice', async () => {
+    let arrive: () => void = () => undefined;
+    const send = vi.fn<Send>(() => new Promise<void>((resolve) => (arrive = resolve)));
+    const writing = kept();
+    const first = composer(send, { writing });
+    await type(first, 'Hola');
+    await pressSend(first);
+    first.unmount();
+
+    const again = composer(send, { writing });
+    expect([box(again).value, box(again).readonly, sendDisabled(again)]).toEqual(['Hola', true, true]);
+    await pressSend(again);
+    expect(send).toHaveBeenCalledOnce();
+    arrive();
+    await flushPromises();
+    expect(writing).toEqual({ text: '', files: [], sending: false });
+    expect([box(again).value, box(again).readonly]).toEqual(['', false]);
+  });
+
+  it('a refusal once the box is gone leaves what was written in it, to send again', async () => {
+    let refuse: (reason: ApiError) => void = () => undefined;
+    const writing = kept();
+    const first = composer(() => new Promise((_, reject) => (refuse = reject)), { writing });
+    await type(first, 'Hola');
+    await pressSend(first);
+    first.unmount();
+    refuse(new ApiError(429, 'support.too_many', 'Espera un poco.'));
+    await flushPromises();
+    expect(writing).toEqual({ text: 'Hola', files: [], sending: false });
   });
 });
