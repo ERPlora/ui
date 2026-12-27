@@ -112,6 +112,17 @@ describe('ActionArrival: clear of the controls of the screen', () => {
     expect(layer().style.paddingTop).toBe('40px');
   });
 
+  it('places itself again when the screen under it changes while it stays: another page has come on view', async () => {
+    await arrives(order('online_order.to_accept'));
+    clearance.placeClearOfControls.mockImplementation((room) => ({ at: room.start + 40, seeThrough: false }));
+    const next = document.createElement('div');
+    document.body.append(next);
+    next.dispatchEvent(new CustomEvent('ionViewDidEnter', { bubbles: false }));
+    await new Promise((frame) => requestAnimationFrame(frame));
+    await flushPromises();
+    expect(layer().style.paddingTop).toBe('40px');
+  });
+
   it('places each new card on its own: one with room does not keep the place of the one before', async () => {
     clearance.placeClearOfControls.mockImplementation((room) => ({ at: room.start, seeThrough: true }));
     await arrives(order('online_order.to_accept'));

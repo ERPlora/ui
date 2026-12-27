@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../HubIcon.vue';
+import { onScreenChange } from '../screen-change';
 import { screenSettled } from '../toast-anchor';
 import { placeClearOfControls } from '../toast-clearance';
 import { createSwipe, type SwipePoint } from '../toast-motion';
@@ -64,13 +65,20 @@ function place(): void {
   inset.value = placed.at > top ? `${placed.at - top}px` : undefined;
 }
 
-// A card is placed once the screen it came with is on view; while it stays, only a new size of the window moves it.
+// A card is placed once the screen it came with is on view, and again while it stays whenever the window changes size or
+// the screen under it changes.
 watch(
   () => arrival.value?.id,
   (id) => {
     if (id) void screenSettled().then(place);
   },
   { flush: 'post' },
+);
+onScreenChange(
+  () => {
+    if (arrival.value) void screenSettled().then(place);
+  },
+  () => arrival.value?.id,
 );
 
 function onResize(): void {
