@@ -293,21 +293,25 @@ describe('palette', () => {
   });
 });
 
-// The server paints the palette into the HTML before the SPA boots (`live/spa.py` reads this cookie
-// into `<html data-ep-palette>`): without it, every load flashed the default palette first.
-describe('palette cookie (ep_palette)', () => {
-  let written: string[];
-
+/** The cookies the theme writes during each test of the block that calls it, in order. */
+function cookiesWritten(): string[] {
+  const written: string[] = [];
   beforeEach(() => {
-    written = [];
+    written.length = 0;
     vi.spyOn(document, 'cookie', 'set').mockImplementation((value: string) => {
       written.push(value);
     });
   });
-
   afterEach(() => {
     vi.restoreAllMocks();
   });
+  return written;
+}
+
+// The server paints the palette into the HTML before the SPA boots (`live/spa.py` reads this cookie
+// into `<html data-ep-palette>`): without it, every load flashed the default palette first.
+describe('palette cookie (ep_palette)', () => {
+  const written = cookiesWritten();
 
   it('remembers the effective palette on every change, for the whole site, for a year', () => {
     setHubPalette('forest');
@@ -339,18 +343,7 @@ describe('palette cookie (ep_palette)', () => {
 // The server names the status bar's colour in the HTML before the SPA boots (`live/spa.py` reads this cookie with
 // ep_palette): an iPhone keeps the colour it finds first, and a tag the SPA adds once running comes too late.
 describe('mode cookie (ep_mode)', () => {
-  let written: string[];
-
-  beforeEach(() => {
-    written = [];
-    vi.spyOn(document, 'cookie', 'set').mockImplementation((value: string) => {
-      written.push(value);
-    });
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+  const written = cookiesWritten();
 
   it('remembers the mode the person chose, the system’s too, for the whole site, for a year', () => {
     setThemeMode('dark');
