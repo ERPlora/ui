@@ -115,6 +115,15 @@ describe('a field with no border stands out from what it sits on', () => {
     expect(contrast(grey, card)).toBeGreaterThanOrEqual(FILL_SEPARATION);
   });
 
+  it('counts as lost the first grey on a dark card and a faint wash of the text colour', () => {
+    const dark = themes().find(({ name }) => name === 'default dark');
+    const card = colour('var(--ion-card-background)', dark!.scope);
+    const grey = painted('var(--ion-color-step-50)', card, dark!.scope);
+    const faint = painted('color-mix(in srgb, var(--ion-text-color, #1a1c20) 1%, transparent)', card, dark!.scope);
+    expect(contrast(grey, card)).toBeLessThan(FILL_SEPARATION);
+    expect(contrast(faint, card)).toBeLessThan(FILL_SEPARATION);
+  });
+
   it('no such field of the library is lost on a surface, in any theme', () => {
     const fields = components(SRC).flatMap((file) =>
       borderlessFills(readFileSync(file, 'utf8')).map((found) => ({ ...found, file: relative(SRC, file) })),
