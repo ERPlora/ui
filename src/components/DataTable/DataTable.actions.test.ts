@@ -59,7 +59,7 @@ describe('action state and tone', () => {
     const t = busy();
     await settle();
     const button = byTestId(t, 'invoice-row-1-sync')[0] as HTMLElement & { disabled?: boolean };
-    expect(button.getAttribute('style')).toContain('--color: var(--ion-color-danger, #c5000f)');
+    expect(button.dataset.actionTone).toBe('danger');
     expect(button.disabled).toBe(true);
     expect(button.querySelector('ion-spinner[slot="icon-only"]')).not.toBeNull();
     expect(text(button)).toBe('');
@@ -169,7 +169,7 @@ describe('the row menu keeps the action contract', () => {
     await click(byTestId(t, 'record-row-2-menu')[0]);
     expect(menuItems(t).map(itemLabel)).toEqual(['Archive', 'Delete']);
     expect(menuItems(t).every((item) => item.querySelector('ion-icon[slot="start"]'))).toBe(true);
-    expect(menuItems(t)[1].querySelector('ion-label')?.getAttribute('style')).toContain('color: var(--ion-color-danger, #c5000f)');
+    expect(menuItems(t)[1].querySelector('ion-label')?.getAttribute('data-action-tone')).toBe('danger');
     await click(menuItems(t)[0]);
     expect(t.emitted('action')).toEqual([[{ actionId: 'archive', row: rows[1] }]]);
     expect(menuItems(t)).toHaveLength(0);

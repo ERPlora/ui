@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { actionsCellPx, actionsCellWidths, inlineActions, listRowActions, toneStyle, visibleActions } from './rowActions';
+import { actionsCellPx, actionsCellWidths, inlineActions, listRowActions, visibleActions } from './rowActions';
 import type { DataTableAction, DataTableActionCell } from './types';
 
 type Row = { id: string; paid?: boolean };
@@ -165,20 +165,5 @@ describe('actionsCellWidths: the row actions cell with the rows’ buttons, and 
     const pay = action('pay', { hidden: (row: Row) => row.paid === true });
     expect(actionsCellWidths([pay], [rows[1]], fit)).toEqual({ buttons: 0, folded: 0 });
     expect(actionsCellWidths([pay], rows, { ...fit, extraButtons: 1 })).toEqual({ buttons: cellPx(2), folded: cellPx(2) });
-  });
-});
-
-describe('toneStyle', () => {
-  it('paints from the --ion-color token with Ionic’s default hex', () => {
-    expect(toneStyle('danger', 'clear')).toBe('--color: var(--ion-color-danger, #c5000f);');
-    expect(toneStyle('medium', 'text')).toBe('color: var(--ion-color-medium, #636469);');
-    // The yellow of the warnings does not read as text nor as an icon: the action takes their text colour.
-    expect(toneStyle('warning', 'clear')).toBe('--color: var(--ep-warning-text, #7a4f00);');
-    expect(toneStyle('warning', 'text')).toBe('color: var(--ep-warning-text, #7a4f00);');
-    expect(toneStyle('brand', 'clear')).toBe('--color: var(--ion-color-brand);');
-  });
-  it('refuses an empty or unsafe tone (it goes into CSS)', () => {
-    expect(toneStyle(undefined, 'clear')).toBeUndefined();
-    expect(toneStyle('red;}', 'clear')).toBeUndefined();
   });
 });

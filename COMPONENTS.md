@@ -1097,6 +1097,14 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   de «Nueva cita» elegía una hora. El gesto queda apagado salvo en un `ion-segment` que lo pida con
   `:swipe-gesture="true"`, y la página no pone nada; lo comprueba `src/ionic-core-segment.test.ts`, y al subir de versión
   el arreglo se conserva.
+  Y hace que una ventana (`ion-modal`) no lleve nada escrito en su `style`: su orden, sus zonas seguras y el dejar pasar
+  los toques mientras se cierra los dice su propia hoja de estilos, y solo una ventana abierta sobre otra lleva su
+  `z-index`. Safari guarda los estilos que calcula y, dentro de un elemento con variables de CSS y un `style` escrito
+  por un script, no vuelve a encontrar los que guardó ni los suelta: cada ventana que se abría dejaba unos 2 MB en el
+  Hub instalado en un iPhone hasta que el sistema lo cerraba. Lo comprueba `src/ionic-core-modal-style.test.ts`, y al
+  subir de versión el arreglo se conserva mientras esa prueba caiga sin él. Por lo mismo, un componente
+  de Ionic que se pinta una y otra vez (una ventana, los botones de una fila) no lleva su color ni sus variables en
+  `:style`: van en una clase o en un atributo, como `data-action-tone` en las acciones del `DataTable`.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al

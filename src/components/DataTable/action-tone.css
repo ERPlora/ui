@@ -1,0 +1,9 @@
+/* The colour of a row action, by its tone: in the row's button and in the «⋮» menu, which Ionic shows out of the table.
+   It is here and not in the element's `style` because Safari never lets go of the styles it worked out inside an
+   element whose `style` a script wrote, and the rows are painted again on every visit to a list. */
+[data-action-tone="medium"] { --data-table-tone: var(--ion-color-medium, #636469); }
+[data-action-tone="primary"] { --data-table-tone: var(--ion-color-primary, #0091ce); }
+[data-action-tone="success"] { --data-table-tone: var(--ion-color-success, #2dd55b); }
+[data-action-tone="danger"] { --data-table-tone: var(--ion-color-danger, #c5000f); }
+/* The yellow of the warnings does not read as text nor as an icon: the action takes their text colour. */
+[data-action-tone="warning"] { --data-table-tone: var(--ep-warning-text, #7a4f00); }

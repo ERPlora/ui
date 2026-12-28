@@ -36,7 +36,8 @@ describe('DataTableRowMenu', () => {
   });
 
   it('paints an action with its tone', () => {
-    expect(items(mountMenu())[1].find('ion-label').attributes('style')).toContain('color: var(--ion-color-danger, #c5000f)');
+    const parts = items(mountMenu())[1].findAll('ion-icon, ion-label');
+    expect(parts.map((part) => [part.attributes('data-action-tone'), part.attributes('style')])).toEqual([['danger', undefined], ['danger', undefined]]);
   });
 
   it('emits the picked action, never a disabled one', async () => {
