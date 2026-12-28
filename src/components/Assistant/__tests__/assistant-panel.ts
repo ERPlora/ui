@@ -55,6 +55,8 @@ interface PanelOptions {
   open?: boolean;
   /** The screen it is mounted on; `FRAMED` paints its own frame, without the shell's bar. */
   path?: string;
+  /** The language of the screen; Spanish by default. */
+  locale?: 'en' | 'es';
   config?: Partial<AssistantConfig>;
   slots?: Record<string, unknown>;
 }
@@ -68,7 +70,7 @@ export async function panel(options: PanelOptions = {}) {
   const report = vi.fn(async () => ({ sent: true }));
   configure({ usage, report, ...options.config });
   const m = await mountAssistant(AssistantPanel, {
-    locale: 'es',
+    locale: options.locale ?? 'es',
     session: options.session ?? OWNER,
     routes: ['/settings', '/customer/customers'],
     framed: [FRAMED],

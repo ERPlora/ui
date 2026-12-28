@@ -66,7 +66,7 @@ describe('AssistantMessage', () => {
   it('the notices of what it said against what ran, outside the answer', async () => {
     const { wrapper } = await mountBubble(answer({ text: 'He creado Mesa 4.', notices: ['claimed_change'] }));
     expect(wrapper.find('[data-testid="assistant-notice-claimed_change"]').text()).toBe(
-      'El asistente ha dicho que hizo un cambio, pero no se ejecutó ninguna acción. No se ha modificado nada.',
+      'En esta respuesta no se ha completado ninguna acción. Si más arriba hay un recibo «Hecho», eso sí se hizo.',
     );
     wrapper.unmount();
   });
