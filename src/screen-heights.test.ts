@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { readRepoFile, versionedFiles } from './__tests__/repo-files';
+import { foundInTheLibrary, withoutComments } from './__tests__/screen-units';
 
 // No height or height cap of the library is measured by the screen. In Chrome on a tablet or a phone `vh` also counts
 // the strip under the address bar, and the interface size of «My profile» is a zoom on the page that makes every
@@ -14,11 +14,6 @@ const BY_THE_PAGE =
 
 const HEIGHT = /(?<![\w-])(?:--)?(?:max-?)?(?:height|block-?size)\s*:\s*([^;{}<>]*)/gi;
 const SCREEN_UNIT = /\d(?:[dls]?(?:vh|vb|vmin|vmax))(?![\w-])/i;
-
-/** `text` with its block comments blanked, line breaks kept: what a comment says about `vh` is no style. */
-function withoutComments(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
-}
 
 /** The lines of a stylesheet or a component (`name`, a `.css` or a `.vue`) that give a height or a height cap (also
  *  by its logical name, `block-size`) in a unit of the screen; the value may be on the lines after its property. */
@@ -73,9 +68,6 @@ describe('guardrail: no window, sheet or box of the library is measured by the s
   });
 
   it('none is left in the components, the shell or its theme', () => {
-    const found = versionedFiles()
-      .filter((path) => path.startsWith('src/') && !path.includes('/__tests__/'))
-      .flatMap((path) => screenHeights(readRepoFile(path) ?? '', path).map((line) => `${path}:${line}`));
-    expect(found, BY_THE_PAGE).toEqual([]);
+    expect(foundInTheLibrary(screenHeights), BY_THE_PAGE).toEqual([]);
   });
 });

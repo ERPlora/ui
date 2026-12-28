@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { readRepoFile, versionedFiles } from './__tests__/repo-files';
+import { foundInTheLibrary, withoutComments } from './__tests__/screen-units';
 
 // No box of the library takes its width from the screen. The interface size of «My profile» is a zoom on <html> that a
 // viewport unit does not take off: at 120 % a panel of `100vw` is a fifth wider than the phone, and what it holds is cut
@@ -12,11 +12,6 @@ const BY_WHAT_HOLDS_IT = 'give the box a percentage of what holds it (`width: mi
 
 const WIDTH = /(?<![\w-])(?:--)?(?:m(?:in|ax)-)?(?:width|inline-size)\s*:\s*([^;{}<>]*)/gi;
 const SCREEN_UNIT = /\d(?:[dls]?(?:vw|vi|vmin|vmax))(?![\w-])/i;
-
-/** `text` with its block comments blanked, line breaks kept: what a comment says about `vw` is no style. */
-function withoutComments(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
-}
 
 /** The selector of the rule that holds the declaration at `index` of `style`; none for a `style="…"` of a template. */
 function selectorAt(style: string, index: number): string {
@@ -63,9 +58,6 @@ describe('guardrail: no box of the library takes its width from the screen', () 
   });
 
   it('none is left in the components, the shell or its theme', () => {
-    const found = versionedFiles()
-      .filter((path) => path.startsWith('src/') && !path.includes('/__tests__/'))
-      .flatMap((path) => screenWidths(readRepoFile(path) ?? '', path).map((line) => `${path}:${line}`));
-    expect(found, BY_WHAT_HOLDS_IT).toEqual([]);
+    expect(foundInTheLibrary(screenWidths), BY_WHAT_HOLDS_IT).toEqual([]);
   });
 });
