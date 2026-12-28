@@ -236,7 +236,7 @@ export interface DataTableAction<T = Record<string, unknown>> {
   /** An icon action that also paints its label, for one whose icon does not say it alone («See plans», «Retry»).
    *  The «⋮» menu always shows labels. Default: icon-only. */
   showLabel?: boolean;
-  /** Theme tone (`danger`, `primary`…), painted from its `--ion-color-*` token. Default `medium`. */
+  /** Its colour: `medium` (the default), `primary`, `success`, `danger` or `warning`, each in `action-tone.css`. */
   color?: string;
   /** Applies to the row but cannot be taken now: greyed out. */
   disabled?: (row: T) => boolean;

@@ -3,7 +3,7 @@ import { IonContent, IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@io
 
 import { ionIconSrc } from '../../shell/icons';
 import { vNativeAria } from '../../shell/native-aria';
-import { actionLabel, toneStyle } from './rowActions';
+import { actionLabel } from './rowActions';
 import type { DataTableAction } from './types';
 
 const props = withDefaults(
@@ -59,10 +59,10 @@ function pick(action: DataTableAction<T>): void {
             v-if="action.icon"
             slot="start"
             :icon="icon(action.icon)"
-            :style="toneStyle(action.color, 'text')"
+            :data-tone="action.color"
             aria-hidden="true"
           />
-          <ion-label :style="toneStyle(action.color, 'text')">
+          <ion-label :data-tone="action.color">
             {{ actionLabel(action, row) }}
           </ion-label>
         </ion-item>
@@ -70,3 +70,8 @@ function pick(action: DataTableAction<T>): void {
     </ion-content>
   </ion-popover>
 </template>
+
+<style scoped src="./action-tone.css"></style>
+<style scoped>
+.data-table__row-menu [data-tone] { color: var(--data-table-tone); }
+</style>

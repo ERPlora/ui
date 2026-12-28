@@ -34,7 +34,7 @@ const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const PARTS = [source, tableViewSource, rowSource, cellSource, identitySource, childRowSource, columnsModalSource, toolbarSource, actionsSource, stateSource, infiniteSource, pagerSource, panelSource, selectionSource];
 const STYLE = PARTS
   .map((input) => input.match(/<style scoped>([\s\S]*?)<\/style>/)?.[1] ?? '')
-  .concat(readFileSync(join(HERE, 'controls.css'), 'utf8')).map(stripComments).join(' ').replace(/\s+/g, ' ');
+  .concat(['controls.css', 'action-tone.css'].map((sheet) => readFileSync(join(HERE, sheet), 'utf8'))).map(stripComments).join(' ').replace(/\s+/g, ' ');
 /** The unscoped block: rules that must stay weaker than Ionic's own classes (a scoped copy carries Vue's attribute). */
 const WEAK = stripComments([source, toolbarSource].map((input) => input.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? '').join(' ')).replace(/\s+/g, ' ');
 const TEMPLATE = PARTS.map((input) => input.match(/<template>([\s\S]*)<\/template>/)?.[1] ?? '').join('').replace(/<!--[\s\S]*?-->/g, '');
