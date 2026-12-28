@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  width: min(420px, 100vw);
+  width: min(420px, 100%);
   padding-top: var(--ion-safe-area-top, 0px);
   border-left: 1px solid var(--ion-border-color, #e3e5e8);
   background: var(--ion-card-background, var(--ion-background-color, #fff));
