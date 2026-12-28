@@ -9,7 +9,7 @@
  * its revisions, so overlays are released by the first fresh result after their command settles.
  * An answer of a host that no longer serves the app, to a call or on the stream, reloads the page once
  * (`host-closed.ts`) and stops the stream; so does a 401 once the stream has been live (the page had a session and
- * it ended).
+ * it ended). That answer reaches no one while the page goes: a list keeps what it showed and the call is not answered.
  */
 import { type App, getCurrentInstance, hasInjectionContext, inject, type InjectionKey, provide } from "vue";
 import { leaveWithoutAsking } from "../shell/ask-before-unload";
@@ -146,7 +146,7 @@ export function createLiveClient(cfg: SpaConfig, overrides: Partial<BrowserDeps>
     headers,
     apiBase: cfg.apiBase,
     routes,
-    onError: (error) => void leaving(error),
+    onError: leaving,
   });
 
   return {

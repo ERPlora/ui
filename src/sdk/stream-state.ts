@@ -22,7 +22,8 @@ export interface StreamManagerOptions {
   random?: () => number;
   /** Called once per `result` frame, before its listeners (optimistic overlays use it). */
   onResult?: (id: string, rev: number) => void;
-  /** Sees every error envelope of the host; `true` when the page is leaving because of it: the stream stops. */
+  /** Sees every error envelope of the host, first; `true` when the page is leaving because of it: the stream stops
+   *  and no subscription hears it. */
   onError?: (error: ApiError) => boolean;
 }
 

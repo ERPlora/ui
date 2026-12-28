@@ -18,8 +18,10 @@ export interface ApiClientOptions {
   /** API root, e.g. `/api`. Route paths already under it are used as they are. */
   apiBase: string;
   routes: OperationRoutes;
-  /** Sees every `ApiError` a call rejects with, before the caller (a host that no longer serves the app). */
-  onError?: (error: ApiError) => void;
+  /** Sees every `ApiError` a call rejects with, before the caller; `true` when the page is leaving because of it (a
+   *  host that no longer serves the app, a session that ended): that call is never answered, since its caller would
+   *  only show the error while the page goes. */
+  onError?: (error: ApiError) => boolean | void;
 }
 
 export interface ApiClient {
@@ -139,7 +141,7 @@ export function createApiClient(opts: ApiClientOptions): ApiClient {
         return await echo;
       }
     } catch (err) {
-      if (err instanceof ApiError) opts.onError?.(err);
+      if (err instanceof ApiError && opts.onError?.(err) === true) return new Promise<never>(() => {});
       throw err;
     }
   }

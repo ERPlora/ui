@@ -16,8 +16,18 @@ import {
 import { leaveWithoutAsking } from "../shell/ask-before-unload";
 import { ApiError } from "./errors";
 import { createLiveClient, LIVE_CLIENT_KEY, provideLiveClient, useLiveClient, type LiveClient } from "./live-client";
+import type { SubEvent } from "./stream-manager";
 
 vi.mock("../shell/ask-before-unload", () => ({ leaveWithoutAsking: vi.fn() }));
+
+/** Whether a command of `client` is answered (either way) before the test goes on. */
+async function settledBeforeTheReload(client: LiveClient): Promise<boolean> {
+  let settled = false;
+  const done = () => void (settled = true);
+  client.api.call("test.item.add_line", { id: "i1", text: "x", client_line_id: "c1" }).then(done, done);
+  await flush();
+  return settled;
+}
 
 // Node ≥ 25 defines its own `localStorage` (undefined without --localstorage-file), which hides
 // happy-dom's; each test gets an in-memory one instead.
@@ -145,9 +155,7 @@ describe("createLiveClient: a host that no longer serves the app", () => {
     const call = await goLive();
     net.onApi(() => Response.json({ error: { code: "base.hub_suspended", message: "Suspended" } }, { status: 402 }));
 
-    await expect(client.api.call("test.item.add_line", { id: "i1", text: "x", client_line_id: "c1" })).rejects.toThrow(
-      "Suspended",
-    );
+    expect(await settledBeforeTheReload(client)).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
 
     call.push(errorFrame(call.subs[0].id, "base.hub_suspended"));
@@ -210,10 +218,29 @@ describe("createLiveClient: a session that ended", () => {
     await goLive();
     net.onApi(signedOut);
 
-    await expect(client.api.call("test.item.add_line", { id: "i1", text: "x", client_line_id: "c1" })).rejects.toThrow(
-      "Sign in",
-    );
+    // Its caller is not answered: an error toast would only show while the page goes to the way in.
+    expect(await settledBeforeTheReload(client)).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
+    client.close();
+  });
+
+  it("shows no error in a list of a page with a session while the page reloads for it", async () => {
+    const reload = vi.fn();
+    const { client, net, goLive, clock } = createTestClient({ reload, session: memoryStorage(), wallClock: () => 1 });
+    const events: SubEvent[] = [];
+    client.stream.subscribe("test.item.list", {}, (event) => events.push(event));
+    const call = await goLive();
+    call.push(resultFrame(call.subs[0].id, { items: [] }, 1));
+    await flush();
+    net.refuseLive(signedOut);
+
+    call.push(BYE);
+    await flush();
+    await clock.advance(30000);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(events.filter((event) => event.type === "error")).toEqual([]);
+    expect(events.filter((event) => event.type === "result")).toHaveLength(1);
     client.close();
   });
 
