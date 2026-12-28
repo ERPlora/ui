@@ -1115,6 +1115,11 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   `ion-modal` (`--max-height: calc(100% - 32px)` o un porcentaje), con `::part(content)` y su página en columna y
   `min-height: 0`, para que el contenido encoja y se desplace dentro; lo demás, por lo que lo contiene o, dentro de una
   pantalla, por su contenido (`cqh` del `ion-content` de `AppPage`). Lo comprueba `src/screen-heights.test.ts`.
+- Ningún ancho ni tope de ancho se mide por la pantalla (`vw`, `dvw`, `svw`…): el tamaño de la interfaz es un `zoom` en `<html>` que esas
+  unidades no descuentan, y al 120 % una caja de `100vw` es un quinto más ancha que el teléfono y se corta por un lado.
+  Se da en porcentaje de lo que la contiene (`width: min(420px, 100%)`; también el `--width` de un `ion-popover`). La
+  ventana de un `ion-modal` y el valor de una fila `ion-item` pueden llevar `vw`, porque Ionic los reparte dentro de la
+  página y de la fila. Lo comprueba `src/screen-widths.test.ts`.
 - Una ventana que se abre encima de otra (un `ion-modal` normal, no una hoja con puntos de parada) oscurece lo de
   detrás como cuando se abre sola y se separa de la de debajo con la sombra de ventana (`--ep-shadow-modal`). Ionic les
   quita el velo y la sombra (su `core.css`, pensado para ventanas del mismo tamaño que se tapan del todo) y `createShell`

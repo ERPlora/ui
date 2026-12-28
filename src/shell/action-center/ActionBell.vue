@@ -51,7 +51,11 @@ function showHover(event: PointerEvent): void {
   if (!el) return;
   const rect = el.getBoundingClientRect();
   const zoom = cssZoomOf(el);
-  hoverStyle.value = { top: `${rect.bottom / zoom + 6}px`, right: `${(window.innerWidth - rect.right) / zoom}px` };
+  hoverStyle.value = {
+    top: `${rect.bottom / zoom + 6}px`,
+    right: `${(window.innerWidth - rect.right) / zoom}px`,
+    '--bell-room': `${rect.right / zoom - 12}px`,
+  };
   hovering.value = true;
 }
 
@@ -218,7 +222,8 @@ onBeforeUnmount(() => clearTimeout(pulseTimer));
   align-items: center;
   gap: 8px;
   width: max-content;
-  max-width: min(420px, calc(100vw - 24px));
+  /* Never past the other side of the screen: `--bell-room` is what the bell leaves on its left. */
+  max-width: min(420px, calc(100% - 24px), var(--bell-room, 100%));
   min-height: 42px;
   padding: 6px 6px 6px 14px;
   border-radius: var(--ep-radius-pill);

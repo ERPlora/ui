@@ -157,6 +157,9 @@ describe('ActionBell', () => {
       const hover = document.body.querySelector<HTMLElement>('.action-bell__hover');
       expect(hover?.style.top).toBe('56px');
       expect(hover?.style.right).toBe('180px');
+      // From its right end, 1020 of the page's px from the left edge, less a margin of 12.
+      expect(hover?.style.getPropertyValue('--bell-room')).toBe('1008px');
+      expect(declaration(componentCss(`${__dirname}/ActionBell.vue`), '.action-bell__hover', 'max-width')).toContain('var(--bell-room');
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: realWidth, configurable: true, writable: true });
     }
