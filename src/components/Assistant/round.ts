@@ -88,6 +88,11 @@ function refuse(round: Round, frame: ErrorFrame, onUsage: (usage: AssistantUsage
   if (usage) onUsage(usage);
 }
 
+/** Keeps in `thread` that the write of a call went through, as it runs: a turn that then fails did it all the same. */
+export function keepWrite(thread: Thread, callId: string): void {
+  (thread.wrote ??= []).push(callId);
+}
+
 /** What ran, for the receipts and the check of the answer; a file a read handed goes under the answer right away. */
 function ran(turn: Turn, frame: ExecutedFrame): void {
   turn.executed.push({ name: frame.name, kind: frame.kind, outcome: frame.outcome, app: frame.app, app_name: frame.app_name, screen: frame.screen, reason: frame.reason });

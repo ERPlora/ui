@@ -71,6 +71,8 @@ export interface Thread {
   user: string;
   conversation: ChatMessage[];
   bubbles: Bubble[];
+  /** The calls whose write went through, on the host or on an open page: what an answer may tell again as done. */
+  wrote?: string[];
   /** The panel was opened to set up the business: the checklist goes to the model. */
   setup: boolean;
 }

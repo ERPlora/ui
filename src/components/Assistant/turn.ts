@@ -4,10 +4,11 @@
 import { ApiError } from '../../sdk/errors';
 import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
+import { earlierWrites } from './earlier';
 import { groundingNotices } from './grounding';
 import { type Bubble, saveThread, type Thread } from './history';
 import { type OfferedPageTools, offeredPageTools, type PageAnswer, runPageCall } from './pageTools';
-import { bodyOf, cancelOf, frameReader, markWeb, newRound, type Round, settle, type Turn } from './round';
+import { bodyOf, cancelOf, frameReader, keepWrite, markWeb, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
 
 /** What a turn writes of the assistant's state. */
@@ -78,6 +79,7 @@ function finish(s: TurnContext, end: End = {}): null {
       results: turn.results,
       question: turn.question,
       sources: turn.sources,
+      earlier: earlierWrites(state.thread),
       screenExists: s.screenExists,
     });
   }
@@ -147,6 +149,7 @@ async function onPages(s: TurnContext, current: Turn, { offered, signal }: OnPag
     current.pending = current.pending.filter((other) => other !== call);
     current.executed.push({ name: call.name, kind: 'page', outcome });
     current.results.push(content);
+    if (outcome === 'ok') keepWrite(s.state.thread, call.call_id);
     s.state.thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
     showUnder(current.bubble, answer);
   }
@@ -159,9 +162,14 @@ async function round(s: TurnContext, current: Turn, decision: Decision | undefin
   s.controller = new AbortController();
   const { signal } = s.controller;
   const said = newRound();
-  const onFrame = frameReader(current, said, (usage) => { s.state.usage = usage; });
+  const { thread } = s.state;
+  const read = frameReader(current, said, (usage) => { s.state.usage = usage; });
+  const onFrame: TurnOptions['onFrame'] = (frame) => {
+    if (frame.type === 'executed' && frame.kind === 'command' && frame.outcome === 'ok') keepWrite(thread, frame.call_id);
+    read(frame);
+  };
   const offered = offeredPageTools();
-  const body = bodyOf(current, { thread: s.state.thread, imageNames: s.imageNames, pageTools: offered }, decision);
+  const body = bodyOf(current, { thread, imageNames: s.imageNames, pageTools: offered }, decision);
   try {
     await send(s, body, { onFrame, signal });
   } catch (error) {
@@ -171,7 +179,7 @@ async function round(s: TurnContext, current: Turn, decision: Decision | undefin
   }
   if (s.turn !== current) return null;
   markWeb(current, said);
-  if (said.done) settle(current, s.state.thread.conversation, said.done);
+  if (said.done) settle(current, thread.conversation, said.done);
   const next = afterRound(s, current, said);
   return next && (await onPages(s, current, { offered, signal })) ? next : null;
 }

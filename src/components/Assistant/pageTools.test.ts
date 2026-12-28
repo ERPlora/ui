@@ -326,6 +326,14 @@ describe('what the answer says of it', () => {
     expect(answer.executed).toEqual([]);
   });
 
+  it('what the page did earlier in the conversation is no false claim when told again', async () => {
+    const telling = says('He añadido la línea «Montaje» a la hoja.');
+    const asking = { ...PROPOSE, arguments: '{"description":"Montaje"}' };
+    const { assistant } = await turnWith(proposeTool(), asks(asking), says('Listo.'), telling);
+    await assistant.ask('¿qué has hecho?');
+    expect(assistant.state.thread.bubbles.at(-1)!.notices).toEqual([]);
+  });
+
   it('a page that could not do it and an answer that says it did is flagged', async () => {
     const tool = proposeTool(() => Promise.reject(new Error('no')));
     const { answer } = await turnWith(tool, asks(PROPOSE), says('He añadido la línea a la hoja.'));

@@ -6,12 +6,14 @@
 //   source says, a change reported in a relative clause, which tells how a record is, and how a turn that only read
 //   found a record («ya está creado») claim nothing; nor does a change reported with no one saying who made it, in an
 //   answer that says it changed nothing after a turn that tried no write. When a write was tried and did not go
-//   through, a headline in the participle and what the person should now see claim it too;
+//   through, a headline in the participle and what the person should now see claim it too. In a turn that tried none,
+//   telling again a write that ran earlier in the conversation (`earlier.ts`) claims nothing new;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
 // - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
 //   the person did not write; unchecked when the host does not say what its own tools consulted;
 // - `unknown_screen`: it links a screen this app does not serve.
+import { type Earlier, wasDone } from './earlier';
 import { linkPaths, parseMarkdown } from './markdown';
 
 export interface Executed {
@@ -201,26 +203,29 @@ function sentenceClaims(sentence: string, reading: Reading): boolean {
 }
 
 /**
- * Whether some clause says the assistant made a change in this turn (see `claimed_change` above); `turn`: whether a
- * write of the turn was tried and did not go through, and whether the turn only read.
+ * The parts of `answer` that say the assistant made a change (see `claimed_change` above), each from the sentence that
+ * says so to the next one that does; `turn`: whether a write of the turn was tried and did not go through, and whether
+ * the turn only read.
  */
-function claimsChange(answer: string, turn: Pick<Reading, 'tried' | 'onlyRead'>): boolean {
+function claims(answer: string, turn: Pick<Reading, 'tried' | 'onlyRead'>): string[] {
   const text = answer.replace(WEB_ADDRESS, ADDRESS);
   const denied = !turn.tried && text.split(CLAUSE).some((clause) => CHANGED_NOTHING.test(clause));
   const sourced = closesWithSources(text);
   let before = { done: false, step: false };
+  const starts: number[] = [];
   let at = 0;
   for (const sentence of text.split(SENTENCE)) {
     // A question («Changed your mind?») tells nothing as done: the sentence ends at the one character after it.
     const asked = text.charAt(at + sentence.length) === '?';
+    const start = at;
     at += sentence.length + 1;
     if (sentence.trim() === '') continue;
     // What a source says: a change told with no one saying who made it is its news, not the assistant's.
     const news = sourced || sentence.includes(ADDRESS) || ATTRIBUTION.test(sentence);
-    if (sentenceClaims(sentence, { ...turn, denied, asked, news, ...before })) return true;
+    if (sentenceClaims(sentence, { ...turn, denied, asked, news, ...before })) starts.push(start);
     before = { done: SAYS_DONE.test(sentence), step: sentence.split(CLAUSE).some((clause) => INSTRUCTION.test(clause)) };
   }
-  return false;
+  return starts.map((start, index) => text.slice(start, starts[index + 1]));
 }
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 // What tells no page from another: the scheme and «www.» before the site.
@@ -244,6 +249,8 @@ export function groundingNotices(input: {
   question: string;
   /** The web addresses the host's own tools consulted in the turn (a web search); none when the host does not say. */
   sources?: string[];
+  /** What was done earlier in the conversation (`earlierWrites`). */
+  earlier?: Earlier[];
   screenExists: (path: string) => boolean;
 }): GroundingNotice[] {
   const found: GroundingNotice[] = [];
@@ -251,7 +258,9 @@ export function groundingNotices(input: {
   const wrote = changes.some((row) => row.outcome === 'ok');
   const tried = changes.length > 0;
   const onlyRead = !tried && input.executed.some((row) => row.kind === 'query' && row.outcome === 'ok');
-  if (!wrote && claimsChange(input.answer, { tried, onlyRead })) found.push('claimed_change');
+  // A write tried now and not done is no change, though one like it ran before.
+  const earlier = tried ? [] : (input.earlier ?? []);
+  if (!wrote && claims(input.answer, { tried, onlyRead }).some((claim) => !wasDone(claim, earlier))) found.push('claimed_change');
   const read = `${input.results.join('\n')}\n${input.question}`.toLowerCase();
   const ids = input.answer.replace(WEB_ADDRESS, ' ').match(UUID) ?? [];
   if (ids.some((id) => !read.includes(id.toLowerCase()))) found.push('unread_id');
