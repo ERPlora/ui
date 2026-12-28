@@ -14,6 +14,7 @@ import {
   TEST_ROUTES,
 } from "./__tests__/live-harness";
 import { leaveWithoutAsking } from "../shell/ask-before-unload";
+import { FakeXhr } from "./__tests__/fake-xhr";
 import { ApiError } from "./errors";
 import { createLiveClient, LIVE_CLIENT_KEY, provideLiveClient, useLiveClient, type LiveClient } from "./live-client";
 import type { SubEvent } from "./stream-manager";
@@ -41,6 +42,23 @@ afterEach(() => {
 });
 
 describe("createLiveClient: browser defaults", () => {
+  it.each([
+    ["Apple Computer, Inc.", 1, 0],
+    ["Google Inc.", 0, 1],
+  ])("reads the live stream of a browser by %s with %i XMLHttpRequest and %i fetch", async (vendor, xhrs, fetches) => {
+    FakeXhr.sent = [];
+    vi.stubGlobal("XMLHttpRequest", FakeXhr);
+    const fetchMock = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(navigator, "vendor", "get").mockReturnValue(vendor);
+    const client = createLiveClient({ ...TEST_CONFIG, routes: TEST_ROUTES });
+    client.stream.subscribe("test.item.list", {}, () => {});
+    client.stream.reconnect();
+    expect([FakeXhr.sent.length, fetchMock.mock.calls.length]).toEqual([xhrs, fetches]);
+    client.close();
+    vi.restoreAllMocks();
+  });
+
   it("uses the global fetch, localStorage and the CSRF cookie named in the config", async () => {
     const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
       Promise.resolve(Response.json({ id: "l1", text: "x" })),

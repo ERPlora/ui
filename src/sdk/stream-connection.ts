@@ -1,7 +1,8 @@
 /**
- * The open request of the live stream: `GET <liveUrl>?s=<subscriptions>` read with `fetch` + `ReadableStream`,
- * each frame routed to its subscriptions, and what ends it (`bye`, a network or HTTP error, the end of the body or
- * 45 s without frames), after which the next attempt waits a backoff from the last `retry:`.
+ * The open request of the live stream: `GET <liveUrl>?s=<subscriptions>` read as a `ReadableStream` (with
+ * `fetch`, or the `transport` of a browser whose `fetch` holds data back), each frame routed to its subscriptions, and
+ * what ends it (`bye`, a network or HTTP error, the end of the body or 45 s without frames), after which the next
+ * attempt waits a backoff from the last `retry:`. A stream past the `maxBytes` of its transport is opened again at once.
  *
  * While it stays open, a change of the subscriptions goes to it as `POST <liveUrl>` `{token, add, remove}` (the token
  * its `hello` gave), one at a time: the server runs only what was added and the rest keep going. A change that does
@@ -140,8 +141,9 @@ function onFrame(s: StreamState, conn: Connection, frame: SseFrame): void {
 }
 
 async function run(s: StreamState, conn: Connection, url: string): Promise<void> {
+  const { open, maxBytes } = s.opts.transport ?? { open: s.opts.fetchImpl, maxBytes: Infinity };
   try {
-    const res = await s.opts.fetchImpl(url, {
+    const res = await open(url, {
       method: "GET",
       headers: s.opts.headers.liveHeaders(),
       signal: conn.controller.signal,
@@ -156,12 +158,18 @@ async function run(s: StreamState, conn: Connection, url: string): Promise<void>
     }
     const parser = createSseParser((frame) => onFrame(s, conn, frame));
     const reader = res.body.getReader();
+    let received = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (conn !== s.current) return;
       if (done) break;
       s.lastActivity = s.opts.now();
       parser.push(value);
+      received += value.byteLength;
+      if (received > maxBytes && conn === s.current) {
+        connect(s);
+        return;
+      }
     }
     parser.flush();
     fail(s, conn);
