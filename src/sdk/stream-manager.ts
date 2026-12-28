@@ -8,9 +8,9 @@
  * - `bye`, a network error, an HTTP error or 45 s without frames → `reconnecting` with backoff
  *   from the last `retry:` (×2 up to 30 s, with jitter). On reconnect the server resends every result.
  * - Hidden for more than 60 s → the stream is closed; visible again → reopened at once.
- * - `onError` sees every error envelope of the host (the HTTP answer to an open, an `error` frame) after its
- *   listeners; when it says the page is leaving (the host no longer serves the app: `host-closed.ts`), the
- *   stream stops for good (`closed`).
+ * - `onError` sees every error envelope of the host (the HTTP answer to an open, an `error` frame) before its
+ *   listeners; when it says the page is leaving (the host no longer serves the app or the session ended:
+ *   `host-closed.ts`), the stream stops for good (`closed`) and the listeners never hear that error.
  * - For the SDK above it: `subscribe` returns its subscription id, `subscriptions(op)` lists the
  *   active ones of an operation, `onResult` sees every result frame once (before its listeners)
  *   and `reconnect()` reopens the stream now (the server re-runs every subscription).

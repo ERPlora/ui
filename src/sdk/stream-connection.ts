@@ -46,12 +46,13 @@ function scheduleReconnect(s: StreamState): void {
 function fail(s: StreamState, conn: Connection, error?: ApiError): void {
   if (conn !== s.current) return;
   disconnect(s);
-  if (error) s.registry.broadcast({ type: "error", error });
   if (error && leaving(s, error)) return;
+  if (error) s.registry.broadcast({ type: "error", error });
   scheduleReconnect(s);
 }
 
-/** Whether the page leaves because of `error`; then the stream stops for good. */
+/** Whether the page leaves because of `error`; then the stream stops for good, and no subscription hears the error:
+ *  a list would show it, in the host's words, only while the page goes. */
 function leaving(s: StreamState, error: ApiError): boolean {
   if (!s.opts.onError) return false;
   let leaves = false;
@@ -99,9 +100,9 @@ function deliverError(s: StreamState, payload: Payload, id: string | undefined):
   // The stream let it go (permission withdrawn, app off): the next change asks for it again, if it is still followed,
   // as whoever follows it anew does, and the shell when the session changes (`askDropped`).
   if (payload.dropped === true && id) s.current?.subs.delete(id);
+  if (leaving(s, error)) return;
   if (payload.id === undefined) s.registry.broadcast({ type: "error", error });
   else if (id) s.registry.emitTo(id, { type: "error", error });
-  leaving(s, error);
 }
 
 function onEvent(s: StreamState, conn: Connection, { event, data }: EventFrame): void {

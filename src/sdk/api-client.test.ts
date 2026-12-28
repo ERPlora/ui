@@ -213,6 +213,21 @@ describe("createApiClient: onError", () => {
     expect([seen[0].status, seen[0].code]).toEqual([402, "base.hub_suspended"]);
   });
 
+  it("never answers the call whose error makes the page leave: its caller shows nothing while the page goes", async () => {
+    const api = createApiClient({
+      fetchImpl: () => Promise.resolve(Response.json({ error: { code: "unauthorized", message: "Sign in" } }, { status: 401 })),
+      headers,
+      apiBase: "/api",
+      routes: ROUTES,
+      onError: () => true,
+    });
+    let settled = false;
+    const done = () => void (settled = true);
+    api.call("test.item.delete", { id: "i1" }).then(done, done);
+    for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+  });
+
   it("is not called for an answer that succeeds", async () => {
     const seen: ApiError[] = [];
     const api = createApiClient({
