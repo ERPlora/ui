@@ -8,8 +8,17 @@ import type { ApiError } from "./errors";
 import type { HeaderProvider } from "./headers";
 import { createSubscriptionRegistry, type StreamStatus, type SubscriptionRegistry } from "./subscription-registry";
 
+/** Another way to read the live stream than `fetchImpl`, one that keeps in memory what it has read: past `maxBytes` the
+ *  stream is opened again. */
+export interface StreamTransport {
+  open: (url: string, init: RequestInit) => Promise<Response>;
+  maxBytes: number;
+}
+
 export interface StreamManagerOptions {
   fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
+  /** How the stream is read; without it, with `fetchImpl`. */
+  transport?: StreamTransport;
   headers: Pick<HeaderProvider, "liveHeaders" | "apiHeaders">;
   liveUrl: string;
   now: () => number;

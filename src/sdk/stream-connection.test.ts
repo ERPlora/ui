@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BYE, HELLO, fakeOptions, recorder, result, settle } from "./__tests__/stream-manager-harness";
-import { connect } from "./stream-connection";
+import { connect, sendChanges } from "./stream-connection";
 import { createStreamState, type StreamManagerOptions } from "./stream-state";
 
 const DENIED = '{"error":{"code":"base.denied","message":"Denied"}}';
@@ -68,6 +68,51 @@ describe("connect", () => {
     expect(h.s.current).toBeUndefined();
     expect(h.s.status).toBe("connecting");
     expect(h.clock.pending()).toBe(0);
+  });
+
+  it("reads the stream through its own transport and sends the changes with fetch", async () => {
+    const streams = fakeOptions().net;
+    const h = opened({ transport: { open: streams.fetchImpl, maxBytes: 10_000 } });
+    streams.calls[0].push(HELLO + result(h.id, ["a"], 1));
+    await settle();
+    expect(h.rec.results()).toHaveLength(1);
+    h.s.registry.add("demo.item.get", { id: "1" }, () => {});
+    sendChanges(h.s);
+    expect(h.net.calls).toHaveLength(0);
+    expect(h.net.posts).toHaveLength(1);
+  });
+
+  it("opens again at once, without a reconnecting status, a stream that passed the transport's size", async () => {
+    const h = opened();
+    const streams = fakeOptions().net;
+    const limited = opened({ transport: { open: streams.fetchImpl, maxBytes: 1000 } });
+    const statuses: string[] = [];
+    limited.s.statusListeners.add((status) => statuses.push(status));
+    const big = "x".repeat(600);
+    for (const [i, net] of [h.net, streams].entries()) {
+      const id = [h, limited][i].id;
+      net.calls[0].push(HELLO + result(id, big, 1));
+      await settle();
+      expect(net.calls).toHaveLength(1);
+      net.calls[0].push(result(id, big, 2));
+      await settle();
+    }
+    expect(limited.rec.results()).toHaveLength(2);
+    expect(streams.calls).toHaveLength(2);
+    expect(streams.calls[0].aborted()).toBe(true);
+    streams.calls[1].push(HELLO);
+    await settle();
+    expect(statuses).toEqual(["live", "connecting", "live"]);
+    expect(h.net.calls).toHaveLength(1);
+  });
+
+  it("waits to reconnect when the server says bye in the chunk that passed the size", async () => {
+    const streams = fakeOptions().net;
+    const h = opened({ transport: { open: streams.fetchImpl, maxBytes: 10 } });
+    streams.calls[0].push(HELLO + BYE);
+    await settle();
+    expect(streams.calls).toHaveLength(1);
+    expect(h.s.status).toBe("reconnecting");
   });
 
   it("opens nothing once the page has left", () => {

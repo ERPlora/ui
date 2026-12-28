@@ -1,6 +1,6 @@
 /**
- * One live stream per tab: `GET /api/live?s=<subscriptions>` read with `fetch` + `ReadableStream`
- * (so the SDK can send its own headers) and parsed by `createSseParser`.
+ * One live stream per tab: `GET /api/live?s=<subscriptions>` read as a `ReadableStream` with `fetch`, or with
+ * `XMLHttpRequest` in WebKit (`xhr-stream.ts`), so the SDK can send its own headers, and parsed by `createSseParser`.
  *
  * - Subscriptions are shared by `(op, params)` with a refcount; a change of the active set goes to the
  *   open stream 150 ms after the last change, as one `POST` of what was added and removed: the stream

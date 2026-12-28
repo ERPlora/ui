@@ -17,13 +17,17 @@ import { type ApiClient, createApiClient } from "./api-client";
 import type { SpaConfig } from "./config";
 import type { ApiError } from "./errors";
 import { createHeaderProvider } from "./headers";
-import { createHostClosedGuard } from "./host-closed";
+import { createHostClosedGuard, type HostClosedGuard } from "./host-closed";
 import type { OperationRoutes } from "./operations";
 import { createOptimisticStore, type OptimisticStore } from "./optimistic";
 import { createStreamManager, type StreamManager } from "./stream-manager";
+import type { StreamTransport } from "./stream-state";
+import { fetchHoldsStreams, XHR_TRANSPORT } from "./xhr-stream";
 
 export interface BrowserDeps {
   fetchImpl: (url: string, init: RequestInit) => Promise<Response>;
+  /** How the live stream is read, when not with `fetchImpl`. */
+  transport?: StreamTransport;
   setTimeout: (callback: () => void, ms: number) => unknown;
   clearTimeout: (handle: unknown) => void;
   now: () => number;
@@ -63,6 +67,7 @@ export const LIVE_CLIENT_KEY: InjectionKey<LiveClient> = Symbol("erplora.live-cl
 function browserDeps(): Omit<BrowserDeps, "routes"> {
   return {
     fetchImpl: (url, init) => globalThis.fetch(url, init),
+    transport: fetchHoldsStreams(navigator) ? XHR_TRANSPORT : undefined,
     setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
     clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof globalThis.setTimeout>),
     now: () => globalThis.performance.now(),
@@ -92,47 +97,33 @@ function browserDeps(): Omit<BrowserDeps, "routes"> {
   };
 }
 
-export function createLiveClient(cfg: SpaConfig, overrides: Partial<BrowserDeps> = {}): LiveClient {
-  const defined = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
-  const deps: Omit<BrowserDeps, "routes"> = { ...browserDeps(), ...defined };
-  const routes = overrides.routes ?? cfg.routes ?? {};
-
-  const headers = createHeaderProvider(cfg, {
-    storage: deps.storage,
-    cookies: deps.cookies,
-    randomUUID: deps.randomUUID,
-    getElevationToken: deps.getElevationToken,
-  });
-  const hostClosed = createHostClosedGuard({
+function hostClosedGuard(deps: Omit<BrowserDeps, "routes">): HostClosedGuard {
+  return createHostClosedGuard({
+    ...deps,
     // Nobody is signed in any more: a page with something unsaved must not stay on view waiting for an answer.
     reload: () => {
       leaveWithoutAsking();
       deps.reload();
     },
-    session: deps.session,
-    wallClock: deps.wallClock,
-    logger: deps.logger,
   });
+}
+
+export function createLiveClient(cfg: SpaConfig, overrides: Partial<BrowserDeps> = {}): LiveClient {
+  const defined = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
+  const deps: Omit<BrowserDeps, "routes"> = { ...browserDeps(), ...defined };
+  const routes = overrides.routes ?? cfg.routes ?? {};
+
+  const headers = createHeaderProvider(cfg, deps);
+  const hostClosed = hostClosedGuard(deps);
   // The stream only says hello to a page with a session: from then on a 401 means it ended.
   let hadSession = false;
   const leaving = (error: ApiError): boolean =>
     hostClosed.notice(error) || (hadSession && hostClosed.noticeSignedOut(error));
-  const optimistic = createOptimisticStore({
-    setTimeout: deps.setTimeout,
-    clearTimeout: deps.clearTimeout,
-    logger: deps.logger,
-  });
+  const optimistic = createOptimisticStore(deps);
   const stream = createStreamManager({
-    fetchImpl: deps.fetchImpl,
+    ...deps,
     headers,
     liveUrl: cfg.liveUrl,
-    now: deps.now,
-    setTimeout: deps.setTimeout,
-    clearTimeout: deps.clearTimeout,
-    visibility: deps.visibility,
-    onVisibilityChange: deps.onVisibilityChange,
-    logger: deps.logger,
-    random: deps.random,
     onResult: (id, rev) => optimistic.onResult(id, rev),
     onError: leaving,
   });

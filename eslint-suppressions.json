@@ -58,11 +58,6 @@
       "count": 1
     }
   },
-  "src/sdk/live-client.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/sdk/optimistic.ts": {
     "max-lines-per-function": {
       "count": 1
