@@ -8,6 +8,7 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 
 import DataTableRowActions from './DataTableRowActions.vue';
+import rowActionsSource from './DataTableRowActions.vue?raw';
 import rowMenuSource from './DataTableRowMenu.vue?raw';
 import type { DataTableAction } from './types';
 
@@ -38,6 +39,17 @@ describe('the tone of a row action', () => {
     ['warning', 'var(--ep-warning-text, #7a4f00)'],
   ])('%s has its colour in the stylesheet', (tone, colour) => {
     expect(TONES).toContain(`[data-action-tone="${tone}"] { --data-table-tone: ${colour}; }`);
+  });
+
+  it.each([
+    ['the buttons of a row', rowActionsSource],
+    ['the «⋮» menu', rowMenuSource],
+  ])('%s load the stylesheet of the tones', (_piece, source) => {
+    expect(source).toContain('<style scoped src="./action-tone.css"></style>');
+  });
+
+  it('reaches a button through the colour Ionic paints it with', () => {
+    expect(rowActionsSource).toContain('.data-table__actions ion-button[data-action-tone] { --color: var(--data-table-tone); }');
   });
 
   // Ionic colours a label inside an item with two classes, in a sheet that loads later: an attribute alone loses.

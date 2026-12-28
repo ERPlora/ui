@@ -4,7 +4,7 @@
 // the safe areas of each `ion-modal`, and that it takes no taps while it closes: every window opened stayed in memory
 // (about 2 MB) for as long as the page lived. The patch says the three in the window's own stylesheet, and writes a
 // `z-index` only for a window over another one.
-import { modalController, popoverController } from '@ionic/vue';
+import { actionSheetController, alertController, modalController, popoverController } from '@ionic/vue';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 beforeEach(() => (document.body.innerHTML = '<ion-app></ion-app>'));
@@ -95,6 +95,32 @@ describe('the order of the windows', () => {
     const popover = await popoverController.create({ component: document.createElement('div'), animated: false });
     await popover.present();
     expect(Number((await opened()).style.zIndex)).toBeGreaterThan(Number(popover.style.zIndex));
+  });
+
+  it.each([
+    ['an alert', () => alertController.create({ animated: false })],
+    ['an action sheet', () => actionSheetController.create({ buttons: [], animated: false })],
+  ])('puts a window over %s it opens from', async (_layer, create) => {
+    const under = await create();
+    await under.present();
+    expect(Number((await opened()).style.zIndex)).toBeGreaterThan(Number(under.style.zIndex));
+  });
+
+  it('does not count what the page keeps ready and has not shown', async () => {
+    // A page has its own windows and menus in the document from the start, hidden until they open.
+    await modalController.create({ component: document.createElement('div') });
+    await popoverController.create({ component: document.createElement('div') });
+    expect(written(await opened())).toEqual([]);
+  });
+
+  it('forgets its place over another window when it opens again alone', async () => {
+    const first = await opened();
+    const second = await opened();
+    await second.dismiss();
+    await first.dismiss();
+    document.querySelector('ion-app')!.append(second);
+    await second.present();
+    expect(written(second)).toEqual([]);
   });
 
   it('does not count a window that is closing', async () => {
