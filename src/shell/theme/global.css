@@ -113,6 +113,16 @@ body,
   height: 100%;
 }
 
+/* On iOS the interface size (a `zoom` on <html>) does not scale the text unless this is `auto`, and Ionic sets other
+   values. Upright only: on its side, Ionic's values stop Safari from enlarging the text. */
+@media (orientation: portrait) {
+  html,
+  body {
+    -webkit-text-size-adjust: auto;
+    text-size-adjust: auto;
+  }
+}
+
 /* In ios Ionic lays a title out `position: absolute` across the whole toolbar and keeps it off the buttons with a
    fixed `padding: 0 90px`. Preflight wipes that padding, so a long sheet title would run under «Cancel»/«Close»; and
    90px is no cure, it leaves an ordinary title 164px on a 360px phone. So a sheet's title goes back into the
