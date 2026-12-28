@@ -113,6 +113,17 @@ body,
   height: 100%;
 }
 
+/* Only iOS leaves the text out of `zoom` unless this is `auto`; on its side, Safari would then enlarge the text. */
+@supports (-webkit-touch-callout: none) {
+  @media (orientation: portrait) {
+    html,
+    body {
+      -webkit-text-size-adjust: auto;
+      text-size-adjust: auto;
+    }
+  }
+}
+
 /* In ios Ionic lays a title out `position: absolute` across the whole toolbar and keeps it off the buttons with a
    fixed `padding: 0 90px`. Preflight wipes that padding, so a long sheet title would run under «Cancel»/«Close»; and
    90px is no cure, it leaves an ordinary title 164px on a 360px phone. So a sheet's title goes back into the

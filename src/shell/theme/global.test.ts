@@ -222,3 +222,38 @@ describe('global.css: a form window keeps each field clear of what sits above it
     expect(room).toEqual({ 'no-outline': '', 'in-a-grid': '', 'on-a-page': '' });
   });
 });
+
+describe('global.css: the text shrinks with the interface size on an iPhone', () => {
+  const IONIC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../../node_modules/@ionic/vue/css/structure.css'), 'utf8');
+  /** The sheet without what happy-dom does not read: its comments, Tailwind's at-rules and the `base` layer. */
+  const page = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^@(import|source)[^;]*;/gm, '').replace(/^@layer base \{[\s\S]*?^\}/gm, '');
+  /** happy-dom drops the `-webkit-` name, the one Safari reads, so it goes in as a custom property. */
+  const readable = (sheet: string): string => sheet.replaceAll('-webkit-text-size-adjust', '--webkit-text-size-adjust');
+
+  /** `text-size-adjust` of <html> and <body>, each prefixed and not, with Ionic's sheet first as `createShell` loads it.
+   *  happy-dom answers that it supports everything, so `ios` answers for `-webkit-touch-callout`, which only iOS has. */
+  async function adjust(width: number, height: number, ios = true): Promise<string[]> {
+    const win = new Window({ width, height });
+    const supports = (condition: string): boolean => ios && condition === '(-webkit-touch-callout: none)';
+    Object.defineProperty(win, 'CSS', { value: { supports } });
+    win.document.head.innerHTML = `<style>${readable(IONIC)}</style><style>${readable(page)}</style>`;
+    const values = [win.document.documentElement, win.document.body].flatMap((el) => {
+      const style = win.getComputedStyle(el);
+      return [style.getPropertyValue('--webkit-text-size-adjust'), style.getPropertyValue('text-size-adjust')];
+    });
+    await win.happyDOM.close();
+    return values;
+  }
+
+  it('upright, the page and its body leave the text to the browser, over Ionic’s own values', async () => {
+    expect(await adjust(375, 812)).toEqual(['auto', 'auto', 'auto', 'auto']);
+  });
+
+  it('on its side they keep Ionic’s values, which stop Safari from enlarging the text', async () => {
+    expect(await adjust(812, 375)).toEqual(['100%', '100%', 'none', 'none']);
+  });
+
+  it('outside iOS, where the zoom already scales the text, they keep Ionic’s values upright too', async () => {
+    expect(await adjust(375, 812, false)).toEqual(['100%', '100%', 'none', 'none']);
+  });
+});
