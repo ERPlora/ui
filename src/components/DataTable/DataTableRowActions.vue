@@ -45,7 +45,7 @@ function run(action: DataTableAction<T>): void {
       :class="{ 'data-table__action--labelled': labelled(action) }"
       size="small"
       :fill="action.pinned ? 'outline' : 'clear'"
-      :data-tone="action.color ?? 'medium'"
+      :data-action-tone="action.color ?? 'medium'"
       :data-testid="hook(action.id)"
       :disabled="disabled(action)"
       :aria-label="name(action)"
@@ -86,7 +86,7 @@ function run(action: DataTableAction<T>): void {
       v-if="menu.length"
       size="small"
       fill="clear"
-      data-tone="medium"
+      data-action-tone="medium"
       :data-testid="hook('menu')"
       :aria-label="moreLabel"
       :title="moreLabel"
@@ -106,7 +106,7 @@ function run(action: DataTableAction<T>): void {
 <style scoped>
 .data-table__actions { display: flex; gap: 0.25rem; justify-content: flex-end; }
 .data-table__actions ion-button { flex: 0 0 auto; min-width: 44px; min-height: 44px; margin: 0; }
-.data-table__actions ion-button[data-tone] { --color: var(--data-table-tone); }
+.data-table__actions ion-button[data-action-tone] { --color: var(--data-table-tone); }
 .data-table__actions .data-table__action--labelled { font-size: 13px; font-weight: 500; --padding-start: 0.5rem; --padding-end: 0.6rem; }
 .data-table__action--labelled > [slot="start"] { margin-inline: 0 0.3rem; }
 .data-table__actions ion-spinner { width: 18px; height: 18px; }

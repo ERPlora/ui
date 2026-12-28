@@ -1104,7 +1104,7 @@ nueva a mano sin avisarlo en la issue o en la PR, para que entre en el diseño d
   Hub instalado en un iPhone hasta que el sistema lo cerraba. Lo comprueba `src/ionic-core-modal-style.test.ts`, y al
   subir de versión el arreglo se conserva mientras esa prueba caiga sin él. Por lo mismo, un componente
   de Ionic que se pinta una y otra vez (una ventana, los botones de una fila) no lleva su color ni sus variables en
-  `:style`: van en una clase o en un atributo, como `data-tone` en las acciones del `DataTable`.
+  `:style`: van en una clase o en un atributo, como `data-action-tone` en las acciones del `DataTable`.
   El router de Ionic (`@ionic/vue-router`) lleva también su parche de `patches/` (el arreglo que ya trae Ionic 9): una
   navegación que el router rechaza, como tocar en el menú la pantalla que ya está a la vista, no deja su dirección
   preparada para la siguiente, que así abre su página; lo comprueba `src/shell/router.test.ts` y también se quita al

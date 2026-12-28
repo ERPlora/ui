@@ -59,10 +59,10 @@ function pick(action: DataTableAction<T>): void {
             v-if="action.icon"
             slot="start"
             :icon="icon(action.icon)"
-            :data-tone="action.color"
+            :data-action-tone="action.color"
             aria-hidden="true"
           />
-          <ion-label :data-tone="action.color">
+          <ion-label :data-action-tone="action.color">
             {{ actionLabel(action, row) }}
           </ion-label>
         </ion-item>
@@ -73,5 +73,5 @@ function pick(action: DataTableAction<T>): void {
 
 <style scoped src="./action-tone.css"></style>
 <style scoped>
-.data-table__row-menu [data-tone] { color: var(--data-table-tone); }
+.data-table__row-menu [data-action-tone] { color: var(--data-table-tone); }
 </style>
