@@ -2,9 +2,10 @@
 // round of a turn carries what they are, and a call comes back to the page that offered it, which does it there; the
 // model hears what it answers. A page closed meanwhile does nothing, and no other page takes its calls.
 import { ApiError, type FieldErrors } from '../../sdk/errors';
+import type { AssistantCard } from './card';
 import type { Executed } from './grounding';
 import { type PageReplyOf, replyOf } from './pageReply';
-import type { PendingCall } from './stream';
+import type { Decision, PendingCall } from './stream';
 
 export interface AssistantPageTool {
   /** Lower-case words joined by one `_` (`invoice_sheet_propose`): the host's own tools have two. */
@@ -29,12 +30,18 @@ export type PageNow = Record<string, unknown>;
 export interface PageCall {
   call_id: string;
   continuation: string | null;
+  /** Shows the person `card` as the one of any write and waits for the answer: a «Cancel» also when the turn is stopped
+   *  or the card is one the chat never does (`blocked`). */
+  confirm: (card: AssistantCard) => Promise<Decision>;
+  /** The reads that went through in this conversation, of those the tools told (`pageReply`'s `ran`). */
+  read: readonly string[];
+  /** Whether the person attached a file in this conversation. */
+  attached: boolean;
 }
 
-/** The round a page's call comes from: its «Stop» and its continuation. */
-export interface PageRound {
+/** What a page's call takes from its round: its «Stop», and all of `PageCall` but its id. */
+export interface PageRound extends Omit<PageCall, 'call_id'> {
   signal: AbortSignal;
-  continuation: string | null;
 }
 
 /** A tool as a turn carries it. */
@@ -87,7 +94,8 @@ function closed(): PageAnswer {
   return notDone('refused', { code: 'assistant.page_closed', message: 'The page that offered this tool is closed: nothing was done.' });
 }
 
-function stopped(): PageAnswer {
+/** A call left undone because the person stopped it, or cancelled all of them. */
+export function stopped(): PageAnswer {
   return notDone('cancelled', { code: 'assistant.stopped', message: 'The person stopped it.' });
 }
 
@@ -124,11 +132,11 @@ async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, 
 
 /** Does `call` of `round` on `page`, the one that offered its tool, if it is still open and still offers it. */
 export async function runPageCall(page: PageOffer, call: PendingCall, round: PageRound): Promise<PageAnswer> {
-  const { signal, continuation } = round;
+  const { signal, ...rest } = round;
   if (signal.aborted) return stopped();
   const tool = openPages.has(page) ? page.tools().find(({ name }) => name === call.name) : undefined;
   if (!tool) return closed();
   const args = argumentsOf(call);
   if (!args) return notDone('error', { code: 'invalid_payload', message: 'The arguments are not a JSON object.' });
-  return answerOf(tool, args, { signal, call: { call_id: call.call_id, continuation } });
+  return answerOf(tool, args, { signal, call: { call_id: call.call_id, ...rest } });
 }

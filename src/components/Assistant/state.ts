@@ -80,6 +80,7 @@ function setOpen(s: Session, open: boolean): void {
 function abort(s: Session): void {
   s.controller?.abort();
   s.controller = null;
+  s.answer = null;
 }
 
 function reset(s: Session, user: string): void {
@@ -131,9 +132,12 @@ async function ask(s: Session, text: string, options: { setup?: boolean }): Prom
 /** The person's answer to the card: yes (with what it typed), no, or «Cancel all» (`stop`). */
 async function decide(s: Session, answer: Omit<Decision, 'call_id'>): Promise<void> {
   if (!s.state.confirm || !s.turn) return;
-  const { call } = s.state.confirm;
+  const decision = { call_id: s.state.confirm.call.call_id, ...answer };
+  const waiting = s.answer;
   s.state.confirm = null;
-  await run(s, { call_id: call.call_id, ...answer });
+  s.answer = null;
+  if (waiting) waiting(decision);
+  else await run(s, decision);
 }
 
 /** «Stop»: the request in flight is aborted (what was written stays); a card waiting is cancelled with the rest. */
@@ -200,6 +204,7 @@ export function createAssistant(deps: AssistantDeps) {
     screenExists: () => true,
     turn: null,
     controller: null,
+    answer: null,
   };
   return {
     state,

@@ -73,6 +73,8 @@ export interface Thread {
   bubbles: Bubble[];
   /** The panel was opened to set up the business: the checklist goes to the model. */
   setup: boolean;
+  /** The operations its page tools read (`pageReply`'s `ran`), each once; none, left out. */
+  read?: string[];
 }
 
 export function emptyThread(user: string): Thread {

@@ -4,9 +4,9 @@
 import { ApiError } from '../../sdk/errors';
 import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
-import { groundingNotices } from './grounding';
+import { type Executed, groundingNotices } from './grounding';
 import { type Bubble, saveThread, type Thread } from './history';
-import { type OfferedPageTools, offeredPageTools, type PageAnswer, runPageCall } from './pageTools';
+import { type OfferedPageTools, offeredPageTools, type PageAnswer, type PageCall, type PageRound, runPageCall, stopped } from './pageTools';
 import { bodyOf, cancelOf, frameReader, markWeb, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
 
@@ -41,6 +41,8 @@ export interface TurnContext extends TurnDeps {
   screenExists: (path: string) => boolean;
   turn: Turn | null;
   controller: AbortController | null;
+  /** Takes the person's answer to the card of a page's tool, while one waits. */
+  answer: ((decision: Decision) => void) | null;
 }
 
 /** What follows a round: another one, carrying the answer the model hears for a call, if any; or nothing (`null`). */
@@ -127,6 +129,8 @@ function afterRound(s: TurnContext, current: Turn, said: Round): Next {
 interface OnPages {
   offered: OfferedPageTools;
   signal: AbortSignal;
+  /** The person cancelled all the calls that were left. */
+  cancelled: boolean;
 }
 
 /** What a page's reply leaves under the answer: its receipt and the action that shows the page. */
@@ -135,23 +139,75 @@ function showUnder(bubble: Bubble, { receipt, seeOnPage }: PageAnswer): void {
   if (seeOnPage) bubble.seeOnPage = seeOnPage;
 }
 
+/** Shows the card a page's tool asks about while it does `call`, until the person answers it or the turn is stopped. */
+function confirmFor(s: TurnContext, current: Turn, { call, on }: { call: PendingCall; on: OnPages }): PageCall['confirm'] {
+  const { signal } = on;
+  const cancel = cancelOf(call.call_id);
+  return async (card) => {
+    if (signal.aborted) return cancel;
+    if (card.blocked) {
+      current.bubble.blocked = true;
+      return cancel;
+    }
+    s.state.confirm = { card, call, more: current.pending.length > 1 };
+    saveThread(s.storage, s.state.thread, s.historyKey);
+    const decision = await new Promise<Decision>((resolve) => {
+      s.answer = resolve;
+      signal.addEventListener('abort', () => resolve(cancel), { once: true });
+    });
+    on.cancelled ||= decision.stop === true;
+    return decision;
+  };
+}
+
+/** What a page's call takes from its round and its conversation. */
+function roundFor(s: TurnContext, current: Turn, asked: { call: PendingCall; on: OnPages }): PageRound {
+  const { conversation, read = [] } = s.state.thread;
+  return {
+    signal: asked.on.signal,
+    continuation: current.continuation,
+    confirm: confirmFor(s, current, asked),
+    read: [...read],
+    // A message is a list of parts only when it carries a file.
+    attached: conversation.some(({ content }) => Array.isArray(content)),
+  };
+}
+
+/** What ran of a call its page answered: the operation of the host its tool ran, or the tool itself. */
+function executedOf(call: PendingCall, { outcome, ran }: PageAnswer): Executed {
+  if (!ran) return { name: call.name, kind: 'page', outcome };
+  const { operation, ...rest } = ran;
+  return { name: operation, ...rest };
+}
+
+/** Leaves what a call answered: in the conversation for the model, under the answer for the person. */
+function answered(s: TurnContext, current: Turn, { call, answer }: { call: PendingCall; answer: PageAnswer }): void {
+  const { thread } = s.state;
+  const { content, ran } = answer;
+  current.pending = current.pending.filter((other) => other !== call);
+  current.executed.push(executedOf(call, answer));
+  current.results.push(content);
+  thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
+  if (ran?.kind === 'query' && ran.outcome === 'ok') thread.read = [...new Set([...(thread.read ?? []), ran.operation])];
+  showUnder(current.bubble, answer);
+}
+
 /** Does on their pages, in the order asked, the calls of the tools they offered in this round: the model hears what each
- *  answered, and what is left is the host's. «Stop» ends the turn here too, with none of them left unanswered. */
-async function onPages(s: TurnContext, current: Turn, { offered, signal }: OnPages): Promise<boolean> {
+ *  answered, and what is left is the host's, unless the person cancelled all. «Stop» ends the turn here too, with none of
+ *  them left unanswered. */
+async function onPages(s: TurnContext, current: Turn, on: OnPages): Promise<boolean> {
   for (const call of current.pending) {
-    const asked = offered.get(call.name);
-    if (!asked) continue;
-    const answer = await runPageCall(asked.page, call, { signal, continuation: current.continuation });
+    const asked = on.offered.get(call.name);
+    if (!asked && !on.cancelled) continue;
+    const answer = asked && !on.cancelled ? await runPageCall(asked.page, call, roundFor(s, current, { call, on })) : stopped();
     if (s.turn !== current) return false;
-    const { outcome, content } = answer;
-    current.pending = current.pending.filter((other) => other !== call);
-    current.executed.push({ name: call.name, kind: 'page', outcome });
-    current.results.push(content);
-    s.state.thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
-    showUnder(current.bubble, answer);
+    // A tool that ended leaves no card waiting for it.
+    s.state.confirm = null;
+    s.answer = null;
+    answered(s, current, { call, answer });
   }
-  if (signal.aborted) finish(s, { stopped: true });
-  return !signal.aborted;
+  if (on.signal.aborted) finish(s, { stopped: true });
+  return !on.signal.aborted;
 }
 
 /** One request of the turn and its answer; a turn that another one replaced is left as it is. */
@@ -173,7 +229,7 @@ async function round(s: TurnContext, current: Turn, decision: Decision | undefin
   markWeb(current, said);
   if (said.done) settle(current, s.state.thread.conversation, said.done);
   const next = afterRound(s, current, said);
-  return next && (await onPages(s, current, { offered, signal })) ? next : null;
+  return next && (await onPages(s, current, { offered, signal, cancelled: false })) ? next : null;
 }
 
 /** Drives the turn it starts with; between two rounds Vue may run watchers that end it or hand the panel over. */

@@ -28,6 +28,7 @@ function contextWith(post: TurnContext['post'], question = '¿Cuántos tengo?'):
     screenExists: () => true,
     turn,
     controller: null,
+    answer: null,
   };
 }
 
