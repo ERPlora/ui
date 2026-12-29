@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { useSession } from '../../shell/session';
 import TopbarButton from '../../shell/TopbarButton.vue';
 import { assistantConfig } from './config';
+import { MODE_ICONS } from './icons';
 import { useAssistant } from './state';
 
 const { t } = useI18n({ useScope: 'global' });
@@ -22,7 +23,7 @@ const allowed = computed(() => (canUse ? canUse(session) : true));
     v-if="allowed"
     class="assistant-button"
     data-testid="assistant-button"
-    icon="ion:sparkles-outline"
+    :icon="MODE_ICONS[assistant.state.thread.mode]"
     :label="t('assistant.open')"
     :pressed="assistant.state.open"
     :color="assistant.state.open ? 'primary' : undefined"

@@ -1,6 +1,7 @@
 import { IonSegment, IonSegmentButton } from '@ionic/vue';
 import { describe, expect, it } from 'vitest';
 
+import HubIcon from '../../shell/HubIcon.vue';
 import { said } from '../Inbox/__tests__/harness';
 import { mountAssistant } from './__tests__/mount-assistant';
 import AssistantModeSwitch from './AssistantModeSwitch.vue';
@@ -24,6 +25,12 @@ describe('AssistantModeSwitch', () => {
     const m = await mountSwitch('server', locale);
     expect(segment(m).attributes('aria-label')).toBe(name);
     expect(options(m).map(said)).toEqual(words);
+  });
+
+  it('gives each mode its icon beside its word: the sparkles of the server, the robot of the API', async () => {
+    const m = await mountSwitch();
+    expect(options(m).map((option) => option.getComponent(HubIcon).props('name'))).toEqual(['ion:sparkles-outline', 'lucide:bot']);
+    expect(options(m).map((option) => option.props('layout'))).toEqual(['icon-start', 'icon-start']);
   });
 
   it('marks the mode it is given, and follows it when it changes', async () => {

@@ -1,6 +1,7 @@
 import { IonSegment } from '@ionic/vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import HubIcon from '../../shell/HubIcon.vue';
 import { answer, assistant, panel, posted, setUpPanel, tearDownPanel } from './__tests__/assistant-panel';
 import { assistantWith } from './__tests__/assistant-state';
 import { flush, memoryStorage } from './__tests__/mount-assistant';
@@ -34,6 +35,8 @@ async function panelWithModes() {
   return { ...m, both };
 }
 
+const titleIcon = (m: Awaited<ReturnType<typeof panel>>) => m.wrapper.get('.assistant-title').getComponent(HubIcon).props('name');
+
 describe('AssistantPanel: the mode of the assistant', () => {
   it('a host with one mode sees its header as always: the title and the buttons', async () => {
     const m = await panel();
@@ -42,6 +45,7 @@ describe('AssistantPanel: the mode of the assistant', () => {
     expect(posted).toHaveLength(1);
     expect(m.wrapper.findComponent(AssistantModeSwitch).exists()).toBe(false);
     const head = m.wrapper.get('.assistant-head');
+    expect(titleIcon(m)).toBe('ion:sparkles-outline');
     expect(head.classes()).toEqual(['assistant-head']);
     expect([...head.element.children].map((part) => part.getAttribute('data-testid') ?? part.className)).toEqual([
       'assistant-title', 'assistant-new', 'assistant-close',
@@ -54,9 +58,11 @@ describe('AssistantPanel: the mode of the assistant', () => {
     await m.both.ask('Hola');
     await flush();
     expect(choice().props('mode')).toBe('server');
+    expect(titleIcon(m)).toBe('ion:sparkles-outline');
     choice().getComponent(IonSegment).element.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'browser' } }));
     await flush();
     expect(choice().props('mode')).toBe('browser');
+    expect(titleIcon(m)).toBe('lucide:bot');
     expect(localStorage.getItem(MODE_KEY)).toBe('browser');
     expect(m.wrapper.findAll('[data-testid="assistant-bubble-user"]')).toHaveLength(0);
     await m.both.ask('Hola');
@@ -65,7 +71,7 @@ describe('AssistantPanel: the mode of the assistant', () => {
 
   it('on a panel too narrow for one line, the modes go to a line of their own under the title and the buttons', () => {
     expect(panelSource).toMatch(/\.assistant-panel \{[^}]*container: assistant-panel \/ inline-size;/);
-    const narrow = /@container assistant-panel \(max-width: 22rem\) \{([\s\S]*?)\n\}/.exec(panelSource)?.[1] ?? '';
+    const narrow = /@container assistant-panel \(max-width: 24rem\) \{([\s\S]*?)\n\}/.exec(panelSource)?.[1] ?? '';
     expect(narrow).toMatch(/\.assistant-head:has\(\.assistant-head-mode\) \{\s*flex-wrap: wrap;/);
     expect(narrow).toMatch(/\.assistant-head-mode \{\s*flex: 1 0 100%;\s*order: 1;/);
   });

@@ -2,6 +2,7 @@
 // (`~icons/<set>/<name>`, the SVG rendered from the installed `@iconify-json/*` by `erploraVite()`), baked at build
 // time like the Ionicons of `icons.ts`, whose `resolveIcon` looks them up by their full `set:name`.
 import lucideArrowLeft from '~icons/lucide/arrow-left';
+import lucideBot from '~icons/lucide/bot';
 import lucideCamera from '~icons/lucide/camera';
 import lucideCircleUser from '~icons/lucide/circle-user';
 import lucideCopy from '~icons/lucide/copy';
@@ -46,6 +47,7 @@ export const svgUrl = (svg: string): string => `data:image/svg+xml;utf8,${svg}`;
 /** The icons of the other sets, by full `set:name`. */
 export const SET_ICONS: Readonly<Record<string, string>> = Object.freeze({
   'lucide:arrow-left': svgUrl(lucideArrowLeft),
+  'lucide:bot': svgUrl(lucideBot),
   'lucide:camera': svgUrl(lucideCamera),
   'lucide:circle-user': svgUrl(lucideCircleUser),
   'lucide:copy': svgUrl(lucideCopy),
