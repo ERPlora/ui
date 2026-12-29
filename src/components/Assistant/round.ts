@@ -40,10 +40,12 @@ export interface Round {
   confirm: { card: AssistantCard; call: PendingCall } | null;
   failure: Failure | null;
   spoke: boolean;
+  /** How long the bubble was before this round wrote in it. */
+  from: number;
 }
 
 export function newRound(): Round {
-  return { done: null, confirm: null, failure: null, spoke: false };
+  return { done: null, confirm: null, failure: null, spoke: false, from: 0 };
 }
 
 /** What a round already wrote, ready for the next one to start its own paragraph: a blank line, never two. */
@@ -54,18 +56,22 @@ function asNewParagraph(text: string): string {
 
 function write(turn: Turn, round: Round, text: string): void {
   if (!round.spoke && text) {
+    round.from = turn.bubble.text.length;
     turn.bubble.text = asNewParagraph(turn.bubble.text);
     round.spoke = true;
   }
   turn.bubble.text += text;
 }
 
-/** For a host whose answer is the model's last message alone (`lastMessageOnly`), what a round wrote beside the tools it
- *  asks for is its working note, often in the English of what it has just read, and leaves the bubble when the round
- *  ends; the conversation keeps it for the model. */
+/** What a round wrote beside the tools it asks for is often a working note in the English of what it has just read.
+ *  For a host whose answer is the model's last message alone (`lastMessageOnly`), it leaves the bubble when the round
+ *  ends, and the conversation keeps it for the model. A host that tells which rounds wrote one (`note`) takes out that
+ *  round's paragraph alone: what earlier rounds said, like the summary before a dangerous card, stays. */
 function close(turn: Turn, round: Round, frame: DoneFrame): void {
   round.done = frame;
-  if (turn.lastMessageOnly && frame.pending.length) turn.bubble.text = '';
+  if (!frame.pending.length) return;
+  if (turn.lastMessageOnly) turn.bubble.text = '';
+  else if (frame.note && round.spoke) turn.bubble.text = turn.bubble.text.slice(0, round.from);
 }
 
 function failureOf(frame: ErrorFrame): Failure {

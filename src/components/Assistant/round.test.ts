@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { asked, CARD, CREATE, done, LIST } from './__tests__/assistant-state';
 import { emptyThread } from './history';
 import { bodyOf, cancelOf, frameReader, markWeb, newRound, settle, type Turn } from './round';
+import type { TurnFrame } from './stream';
 
 function aTurn(text = ''): Turn {
   const bubble = { id: 'b1', role: 'assistant' as const, text, files: [], notices: [], done: false };
@@ -24,6 +25,14 @@ describe('the frames of a round, written into its turn', () => {
 
   const note = "I need Lucía Ferrer's member id, so I'll check the people in QA Taller.";
 
+  /** A round of `turn` that writes `note` in two pieces: its reader, to close it. */
+  function writingTheNote(turn: Turn, round = newRound()): (frame: TurnFrame) => void {
+    const read = frameReader(turn, round, vi.fn());
+    read({ type: 'text', text: note.slice(0, 20) });
+    read({ type: 'text', text: note.slice(20) });
+    return read;
+  }
+
   it('by default, what a round wrote beside the tools it asks for stays in the bubble: a host may put there what goes with a card', () => {
     const turn = aTurn();
     const read = frameReader(turn, newRound(), vi.fn());
@@ -35,13 +44,33 @@ describe('the frames of a round, written into its turn', () => {
   it('with `lastMessageOnly`, what a round wrote beside the tools it asks for is its working note: seen while written, its `done` takes it out', () => {
     const turn = { ...aTurn(), lastMessageOnly: true };
     const round = newRound();
-    const read = frameReader(turn, round, vi.fn());
-    read({ type: 'text', text: note.slice(0, 20) });
-    read({ type: 'text', text: note.slice(20) });
+    const read = writingTheNote(turn, round);
     expect(turn.bubble.text).toBe(note);
     read(done({ append: [{ ...asked(LIST), content: note }], pending: [LIST] }));
     expect(turn.bubble.text).toBe('');
     expect(round.spoke).toBe(true);
+  });
+
+  it('a round whose `done` says its words are a working note (`note`) takes out its own paragraph alone: what earlier rounds said stays', () => {
+    const turn = aTurn('Vas a cerrar la sesión S-1.');
+    const read = writingTheNote(turn);
+    expect(turn.bubble.text).toBe(`Vas a cerrar la sesión S-1.\n\n${note}`);
+    read(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('Vas a cerrar la sesión S-1.');
+  });
+
+  it('a round marked as a note that wrote nothing leaves the bubble as it was', () => {
+    const turn = aTurn('Vas a cerrar la sesión S-1.');
+    frameReader(turn, newRound(), vi.fn())(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('Vas a cerrar la sesión S-1.');
+  });
+
+  it('a working note of the first round leaves the bubble empty, and the next round starts it with no blank line', () => {
+    const turn = aTurn();
+    writingTheNote(turn)(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('');
+    frameReader(turn, newRound(), vi.fn())({ type: 'text', text: 'Tienes 3.' });
+    expect(turn.bubble.text).toBe('Tienes 3.');
   });
 
   it('with `lastMessageOnly`, a round that asks for no tool keeps its text, also one that failed half way', () => {
