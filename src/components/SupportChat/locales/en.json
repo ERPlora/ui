@@ -15,6 +15,7 @@
     "customer": "Customer",
     "placeholder": "Write a message…",
     "attach": "Attach files",
+    "assistant": "Write with the assistant",
     "remove": "Remove {name}",
     "send": "Send",
     "sending": "Sending…",

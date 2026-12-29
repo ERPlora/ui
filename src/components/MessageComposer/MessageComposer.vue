@@ -39,6 +39,10 @@ const emit = defineEmits<{ send: []; files: [files: File[]] }>();
 defineSlots<{
   /** Over the row: the notices and the files that go with the message. */
   above?: () => unknown;
+  /** The chat's own buttons, after «Attach». */
+  tools?: () => unknown;
+  /** What goes over the box for a moment, placed by whoever gives it. */
+  over?: () => unknown;
   /** Another button in the place of «Send». */
   send?: () => unknown;
 }>();
@@ -97,22 +101,26 @@ defineExpose({ focus });
           :name="attachIcon"
         />
       </ion-button>
-      <ion-textarea
-        ref="box"
-        class="message-composer__box"
-        :name="name"
-        :data-testid="`${testid}-input`"
-        :value="text"
-        :placeholder="label"
-        :aria-label="label"
-        :auto-grow="true"
-        :rows="1"
-        :maxlength="maxlength"
-        :readonly="sending"
-        enterkeyhint="enter"
-        @ion-input="onInput"
-        @keydown="onKeydown"
-      />
+      <slot name="tools" />
+      <div class="message-composer__field">
+        <ion-textarea
+          ref="box"
+          class="message-composer__box"
+          :name="name"
+          :data-testid="`${testid}-input`"
+          :value="text"
+          :placeholder="label"
+          :aria-label="label"
+          :auto-grow="true"
+          :rows="1"
+          :maxlength="maxlength"
+          :readonly="sending"
+          enterkeyhint="enter"
+          @ion-input="onInput"
+          @keydown="onKeydown"
+        />
+        <slot name="over" />
+      </div>
       <slot name="send">
         <ion-button
           class="message-composer__send"
@@ -155,10 +163,14 @@ defineExpose({ focus });
   --padding-start: 6px;
   --padding-end: 6px;
 }
-.message-composer__box {
+.message-composer__field {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0 4px;
+}
+.message-composer__box {
+  margin: 0;
   --background: var(--ion-color-light, #f4f5f8);
   --padding-start: 12px;
   --padding-end: 12px;

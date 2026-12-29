@@ -2,18 +2,21 @@
 // Where the customer writes to support: a text, files or both, sent in one go. What is written leaves the box only once
 // the server has kept it; a refusal says why and leaves everything as it was, to send it again. It is the box's own, or
 // the page's (`writing`), which outlives the box.
+import { IonButton } from '@ionic/vue';
 import { computed, onBeforeUnmount, reactive, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { ApiError } from '../../sdk/errors';
 import HubIcon from '../../shell/HubIcon.vue';
 import { formatFileSize } from '../ImageUpload/files';
+import AssistantChanged from '../Inbox/AssistantChanged.vue';
+import AssistantDraftLine from '../Inbox/AssistantDraftLine.vue';
 import { InlineFeedback } from '../InlineFeedback';
 import { base64Of, MessageComposer, touchScreen } from '../MessageComposer';
 import { attachmentKind, type AttachmentKind, MAX_BYTES, MAX_FILES, type Refusal, takeFiles } from './attachments';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import type { SupportChatDraft, SupportChatSend, SupportChatWriting } from './types';
+import type { SupportChatAssistant, SupportChatDraft, SupportChatSend, SupportChatSubmitted, SupportChatWriting } from './types';
 
 const props = defineProps<{
   send: SupportChatSend;
@@ -21,9 +24,11 @@ const props = defineProps<{
   /** The mailbox support reads, offered when a message cannot be sent; none, nothing is offered. */
   supportEmail: string;
   writing?: SupportChatWriting;
+  /** «Write with the assistant» beside «Attach», and its mark on what it wrote; none, no assistant. */
+  assistant?: SupportChatAssistant;
 }>();
 
-const emit = defineEmits<{ sent: [] }>();
+const emit = defineEmits<{ sent: []; assist: []; undoAssistant: [] }>();
 
 const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
 
@@ -116,23 +121,28 @@ function failureText(reason: unknown): string {
 }
 
 // What is on its way belongs to what it was written in, also once the box is gone.
-async function submit(): Promise<void> {
+async function submit(): Promise<SupportChatSubmitted> {
   const own = writing.value;
+  if (!sendable.value || own.sending) return { sent: false, why: '' };
   own.sending = true;
   refusal.value = null;
   failure.value = '';
   try {
-    if ((await props.send(await draft(own))) === false) return;
+    if ((await props.send(await draft(own))) === false) return { sent: false, why: '' };
     Object.assign(own, { text: '', files: [] });
     emit('sent');
     // On a touch screen the keyboard closed on sending, and the cursor back in the box would bring it up over the thread.
     if (!touchScreen()) void composer.value?.focus();
+    return { sent: true, why: '' };
   } catch (reason) {
     failure.value = failureText(reason);
+    return { sent: false, why: failure.value };
   } finally {
     own.sending = false;
   }
 }
+
+defineExpose({ submit });
 </script>
 
 <template>
@@ -151,6 +161,38 @@ async function submit(): Promise<void> {
     @send="submit"
     @files="attach"
   >
+    <template
+      v-if="assistant"
+      #tools
+    >
+      <ion-button
+        fill="clear"
+        size="small"
+        color="medium"
+        class="support-chat-composer__assistant"
+        data-testid="support-chat-assistant"
+        :disabled="writing.sending"
+        :aria-label="t('supportChat.assistant')"
+        :title="t('supportChat.assistant')"
+        @click="emit('assist')"
+      >
+        <HubIcon
+          slot="icon-only"
+          name="ion:sparkles-outline"
+        />
+      </ion-button>
+    </template>
+    <template
+      v-if="assistant"
+      #over
+    >
+      <AssistantChanged
+        class="support-chat-composer__changed"
+        testid="support-chat"
+        :text="writing.text"
+        :changed="writing.sending ? null : assistant.changed"
+      />
+    </template>
     <template #above>
       <slot name="fields" />
       <InlineFeedback
@@ -215,6 +257,13 @@ async function submit(): Promise<void> {
           </button>
         </li>
       </ul>
+      <AssistantDraftLine
+        v-if="assistant?.marked"
+        class="support-chat-composer__draft"
+        testid="support-chat"
+        :disabled="writing.sending"
+        @undo="emit('undoAssistant')"
+      />
     </template>
   </MessageComposer>
 </template>
@@ -227,10 +276,28 @@ async function submit(): Promise<void> {
 }
 /* Written one-handed, at a counter: every button takes a finger. */
 .support-chat-composer :deep(.message-composer__attach),
+.support-chat-composer__assistant,
 .support-chat-composer :deep(.message-composer__send) {
   width: 44px;
   min-height: 44px;
   font-size: 1.4rem;
+}
+.support-chat-composer__assistant {
+  flex: none;
+  margin: 0;
+  --padding-start: 6px;
+  --padding-end: 6px;
+}
+.support-chat-composer__draft {
+  border-radius: var(--ep-radius-sm, 10px);
+}
+/* Over the box, in its type and its room (MessageComposer's). */
+.support-chat-composer__changed {
+  inset: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ion-color-light, #f4f5f8);
 }
 .support-chat-composer__files {
   display: grid;

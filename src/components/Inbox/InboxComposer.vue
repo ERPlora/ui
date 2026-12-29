@@ -6,6 +6,8 @@ import { useI18n } from 'vue-i18n';
 import HubIcon from '../../shell/HubIcon.vue';
 import { vNativeAria } from '../../shell/native-aria';
 import InlineFeedback from '../InlineFeedback/InlineFeedback.vue';
+import AssistantChanged from './AssistantChanged.vue';
+import AssistantDraftLine from './AssistantDraftLine.vue';
 import InboxComposerBar from './InboxComposerBar.vue';
 import InboxComposerFoot from './InboxComposerFoot.vue';
 import InboxComposerMode from './InboxComposerMode.vue';
@@ -109,12 +111,6 @@ const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 const part = (name: string) => (props.testid ? `${props.testid}-${name}` : undefined);
 const active = computed(() => props.modes.find((each) => each.value === mode.value) ?? props.modes[0]);
 const locked = computed(() => props.disabled || props.sending);
-const marked = computed(() => {
-  const range = props.changed;
-  if (!range || locked.value || range.end > text.value.length || range.start >= range.end) return null;
-  const all = text.value;
-  return { before: all.slice(0, range.start), part: all.slice(range.start, range.end), after: all.slice(range.end) };
-});
 const sendable = computed(() => !locked.value && (props.canSend ?? text.value.trim() !== ''));
 const quoteOpen = ref(false);
 const quoteLabel = computed(() => t(quoteOpen.value ? 'inbox.composer.hideQuote' : 'inbox.composer.showQuote'));
@@ -216,33 +212,20 @@ function onKeydown(event: KeyboardEvent): void {
           @ion-input="text = String($event.detail.value ?? '')"
           @keydown="onKeydown"
         />
-        <div
-          v-if="marked"
-          :key="`${changed?.start}-${changed?.end}-${text.length}`"
+        <AssistantChanged
           class="inbox-composer__changed"
-          aria-hidden="true"
-          :data-testid="part('changed')"
-        >
-          <span>{{ marked.before }}</span><mark>{{ marked.part }}</mark><span>{{ marked.after }}</span>
-        </div>
+          :text="text"
+          :changed="locked ? null : changed"
+          :testid="testid"
+        />
       </div>
-      <div
+      <AssistantDraftLine
         v-if="assistantDraft"
         class="inbox-composer__assistant"
-        :data-testid="part('assistant-draft')"
-      >
-        <HubIcon name="ion:sparkles-outline" />
-        <span class="inbox-composer__grow">{{ t('inbox.composer.assistantDraft') }}</span>
-        <ion-button
-          fill="clear"
-          size="small"
-          :disabled="locked"
-          :data-testid="part('undo-assistant')"
-          @click="emit('undo-assistant')"
-        >
-          {{ t('inbox.composer.undo') }}
-        </ion-button>
-      </div>
+        :disabled="locked"
+        :testid="testid"
+        @undo="emit('undo-assistant')"
+      />
       <div
         v-if="$slots.quote"
         class="inbox-composer__quote"
@@ -375,30 +358,10 @@ function onKeydown(event: KeyboardEvent): void {
 /* What the assistant just changed, painted over the text in the type Ionic gives its textarea (its font, and its line
    height, which is the browser's own), above the textarea, and fading away to leave the text. */
 .inbox-composer__changed {
-  position: absolute;
-  z-index: 3;
   inset: 4px 10px auto 14px;
   padding-top: 10px;
   background: var(--ion-card-background);
-  color: var(--ion-text-color);
-  font-family: var(--ion-font-family, inherit);
   font-size: 0.9375rem;
-  line-height: normal;
-  white-space: pre-wrap;
-  word-break: break-word;
-  pointer-events: none;
-  animation: inbox-composer-changed 0.6s ease 4s forwards;
-}
-.inbox-composer__changed mark {
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ion-color-warning) 38%, transparent);
-  color: inherit;
-}
-@keyframes inbox-composer-changed {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
 }
 .inbox-composer__text ion-textarea {
   --padding-start: 0;
@@ -409,25 +372,10 @@ function onKeydown(event: KeyboardEvent): void {
 .inbox-composer__text ion-textarea[readonly] {
   opacity: 0.78;
 }
-.inbox-composer__assistant {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 4px 6px 4px 14px;
-  background: var(--ep-primary-tint);
-  color: var(--ep-primary-text);
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-.inbox-composer__grow {
-  flex: 1;
-}
 .inbox-composer__quote {
   padding: 0 8px 4px;
 }
-.inbox-composer__quote ion-button,
-.inbox-composer__assistant ion-button {
+.inbox-composer__quote ion-button {
   min-height: var(--ep-touch-min);
   margin: 0;
 }

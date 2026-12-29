@@ -15,10 +15,12 @@ import SupportChatComposer from './SupportChatComposer.vue';
 import SupportChatMessage from './SupportChatMessage.vue';
 import { dayLabel, threadDays } from './thread';
 import type {
+  SupportChatAssistant,
   SupportChatAttachment,
   SupportChatMessage as Message,
   SupportChatSend,
   SupportChatSide,
+  SupportChatSubmitted,
   SupportChatWriting,
 } from './types';
 import { useThreadScroll } from './useThreadScroll';
@@ -61,6 +63,8 @@ const props = withDefaults(
     /** What is written in the box and not sent, when the page keeps it so it outlives the box (one per conversation,
      *  given back when that conversation opens again); without it, the box keeps its own. */
     writing?: SupportChatWriting;
+    /** The assistant writes in the box too: its button beside «Attach», and its mark on what it wrote. */
+    assistant?: SupportChatAssistant;
   }>(),
   {
     loading: false,
@@ -76,6 +80,7 @@ const props = withDefaults(
     canSend: true,
     timeZone: undefined,
     writing: undefined,
+    assistant: undefined,
   },
 );
 
@@ -85,12 +90,17 @@ const emit = defineEmits<{
   /** A picture or a file is pressed. A browser opens or downloads its link by itself; the installed app does neither, so
    *  there the page stops the click and saves the file. */
   openAttachment: [attachment: SupportChatAttachment, event: MouseEvent];
+  /** «Write with the assistant» is pressed. */
+  assist: [];
+  /** «Undo» of what the assistant wrote. */
+  undoAssistant: [];
 }>();
 
 const { t, locale } = useI18n({ useScope: 'local', messages: { en, es } });
 
 const log = useTemplateRef<HTMLElement>('log');
 const thread = useTemplateRef<HTMLElement>('thread');
+const composer = useTemplateRef<InstanceType<typeof SupportChatComposer>>('composer');
 const { stick } = useThreadScroll(log, thread, () => props.messages.map((message) => message.id));
 
 const days = computed(() => {
@@ -98,6 +108,11 @@ const days = computed(() => {
   const words = { locale: locale.value, today: t('supportChat.today'), yesterday: t('supportChat.yesterday'), timeZone: props.timeZone };
   return threadDays(props.messages, props.timeZone).map((day) => ({ ...day, label: dayLabel(day.date, now, words) }));
 });
+
+/** Sends what the box holds as its button does, for a page that asks for it. */
+const submit = (): Promise<SupportChatSubmitted> => composer.value?.submit() ?? Promise.resolve({ sent: false, why: '' });
+
+defineExpose({ submit });
 </script>
 
 <template>
@@ -196,11 +211,15 @@ const days = computed(() => {
       </div>
     </div>
     <SupportChatComposer
+      ref="composer"
       :send="send"
       :can-send="canSend"
       :support-email="supportEmail"
       :writing="writing"
+      :assistant="assistant"
       @sent="stick"
+      @assist="emit('assist')"
+      @undo-assistant="emit('undoAssistant')"
     >
       <template #fields>
         <slot name="fields" />

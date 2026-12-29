@@ -15,6 +15,7 @@
     "customer": "Cliente",
     "placeholder": "Escribe un mensaje…",
     "attach": "Adjuntar archivos",
+    "assistant": "Redactar con el asistente",
     "remove": "Quitar {name}",
     "send": "Enviar",
     "sending": "Enviando…",
