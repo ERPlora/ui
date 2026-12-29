@@ -44,6 +44,33 @@ describe('the frames of a round, written into its turn', () => {
     expect(round.spoke).toBe(true);
   });
 
+  it('a round whose `done` says its words are a working note (`note`) takes out its own paragraph alone: what earlier rounds said stays', () => {
+    const turn = aTurn('Vas a cerrar la sesión S-1.');
+    const round = newRound();
+    const read = frameReader(turn, round, vi.fn());
+    read({ type: 'text', text: note.slice(0, 20) });
+    read({ type: 'text', text: note.slice(20) });
+    expect(turn.bubble.text).toBe(`Vas a cerrar la sesión S-1.\n\n${note}`);
+    read(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('Vas a cerrar la sesión S-1.');
+  });
+
+  it('a round marked as a note that wrote nothing leaves the bubble as it was', () => {
+    const turn = aTurn('Vas a cerrar la sesión S-1.');
+    frameReader(turn, newRound(), vi.fn())(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('Vas a cerrar la sesión S-1.');
+  });
+
+  it('a working note of the first round leaves the bubble empty, and the next round starts it with no blank line', () => {
+    const turn = aTurn();
+    const first = frameReader(turn, newRound(), vi.fn());
+    first({ type: 'text', text: note });
+    first(done({ append: [asked(LIST)], pending: [LIST], note: true }));
+    expect(turn.bubble.text).toBe('');
+    frameReader(turn, newRound(), vi.fn())({ type: 'text', text: 'Tienes 3.' });
+    expect(turn.bubble.text).toBe('Tienes 3.');
+  });
+
   it('with `lastMessageOnly`, a round that asks for no tool keeps its text, also one that failed half way', () => {
     for (const closing of [[], [{ type: 'error', code: 'assistant.provider_failed', retriable: true }]] as const) {
       const turn = { ...aTurn(), lastMessageOnly: true };
