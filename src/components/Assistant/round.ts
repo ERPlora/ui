@@ -65,8 +65,8 @@ function write(turn: Turn, round: Round, text: string): void {
 
 /** What a round wrote beside the tools it asks for is often a working note in the English of what it has just read.
  *  For a host whose answer is the model's last message alone (`lastMessageOnly`), it leaves the bubble when the round
- *  ends, and the conversation keeps it for the model. A host that tells which rounds wrote one (`note`: their tools run
- *  without the person) takes out that round's paragraph alone: what goes with a card stays. */
+ *  ends, and the conversation keeps it for the model. A host that tells which rounds wrote one (`note`) takes out that
+ *  round's paragraph alone: what earlier rounds said, like the summary before a dangerous card, stays. */
 function close(turn: Turn, round: Round, frame: DoneFrame): void {
   round.done = frame;
   if (!frame.pending.length) return;

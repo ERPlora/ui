@@ -23,7 +23,7 @@ describe('a host that marks a round’s words as a working note (`note` on its `
     expect(saved(storage)).not.toContain(NOTE);
   });
 
-  it('what it says beside a change that waits on its card is no note: it stays with the answer after the card', async () => {
+  it('a round the host does not mark keeps its words: the summary before a dangerous card stays with the answer after it', async () => {
     const summary = 'Vas a cerrar la sesión S-1: contado 250,00 €, 2 cuentas abiertas.';
     const { post } = hub(
       [{ type: 'text', text: NOTE }, done({ append: [asked(LIST)], pending: [LIST], note: true })],

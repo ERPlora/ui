@@ -44,7 +44,7 @@ export type TurnFrame =
   | { type: 'usage'; used: number; limit: number; resets_at: string | null; demo: boolean }
   | ({ type: 'error'; code: string; retriable?: boolean } & Record<string, unknown>)
   // `web`: whether the round brought pages of the web; `sources`: the web addresses the host's own tools consulted in it;
-  // `note`: what the round wrote is a working note beside tools that run without the person (reads), not the answer.
+  // `note`: what the round wrote beside its tools is a working note, not the answer (the host says which rounds).
   // A host that does not say leaves them out.
   | { type: 'done'; append: ChatMessage[]; pending: PendingCall[]; continuation: string | null; web?: boolean; sources?: string[]; note?: boolean };
 
