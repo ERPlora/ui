@@ -3,6 +3,8 @@
 // of its turn (`./turn`); a write stops on its card until `decide`.
 import { reactive } from 'vue';
 
+import type { LiveClient } from '../../sdk/live-client';
+import { browserTurns, threadFor } from './browserMode';
 import { assistantConfig } from './config';
 import {
   type Bubble,
@@ -87,7 +89,7 @@ function reset(s: Session, user: string): void {
   const { state } = s;
   abort(s);
   s.turn = null;
-  state.thread = emptyThread(user);
+  state.thread = threadFor(emptyThread(user), s.browser?.mode());
   state.busy = false;
   state.confirm = null;
   state.draft = '';
@@ -99,7 +101,7 @@ function forUser(s: Session, user: string): void {
   if (s.state.thread.user === user) return;
   const changed = s.state.thread.user !== '';
   reset(s, user);
-  s.state.thread = loadThread(s.storage, user, s.historyKey);
+  s.state.thread = threadFor(loadThread(s.storage, user, s.historyKey), s.browser?.mode());
   if (changed) setOpen(s, false);
 }
 
@@ -195,6 +197,7 @@ export function createAssistant(deps: AssistantDeps) {
     state,
     post: deps.post,
     approval: deps.approval,
+    browser: deps.browser,
     imageNames: deps.imageNames,
     lastMessageOnly: deps.lastMessageOnly,
     storage: deps.storage,
@@ -221,6 +224,8 @@ export function createAssistant(deps: AssistantDeps) {
     setScreenCheck(check: (path: string) => boolean) {
       s.screenExists = check;
     },
+    /** The page's client, which the turns of the browser mode call the API with. */
+    setClient: (client: LiveClient) => s.browser?.setClient(client),
   };
 }
 
@@ -254,7 +259,11 @@ function tabDeps(): AssistantDeps {
 
 /** The tab's assistant: the same for every component and every mount, posting as the host configured it. */
 export function useAssistant(): Assistant {
-  shared ??= createAssistant({ ...tabDeps(), openStorage: browserStorage('localStorage') });
+  if (!shared) {
+    const { browser } = assistantConfig();
+    const openStorage = browserStorage('localStorage');
+    shared = createAssistant({ ...tabDeps(), openStorage, browser: browser && browserTurns(browser, { storage: openStorage }) });
+  }
   return shared;
 }
 

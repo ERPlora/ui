@@ -50,6 +50,8 @@ export type PageToolSpec = Pick<AssistantPageTool, 'name' | 'description' | 'par
 /** What an open page offers, read when it is needed: it may change with the page. */
 export interface PageOffer {
   tools: () => readonly AssistantPageTool[];
+  /** They are the host's own, there whatever page is open. */
+  host?: true;
 }
 
 /** Each tool offered, by its name, with the page that offers it. */
@@ -71,9 +73,13 @@ export function withdrawPageTools(page: PageOffer): void {
   openPages.delete(page);
 }
 
-/** What the open pages offer now; of two tools with one name, the page opened last offers it. */
-export function offeredPageTools(): OfferedPageTools {
-  return new Map([...openPages].flatMap((page) => page.tools().map((tool) => [tool.name, { page, tool }] as const)));
+/** What the open pages offer now, after the host's `own` tools; of two with one name, the page opened last offers it, and
+ *  the host before any page. */
+export function offeredPageTools(own: readonly AssistantPageTool[] = []): OfferedPageTools {
+  const host: PageOffer = { tools: () => own, host: true };
+  // First for their place, which keeps the start of the list the same on every page; last to win over a page's name.
+  const offers = own.length ? [host, ...openPages, host] : [...openPages];
+  return new Map(offers.flatMap((page) => page.tools().map((tool) => [tool.name, { page, tool }] as const)));
 }
 
 export function pageToolSpecs(offered: OfferedPageTools): PageToolSpec[] {
@@ -88,6 +94,11 @@ export function pageNow(): PageNow | undefined {
 
 function notDone(outcome: PageAnswer['outcome'], error: { code: string; message: string; fields?: FieldErrors }): PageAnswer {
   return { outcome, content: JSON.stringify({ error }) };
+}
+
+/** A call of a tool that was not offered, which nobody else would answer. */
+export function notOffered(): PageAnswer {
+  return notDone('refused', { code: 'assistant.unknown_tool', message: 'There is no tool with this name: nothing was done.' });
 }
 
 function closed(): PageAnswer {
@@ -134,7 +145,7 @@ async function answerOf(tool: AssistantPageTool, args: Record<string, unknown>, 
 export async function runPageCall(page: PageOffer, call: PendingCall, round: PageRound): Promise<PageAnswer> {
   const { signal, ...rest } = round;
   if (signal.aborted) return stopped();
-  const tool = openPages.has(page) ? page.tools().find(({ name }) => name === call.name) : undefined;
+  const tool = page.host || openPages.has(page) ? page.tools().find(({ name }) => name === call.name) : undefined;
   if (!tool) return closed();
   const args = argumentsOf(call);
   if (!args) return notDone('error', { code: 'invalid_payload', message: 'The arguments are not a JSON object.' });

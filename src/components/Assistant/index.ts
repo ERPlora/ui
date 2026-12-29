@@ -10,19 +10,23 @@ export type { AssistantCard, AssistantField, CardFormat } from './card';
 export { assistantConfig, configureAssistant, spentNoteKeyOf, verbKeyOf } from './config';
 export type {
   AssistantApproval,
+  AssistantBrowser,
+  AssistantBrowserContext,
   AssistantConfig,
   AssistantReportInput,
   AssistantToolFile,
   AssistantUsage,
 } from './config';
-export type { Bubble, ChatMessage } from './history';
+export type { AssistantMode, Bubble, ChatMessage } from './history';
 export { assistantMessages } from './messages';
 export { pageReply } from './pageReply';
-export type { AssistantPageReceipt, AssistantReceiptLink, PageReplyParts } from './pageReply';
+export type { AssistantPageReceipt, AssistantReceiptLink, PageReplyParts, RanOperation } from './pageReply';
 export type { AssistantPageTool, PageCall } from './pageTools';
 export { createAssistant, forgetAssistant, installAssistant, useAssistant } from './state';
 export type { Assistant, AssistantDeps, AssistantState } from './state';
-export type { Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
+export type { BrowserTurnBody, Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
+export { useAssistantMode } from './useAssistantMode';
+export type { AssistantModeChoice } from './useAssistantMode';
 export { useAssistantPageContext } from './useAssistantPageContext';
 export type { AssistantPageContext } from './useAssistantPageContext';
 export { useAssistantPageTools } from './useAssistantPageTools';

@@ -26,6 +26,16 @@ describe('the thread of a tab', () => {
     expect(loadThread(storage, 'u1')).toEqual(thread());
   });
 
+  it('is of the server’s mode when it was kept without one, or with one nobody knows', () => {
+    const storage = memoryStorage();
+    for (const mode of [undefined, 'other']) {
+      storage.setItem(HISTORY_KEY, JSON.stringify({ ...thread(), mode }));
+      expect(loadThread(storage, 'u1')).toEqual(thread({ mode: 'server' }));
+    }
+    saveThread(storage, thread({ mode: 'browser' }));
+    expect(loadThread(storage, 'u1').mode).toBe('browser');
+  });
+
   it('is never another person’s: who comes in after a switch starts empty, and the old one is gone', () => {
     const storage = memoryStorage();
     saveThread(storage, thread());

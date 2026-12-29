@@ -37,6 +37,13 @@ export interface TurnBody {
   page_now?: PageNow;
 }
 
+/** A round of a turn in the browser mode: every call is done in the browser, so the server is owed none. */
+export interface BrowserTurnBody extends Pick<TurnBody, 'messages' | 'continuation' | 'page_now'> {
+  instructions: string;
+  index: string;
+  page_tools: PageToolSpec[];
+}
+
 export type TurnFrame =
   | { type: 'executed'; call_id: string; name: string; app: string; app_name?: string; screen?: string; kind: 'query' | 'command' | ''; outcome: 'ok' | 'error' | 'refused' | 'cancelled'; code: string; reason?: Reason; file?: HandedFile | null }
   | { type: 'confirm'; card: AssistantCard; call: PendingCall }
@@ -119,7 +126,7 @@ async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>, status
   }
 }
 
-export async function postTurn(body: TurnBody, options: PostOptions): Promise<void> {
+export async function postTurn(body: TurnBody | BrowserTurnBody, options: PostOptions): Promise<void> {
   const doc = options.doc ?? document;
   // The SDK's client cannot read a streamed answer, so the turn calls `fetch` itself, as described above.
   // eslint-disable-next-line no-restricted-globals -- see above

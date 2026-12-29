@@ -67,8 +67,13 @@ export interface Bubble {
   web?: boolean;
 }
 
+/** Who does what the model asks for: the host's server, or the browser with the host's tools (`./browserMode`). */
+export type AssistantMode = 'server' | 'browser';
+
 export interface Thread {
   user: string;
+  /** Fixed while the conversation lasts. */
+  mode: AssistantMode;
   conversation: ChatMessage[];
   bubbles: Bubble[];
   /** The panel was opened to set up the business: the checklist goes to the model. */
@@ -77,8 +82,8 @@ export interface Thread {
   read?: string[];
 }
 
-export function emptyThread(user: string): Thread {
-  return { user, conversation: [], bubbles: [], setup: false };
+export function emptyThread(user: string, mode: AssistantMode = 'server'): Thread {
+  return { user, mode, conversation: [], bubbles: [], setup: false };
 }
 
 function kept(part: ContentPart): ContentPart {
@@ -137,6 +142,7 @@ export function loadThread(storage: Storage | undefined, user: string, key = HIS
   }
   return {
     ...parsed,
+    mode: parsed.mode === 'browser' ? 'browser' : 'server',
     setup: Boolean(parsed.setup),
     bubbles: parsed.bubbles.map((bubble) => (bubble.done ? bubble : { ...bubble, done: true, error: bubble.error ?? 'assistant.cut' })),
   };

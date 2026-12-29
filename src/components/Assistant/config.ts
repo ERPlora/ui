@@ -4,6 +4,7 @@
 // Every optional field is a piece of the chat: without it, that piece is not there.
 import type { LiveClient } from '../../sdk/live-client';
 import type { ShellSession } from '../../shell/session';
+import type { AssistantPageTool } from './pageTools';
 
 /** The month's messages of the assistant: `limit` 0 is a plan without it; a demo counts none. */
 export interface AssistantUsage {
@@ -45,9 +46,28 @@ export interface AssistantToolFile {
   tooLargeKey: string;
 }
 
+/** What the model is told in the browser mode: how to work, the names of the operations it may call, and those operations. */
+export interface AssistantBrowserContext {
+  instructions: string;
+  index: string;
+  operations: { name: string; kind: 'query' | 'command'; risk: string | null }[];
+}
+
+/** The host's browser mode: the model's calls are done in the browser, by the host's tools and with the person's session. */
+export interface AssistantBrowser {
+  /** The route a turn of this mode is POSTed to (same origin). */
+  turnUrl: string;
+  /** Reads what the model is told, once for each message of the person. */
+  context: (client: LiveClient) => Promise<AssistantBrowserContext>;
+  /** The host's tools, read for each round and offered with those of the open pages. */
+  tools: (client: LiveClient) => readonly AssistantPageTool[];
+}
+
 export interface AssistantConfig {
   /** The route a turn is POSTed to (same origin). */
   turnUrl: string;
+  /** The second mode of the chat, which the person may choose; without it there is only the server's. */
+  browser?: AssistantBrowser;
   /** The files the host's tools take as they are, beside what erplora.com reads; none when not given. */
   toolFiles?: readonly AssistantToolFile[];
   /** Saves a file a read handed in the chat (a CSV export) where the host's screens save their downloads, also inside

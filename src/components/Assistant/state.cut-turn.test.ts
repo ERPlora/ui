@@ -24,6 +24,7 @@ describe('a turn cut after the model asked for tools', () => {
     const storage = memoryStorage();
     saveThread(storage, {
       user: 'u1',
+      mode: 'server',
       setup: false,
       conversation: [{ role: 'user', content: QUESTION }, asked(SALES, BOOKINGS, FIND)],
       bubbles: [

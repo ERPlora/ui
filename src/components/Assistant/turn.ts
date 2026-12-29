@@ -2,12 +2,13 @@
 // asks for go on by themselves. The bubble keeps whether its answer may quote pages of the web, for its report: a round
 // that wrote without saying leaves it unknown. An approval nobody gave is heard by the model as a «Cancel».
 import { ApiError } from '../../sdk/errors';
+import type { BrowserTurns } from './browserMode';
 import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
 import { type Executed, groundingNotices } from './grounding';
 import { type Bubble, saveThread, type Thread } from './history';
-import { type OfferedPageTools, offeredPageTools, type PageAnswer, type PageCall, type PageRound, runPageCall, stopped } from './pageTools';
-import { bodyOf, cancelOf, frameReader, markWeb, newRound, type Round, settle, type Turn } from './round';
+import { notOffered, type OfferedPageTools, offeredPageTools, type PageAnswer, type PageCall, type PageOffer, type PageRound, runPageCall, stopped } from './pageTools';
+import { bodyOf, cancelOf, frameReader, markWeb, messagesOf, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
 
 /** What a turn writes of the assistant's state. */
@@ -26,6 +27,8 @@ export interface TurnDeps {
   post: (body: TurnBody, options: TurnOptions) => Promise<void>;
   /** The host's approval of a request (the Hub's manager approval); none: each request runs as it is. */
   approval?: AssistantApproval;
+  /** How the turns of the browser mode go out; none: every conversation is of the server's. */
+  browser?: BrowserTurns;
   storage?: Storage;
   /** Where in `storage` the thread is kept: the tab's chat by default, a page with a conversation of its own its key. */
   historyKey?: string;
@@ -129,6 +132,8 @@ function afterRound(s: TurnContext, current: Turn, said: Round): Next {
 interface OnPages {
   offered: OfferedPageTools;
   signal: AbortSignal;
+  /** Nobody else does the calls of the round: the browser mode, whose server does none. */
+  alone: boolean;
   /** The person cancelled all the calls that were left. */
   cancelled: boolean;
 }
@@ -160,6 +165,13 @@ function confirmFor(s: TurnContext, current: Turn, { call, on }: { call: Pending
   };
 }
 
+/** A call with its answer and the page that gave it; none, a call nobody did. */
+interface Answered {
+  call: PendingCall;
+  answer: PageAnswer;
+  page?: PageOffer;
+}
+
 /** What a page's call takes from its round and its conversation. */
 function roundFor(s: TurnContext, current: Turn, asked: { call: PendingCall; on: OnPages }): PageRound {
   const { conversation, read = [] } = s.state.thread;
@@ -173,23 +185,34 @@ function roundFor(s: TurnContext, current: Turn, asked: { call: PendingCall; on:
   };
 }
 
-/** What ran of a call its page answered: the operation of the host its tool ran, or the tool itself. */
-function executedOf(call: PendingCall, { outcome, ran }: PageAnswer): Executed {
-  if (!ran) return { name: call.name, kind: 'page', outcome };
+/** What ran of a call: the operation of the host its tool ran, or the tool itself, which only on a page may have changed
+ *  something. */
+function executedOf({ call, answer: { outcome, ran }, page }: Answered): Executed {
+  if (!ran) return { name: call.name, kind: page && !page.host ? 'page' : '', outcome };
   const { operation, ...rest } = ran;
   return { name: operation, ...rest };
 }
 
 /** Leaves what a call answered: in the conversation for the model, under the answer for the person. */
-function answered(s: TurnContext, current: Turn, { call, answer }: { call: PendingCall; answer: PageAnswer }): void {
+function leave(s: TurnContext, current: Turn, done: Answered): void {
   const { thread } = s.state;
+  const { call, answer } = done;
   const { content, ran } = answer;
   current.pending = current.pending.filter((other) => other !== call);
-  current.executed.push(executedOf(call, answer));
+  current.executed.push(executedOf(done));
   current.results.push(content);
   thread.conversation.push({ role: 'tool', tool_call_id: call.call_id, content });
   if (ran?.kind === 'query' && ran.outcome === 'ok') thread.read = [...new Set([...(thread.read ?? []), ran.operation])];
   showUnder(current.bubble, answer);
+}
+
+/** What `call` answers here: its page's, or why it was not done; none, it is the host's. */
+async function answerOf(s: TurnContext, current: Turn, asked: { call: PendingCall; on: OnPages }): Promise<PageAnswer | null> {
+  const { call, on } = asked;
+  if (on.cancelled) return stopped();
+  const page = on.offered.get(call.name)?.page;
+  if (page) return runPageCall(page, call, roundFor(s, current, asked));
+  return on.alone ? notOffered() : null;
 }
 
 /** Does on their pages, in the order asked, the calls of the tools they offered in this round: the model hears what each
@@ -197,17 +220,20 @@ function answered(s: TurnContext, current: Turn, { call, answer }: { call: Pendi
  *  them left unanswered. */
 async function onPages(s: TurnContext, current: Turn, on: OnPages): Promise<boolean> {
   for (const call of current.pending) {
-    const asked = on.offered.get(call.name);
-    if (!asked && !on.cancelled) continue;
-    const answer = asked && !on.cancelled ? await runPageCall(asked.page, call, roundFor(s, current, { call, on })) : stopped();
+    const answer = await answerOf(s, current, { call, on });
     if (s.turn !== current) return false;
     // A tool that ended leaves no card waiting for it.
     s.state.confirm = null;
     s.answer = null;
-    answered(s, current, { call, answer });
+    if (answer) leave(s, current, { call, answer, page: on.offered.get(call.name)?.page });
   }
   if (on.signal.aborted) finish(s, { stopped: true });
   return !on.signal.aborted;
+}
+
+/** The browser mode's way out, for a conversation of that mode. */
+function browserOf(s: TurnContext): BrowserTurns | undefined {
+  return s.state.thread.mode === 'browser' ? s.browser : undefined;
 }
 
 /** One request of the turn and its answer; a turn that another one replaced is left as it is. */
@@ -216,20 +242,22 @@ async function round(s: TurnContext, current: Turn, decision: Decision | undefin
   const { signal } = s.controller;
   const said = newRound();
   const onFrame = frameReader(current, said, (usage) => { s.state.usage = usage; });
-  const offered = offeredPageTools();
-  const body = bodyOf(current, { thread: s.state.thread, imageNames: s.imageNames, pageTools: offered }, decision);
+  const browser = browserOf(s);
+  const offered = browser ? browser.offered() : offeredPageTools();
+  const host = { thread: s.state.thread, imageNames: s.imageNames, pageTools: offered };
   try {
-    await send(s, body, { onFrame, signal });
+    if (browser) await browser.send({ turn: current, messages: messagesOf(host), offered }, { onFrame, signal });
+    else await send(s, bodyOf(current, host, decision), { onFrame, signal });
   } catch (error) {
     if (s.turn !== current) return null;
     markWeb(current, said);
-    return afterFailure(s, error, body.decision);
+    return afterFailure(s, error, decision);
   }
   if (s.turn !== current) return null;
   markWeb(current, said);
   if (said.done) settle(current, s.state.thread.conversation, said.done);
   const next = afterRound(s, current, said);
-  return next && (await onPages(s, current, { offered, signal, cancelled: false })) ? next : null;
+  return next && (await onPages(s, current, { offered, signal, alone: browser !== undefined, cancelled: false })) ? next : null;
 }
 
 /** Drives the turn it starts with; between two rounds Vue may run watchers that end it or hand the panel over. */
