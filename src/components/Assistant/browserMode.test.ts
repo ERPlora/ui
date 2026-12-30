@@ -267,6 +267,11 @@ describe("the tab's assistant with the browser mode", () => {
     expect([assistant.state.thread.mode, page.state.thread.mode]).toEqual(['browser', 'browser']);
   });
 
+  it('where it is the only one, the tab’s assistant is in it from the start, before it knows the person', () => {
+    configureAssistant({ turnUrl: '/api/assistant/turn', browser: { ...browserHost(), only: true } });
+    expect(useAssistant().state.thread.mode).toBe('browser');
+  });
+
   it('a conversation of the server’s mode kept in the tab is not resumed where the browser’s is the only one', () => {
     const kept: Thread = { ...emptyThread('u1'), conversation: [{ role: 'user', content: 'hola' }] };
     sessionStorage.setItem(HISTORY_KEY, JSON.stringify(kept));

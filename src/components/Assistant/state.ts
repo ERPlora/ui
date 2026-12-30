@@ -186,7 +186,7 @@ function openForSetup(s: Session): void {
 export function createAssistant(deps: AssistantDeps) {
   const state = reactive<AssistantState>({
     open: readOpen(deps.openStorage),
-    thread: emptyThread(''),
+    thread: threadFor(emptyThread(''), deps.browser?.mode(), deps.browser?.only),
     busy: false,
     confirm: null,
     usage: null,
