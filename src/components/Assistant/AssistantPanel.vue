@@ -24,6 +24,7 @@ import AssistantMessage from './AssistantMessage.vue';
 import AssistantPageContext from './AssistantPageContext.vue';
 import AssistantPageReceipt from './AssistantPageReceipt.vue';
 import AssistantReport from './AssistantReport.vue';
+import { useWindowsBesidePanel } from './besideWindows';
 import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
@@ -98,6 +99,7 @@ wideQuery?.addEventListener?.('change', onWide);
 
 const docked = computed(() => shown.value && wide.value);
 watch(docked, (on) => document.documentElement.classList.toggle(DOCKED_CLASS, on), { immediate: true });
+useWindowsBesidePanel(docked);
 
 const offline = ref(globalThis.navigator?.onLine === false);
 const onConnection = () => {
@@ -541,6 +543,10 @@ onBeforeUnmount(() => {
   --assistant-width: clamp(360px, 30vw, 420px);
 }
 html.assistant-docked ion-app > ion-split-pane {
+  right: var(--assistant-width);
+}
+/* And so does a window of the page opened beside it (besideWindows.ts). */
+ion-modal.ep-beside-assistant {
   right: var(--assistant-width);
 }
 </style>
