@@ -5,7 +5,9 @@ import { defineComponent, h, nextTick, type Ref, ref } from 'vue';
 import { provideSession, type SessionMe } from '../../shell/session';
 import { pageConfig } from './__tests__/assistant-state';
 import { EMPLOYEE, OWNER } from './__tests__/mount-assistant';
-import { configureAssistant } from './config';
+import type { LiveClient } from '../../sdk/live-client';
+import { LIVE_CLIENT_KEY } from '../../sdk/live-client';
+import { type AssistantBrowser, configureAssistant } from './config';
 import { HISTORY_KEY } from './history';
 import { type Assistant, forgetAssistant, installAssistant, useAssistant } from './state';
 import { usePageAssistant } from './usePageAssistant';
@@ -24,8 +26,8 @@ function answer(text: string): Response {
   });
 }
 
-/** The assistant of a page of `scope`, mounted for the person of `me`. */
-function mountPage(scope: string, me: Ref<SessionMe> = ref(OWNER)): Assistant {
+/** The assistant of a page of `scope`, mounted for the person of `me`, with the page's `client` when one is given. */
+function mountPage(scope: string, me: Ref<SessionMe> = ref(OWNER), client?: LiveClient): Assistant {
   let assistant: Assistant | undefined;
   mount(
     defineComponent({
@@ -34,7 +36,7 @@ function mountPage(scope: string, me: Ref<SessionMe> = ref(OWNER)): Assistant {
         return () => h('div');
       },
     }),
-    { global: { plugins: [{ install: (app) => void provideSession(me, ref('live'), { app }) }] } },
+    { global: { plugins: [{ install: (app) => void provideSession(me, ref('live'), { app }) }], provide: client ? { [LIVE_CLIENT_KEY as symbol]: client } : {} } },
   );
   return assistant!;
 }
@@ -114,5 +116,24 @@ describe('usePageAssistant: a page with a conversation of its own', () => {
     expect(first.state.thread.user).toBe('');
     expect(keptThreads()).toEqual([]);
     expect(sessionStorage.getItem('erplora.device')).toBe('d1');
+  });
+
+  it('where the browser’s mode is the only one, it asks through that mode, with the page’s client', async () => {
+    const client = {} as LiveClient;
+    const context = vi.fn<AssistantBrowser['context']>(async () => ({ instructions: 'Hi.', index: '', operations: [] }));
+    configureAssistant({ turnUrl: '/api/assistant/turn', browser: { turnUrl: '/api/assistant/browser/turn', context, tools: () => [], only: true } });
+    const page = mountPage(FIRST, ref(OWNER), client);
+    await page.ask('¿Cuánto vendí?');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/assistant/browser/turn']);
+    expect(context).toHaveBeenCalledWith(client);
+    expect(texts(page)).toEqual(['¿Cuánto vendí?', 'Vendiste 120 €.']);
+  });
+
+  it('a host with the browser’s mode beside the server’s keeps a page’s conversation with the server', async () => {
+    const context = vi.fn<AssistantBrowser['context']>();
+    configureAssistant({ turnUrl: '/api/assistant/turn', browser: { turnUrl: '/api/assistant/browser/turn', context, tools: () => [] } });
+    await mountPage(FIRST).ask('¿Cuánto vendí?');
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/api/assistant/turn']);
+    expect(context).not.toHaveBeenCalled();
   });
 });

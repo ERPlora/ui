@@ -61,12 +61,16 @@ export interface AssistantBrowser {
   context: (client: LiveClient) => Promise<AssistantBrowserContext>;
   /** The host's tools, read for each round and offered with those of the open pages. */
   tools: (client: LiveClient) => readonly AssistantPageTool[];
+  /** Whether it is the chat's only mode: the host has no server's, and every conversation, the panel's and each page's,
+   *  goes through this one. */
+  only?: boolean;
 }
 
 export interface AssistantConfig {
   /** The route a turn is POSTed to (same origin). */
   turnUrl: string;
-  /** The second mode of the chat, which the person may choose; without it there is only the server's. */
+  /** The second mode of the chat, which the person may choose (or the only one, with its `only`); without it there is only
+   *  the server's. */
   browser?: AssistantBrowser;
   /** The files the host's tools take as they are, beside what erplora.com reads; none when not given. */
   toolFiles?: readonly AssistantToolFile[];
