@@ -13,6 +13,14 @@ export type ContentPart =
   | { type: 'image_url'; image_url: { url: string }; filename?: string }
   | { type: 'input_file'; filename: string; mime_type: string; data: string };
 
+/** A file the person attaches to a question. */
+export interface Attachment {
+  name: string;
+  mime: string;
+  /** Base64, without the `data:` prefix. */
+  data: string;
+}
+
 export interface ToolCall {
   id: string;
   type: 'function';
@@ -90,6 +98,17 @@ function kept(part: ContentPart): ContentPart {
   if (part.type === 'input_file') return { type: 'text', text: `[Attached: ${part.filename}]` };
   if (part.type === 'image_url') return { type: 'text', text: `[Attached: ${part.filename ?? 'image'}]` };
   return part;
+}
+
+/** The files of `conversation` that still have their content, in the order they were attached: those kept by name
+ *  before a reload are not among them. */
+export function attachedFiles(conversation: ChatMessage[]): Attachment[] {
+  return conversation.flatMap(({ content }) => (Array.isArray(content) ? content : [])).flatMap((part): Attachment[] => {
+    if (part.type === 'input_file') return [{ name: part.filename, mime: part.mime_type, data: part.data }];
+    if (part.type !== 'image_url') return [];
+    const [, mime, data] = /^data:([^;]+);base64,(.*)$/.exec(part.image_url.url) ?? [];
+    return mime ? [{ name: part.filename ?? 'image', mime, data }] : [];
+  });
 }
 
 /** The thread as it is kept: attachments by name. */

@@ -4,6 +4,7 @@
 import { ApiError, type FieldErrors } from '../../sdk/errors';
 import type { AssistantCard } from './card';
 import type { Executed } from './grounding';
+import type { Attachment } from './history';
 import { type PageReplyOf, replyOf } from './pageReply';
 import type { Decision, PendingCall } from './stream';
 
@@ -37,6 +38,8 @@ export interface PageCall {
   read: readonly string[];
   /** Whether the person attached a file in this conversation. */
   attached: boolean;
+  /** The files attached in this conversation that the tab still holds whole (`attachedFiles`). */
+  files: readonly Attachment[];
 }
 
 /** What a page's call takes from its round: its «Stop», and all of `PageCall` but its id. */
