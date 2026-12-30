@@ -136,6 +136,21 @@ describe('AssistantPanel', () => {
     expect(document.documentElement.classList.contains('assistant-docked')).toBe(false);
   });
 
+  it('a window of the page opened beside the docked panel leaves it its width and lets the focus reach it', async () => {
+    const m = await panel();
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = /<style>([\s\S]*?)<\/style>/.exec(panelSource)?.[1] ?? '';
+    const form = document.body.appendChild(document.createElement('ion-modal'));
+    form.dispatchEvent(new CustomEvent('ionModalWillPresent', { bubbles: true }));
+    expect(form.classList.contains('ion-disable-focus-trap')).toBe(true);
+    const rules = [...(style.sheet?.cssRules ?? [])] as CSSStyleRule[];
+    expect(rules.filter((rule) => form.matches(rule.selectorText)).map((rule) => rule.style.right)).toEqual(['var(--assistant-width)']);
+    m.wrapper.unmount();
+    expect(form.classList.contains('ion-disable-focus-trap')).toBe(false);
+    form.remove();
+    style.remove();
+  });
+
   it('on a phone, over the screen with a veil that closes it', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     const m = await panel();
