@@ -14,6 +14,7 @@ export const MODE_KEY = 'erplora.assistant.mode';
 
 /** The mode a new conversation takes: the one chosen on this device, of those the host has. */
 export function chosenMode(browser: AssistantBrowser | undefined, storage: Storage | undefined): AssistantMode {
+  if (browser?.only) return 'browser';
   try {
     return browser && storage?.getItem(MODE_KEY) === 'browser' ? 'browser' : 'server';
   } catch {
@@ -29,11 +30,13 @@ export function keepMode(mode: AssistantMode, storage: Storage | undefined): voi
   }
 }
 
-/** `thread` with its mode: `chosen` while nothing was said in it, its own from then on. Without `chosen` the host has no
- *  browser mode, and a conversation of that mode, whose calls its server does not know, starts again empty. */
-export function threadFor(thread: Thread, chosen: AssistantMode | undefined): Thread {
+/** `thread` with its mode: `chosen` while nothing was said in it, its own from then on. A conversation of a mode the host
+ *  does not have starts again empty, in `chosen`: one of the browser's without `chosen` (whose calls the server does not
+ *  know), and one of the server's where the browser's is the `only` one. */
+export function threadFor(thread: Thread, chosen: AssistantMode | undefined, only = false): Thread {
   if (thread.conversation.length === 0) return { ...thread, mode: chosen ?? 'server' };
-  return thread.mode === 'browser' && !chosen ? emptyThread(thread.user) : thread;
+  const gone = thread.mode === 'browser' ? !chosen : only;
+  return gone ? emptyThread(thread.user, chosen) : thread;
 }
 
 /** What a round sends: its turn, the conversation and the tools it offers. */
@@ -47,6 +50,8 @@ export interface BrowserRound {
 export interface BrowserTurns {
   /** The mode a new conversation takes. */
   mode: () => AssistantMode;
+  /** Whether it is the only mode (`AssistantBrowser.only`). */
+  only: boolean;
   /** The client of the page, which the host's context and tools call the API with. */
   setClient: (client: LiveClient) => void;
   /** The host's tools and those of the open pages. */
@@ -86,6 +91,7 @@ export function browserTurns(browser: AssistantBrowser, deps: BrowserTurnsDeps):
 
   return {
     mode: () => chosenMode(browser, deps.storage),
+    only: browser.only === true,
     setClient: (given) => {
       client = given;
     },

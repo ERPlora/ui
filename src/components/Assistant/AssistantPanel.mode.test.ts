@@ -60,6 +60,16 @@ describe('AssistantPanel: the mode of the assistant', () => {
     expect(titleIcon(m)).toBe('lucide:bot');
   });
 
+  it('where the browser’s mode is the only one, the icon of its title is the assistant’s sparkles, not the robot', async () => {
+    const only: AssistantBrowser = { ...BROWSER, only: true };
+    const alone = assistantWith(post, memoryStorage(), memoryStorage(), { browser: browserTurns(only, { storage: localStorage, post }) });
+    installAssistant(alone);
+    alone.setOpen(true);
+    const m = await panel({ open: false, config: { browser: only } });
+    await flush();
+    expect([alone.state.thread.mode, titleIcon(m)]).toEqual(['browser', 'ion:sparkles-outline']);
+  });
+
   it("hands the page's client to the assistant, for the turns of the browser mode", async () => {
     keepMode('browser', localStorage);
     const m = await panelWithModes();

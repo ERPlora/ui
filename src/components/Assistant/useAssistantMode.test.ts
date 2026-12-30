@@ -67,4 +67,17 @@ describe('the choice of the mode (`useAssistantMode`)', () => {
     choice.choose('server');
     expect([assistant.state.thread.bubbles.length, localStorage.getItem(MODE_KEY)]).toEqual([2, 'server']);
   });
+
+  it('where the browser’s is the only one (`only`), there is nothing to choose: its conversation stays', async () => {
+    const { assistant, choice } = await mounted({ ...BROWSER, only: true });
+    await assistant.ask('Hola');
+    choice.choose('server');
+    expect([choice.available, choice.only, choice.mode.value, assistant.state.thread.bubbles.length]).toEqual([true, true, 'browser', 2]);
+    expect(localStorage.getItem(MODE_KEY)).toBeNull();
+  });
+
+  it('a host with both modes, or with the server’s alone, has a choice or none, never «only»', async () => {
+    const { choice } = await mounted();
+    expect(choice.only).toBe(false);
+  });
 });

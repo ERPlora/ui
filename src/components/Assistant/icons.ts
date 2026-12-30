@@ -18,3 +18,9 @@ export const MODE_ICONS: Readonly<Record<AssistantMode, string>> = Object.freeze
   server: 'ion:sparkles-outline',
   browser: 'lucide:bot',
 });
+
+/** The icon of the assistant in `mode`: the robot tells the browser's mode apart only beside the server's; when it is the
+ *  `only` one, it is just the assistant. */
+export function modeIcon(mode: AssistantMode, only: boolean): string {
+  return only ? MODE_ICONS.server : MODE_ICONS[mode];
+}

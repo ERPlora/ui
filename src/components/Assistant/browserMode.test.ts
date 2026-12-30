@@ -7,7 +7,7 @@ import { memoryStorage } from './__tests__/mount-assistant';
 import { asks, heard, openPage, PROPOSE, proposeTool, says } from './__tests__/page-tools';
 import { browserTurns, chosenMode, keepMode, MODE_KEY, threadFor } from './browserMode';
 import { type AssistantBrowser, configureAssistant } from './config';
-import { emptyThread, loadThread, type Thread } from './history';
+import { emptyThread, HISTORY_KEY, loadThread, type Thread } from './history';
 import { pageReply } from './pageReply';
 import type { AssistantPageTool } from './pageTools';
 import { forgetAssistant, installAssistant, pageAssistant, useAssistant } from './state';
@@ -62,6 +62,13 @@ describe('the mode chosen on this device', () => {
     expect(chosenMode(browserHost(), storage)).toBe('server');
   });
 
+  it('is the browser’s, whatever was kept, where the host has no other (`only`)', () => {
+    const storage = memoryStorage();
+    expect(chosenMode({ ...browserHost(), only: true }, storage)).toBe('browser');
+    keepMode('server', storage);
+    expect(chosenMode({ ...browserHost(), only: true }, storage)).toBe('browser');
+  });
+
   it('is the server when the storage refuses, without throwing', () => {
     const refuses = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } } as unknown as Storage;
     expect(() => keepMode('browser', refuses)).not.toThrow();
@@ -80,6 +87,12 @@ describe('the mode of a conversation', () => {
 
   it('one of the browser mode does not go on where the host no longer has it', () => {
     expect(threadFor(started('browser'), undefined)).toEqual(emptyThread('u1'));
+  });
+
+  it('one of the server’s mode does not go on where the browser’s is the only one: a new one starts in that', () => {
+    expect(threadFor(started('server'), 'browser', true)).toEqual(emptyThread('u1', 'browser'));
+    expect(threadFor(started('browser'), 'browser', true)).toEqual(started('browser'));
+    expect(threadFor(emptyThread('u1'), 'browser', true)).toEqual(emptyThread('u1', 'browser'));
   });
 });
 
@@ -237,6 +250,30 @@ describe("the tab's assistant with the browser mode", () => {
     page.forUser('u1');
     await page.ask('Hola');
     expect(urls()).toEqual(['/api/assistant/browser/turn', '/api/assistant/turn']);
+  });
+
+  it('where it is the only one (`only`), the panel and the conversation of a page post to it, whatever the device keeps', async () => {
+    localStorage.setItem(MODE_KEY, 'server');
+    configureAssistant({ turnUrl: '/api/assistant/turn', browser: { ...browserHost(), only: true } });
+    const assistant = useAssistant();
+    assistant.setClient(CLIENT);
+    assistant.forUser('u1');
+    await assistant.ask('Hola');
+    const page = pageAssistant('reports.notebook.1');
+    page.setClient(CLIENT);
+    page.forUser('u1');
+    await page.ask('Hola');
+    expect(urls()).toEqual(['/api/assistant/browser/turn', '/api/assistant/browser/turn']);
+    expect([assistant.state.thread.mode, page.state.thread.mode]).toEqual(['browser', 'browser']);
+  });
+
+  it('a conversation of the server’s mode kept in the tab is not resumed where the browser’s is the only one', () => {
+    const kept: Thread = { ...emptyThread('u1'), conversation: [{ role: 'user', content: 'hola' }] };
+    sessionStorage.setItem(HISTORY_KEY, JSON.stringify(kept));
+    configureAssistant({ turnUrl: '/api/assistant/turn', browser: { ...browserHost(), only: true } });
+    const assistant = useAssistant();
+    assistant.forUser('u1');
+    expect([assistant.state.thread.mode, assistant.state.thread.conversation]).toEqual(['browser', []]);
   });
 
   it('a host that does not configure it stays as it was, whatever the device keeps', async () => {

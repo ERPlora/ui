@@ -27,7 +27,7 @@ import AssistantReport from './AssistantReport.vue';
 import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
-import { MODE_ICONS } from './icons';
+import { modeIcon } from './icons';
 import { useAssistant } from './state';
 import { openPageContext } from './useAssistantPageContext';
 
@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
         <h2 class="assistant-title">
           <HubIcon
             class="assistant-title-icon"
-            :name="MODE_ICONS[state.thread.mode]"
+            :name="modeIcon(state.thread.mode, config.browser?.only === true)"
           />
           {{ t('assistant.title') }}
         </h2>

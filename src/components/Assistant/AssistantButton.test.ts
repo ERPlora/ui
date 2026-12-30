@@ -103,7 +103,7 @@ async function bar(locale: 'en' | 'es' = 'es', host: { browser?: AssistantBrowse
     await flush();
   };
   const state = () => ({ open: assistant.state.open, mode: assistant.state.thread.mode, pressed: [server, robot].map((button) => pressed(button().element)) });
-  return { server, robot, press, state };
+  return { wrapper, server, robot, press, state };
 }
 
 describe('AssistantButton: one for each mode', () => {
@@ -148,6 +148,19 @@ describe('AssistantButton: one for each mode', () => {
     expect(assistant.state.thread.bubbles).toHaveLength(2);
     assistant.newConversation();
     expect(assistant.state.thread.mode).toBe('server');
+  });
+
+  it.each([
+    ['es', 'Asistente'],
+    ['en', 'Assistant'],
+  ] as const)('where the browser’s is the only mode, it is the one button, the assistant with its sparkles (%s)', async (locale, name) => {
+    const { wrapper, press } = await bar(locale, { browser: { ...BROWSER, only: true } });
+    const buttons = wrapper.findAll('ion-button');
+    expect(buttons.map((button) => button.attributes('data-testid'))).toEqual(['assistant-button']);
+    const [only] = buttons;
+    expect([accessibleName(only.element), only.attributes('title'), only.text(), only.getComponent(HubIcon).props('name')]).toEqual([name, name, '', 'ion:sparkles-outline']);
+    await press(() => wrapper.find('[data-testid="assistant-button"]'));
+    expect([assistant.state.open, assistant.state.thread.mode]).toEqual([true, 'browser']);
   });
 
   it('a host without the browser mode: that button is not there, and the other one opens and closes as always', async () => {

@@ -89,7 +89,7 @@ function reset(s: Session, user: string): void {
   const { state } = s;
   abort(s);
   s.turn = null;
-  state.thread = threadFor(emptyThread(user), s.browser?.mode());
+  state.thread = threadFor(emptyThread(user), s.browser?.mode(), s.browser?.only);
   state.busy = false;
   state.confirm = null;
   state.draft = '';
@@ -101,7 +101,7 @@ function forUser(s: Session, user: string): void {
   if (s.state.thread.user === user) return;
   const changed = s.state.thread.user !== '';
   reset(s, user);
-  s.state.thread = threadFor(loadThread(s.storage, user, s.historyKey), s.browser?.mode());
+  s.state.thread = threadFor(loadThread(s.storage, user, s.historyKey), s.browser?.mode(), s.browser?.only);
   if (changed) setOpen(s, false);
 }
 
@@ -268,11 +268,14 @@ export function useAssistant(): Assistant {
 }
 
 /** The assistant of the page named `scope` (a report's notebook): it posts as the tab's, but its conversation is its
- *  own, kept in the tab under its own key, and it never opens the panel. The same for every mount of that page. */
+ *  own, kept in the tab under its own key, and it never opens the panel. The same for every mount of that page. It goes
+ *  through the browser mode only where that is the only one. */
 export function pageAssistant(scope: string): Assistant {
   let assistant = pages.get(scope);
   if (!assistant) {
-    assistant = createAssistant({ ...tabDeps(), historyKey: `${HISTORY_KEY}.${scope}` });
+    const { browser } = assistantConfig();
+    const only = browser?.only ? browserTurns(browser, { storage: undefined }) : undefined;
+    assistant = createAssistant({ ...tabDeps(), historyKey: `${HISTORY_KEY}.${scope}`, browser: only });
     pages.set(scope, assistant);
   }
   return assistant;
