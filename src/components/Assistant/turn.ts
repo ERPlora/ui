@@ -6,7 +6,7 @@ import type { BrowserTurns } from './browserMode';
 import type { AssistantCard } from './card';
 import type { AssistantApproval, AssistantUsage } from './config';
 import { type Executed, groundingNotices } from './grounding';
-import { type Bubble, saveThread, type Thread } from './history';
+import { attachedFiles, type Bubble, saveThread, type Thread } from './history';
 import { notOffered, type OfferedPageTools, offeredPageTools, type PageAnswer, type PageCall, type PageOffer, type PageRound, runPageCall, stopped } from './pageTools';
 import { bodyOf, cancelOf, frameReader, markWeb, messagesOf, newRound, type Round, settle, type Turn } from './round';
 import type { Decision, PendingCall, TurnBody, TurnOptions } from './stream';
@@ -182,6 +182,7 @@ function roundFor(s: TurnContext, current: Turn, asked: { call: PendingCall; on:
     read: [...read],
     // A message is a list of parts only when it carries a file.
     attached: conversation.some(({ content }) => Array.isArray(content)),
+    files: attachedFiles(conversation),
   };
 }
 

@@ -128,6 +128,24 @@ describe('what a page tool knows of the conversation', () => {
     expect(seen).toEqual([false, true]);
   });
 
+  it('has the files the person attached, with their content, in the order they did', async () => {
+    const seen: PageCall['files'][] = [];
+    openPage(proposeTool((_args, _signal, call) => void seen.push(call.files)));
+    const assistant = assistantWith(hub(says('1'), says('2'), asks(PROPOSE), says('3')).post);
+    assistant.state.files.push({ name: 'carta.pdf', mime: 'application/pdf', data: 'JVBE' });
+    await assistant.ask('mira');
+    assistant.state.files.push({ name: 'foto.png', mime: 'image/png', data: 'iVBO' }, { name: 'notas.txt', mime: 'text/plain', data: 'SG9s' });
+    await assistant.ask('y esto');
+    await assistant.ask('guárdalos');
+    expect(seen).toEqual([
+      [
+        { name: 'carta.pdf', mime: 'application/pdf', data: 'JVBE' },
+        { name: 'foto.png', mime: 'image/png', data: 'iVBO' },
+        { name: 'notas.txt', mime: 'text/plain', data: 'SG9s' },
+      ],
+    ]);
+  });
+
   it('has the calls the host still owes left as they are', async () => {
     openPage(proposeTool());
     const { post, bodies } = hub([done({ append: [asked(PROPOSE, LIST)], pending: [PROPOSE, LIST] })], says('Hecho.'));

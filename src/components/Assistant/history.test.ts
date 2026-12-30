@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { memoryStorage } from './__tests__/mount-assistant';
-import { type ChatMessage, clearThread, clearThreads, emptyThread, HISTORY_KEY, loadThread, saveThread, type Thread, withoutUnansweredCalls } from './history';
+import {
+  attachedFiles,
+  type ChatMessage,
+  clearThread,
+  clearThreads,
+  emptyThread,
+  HISTORY_KEY,
+  loadThread,
+  saveThread,
+  type Thread,
+  withoutUnansweredCalls,
+} from './history';
 
 function thread(fields: Partial<Thread> = {}): Thread {
   return {
@@ -76,6 +87,11 @@ describe('the thread of a tab', () => {
       { type: 'text', text: '[Attached: foto.png]' },
     ]);
     expect(storage.getItem(HISTORY_KEY)).not.toContain('JVBERi0x');
+    expect(attachedFiles(withFile.conversation)).toEqual([
+      { name: 'carta.pdf', mime: 'application/pdf', data: 'JVBERi0x' },
+      { name: 'foto.png', mime: 'image/png', data: 'iVBOR' },
+    ]);
+    expect(attachedFiles(loadThread(storage, 'u1').conversation)).toEqual([]);
   });
 
   it('keeps a file the assistant handed by its name, never its content: the tab still has it until it reloads', () => {

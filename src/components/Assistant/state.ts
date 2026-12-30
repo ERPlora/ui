@@ -7,6 +7,7 @@ import type { LiveClient } from '../../sdk/live-client';
 import { browserTurns, threadFor } from './browserMode';
 import { assistantConfig } from './config';
 import {
+  type Attachment,
   type Bubble,
   clearThread,
   clearThreads,
@@ -22,13 +23,6 @@ import { type Decision, postTurn } from './stream';
 import { run, type TurnContext, type TurnDeps, type TurnState } from './turn';
 
 export const OPEN_KEY = 'erplora.assistant.open';
-
-export interface Attachment {
-  name: string;
-  mime: string;
-  /** Base64, without the `data:` prefix. */
-  data: string;
-}
 
 export interface AssistantState extends TurnState {
   open: boolean;
