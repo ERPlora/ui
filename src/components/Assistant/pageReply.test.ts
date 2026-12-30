@@ -4,7 +4,8 @@ import { assistantWith, hub } from './__tests__/assistant-state';
 import { memoryStorage } from './__tests__/mount-assistant';
 import { asks, heard, openPage, PROPOSE, proposeTool, says, turnWith } from './__tests__/page-tools';
 import { loadThread } from './history';
-import { type AssistantPageReceipt, pageReply } from './pageReply';
+import type { PageCall } from './pageTools';
+import { type AssistantPageReceipt, pageReply, type RanOperation } from './pageReply';
 import type { PendingCall } from './stream';
 
 const REVIEWED: AssistantPageReceipt = {
@@ -74,5 +75,48 @@ describe('a page tool that answers with a reply', () => {
     await assistantWith(post, storage).ask('escribe');
     const kept = loadThread(storage, 'u1').bubbles.at(-1);
     expect(kept).toMatchObject({ pageReceipts: [REVIEWED], seeOnPage: SEE_DRAFT });
+  });
+});
+
+const CREATED: RanOperation = { operation: 'customer.customer.create', kind: 'command', app: 'customer', app_name: 'Clientes', outcome: 'ok' };
+const LISTED: RanOperation = { operation: 'chat.message.list', kind: 'query', app: 'chat', outcome: 'ok' };
+
+describe('a page tool that ran an operation of the host (`ran`)', () => {
+  it('leaves the receipt of a write, as one the host ran itself', async () => {
+    const { answer } = await turnWith(proposeTool(() => pageReply({ answer: 'Created.', ran: CREATED })), asks(PROPOSE), says('He creado la ficha.'));
+    expect(answer.executed).toEqual([{ name: 'customer.customer.create', app: 'customer', app_name: 'Clientes', outcome: 'ok' }]);
+    expect(answer.notices).toEqual([]);
+  });
+
+  it('leaves no receipt of a read, which is no change either', async () => {
+    const { answer } = await turnWith(proposeTool(() => pageReply({ answer: '[]', ran: LISTED })), asks(PROPOSE), says('He creado la ficha.'));
+    expect(answer.executed).toEqual([]);
+    expect(answer.notices).toEqual(['claimed_change']);
+  });
+
+  it('a write that did not go through is no change, and its receipt says why', async () => {
+    const reason = { es: 'Ya existe.' };
+    const tool = proposeTool(() => pageReply({ answer: 'Refused.', ran: { ...CREATED, outcome: 'error', reason } }));
+    const { answer } = await turnWith(tool, asks(PROPOSE), says('He creado la ficha.'));
+    expect(answer.executed).toMatchObject([{ outcome: 'error', reason }]);
+    expect(answer.notices).toEqual(['claimed_change']);
+  });
+
+  it('the next calls know what the conversation read, after a reload too, and nothing of what failed', async () => {
+    const seen: (readonly string[])[] = [];
+    const answers = [LISTED, { ...LISTED, operation: 'demo.item.list', outcome: 'error' as const }, CREATED, LISTED];
+    openPage(proposeTool((_args, _signal, call: PageCall) => {
+      seen.push(call.read);
+      return pageReply({ ran: answers.shift() });
+    }));
+    const calls = ['p1', 'p2', 'p3', 'p4'].map((call_id) => ({ ...PROPOSE, call_id }));
+    const storage = memoryStorage();
+    await assistantWith(hub(asks(...calls), says('Hecho.')).post, storage).ask('lee');
+    expect(seen).toEqual([[], ['chat.message.list'], ['chat.message.list'], ['chat.message.list']]);
+    const reloaded = assistantWith(hub(asks({ ...PROPOSE, call_id: 'p5' }), says('Hecho.')).post, storage);
+    await reloaded.ask('otra vez');
+    expect(seen.at(-1)).toEqual(['chat.message.list']);
+    reloaded.newConversation();
+    expect(reloaded.state.thread.read).toBeUndefined();
   });
 });

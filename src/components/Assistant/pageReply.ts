@@ -1,6 +1,7 @@
 // What a page tool answers when the panel shows more than the model hears: a receipt under the answer (a summary with
 // links to what the page can open) and, on a phone, the action that closes the panel to show what it wrote on the page.
 // The model hears only `answer`; the rest is kept with the bubble, as plain data, so a reload brings it back.
+import type { Executed, Reason } from './grounding';
 
 /** A link of a receipt: something the screen opens by its path. */
 export interface AssistantReceiptLink {
@@ -23,12 +24,31 @@ export interface AssistantPageReceipt {
   links?: AssistantReceiptLink[];
 }
 
+/** An operation of the host a tool ran by itself: the receipts and the check of the answer count it as one the host ran
+ *  in its own turn. */
+export interface RanOperation {
+  /** Its name, `<app>.<entity>.<action>`. */
+  operation: string;
+  /** A read (`query`) or a write (`command`). */
+  kind: 'query' | 'command';
+  app: string;
+  /** The app's name in the person's language. */
+  app_name?: string;
+  /** The platform's screen it happened on, by its key; none for an app's. */
+  screen?: string;
+  outcome: Executed['outcome'];
+  /** Why it failed, in a sentence for its receipt, by the language it was said in. */
+  reason?: Reason;
+}
+
 export interface PageReplyParts {
   /** What the model hears, as `run` answers it without a reply: a text, anything else as JSON, nothing as done. */
   answer?: unknown;
   receipt?: AssistantPageReceipt;
   /** The host's key of the words of the action («See the draft») that closes the panel on a phone. */
   seeOnPage?: string;
+  /** The operation of the host the tool ran, with how it ended. */
+  ran?: RanOperation;
 }
 
 class PageReply {
@@ -45,6 +65,7 @@ export interface PageReplyOf {
   content: string;
   receipt?: AssistantPageReceipt;
   seeOnPage?: string;
+  ran?: RanOperation;
 }
 
 function contentOf(answered: unknown): string {
@@ -54,6 +75,6 @@ function contentOf(answered: unknown): string {
 
 export function replyOf(answered: unknown): PageReplyOf {
   if (!(answered instanceof PageReply)) return { content: contentOf(answered) };
-  const { answer, receipt, seeOnPage } = answered.parts;
-  return { content: contentOf(answer), ...(receipt ? { receipt } : {}), ...(seeOnPage ? { seeOnPage } : {}) };
+  const { answer, receipt, seeOnPage, ran } = answered.parts;
+  return { content: contentOf(answer), ...(receipt ? { receipt } : {}), ...(seeOnPage ? { seeOnPage } : {}), ...(ran ? { ran } : {}) };
 }

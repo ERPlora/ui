@@ -2,6 +2,7 @@
   "assistant": {
     "title": "Assistant",
     "open": "Assistant",
+    "openBrowser": "Assistant (API)",
     "close": "Close",
     "newConversation": "New conversation",
     "pageContext": "What you have open",

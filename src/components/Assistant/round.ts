@@ -1,7 +1,7 @@
 // One round of a turn: a request with the whole conversation and what the turn still owes (the continuation, the
 // pending calls, the person's answer to a card), and the frames of its answer, written into the turn as they arrive.
 import type { AssistantCard } from './card';
-import type { AssistantUsage } from './config';
+import type { AssistantBrowserContext, AssistantUsage } from './config';
 import type { Executed } from './grounding';
 import type { Bubble, ChatMessage, Thread } from './history';
 import { type OfferedPageTools, type PageNow, pageToolSpecs } from './pageTools';
@@ -23,6 +23,8 @@ export interface Turn {
   /** What the open pages said of themselves when the question went out: the same in every round of the turn, so what the
    *  turn does on them is heard from its calls alone. Never part of the conversation. */
   pageNow?: PageNow;
+  /** What the browser mode tells the model, read with its first round: the same in every round of the turn. */
+  context?: AssistantBrowserContext;
 }
 
 type DoneFrame = Extract<TurnFrame, { type: 'done' }>;
@@ -130,6 +132,11 @@ function withoutImageNames(conversation: ChatMessage[]): ChatMessage[] {
   );
 }
 
+/** The conversation as the host's turn takes it: each attached image with its name only when it does (`imageNames`). */
+export function messagesOf({ thread, imageNames }: { thread: Thread; imageNames?: boolean }): ChatMessage[] {
+  return imageNames ? thread.conversation : withoutImageNames(thread.conversation);
+}
+
 /** The request of a round of `turn`, in the conversation of `host.thread`: each attached image with its name only for a
  *  host whose turn takes it (`imageNames`), what the open pages offer (`pageTools`) and what they said of themselves
  *  when the question went out, if anything. */
@@ -139,8 +146,7 @@ export function bodyOf(
   decision: Decision | undefined,
 ): TurnBody {
   const { thread, pageTools } = host;
-  const messages = host.imageNames ? thread.conversation : withoutImageNames(thread.conversation);
-  const body: TurnBody = { messages, setup: thread.setup };
+  const body: TurnBody = { messages: messagesOf(host), setup: thread.setup };
   if (turn.continuation) body.continuation = turn.continuation;
   if (turn.pending.length) body.pending = turn.pending;
   if (decision) body.decision = decision;

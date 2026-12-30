@@ -49,6 +49,7 @@ const paint = computed<{ name?: string; icon?: string }>(() => {
 
 <template>
   <ion-icon
+    :key="paint.icon ? 'svg' : 'name'"
     :name="paint.name"
     :icon="paint.icon"
     v-bind="a11y"

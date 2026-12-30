@@ -3,6 +3,8 @@
 // of its turn (`./turn`); a write stops on its card until `decide`.
 import { reactive } from 'vue';
 
+import type { LiveClient } from '../../sdk/live-client';
+import { browserTurns, threadFor } from './browserMode';
 import { assistantConfig } from './config';
 import {
   type Bubble,
@@ -80,13 +82,14 @@ function setOpen(s: Session, open: boolean): void {
 function abort(s: Session): void {
   s.controller?.abort();
   s.controller = null;
+  s.answer = null;
 }
 
 function reset(s: Session, user: string): void {
   const { state } = s;
   abort(s);
   s.turn = null;
-  state.thread = emptyThread(user);
+  state.thread = threadFor(emptyThread(user), s.browser?.mode());
   state.busy = false;
   state.confirm = null;
   state.draft = '';
@@ -98,7 +101,7 @@ function forUser(s: Session, user: string): void {
   if (s.state.thread.user === user) return;
   const changed = s.state.thread.user !== '';
   reset(s, user);
-  s.state.thread = loadThread(s.storage, user, s.historyKey);
+  s.state.thread = threadFor(loadThread(s.storage, user, s.historyKey), s.browser?.mode());
   if (changed) setOpen(s, false);
 }
 
@@ -131,9 +134,12 @@ async function ask(s: Session, text: string, options: { setup?: boolean }): Prom
 /** The person's answer to the card: yes (with what it typed), no, or «Cancel all» (`stop`). */
 async function decide(s: Session, answer: Omit<Decision, 'call_id'>): Promise<void> {
   if (!s.state.confirm || !s.turn) return;
-  const { call } = s.state.confirm;
+  const decision = { call_id: s.state.confirm.call.call_id, ...answer };
+  const waiting = s.answer;
   s.state.confirm = null;
-  await run(s, { call_id: call.call_id, ...answer });
+  s.answer = null;
+  if (waiting) waiting(decision);
+  else await run(s, decision);
 }
 
 /** «Stop»: the request in flight is aborted (what was written stays); a card waiting is cancelled with the rest. */
@@ -191,6 +197,7 @@ export function createAssistant(deps: AssistantDeps) {
     state,
     post: deps.post,
     approval: deps.approval,
+    browser: deps.browser,
     imageNames: deps.imageNames,
     lastMessageOnly: deps.lastMessageOnly,
     storage: deps.storage,
@@ -200,6 +207,7 @@ export function createAssistant(deps: AssistantDeps) {
     screenExists: () => true,
     turn: null,
     controller: null,
+    answer: null,
   };
   return {
     state,
@@ -216,6 +224,8 @@ export function createAssistant(deps: AssistantDeps) {
     setScreenCheck(check: (path: string) => boolean) {
       s.screenExists = check;
     },
+    /** The page's client, which the turns of the browser mode call the API with. */
+    setClient: (client: LiveClient) => s.browser?.setClient(client),
   };
 }
 
@@ -249,7 +259,11 @@ function tabDeps(): AssistantDeps {
 
 /** The tab's assistant: the same for every component and every mount, posting as the host configured it. */
 export function useAssistant(): Assistant {
-  shared ??= createAssistant({ ...tabDeps(), openStorage: browserStorage('localStorage') });
+  if (!shared) {
+    const { browser } = assistantConfig();
+    const openStorage = browserStorage('localStorage');
+    shared = createAssistant({ ...tabDeps(), openStorage, browser: browser && browserTurns(browser, { storage: openStorage }) });
+  }
   return shared;
 }
 

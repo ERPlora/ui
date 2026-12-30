@@ -27,6 +27,7 @@ import AssistantReport from './AssistantReport.vue';
 import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
+import { MODE_ICONS } from './icons';
 import { useAssistant } from './state';
 import { openPageContext } from './useAssistantPageContext';
 
@@ -69,6 +70,7 @@ function screenExists(path: string): boolean {
   }
 }
 assistant.setScreenCheck(screenExists);
+assistant.setClient(client);
 
 const nameOf = (path: string) => screenLabel(path, session.menu.value, t, config.screenKey);
 const appNameOf = (app: string) => session.menu.value.find((section) => section.id === app)?.label;
@@ -274,7 +276,7 @@ onBeforeUnmount(() => {
         <h2 class="assistant-title">
           <HubIcon
             class="assistant-title-icon"
-            name="ion:sparkles-outline"
+            :name="MODE_ICONS[state.thread.mode]"
           />
           {{ t('assistant.title') }}
         </h2>
