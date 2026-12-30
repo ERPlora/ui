@@ -2,13 +2,9 @@
   "assistant": {
     "title": "Asistente",
     "open": "Asistente",
+    "openBrowser": "Asistente (API)",
     "close": "Cerrar",
     "newConversation": "Nueva conversación",
-    "mode": {
-      "label": "Cómo trabaja el asistente",
-      "server": "Servidor",
-      "browser": "API"
-    },
     "pageContext": "Lo que tienes abierto",
     "empty": "Pregúntame lo que quieras de tu negocio.",
     "placeholder": "Escribe un mensaje…",

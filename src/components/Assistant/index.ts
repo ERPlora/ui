@@ -25,8 +25,6 @@ export type { AssistantPageTool, PageCall } from './pageTools';
 export { createAssistant, forgetAssistant, installAssistant, useAssistant } from './state';
 export type { Assistant, AssistantDeps, AssistantState } from './state';
 export type { BrowserTurnBody, Decision, PendingCall, TurnBody, TurnFrame, TurnOptions } from './stream';
-export { useAssistantMode } from './useAssistantMode';
-export type { AssistantModeChoice } from './useAssistantMode';
 export { useAssistantPageContext } from './useAssistantPageContext';
 export type { AssistantPageContext } from './useAssistantPageContext';
 export { useAssistantPageTools } from './useAssistantPageTools';

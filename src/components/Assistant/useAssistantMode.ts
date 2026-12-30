@@ -1,7 +1,6 @@
-// The choice between the assistant's two modes, for the panel that offers it.
+// The choice between the assistant's two modes, for the bar's button of each one.
 import { computed, type ComputedRef } from 'vue';
 
-import { useLiveClient } from '../../sdk/live-client';
 import { keepMode } from './browserMode';
 import { assistantConfig } from './config';
 import type { AssistantMode } from './history';
@@ -16,12 +15,10 @@ export interface AssistantModeChoice {
   choose: (mode: AssistantMode) => void;
 }
 
-/** Called from the panel's `setup()`: it also hands the page's client to the assistant, for the browser mode's turns. */
 export function useAssistantMode(): AssistantModeChoice {
   const assistant = useAssistant();
   const available = assistantConfig().browser !== undefined;
   const mode = computed(() => assistant.state.thread.mode);
-  assistant.setClient(useLiveClient());
   return {
     mode,
     available,

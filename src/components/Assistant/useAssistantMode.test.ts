@@ -30,11 +30,11 @@ async function mounted(browser: AssistantBrowser | undefined = BROWSER, storage 
   const assistant: Assistant = assistantWith(post, storage, memoryStorage(), { browser: browserTurns(browser, { storage: localStorage, post: post as never }) });
   installAssistant(assistant);
   let choice!: AssistantModeChoice;
-  const { client } = await mountAssistant(defineComponent(() => {
+  await mountAssistant(defineComponent(() => {
     choice = useAssistantMode();
     return () => h('i', choice.mode.value);
   }));
-  return { assistant, choice, client };
+  return { assistant, choice };
 }
 
 describe('the choice of the mode (`useAssistantMode`)', () => {
@@ -66,13 +66,5 @@ describe('the choice of the mode (`useAssistantMode`)', () => {
     localStorage.setItem(MODE_KEY, 'browser');
     choice.choose('server');
     expect([assistant.state.thread.bubbles.length, localStorage.getItem(MODE_KEY)]).toEqual([2, 'server']);
-  });
-
-  it("hands the page's client to the assistant, for the turns of the browser mode", async () => {
-    const context = vi.fn(BROWSER.context);
-    localStorage.setItem(MODE_KEY, 'browser');
-    const { assistant, client } = await mounted({ ...BROWSER, context });
-    await assistant.ask('Hola');
-    expect(context).toHaveBeenCalledWith(client);
   });
 });

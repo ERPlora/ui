@@ -2,13 +2,9 @@
   "assistant": {
     "title": "Assistant",
     "open": "Assistant",
+    "openBrowser": "Assistant (API)",
     "close": "Close",
     "newConversation": "New conversation",
-    "mode": {
-      "label": "How the assistant works",
-      "server": "Server",
-      "browser": "API"
-    },
     "pageContext": "What you have open",
     "empty": "Ask me anything about your business.",
     "placeholder": "Write a message…",

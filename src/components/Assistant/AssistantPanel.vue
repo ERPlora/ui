@@ -21,7 +21,6 @@ import AssistantComposer from './AssistantComposer.vue';
 import AssistantConfirm from './AssistantConfirm.vue';
 import AssistantEmpty from './AssistantEmpty.vue';
 import AssistantMessage from './AssistantMessage.vue';
-import AssistantModeSwitch from './AssistantModeSwitch.vue';
 import AssistantPageContext from './AssistantPageContext.vue';
 import AssistantPageReceipt from './AssistantPageReceipt.vue';
 import AssistantReport from './AssistantReport.vue';
@@ -30,7 +29,6 @@ import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
 import { MODE_ICONS } from './icons';
 import { useAssistant } from './state';
-import { useAssistantMode } from './useAssistantMode';
 import { openPageContext } from './useAssistantPageContext';
 
 defineSlots<{
@@ -49,7 +47,6 @@ const { isWeb } = useSurface();
 const router = useRouter();
 const assistant = useAssistant();
 const state = assistant.state;
-const { mode, available: choosesMode, choose } = useAssistantMode();
 const onBar = useChromeVisible();
 const shown = computed(() => state.open && onBar.value);
 
@@ -73,6 +70,7 @@ function screenExists(path: string): boolean {
   }
 }
 assistant.setScreenCheck(screenExists);
+assistant.setClient(client);
 
 const nameOf = (path: string) => screenLabel(path, session.menu.value, t, config.screenKey);
 const appNameOf = (app: string) => session.menu.value.find((section) => section.id === app)?.label;
@@ -278,16 +276,10 @@ onBeforeUnmount(() => {
         <h2 class="assistant-title">
           <HubIcon
             class="assistant-title-icon"
-            :name="MODE_ICONS[mode]"
+            :name="MODE_ICONS[state.thread.mode]"
           />
           {{ t('assistant.title') }}
         </h2>
-        <AssistantModeSwitch
-          v-if="choosesMode"
-          class="assistant-head-mode"
-          :mode="mode"
-          @choose="choose"
-        />
         <ion-button
           v-if="state.thread.bubbles.length"
           fill="clear"
@@ -452,7 +444,6 @@ onBeforeUnmount(() => {
   right: 0;
   bottom: 0;
   z-index: 1000;
-  container: assistant-panel / inline-size;
   display: flex;
   flex-direction: column;
   width: min(420px, 100%);
@@ -508,19 +499,6 @@ onBeforeUnmount(() => {
 .assistant-title-icon {
   flex: none;
   color: var(--ion-color-primary);
-}
-.assistant-head-mode {
-  flex: none;
-}
-/* Too narrow for the title, the two modes and the buttons on one line: the modes go under them. */
-@container assistant-panel (max-width: 24rem) {
-  .assistant-head:has(.assistant-head-mode) {
-    flex-wrap: wrap;
-  }
-  .assistant-head-mode {
-    flex: 1 0 100%;
-    order: 1;
-  }
 }
 .assistant-thread {
   flex: 1 1 auto;
