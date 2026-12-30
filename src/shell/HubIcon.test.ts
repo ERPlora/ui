@@ -83,6 +83,17 @@ describe('HubIcon', () => {
     expect(wrapper.getComponent(IonIcon).props('name')).toBe('moon-outline');
   });
 
+  // While it starts, an `ion-icon` does not notice that it changes from its name to an SVG: it kept painting the first.
+  it('changing to an icon of another set paints a new ion-icon; within the same set, the same one', async () => {
+    const wrapper = mount(HubIcon, { props: { name: 'ion:moon-outline' } });
+    const moon = wrapper.element;
+    await wrapper.setProps({ name: 'ion:sparkles-outline' });
+    expect(wrapper.element).toBe(moon);
+    await wrapper.setProps({ name: 'lucide:bot' });
+    expect(wrapper.element).not.toBe(moon);
+    expect(wrapper.getComponent(IonIcon).props('icon')).toBe(resolveIcon('lucide:bot'));
+  });
+
   it('fails loudly in dev and tests on an unregistered icon or a name without its set', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     for (const name of ['ion:no-such-icon', 'lucide:no-such-icon', 'nope:cart', 'cart-outline', '']) {

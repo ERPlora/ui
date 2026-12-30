@@ -2,7 +2,9 @@
 import { IonLabel, IonSegment, IonSegmentButton } from '@ionic/vue';
 import { useI18n } from 'vue-i18n';
 
+import HubIcon from '../../shell/HubIcon.vue';
 import type { AssistantMode } from './history';
+import { MODE_ICONS } from './icons';
 
 const MODES: readonly AssistantMode[] = ['server', 'browser'];
 
@@ -30,8 +32,10 @@ function pick(value: unknown): void {
       v-for="option in MODES"
       :key="option"
       :value="option"
+      layout="icon-start"
       :data-testid="`assistant-mode-${option}`"
     >
+      <HubIcon :name="MODE_ICONS[option]" />
       <ion-label>{{ t(`assistant.mode.${option}`) }}</ion-label>
     </ion-segment-button>
   </ion-segment>
@@ -47,9 +51,13 @@ function pick(value: unknown): void {
 }
 .assistant-mode ion-segment-button {
   --indicator-color: var(--ion-color-primary);
-  --padding-start: 10px;
-  --padding-end: 10px;
+  --padding-start: 8px;
+  --padding-end: 8px;
   min-width: var(--ep-touch-min);
   min-height: var(--ep-touch-min);
+}
+.assistant-mode ion-icon {
+  margin: 0 4px 0 0;
+  font-size: 16px;
 }
 </style>

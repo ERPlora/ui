@@ -5,7 +5,8 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { TOPBAR_MENU_KEY } from '../../shell/topbar-menu';
 import { accessibleName, configure, flush, memoryStorage, mountAssistant, OWNER } from './__tests__/mount-assistant';
 import AssistantButton from './AssistantButton.vue';
-import { configureAssistant } from './config';
+import { browserTurns, MODE_KEY } from './browserMode';
+import { type AssistantBrowser, configureAssistant } from './config';
 import { type Assistant, createAssistant, installAssistant } from './state';
 
 let assistant: Assistant;
@@ -65,6 +66,24 @@ describe('AssistantButton', () => {
     const button = wrapper.get('[data-testid="assistant-button"]');
     expect(button.text()).toBe('');
     expect(button.getComponent(HubIcon).attributes('slot')).toBe('icon-only');
+  });
+
+  it('with the mode of the browser remembered on the device, the robot; back in the mode of the server, the sparkles', async () => {
+    const browser: AssistantBrowser = { turnUrl: '/turn', context: async () => ({ instructions: '', index: '', operations: [] }), tools: () => [] };
+    const device = memoryStorage();
+    device.setItem(MODE_KEY, 'browser');
+    assistant = createAssistant({
+      storage: memoryStorage(), openStorage: memoryStorage(), post: async () => undefined, browser: browserTurns(browser, { storage: device }),
+    });
+    installAssistant(assistant);
+    assistant.forUser('u1');
+    const { wrapper } = await mountAssistant(AssistantButton);
+    const icon = () => wrapper.getComponent(HubIcon).props('name');
+    expect(icon()).toBe('lucide:bot');
+    device.setItem(MODE_KEY, 'server');
+    assistant.newConversation();
+    await flush();
+    expect(icon()).toBe('ion:sparkles-outline');
   });
 
   it('not there for a person the host does not let use the assistant', async () => {

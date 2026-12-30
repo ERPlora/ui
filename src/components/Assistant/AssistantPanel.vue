@@ -28,6 +28,7 @@ import AssistantReport from './AssistantReport.vue';
 import { assistantConfig, planOfferOf, spentNoteKeyOf } from './config';
 import { screenLabel, usageNote } from './guide';
 import type { Bubble } from './history';
+import { MODE_ICONS } from './icons';
 import { useAssistant } from './state';
 import { useAssistantMode } from './useAssistantMode';
 import { openPageContext } from './useAssistantPageContext';
@@ -277,7 +278,7 @@ onBeforeUnmount(() => {
         <h2 class="assistant-title">
           <HubIcon
             class="assistant-title-icon"
-            name="ion:sparkles-outline"
+            :name="MODE_ICONS[mode]"
           />
           {{ t('assistant.title') }}
         </h2>
@@ -512,7 +513,7 @@ onBeforeUnmount(() => {
   flex: none;
 }
 /* Too narrow for the title, the two modes and the buttons on one line: the modes go under them. */
-@container assistant-panel (max-width: 22rem) {
+@container assistant-panel (max-width: 24rem) {
   .assistant-head:has(.assistant-head-mode) {
     flex-wrap: wrap;
   }
