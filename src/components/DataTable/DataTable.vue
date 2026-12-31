@@ -486,6 +486,7 @@ const rowSlots = (): string[] => [...(slots['row-actions'] ? ['row-actions'] : [
         :shown="shownColumns"
         :automatic="automatic"
         :preview-row="pager.visible[0]"
+        :choice="choice"
         :labels="labels"
         :testid="hooks"
         @place="place"

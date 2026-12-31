@@ -15,6 +15,7 @@
     "columnsAutomatic": "Automático",
     "columnInTable": "En la tabla",
     "columnUnderRow": "Al abrir la fila",
+    "columnDoesNotFit": "No cabe en esta pantalla: se ve al abrir la fila",
     "columnsPreview": "Vista previa",
     "actions": "Acciones",
     "openRow": "Mostrar campos ocultos",

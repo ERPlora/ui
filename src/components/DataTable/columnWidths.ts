@@ -81,7 +81,10 @@ function lendSpare({ availablePx, first, data, widths }: Layout, wants: Wants): 
   const spare = spares.reduce((sum, px) => sum + px, 0);
   const lent = Math.min(missing, spare);
   if (lent <= 0) return;
-  spares.forEach((px, index) => (now[index] -= (lent * px) / spare));
+  // Never under its own content: lent in fractions, a column could come back a hair short and lose a pixel when rounded down.
+  spares.forEach((px, index) => {
+    if (px > 0) now[index] = Math.max(all[index].needPx, now[index] - (lent * px) / spare);
+  });
   const grown = short.map((index) => now[index]);
   growToContent({ columns: short.map((index) => all[index]), widths: grown }, lent, wants);
   short.forEach((index, n) => (now[index] = grown[n]));

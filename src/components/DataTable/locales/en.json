@@ -15,6 +15,7 @@
     "columnsAutomatic": "Automatic",
     "columnInTable": "In the table",
     "columnUnderRow": "When the row opens",
+    "columnDoesNotFit": "Does not fit on this screen: shows when the row opens",
     "columnsPreview": "Preview",
     "actions": "Actions",
     "openRow": "Show hidden fields",

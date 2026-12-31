@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, onBeforeUnmount, reactive, type Ref, ref, watch } from 'vue';
 
 import { identityMinWidthPx, isPlainText, keepsTextWhole, minWidthPx } from './cellTypes';
-import { type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
+import { betterFit, type ColumnFit, type ColumnFitInput, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 import { columnRemPx } from './columnRem';
 import { columnWidths, tightColumns } from './columnWidths';
 import { type ActionsWidths, MIN_ACTIONS_CELL_PX } from './rowActions';
@@ -168,8 +168,8 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
 
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
- *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column into the
- *  table, so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
+ *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column, or a more
+ *  important one in the place of lesser ones, into the table (`betterFit`), so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
  *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
  *  last column beside it: there the word breaks (`nameWordBreaks`). Each data column is as wide as its content within
@@ -197,7 +197,7 @@ export function useColumnFit<T>(source: ColumnFitSource<T>) {
     nameRoomPx(fitInput.value, fitAt(actionsPx), source.fixedPx() + actionsPx) < (fitInput.value.identityWordPx ?? 0);
   const actionsFolded = computed(() => {
     const { buttons, folded } = actionsWidths.value;
-    return wordBreaksBeside(buttons) || fitAt(folded).shown.length > fitAt(buttons).shown.length;
+    return wordBreaksBeside(buttons) || betterFit(fitAt(folded), fitAt(buttons), fitInput.value);
   });
   // Folding may paint the very same cells (a pinned button alone): nothing in the box changes to measure them again.
   watch(

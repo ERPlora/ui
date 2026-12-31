@@ -110,6 +110,13 @@ describe('the name beside the data columns', () => {
     expect(await shown({ rows: [row('Confirmación pendiente')], columns, actions: [] }, pill)).toEqual(['Name', 'Status', 'Price']);
   });
 
+  it('on a phone, two lesser columns that fit beside the row buttons never take the place of the status that fits once they fold', async () => {
+    layOutBox(356, 390);
+    const columns = [THREE[0], { ...THREE[1], priority: 1 }, { key: 'units', label: 'U', minWidth: '3rem', priority: 5 }, { key: 'boxes', label: 'B', minWidth: '3rem', priority: 6 }];
+    const rows = ['Agua mineral', 'Champán (caja)'].map((name) => ({ ...product(name), units: 1, boxes: 2 }));
+    expect(await shown({ rows, columns }, NAME_SLOT)).toEqual(['Product', 'Status']);
+  });
+
   it('on a phone, a name with a long word never stays alone: the status keeps its place beside it', async () => {
     layOutBox(356, 390);
     const rows = ['Agua mineral', 'Administración general'].map(product);
