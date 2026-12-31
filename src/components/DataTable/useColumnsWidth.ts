@@ -7,7 +7,7 @@ import { cssPx, runPx, sidesPx, textNodes, watchCells } from './useCellsWidth';
 const COLUMN_CELL = 'tr > [data-column]';
 /** While the box carries it, the table's stylesheet lays every cell's content out whole: on one line, nothing cut and
  *  as wide as the content itself, a slot that fills its cell included. */
-const MEASURING = 'data-measuring';
+export const MEASURING = 'data-measuring';
 /** The pieces a line of text may break between: at a space, and after a hyphen. */
 const WORD = /[^\s-]+-?/g;
 /** A text laid out so never wraps: it is cut, at most, and breaks no word. */

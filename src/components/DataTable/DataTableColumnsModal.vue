@@ -3,11 +3,12 @@
 // the columns in the table, and every column but the first, checked when it goes in the table and unchecked when it
 // waits for the row to open. Each pick applies at once.
 import { IonButton, IonCheckbox, IonIcon, IonItem, IonList, IonModal, IonNote } from '@ionic/vue';
-import { computed, useId } from 'vue';
+import { computed, ref, useId } from 'vue';
 
 import type { ColumnPlacement } from './columnFit';
 import { usePhoneWidth } from './useMediaQuery';
 import DataTableCell from './DataTableCell.vue';
+import { usePreviewWidths } from './previewWidths';
 import type { DataTableCellSlot } from './props';
 import type { DataTableColumn, DataTableLabels } from './types';
 import { usePartChrome } from './usePartChrome';
@@ -38,6 +39,8 @@ const movable = computed(() => props.columns.slice(1));
 const inTable = computed(() => new Set(props.shown.map((column) => column.key)));
 const isMobile = usePhoneWidth();
 const crowdedPreview = computed(() => props.shown.length > 4);
+const preview = ref<HTMLTableElement | null>(null);
+const previewWidths = usePreviewWidths(() => preview.value, () => crowdedPreview.value);
 
 function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolean }>): void {
   emit('place', column.key, event.detail.checked ? 'table' : 'row');
@@ -100,7 +103,10 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
           v-if="previewRow"
           class="data-table__preview-frame"
         >
-          <table :class="['data-table__preview', { 'data-table__preview--crowded': crowdedPreview }]">
+          <table
+            ref="preview"
+            :class="['data-table__preview', { 'data-table__preview--crowded': crowdedPreview }]"
+          >
             <caption class="data-table__sr-only">
               {{ label('columnsPreview') }}
             </caption>
@@ -108,7 +114,7 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
               <col
                 v-for="(column, index) in shown"
                 :key="column.key"
-                :style="index === 0 && crowdedPreview ? { width: '16%' } : undefined"
+                :style="previewWidths[index] ? { width: previewWidths[index] } : undefined"
               >
             </colgroup>
             <thead>
