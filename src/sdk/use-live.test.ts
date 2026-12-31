@@ -34,6 +34,16 @@ function mountLive<Op extends OpName>(client: LiveClient, op: Op, params: MaybeR
 
 const listSubs = (client: LiveClient) => client.stream.subscriptions("test.item.list");
 
+/** A `useLive` of the item list mounted on `params`, its stream open and `data` its first answer. */
+async function answered(params: MaybeRefOrGetter<InputOf<"test.item.list">>, data: TestItemPage) {
+  const t = createTestClient();
+  const { live } = mountLive(t.client, "test.item.list", params);
+  const call = await t.goLive();
+  call.push(resultFrame(listSubs(t.client)[0].id, data, 1));
+  await flush();
+  return { live, call };
+}
+
 describe("useLive: subscription and status", () => {
   it("subscribes on mount, is loading until the first result and live after it", async () => {
     const t = createTestClient();
@@ -101,12 +111,8 @@ describe("useLive: subscription and status", () => {
   });
 
   it("while the stream reconnects shows no answer of other params as its own, and its own again when they come back", async () => {
-    const t = createTestClient();
     const params = ref({ search: "a" });
-    const { live } = mountLive(t.client, "test.item.list", params);
-    const call = await t.goLive();
-    call.push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 1 }, 1));
-    await flush();
+    const { live, call } = await answered(params, { items: [], total: 1 });
     params.value = { search: "b" };
     await nextTick();
     expect(live.data.value).toEqual({ items: [], total: 1 });
