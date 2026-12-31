@@ -152,7 +152,10 @@ TPV, no lleva «Cobrar».
   (`DOUBLE_TAP_SLOP`), y cae en otro control que el primero, el que el toque enfocaría, o en el mismo con otro nombre,
   otro título u otro texto (`src/shell/boot/ghost-clicks.ts`): una confirmación que pide pulsar otra vez («Cerrar
   sesión» que pasa a «Cerrar de todos modos», una papelera que pasa a «Toca otra vez para eliminar») solo se confirma
-  con un toque propio, pasado el doble toque. Solo mira el dedo, no el ratón. El toque repetido sobre el mismo control
+  con un toque propio, pasado el doble toque. Con el ratón o el lápiz, que no repiten un clic solos, pesa igual el
+  segundo clic de un doble clic tal como lo cuenta el navegador (`detail`, con la velocidad de doble clic de cada
+  persona): un doble clic en la papelera solo la arma, y un clic suelto después la confirma por pronto que llegue. Los
+  clics del teclado no se tocan nunca. El toque repetido sobre el mismo control
   que sigue diciendo lo mismo pasa siempre: dos toques a una baldosa del TPV o al «+» de un `QuantityStepper` cuentan
   dos. Un control que se toca seguido a propósito y lleva la cuenta en su propia cara (una opción que se repite, de
   «Queso» a «Queso × 1» y «Queso × 2») lo dice con el atributo `data-counts-taps`, en él o en lo que lo contiene,
