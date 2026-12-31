@@ -69,7 +69,7 @@ function followWindows<Op extends OpName>(rowsKey: string, op: Op, read: { query
     return { ...head, [rowsKey]: rows, limit } as OutputOf<Op>;
   });
 
-  const { status, error } = liveWindowsState(all);
+  const { status, pending, error } = liveWindowsState(all);
 
-  return { data, status, error, refresh: first.refresh };
+  return { data, status, pending, error, refresh: first.refresh };
 }

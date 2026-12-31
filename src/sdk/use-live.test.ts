@@ -34,6 +34,16 @@ function mountLive<Op extends OpName>(client: LiveClient, op: Op, params: MaybeR
 
 const listSubs = (client: LiveClient) => client.stream.subscriptions("test.item.list");
 
+/** A `useLive` of the item list mounted on `params`, its stream open and `data` its first answer. */
+async function answered(params: MaybeRefOrGetter<InputOf<"test.item.list">>, data: TestItemPage) {
+  const t = createTestClient();
+  const { live } = mountLive(t.client, "test.item.list", params);
+  const call = await t.goLive();
+  call.push(resultFrame(listSubs(t.client)[0].id, data, 1));
+  await flush();
+  return { live, call };
+}
+
 describe("useLive: subscription and status", () => {
   it("subscribes on mount, is loading until the first result and live after it", async () => {
     const t = createTestClient();
@@ -73,6 +83,56 @@ describe("useLive: subscription and status", () => {
     expect(live.status.value).toBe("live");
     expect(live.error.value).toBeNull();
     expect(live.data.value).toEqual({ items: [], total: 4 });
+  });
+
+  it("is pending until the current params are answered, also when they change while the stream reconnects", async () => {
+    const t = createTestClient();
+    const params = ref({ search: "a" });
+    const { live } = mountLive(t.client, "test.item.list", params);
+    expect(live.pending.value).toBe(true);
+    const call = await t.goLive();
+    call.push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 0 }, 1));
+    await flush();
+    expect(live.pending.value).toBe(false);
+
+    call.push(BYE);
+    await flush();
+    params.value = { search: "b" };
+    await nextTick();
+    expect(live.status.value).toBe("reconnecting");
+    expect(live.pending.value).toBe(true);
+    expect(live.data.value).toBeUndefined();
+
+    await t.clock.advance(3000);
+    t.net.lastStream().push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 2 }, 1));
+    await flush();
+    expect(live.pending.value).toBe(false);
+    expect(live.data.value).toEqual({ items: [], total: 2 });
+  });
+
+  it("while the stream reconnects shows no answer of other params as its own, and its own again when they come back", async () => {
+    const params = ref({ search: "a" });
+    const { live, call } = await answered(params, { items: [], total: 1 });
+    params.value = { search: "b" };
+    await nextTick();
+    expect(live.data.value).toEqual({ items: [], total: 1 });
+
+    call.push(BYE);
+    await flush();
+    expect(live.data.value).toBeUndefined();
+    params.value = { search: "a" };
+    await nextTick();
+    expect(live.data.value).toEqual({ items: [], total: 1 });
+  });
+
+  it("is not pending once its params are answered with an error", async () => {
+    const t = createTestClient();
+    const { live } = mountLive(t.client, "test.item.list", {});
+    const call = await t.goLive();
+    call.push(errorFrame(listSubs(t.client)[0].id, "internal"));
+    await flush();
+    expect(live.status.value).toBe("error");
+    expect(live.pending.value).toBe(false);
   });
 
   it("rerun() runs this query again on the open stream, alone, without reopening it", async () => {

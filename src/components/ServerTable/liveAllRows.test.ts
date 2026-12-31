@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { h, ref } from 'vue';
 
 import { RELEASE_GRACE_MS } from '../../sdk/use-live';
-import { errorFrame, flush, mountFollowing, page } from './__tests__/liveHarness';
+import { BYE, errorFrame, flush, mountFollowing, page } from './__tests__/liveHarness';
 import { useLiveAllRows } from './liveAllRows';
 
 const OP = 'test.row.list';
@@ -107,6 +107,17 @@ describe('useLiveAllRows', () => {
     s.net.lastStream().push(errorFrame(s.subId(OP), 'app_inactive'));
     await s.reopen();
     expect([s.all.status.value, s.all.error.value?.code, s.wrapper.text()]).toEqual(['error', 'app_inactive', '1']);
+  });
+
+  it('a query changed while the stream reconnects is pending until its rows come, while it says reconnecting', async () => {
+    const s = await setup();
+    await s.result(OP, page([], 0, 100, 0));
+    expect(s.all.pending.value).toBe(false);
+    s.net.lastStream().push(BYE);
+    await flush();
+    s.status.value = 'done';
+    await flush();
+    expect([s.all.status.value, s.all.pending.value]).toEqual(['reconnecting', true]);
   });
 
   it('follows its query in every window', async () => {
