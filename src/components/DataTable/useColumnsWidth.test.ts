@@ -156,6 +156,18 @@ describe('wordCellNeed: what a cell needs so that no word of its text breaks', (
     expect(wordCellNeed(onPage(nameCell('Coca-Cola 330 ml')))).toBe(5 * CHAR_PX + 2 * 4);
   });
 
+  it('the number of a document is one word, hyphens included, wherever it stands in its text', () => {
+    layOutText();
+    const code = (text: string) => h('span', { class: 'ep-text-whole', style: 'display: inline' }, text);
+    const text = (items: (VNode | string)[]) => h('span', { class: 'data-table__text', style: 'display: block; white-space: normal' }, items);
+    for (const items of [[code('TICKET-2026-000004')], ['Factura ', code('TICKET-2026-000004'), ' de Ana']]) {
+      expect(wordCellNeed(onPage(cell(60, 300, [text(items)])))).toBe('TICKET-2026-000004'.length * CHAR_PX + 2 * 8);
+    }
+    expect(wordCellNeed(onPage(cell(60, 300, [text([code('TICKET-2026-000004')])])), { breakCodes: true }), 'where it may break').toBe('TICKET-'.length * CHAR_PX + 2 * 8);
+    layOutText({ broken: true });
+    expect(wordCellNeed(onPage(cell(60, 300, [text([code('TICKET-2026-000004')])]))), 'painted over two lines').toBe('TICKET-2026-000004'.length * CHAR_PX + 2 * 8);
+  });
+
   it('counts a word whole when the browser hands it over two lines, and once when cut by «…»', () => {
     layOutText({ broken: true });
     expect(wordCellNeed(onPage(nameCell('Automatizaciones', 'Operaciones')))).toBe(16 * CHAR_PX + 40 + 6 + 2 * 4);
