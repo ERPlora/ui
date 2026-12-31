@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
+import { betterFit, type ColumnPlacement, type FitColumn, fitColumns } from './columnFit';
 
 // A product list: the name identifies the row; checkbox, expand arrow and row menu take 48 + 44 + 44 px.
 const products: FitColumn[] = [
@@ -149,7 +149,22 @@ describe('fitColumns: what the person chose in the column chooser', () => {
   it('drops a marked column only once every automatic one is gone', () => {
     // Without the automatic columns: 160 + 120 + 136 = 416.
     expect(fit(416, { updated: 'table' }).shown).toEqual(['name', 'updated']);
-    expect(fit(415, { updated: 'table' })).toEqual({ shown: ['name'], hidden: ALL_KEYS.slice(1) });
+    // One pixel short, the marked column does not fit even alone: the most important automatic one that fits comes back.
+    expect(fit(415, { updated: 'table' })).toEqual({ shown: ['name', 'price'], hidden: ['sku', 'category', 'stock', 'status', 'updated', 'tags'] });
+  });
+
+  it('never leaves only the names for a marked column that does not fit even alone beside them', () => {
+    // Apps › My apps on a phone: «Status» marked asks 256px, and beside the name and the fixed cells there is room for
+    // one column of 100px: the switch stays. «Category» marked fits, and takes the switch's place.
+    const apps: FitColumn[] = [
+      { key: 'name', minWidthPx: 150 },
+      { key: 'category', priority: 4, minWidthPx: 100 },
+      { key: 'state', priority: 1, minWidthPx: 256 },
+      { key: 'switch', priority: 0, minWidthPx: 64 },
+    ];
+    const room = 150 + 100 + FIXED;
+    expect(fit(room, { state: 'table' }, apps)).toEqual({ shown: ['name', 'switch'], hidden: ['category', 'state'] });
+    expect(fit(room, { category: 'table' }, apps)).toEqual({ shown: ['name', 'category'], hidden: ['state', 'switch'] });
   });
 
   it('drops the last marked column first', () => {
@@ -165,6 +180,46 @@ describe('fitColumns: what the person chose in the column chooser', () => {
 
   it('ignores a "row" mark on the identity column and marks for unknown columns', () => {
     expect(fit(1280, { name: 'row', ghost: 'table' })).toEqual({ shown: ALL_KEYS, hidden: [] });
+  });
+});
+
+describe('fitColumns: a column that leaves for one that still does not fit comes back', () => {
+  it('keeps a less important column that fits when the more important one does not fit even alone', () => {
+    // Apps › My apps on a phone for a manager, with no switch: «Category» leaves first, then «Status», 256px, does not
+    // fit beside the name either; «Category» fits there, so it stays.
+    const apps: FitColumn[] = [
+      { key: 'name', minWidthPx: 150 },
+      { key: 'category', priority: 4, minWidthPx: 100 },
+      { key: 'state', priority: 1, minWidthPx: 256 },
+    ];
+    expect(fit(150 + 100 + FIXED, {}, apps)).toEqual({ shown: ['name', 'category'], hidden: ['state'] });
+    expect(fit(150 + 99 + FIXED, {}, apps)).toEqual({ shown: ['name'], hidden: ['category', 'state'] });
+  });
+
+  it('brings back the most important column first', () => {
+    // 160 + 136 = 296 for the name and the fixed cells. At 406 the first marked column, «status» (110), fits; at 405 no
+    // marked one does, and of «price» and «stock» (80 each, only one fits), the more important comes back.
+    const marks = { status: 'table', tags: 'table', updated: 'table' } as const;
+    expect(fit(406, marks).shown).toEqual(['name', 'status']);
+    expect(fit(405, marks).shown).toEqual(['name', 'price']);
+  });
+});
+
+describe('betterFit: which of two tables of the same columns shows more of what matters', () => {
+  const input = { columns: products, choices: {} };
+  const table = (...shown: string[]) => ({ shown: ['name', ...shown], hidden: ALL_KEYS.filter((key) => key !== 'name' && !shown.includes(key)) });
+
+  it('the one with more columns, whichever they are', () => {
+    expect(betterFit(table('tags', 'updated'), table('price'), input)).toBe(true);
+    expect(betterFit(table('price'), table('tags', 'updated'), input)).toBe(false);
+  });
+
+  it('with as many columns, the one with the most important column where they differ', () => {
+    expect(betterFit(table('price'), table('stock'), input)).toBe(true);
+    expect(betterFit(table('stock'), table('price'), input)).toBe(false);
+    expect(betterFit(table('updated'), table('updated'), input)).toBe(false);
+    // A column marked «In the table» matters more than any automatic one.
+    expect(betterFit(table('tags'), table('price'), { columns: products, choices: { tags: 'table' } })).toBe(true);
   });
 });
 

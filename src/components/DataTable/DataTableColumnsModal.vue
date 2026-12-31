@@ -24,10 +24,12 @@ const props = withDefaults(
     automatic: boolean;
     /** The row the preview paints. */
     previewRow?: T;
+    /** Where the person put each column (`v-model:columnChoice`): one put in the table may not fit on this screen. */
+    choice?: Readonly<Record<string, ColumnPlacement>>;
     labels?: Partial<DataTableLabels>;
     testid?: string;
   }>(),
-  { previewRow: undefined, labels: undefined, testid: undefined },
+  { previewRow: undefined, choice: () => ({}), labels: undefined, testid: undefined },
 );
 
 const emit = defineEmits<{ place: [key: string, placement: ColumnPlacement]; automatic: []; close: [] }>();
@@ -41,6 +43,13 @@ const isMobile = usePhoneWidth();
 const crowdedPreview = computed(() => props.shown.length > 4);
 const preview = ref<HTMLTableElement | null>(null);
 const previewWidths = usePreviewWidths(() => preview.value, () => crowdedPreview.value);
+
+/** Checked while it goes in the table or the person put it there; a column put there that does not fit says so. */
+const putInTable = (column: DataTableColumn<T>): boolean => inTable.value.has(column.key) || props.choice[column.key] === 'table';
+function noteOf(column: DataTableColumn<T>): string {
+  if (inTable.value.has(column.key)) return label('columnInTable');
+  return label(props.choice[column.key] === 'table' ? 'columnDoesNotFit' : 'columnUnderRow');
+}
 
 function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolean }>): void {
   emit('place', column.key, event.detail.checked ? 'table' : 'row');
@@ -168,7 +177,7 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
             lines="full"
           >
             <ion-checkbox
-              :checked="inTable.has(column.key)"
+              :checked="putInTable(column)"
               justify="start"
               label-placement="end"
               :data-testid="tid(`column-${column.key}`)"
@@ -177,7 +186,7 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
               {{ column.label }}
             </ion-checkbox>
             <ion-note slot="end">
-              {{ inTable.has(column.key) ? label('columnInTable') : label('columnUnderRow') }}
+              {{ noteOf(column) }}
             </ion-note>
           </ion-item>
         </ion-list>

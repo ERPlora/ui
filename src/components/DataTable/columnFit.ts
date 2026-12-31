@@ -33,7 +33,9 @@ export interface ColumnFit {
 const DEFAULT_PRIORITY = 10;
 
 /** Drops columns one at a time, the least important first, until the minimum widths plus the fixed cells fit
- *  (or only the identity is left), the way DataTables Responsive and SAP Fiori's pop-in do. PURE. */
+ *  (or only the identity is left), the way DataTables Responsive and SAP Fiori's pop-in do. A column that left for one
+ *  that still did not fit comes back, the most important first, while it fits: a column too wide even alone beside the
+ *  name never takes the others with it. PURE. */
 export function fitColumns({ availablePx, columns, choices, fixedPx, identityWordPx = 0 }: ColumnFitInput): ColumnFit {
   const [identity, ...others] = columns;
   if (!identity) return { shown: [], hidden: [] };
@@ -41,10 +43,22 @@ export function fitColumns({ availablePx, columns, choices, fixedPx, identityWor
   const inTable = new Set([identity, ...others.filter((column) => placements.get(column.key) !== 'row')]);
   const wordPx = Math.max(0, identityWordPx - identity.minWidthPx);
   let used = fixedPx + sumWidths(inTable);
+  /** Beside the name, the last column keeps only its own minimum and the name's word breaks. */
+  const fits = (): boolean => {
+    const last = inTable.size === 2 ? others.find((column) => inTable.has(column)) : undefined;
+    return used + (last ? (last.ownMinPx ?? last.minWidthPx) - last.minWidthPx : wordPx) <= availablePx;
+  };
+  const dropped: FitColumn[] = [];
   for (const column of dropOrder(others, placements)) {
-    const lastBesideName = inTable.size === 2;
-    const figureOverPx = column.minWidthPx - (column.ownMinPx ?? column.minWidthPx);
-    if (used + (lastBesideName ? -figureOverPx : wordPx) <= availablePx) break;
+    if (fits()) break;
+    inTable.delete(column);
+    used -= column.minWidthPx;
+    dropped.push(column);
+  }
+  for (const column of dropped.reverse()) {
+    inTable.add(column);
+    used += column.minWidthPx;
+    if (fits()) continue;
     inTable.delete(column);
     used -= column.minWidthPx;
   }
@@ -52,6 +66,15 @@ export function fitColumns({ availablePx, columns, choices, fixedPx, identityWor
     shown: columns.filter((column) => inTable.has(column)).map((column) => column.key),
     hidden: columns.filter((column) => !inTable.has(column)).map((column) => column.key),
   };
+}
+
+/** Whether the table `a` shows more of what matters than `b`, both of the same columns: more columns, or as many and
+ *  the most important column where they differ (the last to leave, `dropOrder`) is in `a`. PURE. */
+export function betterFit(a: ColumnFit, b: ColumnFit, { columns, choices }: Pick<ColumnFitInput, 'columns' | 'choices'>): boolean {
+  if (a.shown.length !== b.shown.length) return a.shown.length > b.shown.length;
+  const mostImportantFirst = dropOrder(columns.slice(1), new Map(Object.entries(choices))).reverse();
+  const first = mostImportantFirst.find((column) => a.shown.includes(column.key) !== b.shown.includes(column.key));
+  return first !== undefined && a.shown.includes(first.key);
 }
 
 /** Automatic columns first (highest priority number, then rightmost), then the marked ones, latest mark first. */

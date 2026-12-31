@@ -62,6 +62,14 @@ describe('DataTableColumnsModal: where each column goes', () => {
     ]);
   });
 
+  it('a column put in the table that does not fit on this screen stays checked and says it waits for the row', async () => {
+    const wrapper = await mountModal({ shown: [COLUMNS[0]], choice: { price: 'table' } });
+    expect([checked(pick(wrapper, 'sku').element), checked(pick(wrapper, 'price').element)]).toEqual([false, true]);
+    expect(wrapper.findAll('ion-note').map((note) => note.text())).toEqual(['When the row opens', 'Does not fit on this screen: shows when the row opens']);
+    const spanish = await mountModal({ shown: [COLUMNS[0]], choice: { price: 'table' } }, 'es');
+    expect(spanish.findAll('ion-note').map((note) => note.text())).toEqual(['Al abrir la fila', 'No cabe en esta pantalla: se ve al abrir la fila']);
+  });
+
   it('«Automatic» says whether it is on and drops every choice', async () => {
     const wrapper = await mountModal({ automatic: false });
     const automatic = wrapper.find('[data-testid="items-columns-automatic"]');
