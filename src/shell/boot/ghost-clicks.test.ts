@@ -33,13 +33,17 @@ function closeThatAsksAgain(): { el: HTMLElement; clicks: () => number } {
 
 const SPOT = { x: 600, y: 400 };
 
-/** The click of a tap that landed on `el`, at a spot of the screen, `at` ms by when the finger touched. */
-function tapOn(el: Element, at: number, spot = SPOT, pointerType = 'touch'): boolean {
-  const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail: 1, clientX: spot.x, clientY: spot.y });
+/** The click of a tap that landed on `el`, at a spot of the screen, `at` ms by when the finger touched; `detail` is the
+ *  browser's count of the clicks in a quick series, 2 for the second one of a double click. */
+function tapOn(el: Element, at: number, spot = SPOT, pointerType = 'touch', detail = 1): boolean {
+  const click = new MouseEvent('click', { bubbles: true, composed: true, cancelable: true, detail, clientX: spot.x, clientY: spot.y });
   Object.defineProperty(click, 'pointerType', { value: pointerType });
   Object.defineProperty(click, 'timeStamp', { value: at });
   return el.dispatchEvent(click);
 }
+
+/** A click of a mouse (or a pen) on `el` at `at` ms that the browser counts as the `count`-th of a quick series. */
+const clickOn = (el: Element, at: number, count: number, pointerType = 'mouse'): boolean => tapOn(el, at, SPOT, pointerType, count);
 
 /** With the guard on, a tap on a control at 1000 ms and then one on another control: the clicks that reached it. */
 function ontoAnother(at: number, spot = SPOT, pointerType = 'touch'): number {
@@ -258,8 +262,59 @@ describe('stopGhostClicks', () => {
     expect(box.checked).toBe(false);
   });
 
-  it('leaves alone a mouse click: a mouse does not repeat a click by itself', () => {
+  it('leaves alone a mouse click the browser does not count as a double click: a mouse does not repeat a click by itself', () => {
     expect(ontoAnother(1150, SPOT, 'mouse')).toBe(1);
+  });
+
+  it.each(['mouse', 'pen'])('stops the second click of a double click (%s) on a control the first changed: a bin that arms', (pointerType) => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    clickOn(close.el, 1000, 1, pointerType);
+    expect(clickOn(close.el, 1150, 2, pointerType), 'its default is prevented').toBe(false);
+    expect(close.clicks(), 'the double click confirmed what nobody had read yet').toBe(1);
+  });
+
+  it('stops the second click of a mouse double click that lands on another control, as the next row moved up', () => {
+    release = stopGhostClicks(document);
+    const [add, next] = [control(), control()];
+    clickOn(add.el, 1000, 1);
+    clickOn(next.el, 1150, 2);
+    expect(next.clicks()).toBe(0);
+  });
+
+  it('stops the third click of a mouse triple click too: the whole series is the first click', () => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    clickOn(close.el, 1000, 1);
+    clickOn(close.el, 1150, 2);
+    clickOn(close.el, 1300, 3);
+    expect(close.clicks()).toBe(1);
+  });
+
+  it('lets through a mouse click of its own after a double click: the browser counts it 1, however soon it comes', () => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    clickOn(close.el, 1000, 1);
+    clickOn(close.el, 1150, 2);
+    expect(clickOn(close.el, 1300, 1)).toBe(true);
+    expect(close.clicks()).toBe(2);
+  });
+
+  it('lets through both clicks of a mouse double click on a control that still says the same: a stepper counts two', () => {
+    release = stopGhostClicks(document);
+    const plus = control();
+    plus.el.textContent = '+';
+    clickOn(plus.el, 1000, 1);
+    expect(clickOn(plus.el, 1150, 2)).toBe(true);
+    expect(plus.clicks()).toBe(2);
+  });
+
+  it('never stops the click of a key: Enter on a button gives a click the browser counts 0', () => {
+    release = stopGhostClicks(document);
+    const close = closeThatAsksAgain();
+    clickOn(close.el, 1000, 0, '');
+    clickOn(close.el, 1150, 0, '');
+    expect(close.clicks()).toBe(2);
   });
 
   it('stops guarding once released', () => {
