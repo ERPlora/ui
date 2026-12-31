@@ -232,9 +232,10 @@ async function submit(): Promise<void> {
   min-height: 44px;
   font-size: 1.4rem;
 }
+/* Each file as wide as its whole name, so two that start alike («factura-…») are told apart before one is removed. */
 .support-chat-composer__files {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -245,6 +246,7 @@ async function submit(): Promise<void> {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  max-width: 100%;
   padding: 4px;
   border: 1px solid var(--ep-border, #e7e9ee);
   border-radius: var(--ep-radius-sm, 10px);
@@ -275,9 +277,7 @@ async function submit(): Promise<void> {
   line-height: 1.3;
 }
 .support-chat-composer__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .support-chat-composer__size {
   color: var(--ep-text-muted, #646b78);
