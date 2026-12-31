@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Component, nextTick } from 'vue';
 
@@ -35,6 +35,7 @@ const checked = (el: Element) => (el as Element & { checked: boolean }).checked;
 const pick = (wrapper: Modal, key: string) => wrapper.find(`[data-testid="items-column-${key}"]`);
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
@@ -61,6 +62,14 @@ describe('DataTableColumnsModal: where each column goes', () => {
     ]);
   });
 
+  it('a column put in the table that does not fit on this screen stays checked and says it waits for the row', async () => {
+    const wrapper = await mountModal({ shown: [COLUMNS[0]], choice: { price: 'table' } });
+    expect([checked(pick(wrapper, 'sku').element), checked(pick(wrapper, 'price').element)]).toEqual([false, true]);
+    expect(wrapper.findAll('ion-note').map((note) => note.text())).toEqual(['When the row opens', 'Does not fit on this screen: shows when the row opens']);
+    const spanish = await mountModal({ shown: [COLUMNS[0]], choice: { price: 'table' } }, 'es');
+    expect(spanish.findAll('ion-note').map((note) => note.text())).toEqual(['Al abrir la fila', 'No cabe en esta pantalla: se ve al abrir la fila']);
+  });
+
   it('«Automatic» says whether it is on and drops every choice', async () => {
     const wrapper = await mountModal({ automatic: false });
     const automatic = wrapper.find('[data-testid="items-columns-automatic"]');
@@ -78,6 +87,22 @@ describe('DataTableColumnsModal: where each column goes', () => {
     expect(preview.find('tbody th[scope="row"]').text()).toBe('Mug');
     expect(preview.find('.own-price').text()).toBe('5,00 €');
     expect((await mountModal({ previewRow: undefined })).find('.data-table__preview').exists()).toBe(false);
+  });
+
+  it('gives a column of the preview the width of its widest word, so no word breaks inside it', async () => {
+    // happy-dom lays nothing out: a run of text is 8px a character, and the preview's row is 400px wide.
+    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
+      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('data-table__preview') ? 400 : 0;
+    });
+    // 20 letters are 160px, more than the 133px each of three columns gets.
+    const wrapper = await mountModal({ previewRow: { ...MUG, name: 'Supercalifragilistic' }, shown: COLUMNS });
+    await flushPromises();
+    const widths = wrapper.findAll('.data-table__preview col').map((col) => (col.element as HTMLElement).style.width);
+    expect(parseFloat(widths[0])).toBeGreaterThanOrEqual(160);
+    expect(widths.slice(1)).toEqual(['', '']);
   });
 
   it('closes with its icon button, named for it, and when Ionic dismisses it', async () => {

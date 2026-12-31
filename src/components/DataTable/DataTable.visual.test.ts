@@ -354,7 +354,7 @@ describe('the approved record table presentation', () => {
     expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
     expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
     expect(columnsModalSource).toContain("'data-table__preview--crowded': crowdedPreview");
-    expect(columnsModalSource).toContain("{ width: '16%' }");
+    expect(columnsModalSource).toContain('usePreviewWidths(() => preview.value, () => crowdedPreview.value)');
     const icon = rule('.data-table__preview--crowded :deep(.data-table__identity-icon)');
     expect(icon).toContain('width: 24px');
     expect(icon).toContain('height: 24px');

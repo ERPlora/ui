@@ -154,6 +154,21 @@ describe('the column chooser', () => {
     expect(shown(t)).toEqual(['Name', 'SKU', 'Price']);
   });
 
+  it('a column put in the table that does not fit even alone takes no other with it, and the chooser says so', async () => {
+    // «Notes» asks 15rem (240px); beside the name, the arrow and the actions there is room for one 5rem column.
+    const columns = COLUMNS.map((each) => (each.key === 'notes' ? { ...each, minWidth: '15rem' } : each));
+    const t = await mounted({ columns }, 128 + 80 + ACTIONS_PX + ARROW);
+    expect(shown(t)).toEqual(['Name', 'SKU']);
+    await click(byTestId(t, 'items-columns')[0]);
+    await ionChange(column(t, 'notes'), { checked: true });
+    expect(shown(t)).toEqual(['Name', 'SKU']);
+    const notes = column(t, 'notes') as HTMLElement & { checked: boolean };
+    expect([notes.checked, text(notes.closest('ion-item')?.querySelector('ion-note') ?? null)]).toEqual([
+      true,
+      'Does not fit on this screen: shows when the row opens',
+    ]);
+  });
+
   it('a column put under the row stays there however wide the box', async () => {
     const t = await mounted();
     await click(byTestId(t, 'items-columns')[0]);

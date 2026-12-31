@@ -185,6 +185,20 @@ describe('columnWidths: edge cases', () => {
     expect(columnWidths(input)).toEqual(columnWidths(input));
   });
 
+  it('a column that lends what it has spare keeps every pixel its content needs, whatever the fractions of the lending', () => {
+    // Apps › Add apps with one app found: «Disabled» needs 106px and the status column lent the rest of its 16rem to the
+    // description and the apps that come with it. Lent in fractions, it came back a hair under 106, which rounds down
+    // to 105, and the last letter of the word went to a line of its own.
+    const columns = [name(104), data('category', 199, 199), data('summary', 320, 578), data('requires', 128, 379), data('state', 256, 106), data('switch', 64, 67)];
+    const widths = columnWidths({ availablePx: 1286, columns, firstTakesRest: true });
+    expect(widths.state).toBe(106);
+    for (const availablePx of [1100, 1186, 1286, 1287.5, 1333, 1401]) {
+      const each = columnWidths({ availablePx, columns, firstTakesRest: true });
+      expect(each.state, `${availablePx}px`).toBeGreaterThanOrEqual(106);
+      expect(each.switch, `${availablePx}px`).toBeGreaterThanOrEqual(67);
+    }
+  });
+
   it('never leaves the first column under its minimum at any width the minimums fit in', () => {
     const columns = [name(240), data('a', 64, 120), data('b', 88, 95), data('c', 80, 400)];
     for (const availablePx of [416, 417, 500, 640, 777, 1024, 1280, 1920]) {
