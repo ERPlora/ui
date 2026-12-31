@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { foundInTheLibrary, withoutComments } from './__tests__/screen-units';
+import { foundInTheLibrary } from './__tests__/screen-units';
+import { withoutComments } from './testing/textWrapping';
 
 // No height or height cap of the library is measured by the screen. In Chrome on a tablet or a phone `vh` also counts
 // the strip under the address bar, and the interface size of «My profile» is a zoom on the page that makes every

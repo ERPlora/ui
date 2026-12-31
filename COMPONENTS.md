@@ -478,7 +478,9 @@ lleva un borde o ese velo.
 
 Está dicho una sola vez, en `src/shell/theme/text.css`, que `createShell` carga antes que las demás hojas del tema.
 Ningún otro fichero de la librería escribe `overflow-wrap`, `word-break` ni `line-break`: lo comprueba
-`src/text-wrapping.test.ts`, con su lista corta de excepciones y el motivo de cada una.
+`src/text-wrapping.test.ts`, con su lista corta de excepciones y el motivo de cada una. Un proyecto que
+quiera mirar sus hojas y componentes usa el mismo comprobador, `saysWhereToBreak(texto, nombre)` de `@erplora/ui/testing`, que da
+las líneas que lo escriben.
 
 - **Por defecto, sin poner nada:** un texto se parte entre palabras, y por dentro de una solo si es más ancha que la
   línea entera (un correo, un enlace). El texto libre de una persona (un mensaje, una dirección, el nombre de un
