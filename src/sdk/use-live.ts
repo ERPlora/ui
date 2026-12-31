@@ -12,6 +12,8 @@
  * - `data` is the server result with the optimistic overlays of `useCommand` applied.
  * - `status`: `reconnecting` while the stream recovers, `error` after an error frame (data kept),
  *   `loading` until the first result of the current params, then `live`.
+ * - `pending`: the current params have no answer yet, whatever the stream says. A list says it loads by it, never by
+ *   `status`: params changed while the stream reconnects say `reconnecting`, and the data left on view is the old one.
  */
 import {
   computed,
@@ -44,6 +46,7 @@ export interface UseLiveOptions {
 export interface UseLive<T> {
   data: Readonly<Ref<T | undefined>>;
   status: Readonly<Ref<LiveStatus>>;
+  pending: Readonly<Ref<boolean>>;
   error: Readonly<Ref<ApiError | null>>;
   /** Reopens the stream so the server runs every query again. */
   refresh(): void;
@@ -181,8 +184,10 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
     return hasResult.value ? "live" : "loading";
   });
 
+  const pending = computed(() => !hasResult.value && !error.value);
+
   const rerun = () => {
     if (current?.sub) client.stream.rerun(current.sub.id);
   };
-  return { data, status, error, refresh: () => client.stream.reconnect(), rerun };
+  return { data, status, pending, error, refresh: () => client.stream.reconnect(), rerun };
 }

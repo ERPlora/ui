@@ -35,5 +35,5 @@ export function useLiveAllRows<Op extends OpName>(op: Op, query: () => Query<Op>
   const rows = computed<RowOf<Op>[]>(() => page.value?.rows ?? []);
   const complete = computed(() => !!page.value && page.value.limit >= Math.min(page.value.total, MAX_ROWS));
 
-  return { rows, total, complete, status: list.status, error: list.error, refresh: list.refresh };
+  return { rows, total, complete, status: list.status, pending: list.pending, error: list.error, refresh: list.refresh };
 }

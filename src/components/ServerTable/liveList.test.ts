@@ -79,10 +79,11 @@ describe('useLiveList', () => {
         rows: (list.data.value?.rows ?? []) as { id: string }[],
         total: list.data.value?.total ?? 0,
         pageSize: 50,
-        loading: list.status.value === 'loading',
+        loading: list.pending.value,
       }),
     );
     expect(s.list.status.value).toBe('loading');
+    expect(s.list.pending.value).toBe(true);
     expect(s.wrapper.findAll('[data-testid=grown-row]')).toHaveLength(1);
     expect(s.wrapper.find('[data-testid=grown-loading]').exists()).toBe(false);
   });
@@ -103,6 +104,34 @@ describe('useLiveList', () => {
     await flush();
     expect(s.list.status.value).toBe('reconnecting');
     expect(s.list.data.value?.rows).toEqual([row('a')]);
+  });
+
+  it('a query changed while the stream reconnects is pending: its table says it loads, never that it is empty', async () => {
+    const query = ref<{ sort: 'name'; search?: string }>({ sort: 'name' });
+    const s = await mountFollowing(
+      () => useLiveList(OP, () => query.value, () => [{ limit: 50, offset: 0 }]),
+      (list) =>
+        h(DataTable, {
+          testid: 'list',
+          serverSide: true,
+          columns: [{ key: 'name', label: 'Name' }],
+          rows: (list.data.value?.rows ?? []) as { id: string }[],
+          total: list.data.value?.total ?? 0,
+          pageSize: 50,
+          loading: list.pending.value,
+          emptyMessage: 'Nothing here',
+        }),
+    );
+    await s.result(OP, page([], 0));
+    expect(s.wrapper.text()).toContain('Nothing here');
+    s.net.lastStream().push(BYE);
+    await flush();
+    query.value = { sort: 'name', search: 'b' };
+    await flush();
+    expect(s.list.status.value).toBe('reconnecting');
+    expect(s.list.pending.value).toBe(true);
+    expect(s.wrapper.find('[data-testid=list-loading]').exists()).toBe(true);
+    expect(s.wrapper.text()).not.toContain('Nothing here');
   });
 
   it('going back to one window drops the extra subscriptions', async () => {

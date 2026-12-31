@@ -75,6 +75,41 @@ describe("useLive: subscription and status", () => {
     expect(live.data.value).toEqual({ items: [], total: 4 });
   });
 
+  it("is pending until the current params are answered, also when they change while the stream reconnects", async () => {
+    const t = createTestClient();
+    const params = ref({ search: "a" });
+    const { live } = mountLive(t.client, "test.item.list", params);
+    expect(live.pending.value).toBe(true);
+    const call = await t.goLive();
+    call.push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 0 }, 1));
+    await flush();
+    expect(live.pending.value).toBe(false);
+
+    call.push(BYE);
+    await flush();
+    params.value = { search: "b" };
+    await nextTick();
+    expect(live.status.value).toBe("reconnecting");
+    expect(live.pending.value).toBe(true);
+    expect(live.data.value).toEqual({ items: [], total: 0 });
+
+    await t.clock.advance(3000);
+    t.net.lastStream().push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 2 }, 1));
+    await flush();
+    expect(live.pending.value).toBe(false);
+    expect(live.data.value).toEqual({ items: [], total: 2 });
+  });
+
+  it("is not pending once its params are answered with an error", async () => {
+    const t = createTestClient();
+    const { live } = mountLive(t.client, "test.item.list", {});
+    const call = await t.goLive();
+    call.push(errorFrame(listSubs(t.client)[0].id, "internal"));
+    await flush();
+    expect(live.status.value).toBe("error");
+    expect(live.pending.value).toBe(false);
+  });
+
   it("rerun() runs this query again on the open stream, alone, without reopening it", async () => {
     const t = createTestClient();
     const { live } = mountLive(t.client, "test.item.list", { search: "a" });
