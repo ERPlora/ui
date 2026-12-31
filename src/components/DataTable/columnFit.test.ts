@@ -220,12 +220,14 @@ describe('betterFit: which of two tables of the same columns shows more of what 
   const input = { columns: products, choices: {} };
   const table = (...shown: string[]) => ({ shown: ['name', ...shown], hidden: ALL_KEYS.filter((key) => key !== 'name' && !shown.includes(key)) });
 
-  it('the one with more columns, whichever they are', () => {
-    expect(betterFit(table('tags', 'updated'), table('price'), input)).toBe(true);
-    expect(betterFit(table('price'), table('tags', 'updated'), input)).toBe(false);
+  it('the one with one more column beside the same ones', () => {
+    expect(betterFit(table('price', 'stock'), table('price'), input)).toBe(true);
+    expect(betterFit(table('price'), table('price', 'stock'), input)).toBe(false);
   });
 
-  it('with as many columns, the one with the most important column where they differ', () => {
+  it('the one with the most important column where they differ, however many less important ones the other shows', () => {
+    expect(betterFit(table('price'), table('tags', 'updated'), input)).toBe(true);
+    expect(betterFit(table('tags', 'updated'), table('price'), input)).toBe(false);
     expect(betterFit(table('price'), table('stock'), input)).toBe(true);
     expect(betterFit(table('stock'), table('price'), input)).toBe(false);
     expect(betterFit(table('updated'), table('updated'), input)).toBe(false);

@@ -169,7 +169,7 @@ function useColumnWidths(source: WidthsSource): { widths: ComputedRef<Record<str
 /** Which columns the table paints and which go under the row, from the width of its box. A box that is not laid
  *  out yet (0 px) hides nothing on its own. The row actions take the room the widest row on screen measures; at any
  *  width their buttons, but the pinned ones, fold into «⋮» in every row when that lets one more data column, or a more
- *  important one, into the table (`betterFit`), so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
+ *  important one in the place of lesser ones, into the table (`betterFit`), so a row gaining a button never pushes a column out, or when beside them a word of the name would break. On a phone the name keeps less room. No column keeps
  *  less than the widest word of its cells on screen needs, nor one aligned to the right less than its widest figure: a
  *  less important column leaves before a word breaks or a figure is cut, but a word of the name never sends away the
  *  last column beside it: there the word breaks (`nameWordBreaks`). Each data column is as wide as its content within

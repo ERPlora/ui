@@ -68,10 +68,9 @@ export function fitColumns({ availablePx, columns, choices, fixedPx, identityWor
   };
 }
 
-/** Whether the table `a` shows more of what matters than `b`, both of the same columns: more columns, or as many and
- *  the most important column where they differ (the last to leave, `dropOrder`) is in `a`. PURE. */
+/** Whether the table `a` shows more of what matters than `b`, both of the same columns: the most important column
+ *  where they differ (the last to leave, `dropOrder`) is in `a`, however many less important ones `b` shows. PURE. */
 export function betterFit(a: ColumnFit, b: ColumnFit, { columns, choices }: Pick<ColumnFitInput, 'columns' | 'choices'>): boolean {
-  if (a.shown.length !== b.shown.length) return a.shown.length > b.shown.length;
   const mostImportantFirst = dropOrder(columns.slice(1), new Map(Object.entries(choices))).reverse();
   const first = mostImportantFirst.find((column) => a.shown.includes(column.key) !== b.shown.includes(column.key));
   return first !== undefined && a.shown.includes(first.key);
