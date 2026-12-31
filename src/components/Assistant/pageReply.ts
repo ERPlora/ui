@@ -1,7 +1,9 @@
 // What a page tool answers when the panel shows more than the model hears: a receipt under the answer (a summary with
-// links to what the page can open) and, on a phone, the action that closes the panel to show what it wrote on the page.
-// The model hears only `answer`; the rest is kept with the bubble, as plain data, so a reload brings it back.
+// links to what the page can open), a file to download and, on a phone, the action that closes the panel to show what it
+// wrote on the page. The model hears only `answer`; the rest is kept with the bubble, as plain data, so a reload brings it
+// back (a file, by its name only).
 import type { Executed, Reason } from './grounding';
+import type { HandedFile } from './history';
 
 /** A link of a receipt: something the screen opens by its path. */
 export interface AssistantReceiptLink {
@@ -52,6 +54,9 @@ export interface PageReplyParts {
   /** Whether a tool of the host's own did something on the open page (filled a field, opened a form), which makes it a
    *  change of the turn; a tool of a page is always one. */
   changedPage?: boolean;
+  /** A whole file the tool hands the person (the CSV of an export), with its content in base64: under the answer, to
+   *  download, as a file the host's server hands. */
+  handed?: HandedFile;
 }
 
 class PageReply {
@@ -70,6 +75,7 @@ export interface PageReplyOf {
   seeOnPage?: string;
   ran?: RanOperation;
   changedPage?: boolean;
+  handed?: HandedFile;
 }
 
 function contentOf(answered: unknown): string {
