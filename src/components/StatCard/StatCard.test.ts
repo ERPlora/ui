@@ -311,6 +311,8 @@ describe('StatCard: a status apart from the figure', () => {
       expect(said.text()).toBe(label);
       expect(said.get('.ep-text-whole').text()).toBe('-€2.53');
     }
+    const pill = (await mountCard({ status: { tone: 'warning', label } })).wrapper.get('.status-pill');
+    expect(pill.attributes('title'), 'a label cut short is read whole there').toBe(label);
   });
 
   const SOLD_OUT = { tone: 'danger', label: 'Sold out' } as const;

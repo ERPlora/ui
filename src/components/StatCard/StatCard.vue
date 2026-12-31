@@ -214,9 +214,7 @@ const busyLabel = computed(() => (state.value === 'loading' ? t('statCard.loadin
           :tone="status.tone"
           :label="status.label"
           :icon="STATUS_ICONS[status.tone]"
-        >
-          <TextWithCodes :text="status.label" />
-        </StatusPill>
+        />
       </p>
       <p
         v-else-if="trend"

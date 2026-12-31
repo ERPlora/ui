@@ -504,7 +504,7 @@ La etiqueta de un `ion-select` con contorno y sin valor acaba antes de su flecha
 ### `TextWithCodes`
 `import { TextWithCodes } from '@erplora/ui/components'`
 - **Para qué sirve:** pinta un texto ya escrito o traducido y mantiene entero cada número o código unido por un guion («20261231-0005», «FACT-2026-000001», «2026-12-31») y cada importe con su signo («-€2.53», «+€2.53»), que el navegador partiría tras el guion o el signo. Lo que se lee, lo que dice el lector de pantalla y lo que se copia no cambian. Una palabra unida por un guion y sin cifras («Fernández-Villaverde») se sigue partiendo por él, como en un texto impreso.
-- **Úsalo cuando** un título, una frase o el concepto de una fila puede llevar el número de un documento y ocupa más de una línea. Ya lo usan `AppTopbar`, `FormModal`, `ConfirmDialog` (el título, el mensaje y las consecuencias), el estado y la tendencia de `StatCard`, los avisos del centro de avisos y los toasts: la página les pasa su texto y nada más.
+- **Úsalo cuando** un título, una frase o el concepto de una fila puede llevar el número de un documento y ocupa más de una línea. Ya lo usan `AppTopbar`, `FormModal`, `ConfirmDialog` (el título, el mensaje y las consecuencias), `StatusPill`, la tendencia de `StatCard`, los avisos del centro de avisos y los toasts: la página les pasa su texto y nada más.
 - **No lo uses cuando** el dato va solo en su elemento → la clase `ep-text-whole`; el texto va en una sola línea con «…» → no hace falta.
 - **API:** prop `text`. Va dentro del elemento que da su estilo al texto (`<h2><TextWithCodes :text="…" /></h2>`), porque no pinta una caja propia.
 - **Ionic:** ninguno.

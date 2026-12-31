@@ -5,6 +5,7 @@
 // grows past its box: the label wraps between words, a word that alone does not fit ends in «…», and the label is the
 // pill's `title`, so the whole text is one hover away. An icon, when given, takes the place of the dot.
 import HubIcon from '../../shell/HubIcon.vue';
+import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import type { StatusPillSize, StatusPillTone } from './types';
 
 withDefaults(
@@ -41,7 +42,7 @@ defineSlots<{ default?: () => unknown }>();
       class="status-pill__icon"
       :name="icon"
     />
-    <span class="status-pill__label ep-text-words"><slot>{{ label }}</slot></span>
+    <span class="status-pill__label ep-text-words"><slot><TextWithCodes :text="label" /></slot></span>
   </span>
 </template>
 
