@@ -93,8 +93,8 @@ describe('global.css: the title of a sheet', () => {
   // Ionic's title is one line cut with «…»: its shadow `.toolbar-title` says `white-space: nowrap`, out of reach of the
   // page's styles, so a task read «TSK-20261209-0002 — Pedir…» with its whole title nowhere else in its sheet. The words
   // sit in an element of their own, which takes the lines it needs, as Material's and iOS's dialogs do.
-  it('its words take the lines they need instead of being cut with «…», a long word broken where it must', () => {
-    expect(baseRule('ion-modal ion-title > *')).toBe('white-space: normal; overflow-wrap: break-word;');
+  it('its words take the lines they need instead of being cut with «…»', () => {
+    expect(baseRule('ion-modal ion-title > *')).toBe('white-space: normal;');
   });
 
   it('no other base rule touches what a sheet holds', () => {

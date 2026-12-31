@@ -143,7 +143,6 @@ function decide(accepted: boolean, stop = false): void {
 .assistant-confirm-text {
   margin: 0 0 8px;
   white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 .assistant-confirm-swatch {
   display: inline-block;
@@ -167,6 +166,7 @@ function decide(accepted: boolean, stop = false): void {
 }
 .assistant-confirm-preview-lines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -174,6 +174,5 @@ function decide(accepted: boolean, stop = false): void {
   font-size: 0.9rem;
   line-height: 1.45;
   white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 </style>

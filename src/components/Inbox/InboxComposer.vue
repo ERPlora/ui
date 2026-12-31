@@ -385,7 +385,6 @@ function onKeydown(event: KeyboardEvent): void {
   font-size: 0.9375rem;
   line-height: normal;
   white-space: pre-wrap;
-  word-break: break-word;
   pointer-events: none;
   animation: inbox-composer-changed 0.6s ease 4s forwards;
 }

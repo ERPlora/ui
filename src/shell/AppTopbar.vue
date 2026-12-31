@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ActionBell from './action-center/ActionBell.vue';
+import TextWithCodes from '../components/TextWithCodes/TextWithCodes.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
 import { useLeaveQuestion } from './leave-question';
@@ -170,13 +171,10 @@ async function back(): Promise<void> {
       >
         <span
           ref="titleText"
-          class="topbar-title"
+          class="topbar-title ep-text-two-lines"
         >
-          {{ title }}
-          <span
-            v-if="section"
-            class="topbar-section"
-          >{{ section }}</span>
+          <TextWithCodes :text="title" />
+          <template v-if="section">{{ ' ' }}<span class="topbar-section">{{ section }}</span></template>
         </span>
       </ion-title>
 
@@ -268,17 +266,8 @@ async function back(): Promise<void> {
 }
 
 /* Ionic's own box keeps its title on one line: the text wraps inside it, in two lines that fit the bar's 44 px.
-   Only between words: Ionic's `body` breaks a long word anywhere, which left «Automatizacion» over «es» on a phone.
-   A word wider than the room ends in «…» instead, the whole title in its tooltip. */
+   A word wider than the room ends in «…», the whole title in its tooltip. */
 .topbar-title {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  white-space: normal;
-  overflow-wrap: normal;
-  word-break: normal;
-  text-overflow: ellipsis;
   line-height: 1.2;
 }
 </style>

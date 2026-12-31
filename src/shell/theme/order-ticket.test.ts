@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { compiledComponentCss } from '../../components/__tests__/themeContrast';
 import {
+  atRuleBody,
   contentCardFaults,
   outweighs,
   pixels,
@@ -58,11 +59,22 @@ describe('order-ticket.css: the visual language of an order ticket', () => {
     expect(valueOf(css, label, 'hyphenate-limit-chars')).toBe('10 4 4');
   });
 
+  it('a document number in the name of a ticket shrinks with its column until it fits whole on its line', () => {
+    expect(valueOf(css, '.ep-order-ticket .ep-order-ticket__label .ep-text-whole', 'font-size')).toBe('clamp(0.65rem, 9cqi, 1em)');
+  });
+
   // «Concepción» broke at a letter on a 320 px phone: Chrome without the dictionary of Spanish draws no hyphen.
   it('shrinks the name with its column on a narrow card, so a word of ten letters fits whole beside the icon and the minutes', () => {
     const title = selectorsOf(css).find((selector) => selector.endsWith('.ep-order-ticket__title'));
     expect(valueOf(css, title!, 'container-type')).toBe('inline-size');
-    expect(valueOf(css, '.ep-order-ticket .ep-order-ticket__label', 'font-size')).toBe('clamp(1.1rem, 15cqi, 1.45rem)');
+    expect(valueOf(css, '.ep-order-ticket .ep-order-ticket__label', 'font-size')).toBe('clamp(0.9rem, 15cqi, 1.45rem)');
+  });
+
+  it('on a card as narrow as a small phone at the largest interface size, the icon gives the name some of its room', () => {
+    expect(valueOf(css, '.ep-order-ticket', 'container-type')).toBe('inline-size');
+    const narrow = atRuleBody(css, '@container (max-width: 17rem)');
+    expect(valueOf(narrow, '.ep-order-ticket .ep-order-ticket__icon', '--size')).toBe('32px');
+    expect(valueOf(narrow, '.ep-order-ticket .ep-order-ticket__icon', 'margin-inline-end')).toBe('0.5rem');
   });
 
   it('keeps a menu’s name apart from its count of dishes when Ionic label styles load later', () => {
@@ -119,9 +131,8 @@ describe('order-ticket.css: the visual language of an order ticket', () => {
     expect(valueOf(css, notice, 'display')).toBe('flex');
     expect(valueOf(css, notice, 'color')).toBe('var(--ep-danger-text)');
     expect(valueOf(css, notice, 'background')).toContain('var(--ep-danger-tint)');
-    expect(valueOf(css, `${notice} strong`, 'overflow-wrap')).toBe('anywhere');
+    expect(valueOf(css, `${notice} > :not(.ep-order-ticket__allergy-icon)`, 'min-width')).toBe('0');
     expect(valueOf(css, `${notice}-contains`, 'display')).toBe('block');
-    expect(valueOf(css, `${notice}-contains`, 'overflow-wrap')).toBe('anywhere');
   });
 
   it('keeps every target of a cook’s finger at least 48 px', () => {

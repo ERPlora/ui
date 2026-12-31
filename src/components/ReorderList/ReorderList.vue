@@ -115,6 +115,7 @@ function onReorder(event: CustomEvent<{ from: number; to: number; complete: (dat
 <style scoped>
 .ep-reorder {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .ep-reorder__row {
   display: flex;
@@ -127,7 +128,6 @@ function onReorder(event: CustomEvent<{ from: number; to: number; complete: (dat
 .ep-reorder__label {
   flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 .ep-reorder__actions {
   display: flex;

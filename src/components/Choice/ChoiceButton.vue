@@ -14,7 +14,7 @@ defineProps<{
 <template>
   <button
     type="button"
-    class="choice-button"
+    class="choice-button ep-text-words"
     :class="{ 'choice-button--marked': marked }"
     :aria-pressed="pressed ? 'true' : 'false'"
     @click="tellTheForm($event.currentTarget as Element)"
@@ -36,8 +36,6 @@ defineProps<{
   font-size: 1rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: normal;
-  word-break: normal;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }

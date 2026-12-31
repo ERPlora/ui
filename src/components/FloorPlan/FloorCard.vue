@@ -192,7 +192,6 @@ const press = useLongPress<FloorTable>((table) => {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
-  overflow-wrap: break-word;
 }
 /* Beside the drawing a phone of 320 px leaves a name less room than one of its words takes. */
 .floor-card__holder {

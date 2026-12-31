@@ -59,6 +59,7 @@ const { t } = useI18n({ useScope: 'global' });
 }
 .assistant-empty-shortcuts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: 100%;
 }
@@ -75,7 +76,6 @@ const { t } = useI18n({ useScope: 'global' });
   line-height: 1.35;
   text-align: start;
   cursor: pointer;
-  overflow-wrap: anywhere;
 }
 .assistant-shortcut:hover,
 .assistant-shortcut:focus-visible {

@@ -160,10 +160,11 @@ describe('AppsLauncher (the topbar door to the apps: «My apps» sheet, nav laun
   });
 
   // Until the syllables arrive, or if they never do, a word wider than its tile is cut, not split at any letter.
-  it('a name never breaks inside a word without its hyphen, and what does not fit ends in «…»', () => {
-    const css = componentCss(join(dirname(fileURLToPath(import.meta.url)), 'AppsLauncher.vue'));
-    expect(declaration(css, '.apps-launcher-name', 'overflow-wrap')).toBe('normal');
-    expect(declaration(css, '.apps-launcher-name', 'text-overflow')).toBe('ellipsis');
+  it('a name never breaks inside a word without its hyphen, and what does not fit ends in «…»', async () => {
+    const { wrapper } = mountLauncher(me(), 'live', 'es');
+    await open(wrapper);
+    for (const tile of tiles(wrapper)) expect(tile.get('.apps-launcher-name').classes()).toContain('ep-text-two-lines');
+    wrapper.unmount();
   });
 
   // In Chrome on a tablet `vh` also counts the address bar and grows with the interface size: a sheet capped by it

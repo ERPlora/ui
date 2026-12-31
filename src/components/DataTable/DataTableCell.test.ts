@@ -155,4 +155,26 @@ describe('DataTableCell: what one column paints for one row', () => {
     await tags.trigger('click');
     expect([cell.emitted('textPointerdown')?.length, cell.emitted('textClick')?.length]).toEqual([1, 1]);
   });
+
+  const codes = (cell: ReturnType<typeof mountCell>, inside = '.data-table__text') => cell.findAll(`${inside} .ep-text-whole`).map((piece) => piece.text());
+
+  it('keeps the number of a document whole, and reads as the column formats it', () => {
+    const column: DataTableColumn<App> = { key: 'name', label: 'Reference', format: () => 'P-2026-0001 · FACT-2026-000004' };
+    for (const props of [{}, { unfolded: true }, { detail: true }]) {
+      const cell = mountCell(column, props);
+      expect(cell.find('.data-table__text').element.textContent).toBe('P-2026-0001 · FACT-2026-000004');
+      expect(codes(cell)).toEqual(['P-2026-0001', 'FACT-2026-000004']);
+    }
+  });
+
+  it('a code is a box of its own only where the text wraps: cut by «…» or while the table measures, it is plain text', () => {
+    expect(scopedRule(source, '.data-table__text :deep(.ep-text-whole)')).toContain('display: inline;');
+    expect(scopedRule(source, '.data-table__text--unfolded :deep(.ep-text-whole)')).toContain('display: inline-block;');
+    expect(scopedRule(source, '[data-measuring] .data-table__cell-content :deep(.ep-text-whole)')).toContain('display: inline;');
+    expect(source.indexOf('.data-table__text--unfolded :deep(.ep-text-whole)')).toBeGreaterThan(source.indexOf('\n.data-table__text :deep(.ep-text-whole)'));
+  });
+
+  it('an unfolded text breaks between words, as every text does', () => {
+    expect(source).not.toMatch(/overflow-wrap: anywhere/);
+  });
 });

@@ -8,6 +8,7 @@ import * as icons from './icons';
 import * as testing from './index';
 import * as informalSpanish from './informalSpanish';
 import * as mail from './mail';
+import * as textWrapping from './textWrapping';
 import * as warningInk from './warningInk';
 
 describe('@erplora/ui/testing (helpers for the tests of this package and of the apps; Node only)', () => {
@@ -36,6 +37,11 @@ describe('@erplora/ui/testing (helpers for the tests of this package and of the 
 
   it('carries the guardrail of the text written in the yellow of the warnings: paleWarningInks', () => {
     expect(testing.paleWarningInks).toBe(warningInk.paleWarningInks);
+  });
+
+  it('carries the guardrail of where a text may break: saysWhereToBreak', () => {
+    expect(testing.saysWhereToBreak).toBeTypeOf('function');
+    expect(testing.saysWhereToBreak).toBe(textWrapping.saysWhereToBreak);
   });
 
   it('carries the happy-dom gaps an app’s test setup fills for Ionic: fillHappyDomGaps', () => {

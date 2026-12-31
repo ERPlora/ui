@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { foundInTheLibrary, withoutComments } from './__tests__/screen-units';
+import { foundInTheLibrary } from './__tests__/screen-units';
+import { withoutComments } from './testing/textWrapping';
 
 // No box of the library takes its width from the screen. The interface size of «My profile» is a zoom on <html> that a
 // viewport unit does not take off: at 120 % a panel of `100vw` is a fifth wider than the phone, and what it holds is cut

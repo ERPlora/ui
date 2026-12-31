@@ -152,19 +152,11 @@ describe('AppTopbar: a long title never covers the buttons', () => {
   it('takes a title longer than the room between the buttons on to a second line, then «…»', () => {
     // On a phone «Vista previa de la página de reservas» needs 291 px and the buttons leave it 174: on one line it
     // could not be read. Up to two lines fit in the bar's 44 px; a longer one keeps its tooltip.
-    const lines = declarations('.topbar-title');
-    for (const rule of ['display: -webkit-box;', '-webkit-box-orient: vertical;', '-webkit-line-clamp: 2;', 'overflow: hidden;', 'white-space: normal;']) {
-      expect(lines).toContain(rule);
-    }
-    expect(mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title > .topbar-title').text().replace(/\s+/g, ' ')).toBe('Billing Invoices');
-  });
-
-  it('breaks the title between words only: a word wider than its room ends in «…», never on two lines', () => {
-    // Ionic's `body` breaks a long word anywhere: on a phone «Automatizaciones» read «Automatizacion» over «es».
-    const lines = declarations('.topbar-title');
-    for (const rule of ['overflow-wrap: normal;', 'word-break: normal;', 'text-overflow: ellipsis;']) {
-      expect(lines).toContain(rule);
-    }
+    // The rule cuts a word wider than its room too: on a phone «Automatizaciones» read «Automatizacion» over «es».
+    const title = mountTopbar({ title: 'Billing', section: 'Invoices' }).get('ion-title > .topbar-title');
+    expect(title.classes()).toContain('ep-text-two-lines');
+    expect(declarations('.topbar-title')).toBe('line-height: 1.2;');
+    expect(title.text().replace(/\s+/g, ' ')).toBe('Billing Invoices');
   });
 
   it('scopes the rules to this component, and they reach the rendered title and button groups', () => {

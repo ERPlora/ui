@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { componentCss, declaration } from '../__tests__/themeContrast';
 import { mountAssistant } from './__tests__/mount-assistant';
 import AssistantEmpty from './AssistantEmpty.vue';
 
@@ -22,5 +24,14 @@ describe('AssistantEmpty', () => {
     expect(shortcuts(m)).toEqual(['¿Qué plan tengo?', '¿Cuándo se renueva?']);
     await m.wrapper.findAll('[data-testid="assistant-shortcut"]')[1].trigger('click');
     expect(m.wrapper.emitted('ask')).toEqual([['¿Cuándo se renueva?']]);
+  });
+
+  it('a long word of a shortcut, or of what a card is about to change, wraps: its column never grows past the panel', () => {
+    for (const [file, list] of [
+      ['AssistantEmpty.vue', '.assistant-empty-shortcuts'],
+      ['AssistantConfirm.vue', '.assistant-confirm-preview-lines'],
+    ]) {
+      expect(declaration(componentCss(join(__dirname, file)), list, 'grid-template-columns'), list).toBe('minmax(0, 1fr)');
+    }
   });
 });

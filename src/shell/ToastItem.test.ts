@@ -121,7 +121,13 @@ describe('ToastItem: a long message', () => {
     for (const property of ['display', '-webkit-line-clamp', 'line-clamp', 'overflow', 'text-overflow', 'white-space']) {
       expect(declaration(css, '.ep-toast__message', property), property).toBeUndefined();
     }
-    expect(declaration(css, '.ep-toast__message', 'overflow-wrap')).toBe('break-word');
+    expect(declaration(css, '.ep-toast__message', 'min-width'), 'it gives way, so the common rule breaks the word').toBe('0');
+  });
+
+  it('keeps the number of a document whole, and reads as it was given', () => {
+    const message = mountItem({ ...toastOf(), message: 'Factura FACT-2026-000001 enviada' }).get('.ep-toast__message');
+    expect(message.element.textContent).toBe('Factura FACT-2026-000001 enviada');
+    expect(message.get('.ep-text-whole').text()).toBe('FACT-2026-000001');
   });
 
   // Ten files refused at once ran past the top of a phone, over the whole screen and its own first lines.

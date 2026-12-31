@@ -104,8 +104,8 @@ const cards = useMyApps();
 }
 
 .home-app-name {
+  max-width: 100%;
   font-weight: 600;
   color: var(--ion-text-color);
-  overflow-wrap: anywhere;
 }
 </style>

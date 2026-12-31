@@ -58,6 +58,7 @@ describe('DataTableRow: one record as a row of the table', () => {
     const style = rowSource.replace(/\s+/g, ' ');
     expect(style).toContain('.data-table__cell--wraps :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }');
     expect(style).toContain('[data-measuring] .data-table__cell--wraps :deep(.data-table__text) { white-space: nowrap; }');
+    for (const cell of ['identity', 'wraps']) expect(style, cell).toContain(`.data-table__cell--${cell} :deep(.data-table__text .ep-text-whole) { display: inline-block; }`);
   });
 
   it('marks the cells of a day, which goes short rather than be cut: a check of the page reads them as it reads a figure', () => {

@@ -30,6 +30,14 @@ function mountFeatured(overrides: Partial<ActionNotice> = {}, state = {}) {
 }
 
 describe('ActionFeatured', () => {
+  it('keeps the number of a document in its title and its text whole', () => {
+    const featured = mountFeatured({ title: 'Invoice FACT-2026-000001 was refused', body: 'Send FACT-2026-000001 again.' });
+    expect(featured.get('h3').text()).toBe('Invoice FACT-2026-000001 was refused');
+    expect(featured.get('h3 .ep-text-whole').text()).toBe('FACT-2026-000001');
+    expect(featured.get('.action-featured__body').text()).toBe('Send FACT-2026-000001 again.');
+    expect(featured.get('.action-featured__body .ep-text-whole').text()).toBe('FACT-2026-000001');
+  });
+
   it('gives the key datum, title, consequence and deadline a clear hierarchy', () => {
     const featured = mountFeatured().get('[data-testid="action-featured"]');
     expect(featured.attributes('data-severity')).toBe('danger');

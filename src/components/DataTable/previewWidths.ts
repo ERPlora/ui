@@ -27,6 +27,14 @@ export function previewWidths({ availablePx, needs, crowded }: PreviewWidthsInpu
   });
 }
 
+/** What each column needs, from what its cell measures with its document numbers `whole` and `broken` at a hyphen: whole
+ *  while none takes more than half of the row and every column fits. On a narrow phone one would leave the column beside
+ *  it so little that a word there breaks inside. PURE. */
+export function needsWithCodes({ availablePx, whole, broken }: { availablePx: number; whole: readonly number[]; broken: readonly number[] }): readonly number[] {
+  const fit = whole.every((px) => px <= availablePx / 2) && whole.reduce((sum, px) => sum + px, 0) <= availablePx;
+  return fit ? whole : broken;
+}
+
 const sameNeeds = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((px, index) => px === b[index]);
 
 /** `previewWidths` for the preview's table as it is painted: measured, as the list's table measures its cells, whenever
@@ -37,14 +45,17 @@ export function usePreviewWidths(table: () => HTMLTableElement | null, crowded: 
   watchCells(table, { selector: 'tbody > tr > *', parts: (cell) => [...cell.children] }, (cells) => {
     const box = table();
     box?.setAttribute(MEASURING, '');
-    let measured: number[];
+    let whole: number[];
+    let broken: number[];
     try {
-      measured = cells.map(wordCellNeed);
+      whole = cells.map((cell) => wordCellNeed(cell));
+      broken = cells.map((cell) => wordCellNeed(cell, { breakCodes: true }));
     } finally {
       box?.removeAttribute(MEASURING);
     }
-    if (!sameNeeds(measured, needs.value)) needs.value = measured;
     availablePx.value = box?.clientWidth ?? 0;
+    const measured = needsWithCodes({ availablePx: availablePx.value, whole, broken });
+    if (!sameNeeds(measured, needs.value)) needs.value = measured;
   });
   return computed(() => previewWidths({ availablePx: availablePx.value, needs: needs.value, crowded: crowded() }));
 }

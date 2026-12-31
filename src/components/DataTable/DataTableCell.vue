@@ -5,6 +5,7 @@ import { computed } from 'vue';
 
 import { formatDateTime } from '../format/dateTime';
 import { useComponentLocale } from '../locale';
+import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import { hasToggle, toggleNote, toggleState } from './columnToggle';
 import DataTableIdentity from './DataTableIdentity.vue';
 import DataTableTags from './DataTableTags.vue';
@@ -91,7 +92,10 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
       aria-hidden="true"
     >{{ shortDay }}</span></template><template v-else-if="secondary"><span class="data-table__figure">{{ text }}</span><span
       :class="['data-table__secondary', { 'data-table__gave-way': tight && !whole }]"
-    >{{ secondary }}</span></template><template v-else>{{ text }}</template></span>
+    >{{ secondary }}</span></template><TextWithCodes
+      v-else
+      :text="text"
+    /></span>
     <span
       v-if="note"
       :class="['data-table__cell-note', `data-table__cell-note--${note.tone}`]"
@@ -106,14 +110,18 @@ const note = computed(() => toggleNote(props.column.toggle, props.row));
 .data-table__cell-content :deep(.status-pill .status-pill__label) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
 /* While the table measures, its box carries `data-measuring` and the content is laid out whole. */
 [data-measuring] .data-table__cell-content { width: max-content; flex-wrap: nowrap; }
+[data-measuring] .data-table__cell-content :deep(.ep-text-whole) { display: inline; }
 [data-measuring] .data-table__cell-note { display: none; }
 [data-measuring] .data-table__short { display: none; }
 /* What gave way leaves the screen alone: a screen reader still reads it, and the measure above still counts it. */
 .data-table__cell-content :deep(.data-table__gave-way) { position: absolute; inset-inline-start: 0; clip-path: inset(50%); }
 [data-measuring] .data-table__cell-content :deep(.data-table__gave-way) { position: static; clip-path: none; }
 .data-table__text { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.data-table__text--unfolded { white-space: normal; overflow-wrap: anywhere; }
+/* Only a text that wraps gives a code its own box: the «…» would take it away entire. */
+.data-table__text :deep(.ep-text-whole) { display: inline; }
+.data-table__text--unfolded { white-space: normal; }
+.data-table__text--unfolded :deep(.ep-text-whole) { display: inline-block; }
 .data-table__secondary { display: block; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; }
-.data-table__cell-note { flex: 1 0 100%; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.data-table__cell-note { flex: 1 0 100%; color: var(--ep-text-muted); font-size: 12px; line-height: 1.35; white-space: normal; }
 .data-table__cell-note--danger { color: var(--ep-danger-text, var(--ion-color-danger)); }
 </style>

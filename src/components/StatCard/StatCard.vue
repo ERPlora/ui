@@ -18,6 +18,7 @@ import { type RouteLocationRaw, RouterLink } from 'vue-router';
 import HubIcon from '../../shell/HubIcon.vue';
 import { sparkPoints } from '../Chart/scale';
 import StatusPill from '../StatusPill/StatusPill.vue';
+import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import { boldWidth } from '../text-width';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -224,7 +225,7 @@ const busyLabel = computed(() => (state.value === 'loading' ? t('statCard.loadin
           :name="TREND_ICONS[trend.direction]"
           :label="t(`statCard.trend.${trend.direction}`)"
         />
-        <span class="ep-stat-card__text">{{ trend.label }}</span>
+        <span class="ep-stat-card__text"><TextWithCodes :text="trend.label" /></span>
       </p>
       <svg
         v-if="spark"

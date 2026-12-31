@@ -22,6 +22,7 @@
  * theme by createShell. */
 
 .ep-order-ticket {
+  container-type: inline-size;
   --order-ticket-sem: var(--ion-border-color);
   min-width: 0;
 }
@@ -55,7 +56,6 @@
   font-size: 1rem;
   line-height: 1.4;
   font-style: italic;
-  overflow-wrap: anywhere;
 }
 
 /* The head. Ionic's card header stacks its children bottom-up in iOS mode: the head row comes first in both modes. */
@@ -87,6 +87,13 @@
   color: var(--ep-primary-text);
   font-size: 1.6rem;
 }
+@container (max-width: 17rem) {
+  .ep-order-ticket .ep-order-ticket__icon {
+    --size: 32px;
+    margin-inline-end: 0.5rem;
+    font-size: 1.2rem;
+  }
+}
 .ep-order-ticket .ep-order-ticket__headline .ep-order-ticket__title {
   display: flex;
   flex-direction: column;
@@ -99,19 +106,21 @@
 /* The name shrinks with its column on a narrow card (a phone, the interface at 120 %), so a word of ten letters fits
    whole beside the icon and the minutes: a hyphen only shows where the browser has the dictionary of the language. */
 .ep-order-ticket .ep-order-ticket__label {
-  font-size: clamp(1.1rem, 15cqi, 1.45rem);
+  font-size: clamp(0.9rem, 15cqi, 1.45rem);
   line-height: 1.1;
   font-weight: 800;
-  overflow-wrap: break-word;
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;
+}
+/* A document number has no syllable to break at: it shrinks further, until it fits whole beside them. */
+.ep-order-ticket .ep-order-ticket__label .ep-text-whole {
+  font-size: clamp(0.65rem, 9cqi, 1em);
 }
 /* Who sent it is read whole (a name or, without one, an e-mail): it wraps on a narrow card, never cut. */
 .ep-order-ticket .ep-order-ticket__waiter {
   color: var(--ep-text-muted);
   font-size: 0.95rem;
   font-weight: 500;
-  overflow-wrap: break-word;
 }
 .ep-order-ticket .ep-order-ticket__clock {
   --color: var(--ion-text-color);
@@ -187,9 +196,9 @@
   white-space: normal;
 }
 .ep-order-ticket .ep-order-ticket__menu-name {
+  min-width: 0;
   font-size: 1.05rem;
   font-weight: 800;
-  overflow-wrap: anywhere;
 }
 .ep-order-ticket .ep-order-ticket__menu-count {
   color: var(--ep-text-muted);
@@ -236,7 +245,6 @@
   font-size: 1.3rem;
   line-height: 1.2;
   font-weight: 700;
-  overflow-wrap: break-word;
 }
 .ep-order-ticket .ep-order-ticket__allergy {
   display: flex;
@@ -256,14 +264,13 @@
   margin-top: 0.05rem;
   font-size: 1.25rem;
 }
-.ep-order-ticket .ep-order-ticket__allergy strong {
-  overflow-wrap: anywhere;
+.ep-order-ticket .ep-order-ticket__allergy > :not(.ep-order-ticket__allergy-icon) {
+  min-width: 0;
 }
 .ep-order-ticket .ep-order-ticket__allergy-contains {
   display: block;
   margin-top: 0.15rem;
   font-weight: 800;
-  overflow-wrap: anywhere;
 }
 .ep-order-ticket .ep-order-ticket__modifiers {
   display: block;
@@ -271,7 +278,6 @@
   font-size: 1.05rem;
   line-height: 1.25;
   font-weight: 800;
-  overflow-wrap: anywhere;
 }
 .ep-order-ticket .ep-order-ticket__dish-note {
   display: block;
@@ -280,7 +286,6 @@
   font-size: 1rem;
   line-height: 1.3;
   font-style: italic;
-  overflow-wrap: anywhere;
 }
 .ep-order-ticket .ep-order-ticket__void {
   display: flex;
@@ -294,7 +299,7 @@
   font-weight: 800;
 }
 .ep-order-ticket .ep-order-ticket__void em {
-  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .ep-order-ticket .ep-order-ticket__meta {
   display: flex;

@@ -29,6 +29,8 @@ import '@ionic/vue/css/display.css';
 import '@ionic/vue/css/palettes/dark.class.css';
 // After core.css, whose rule for a window opened over another one it replaces.
 import './theme/stacked-modals.css';
+// How a text wraps comes first: a sheet or a component that needs its own rule wins over it.
+import './theme/text.css';
 // The optional palettes go after the variables to win the cascade.
 import './theme/print.css';
 import './theme/variables.css';
