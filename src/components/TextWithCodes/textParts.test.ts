@@ -37,9 +37,23 @@ describe('textParts: what of a text may wrap and what reads as one datum', () =>
   });
 
   it('an amount and a date with no hyphen need no piece: no browser breaks a line inside them', () => {
-    for (const text of ['Cobrar 1.177,61\u00A0€ a la mesa', 'Cierre del 31/12/2026', 'Devolver -12,00\u00A0€']) {
+    for (const text of ['Cobrar 1.177,61\u00A0€ a la mesa', 'Cierre del 31/12/2026', 'Mesa 4 - 12,00\u00A0€']) {
       expect(textParts(text), text).toEqual([{ text, whole: false }]);
     }
+  });
+
+  it('an amount with its sign is one piece: a line may break between the sign and a currency written before the figure', () => {
+    for (const amount of ['-€2.53', '\u2212€2.53', '+€2.53', '-US$2.53', '-RON\u00A02.53', '-€1,177.61', '-12,00\u00A0€', '(-€2.53)']) {
+      expect(textParts(`Charges ${amount} without invoice`), amount).toEqual([
+        { text: 'Charges ', whole: false },
+        { text: amount, whole: true },
+        { text: ' without invoice', whole: false },
+      ]);
+    }
+  });
+
+  it('a sign with no figure beside it is only a word', () => {
+    for (const text of ['Sin gluten +info', 'Mesa 2 + 1', 'Vitamina B12+']) expect(textParts(text), text).toEqual([{ text, whole: false }]);
   });
 
   it('a date in figures joined by hyphens is one piece', () => {

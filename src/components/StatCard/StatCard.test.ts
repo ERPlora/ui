@@ -301,6 +301,18 @@ describe('StatCard: the sparkline', () => {
 });
 
 describe('StatCard: a status apart from the figure', () => {
+  it('an amount with its sign stays whole in the status and in the trend, and both read as they were given', async () => {
+    const label = '-€2.53 without invoice';
+    for (const [row, props] of [
+      ['.ep-stat-card__status', { status: { tone: 'warning', label } }],
+      ['.ep-stat-card__trend', { trend: { direction: 'down', label } }],
+    ] as const) {
+      const said = (await mountCard(props)).wrapper.get(`${row} ${row.endsWith('status') ? '.status-pill__label' : '.ep-stat-card__text'}`);
+      expect(said.text()).toBe(label);
+      expect(said.get('.ep-text-whole').text()).toBe('-€2.53');
+    }
+  });
+
   const SOLD_OUT = { tone: 'danger', label: 'Sold out' } as const;
 
   it('paints the status as a pill of its own tone, with icon and words, in the bottom row in place of the trend', async () => {
