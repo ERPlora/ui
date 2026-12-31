@@ -19,6 +19,36 @@ async function setup(initial: ListWindow[], paint: (list: List) => VNode = ids) 
   return { ...s, windows };
 }
 
+/** The list painted by a `DataTable` as a screen paints it, which says it loads by `pending`. */
+const table =
+  (testid: string, more: Record<string, unknown> = {}) =>
+  (list: List): VNode =>
+    h(DataTable, {
+      testid,
+      serverSide: true,
+      columns: [{ key: 'name', label: 'Name' }],
+      rows: (list.data.value?.rows ?? []) as { id: string }[],
+      total: list.data.value?.total ?? 0,
+      pageSize: 50,
+      loading: list.pending.value,
+      ...more,
+    });
+
+/** One window of a searchable list painted by `table('list')`, its first page answered with `rows`; `searchOffline()`
+ *  drops the stream and then changes the search. */
+async function tableAnswered(rows: ReturnType<typeof row>[], more: Record<string, unknown> = {}) {
+  const query = ref<{ sort: 'name'; search?: string }>({ sort: 'name' });
+  const s = await mountFollowing(() => useLiveList(OP, () => query.value, () => [{ limit: 50, offset: 0 }]), table('list', more));
+  await s.result(OP, page(rows, rows.length));
+  async function searchOffline(): Promise<void> {
+    s.net.lastStream().push(BYE);
+    await flush();
+    query.value = { sort: 'name', search: 'z' };
+    await flush();
+  }
+  return { ...s, searchOffline };
+}
+
 async function withTwoWindows(paint?: (list: List) => VNode) {
   const s = await setup([{ limit: 100, offset: 0 }], paint);
   await s.result(OP, page([row('a')], 150, 100, 0));
@@ -71,18 +101,9 @@ describe('useLiveList', () => {
   });
 
   it('a table growing past its first window keeps its rows on screen while the next one loads', async () => {
-    const s = await withTwoWindows((list) =>
-      h(DataTable, {
-        testid: 'grown',
-        serverSide: true,
-        columns: [{ key: 'name', label: 'Name' }],
-        rows: (list.data.value?.rows ?? []) as { id: string }[],
-        total: list.data.value?.total ?? 0,
-        pageSize: 50,
-        loading: list.status.value === 'loading',
-      }),
-    );
+    const s = await withTwoWindows(table('grown'));
     expect(s.list.status.value).toBe('loading');
+    expect(s.list.pending.value).toBe(true);
     expect(s.wrapper.findAll('[data-testid=grown-row]')).toHaveLength(1);
     expect(s.wrapper.find('[data-testid=grown-loading]').exists()).toBe(false);
   });
@@ -103,6 +124,24 @@ describe('useLiveList', () => {
     await flush();
     expect(s.list.status.value).toBe('reconnecting');
     expect(s.list.data.value?.rows).toEqual([row('a')]);
+  });
+
+  it('a query changed while the stream reconnects is pending: its table says it loads, never that it is empty', async () => {
+    const s = await tableAnswered([], { emptyMessage: 'Nothing here' });
+    expect(s.wrapper.text()).toContain('Nothing here');
+    await s.searchOffline();
+    expect(s.list.status.value).toBe('reconnecting');
+    expect(s.list.pending.value).toBe(true);
+    expect(s.wrapper.find('[data-testid=list-loading]').exists()).toBe(true);
+    expect(s.wrapper.text()).not.toContain('Nothing here');
+  });
+
+  it('a query changed while the stream reconnects never shows the rows of the one before as its own', async () => {
+    const s = await tableAnswered([row('a'), row('b')]);
+    expect(s.wrapper.findAll('[data-testid=list-row]')).toHaveLength(2);
+    await s.searchOffline();
+    expect(s.wrapper.findAll('[data-testid=list-row]')).toHaveLength(0);
+    expect(s.wrapper.find('[data-testid=list-loading]').exists()).toBe(true);
   });
 
   it('going back to one window drops the extra subscriptions', async () => {
