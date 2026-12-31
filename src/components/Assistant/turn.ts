@@ -186,10 +186,10 @@ function roundFor(s: TurnContext, current: Turn, asked: { call: PendingCall; on:
   };
 }
 
-/** What ran of a call: the operation of the host its tool ran, or the tool itself, which only on a page may have changed
- *  something. */
-function executedOf({ call, answer: { outcome, ran }, page }: Answered): Executed {
-  if (!ran) return { name: call.name, kind: page && !page.host ? 'page' : '', outcome };
+/** What ran of a call: the operation of the host its tool ran, or the tool itself, a change when it is of a page or says
+ *  it changed the one open. */
+function executedOf({ call, answer: { outcome, ran, changedPage }, page }: Answered): Executed {
+  if (!ran) return { name: call.name, kind: changedPage || (page && !page.host) ? 'page' : '', outcome };
   const { operation, ...rest } = ran;
   return { name: operation, ...rest };
 }

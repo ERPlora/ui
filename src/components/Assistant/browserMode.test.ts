@@ -44,6 +44,26 @@ function browserAssistant(host: ReturnType<typeof browserHost>, ...script: (Turn
   return { assistant, bodies: bodies as unknown as BrowserTurnBody[], server, storage, choice };
 }
 
+describe('what a tool of the host did on the page', () => {
+  const FILLED = 'He cambiado la hora en la cita: ahora es a las 15:00. Sigue sin guardar.';
+  const noticesAfter = async (...tools: AssistantPageTool['run'][]) => {
+    const calls = tools.map((_, n) => ({ ...CALL, call_id: `h${n}` }));
+    const { assistant } = browserAssistant(browserHost([callTool((...call) => tools.shift()!(...call))]), asks(...calls), says(FILLED));
+    await assistant.ask('ponlo a las tres');
+    return assistant.state.thread.bubbles.at(-1)!;
+  };
+
+  it('is a change of the turn, with no receipt, also when it only read afterwards', async () => {
+    const answer = await noticesAfter(() => pageReply({ answer: { status: 'set' }, changedPage: true }), () => 'The screen.');
+    expect([answer.notices, answer.executed]).toEqual([[], []]);
+  });
+
+  it('is none when it only read, or when it could not do it', async () => {
+    expect((await noticesAfter(() => pageReply({ answer: 'The screen.' }))).notices).toEqual(['claimed_change']);
+    expect((await noticesAfter(() => Promise.reject(new Error('No screen is open.')))).notices).toEqual(['claimed_change']);
+  });
+});
+
 describe('the mode chosen on this device', () => {
   it('is the server until the person chooses the other', () => {
     const storage = memoryStorage();
