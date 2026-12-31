@@ -196,6 +196,17 @@ describe('fitColumns: a column that leaves for one that still does not fit comes
     expect(fit(150 + 99 + FIXED, {}, apps)).toEqual({ shown: ['name'], hidden: ['category', 'state'] });
   });
 
+  it('only when the names were left alone: beside a column that stays, a less important one never comes back', () => {
+    // «c» leaves first, then «b»; «a» stays, and «c» would fit beside it, but the least important leaves first.
+    const columns: FitColumn[] = [
+      { key: 'name', minWidthPx: 160 },
+      { key: 'a', priority: 1, minWidthPx: 200 },
+      { key: 'b', priority: 2, minWidthPx: 150 },
+      { key: 'c', priority: 9, minWidthPx: 50 },
+    ];
+    expect(fit(160 + 200 + 60 + FIXED, {}, columns)).toEqual({ shown: ['name', 'a'], hidden: ['b', 'c'] });
+  });
+
   it('brings back the most important column first', () => {
     // 160 + 136 = 296 for the name and the fixed cells. At 406 the first marked column, «status» (110), fits; at 405 no
     // marked one does, and of «price» and «stock» (80 each, only one fits), the more important comes back.

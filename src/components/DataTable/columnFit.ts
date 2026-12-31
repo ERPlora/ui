@@ -33,9 +33,9 @@ export interface ColumnFit {
 const DEFAULT_PRIORITY = 10;
 
 /** Drops columns one at a time, the least important first, until the minimum widths plus the fixed cells fit
- *  (or only the identity is left), the way DataTables Responsive and SAP Fiori's pop-in do. A column that left for one
- *  that still did not fit comes back, the most important first, while it fits: a column too wide even alone beside the
- *  name never takes the others with it. PURE. */
+ *  (or only the identity is left), the way DataTables Responsive and SAP Fiori's pop-in do. When not even the last one
+ *  fits alone beside the name, the ones that left before it come back, the most important first, while they fit: a
+ *  column too wide even alone never leaves the table with only the names. PURE. */
 export function fitColumns({ availablePx, columns, choices, fixedPx, identityWordPx = 0 }: ColumnFitInput): ColumnFit {
   const [identity, ...others] = columns;
   if (!identity) return { shown: [], hidden: [] };
@@ -55,7 +55,7 @@ export function fitColumns({ availablePx, columns, choices, fixedPx, identityWor
     used -= column.minWidthPx;
     dropped.push(column);
   }
-  for (const column of dropped.reverse()) {
+  for (const column of inTable.size === 1 ? dropped.reverse() : []) {
     inTable.add(column);
     used += column.minWidthPx;
     if (fits()) continue;
