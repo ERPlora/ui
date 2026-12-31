@@ -22,6 +22,7 @@
  * theme by createShell. */
 
 .ep-order-ticket {
+  container-type: inline-size;
   --order-ticket-sem: var(--ion-border-color);
   min-width: 0;
 }
@@ -86,6 +87,13 @@
   color: var(--ep-primary-text);
   font-size: 1.6rem;
 }
+@container (max-width: 17rem) {
+  .ep-order-ticket .ep-order-ticket__icon {
+    --size: 32px;
+    margin-inline-end: 0.5rem;
+    font-size: 1.2rem;
+  }
+}
 .ep-order-ticket .ep-order-ticket__headline .ep-order-ticket__title {
   display: flex;
   flex-direction: column;
@@ -98,11 +106,15 @@
 /* The name shrinks with its column on a narrow card (a phone, the interface at 120 %), so a word of ten letters fits
    whole beside the icon and the minutes: a hyphen only shows where the browser has the dictionary of the language. */
 .ep-order-ticket .ep-order-ticket__label {
-  font-size: clamp(1.1rem, 15cqi, 1.45rem);
+  font-size: clamp(0.9rem, 15cqi, 1.45rem);
   line-height: 1.1;
   font-weight: 800;
   hyphens: auto;
   hyphenate-limit-chars: 10 4 4;
+}
+/* A document number has no syllable to break at: it shrinks further, until it fits whole beside them. */
+.ep-order-ticket .ep-order-ticket__label .ep-text-whole {
+  font-size: clamp(0.65rem, 9cqi, 1em);
 }
 /* Who sent it is read whole (a name or, without one, an e-mail): it wraps on a narrow card, never cut. */
 .ep-order-ticket .ep-order-ticket__waiter {

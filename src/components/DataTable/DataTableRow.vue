@@ -174,6 +174,8 @@ function onCellClick(event: MouseEvent, column: DataTableColumn<T>): void {
 .data-table__row > .data-table__cell--identity { padding-inline: 4px; }
 .data-table__cell--identity :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
 .data-table__cell--wraps :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; word-break: normal; }
+.data-table__cell--identity :deep(.data-table__text .ep-text-whole) { display: inline-block; }
+.data-table__cell--wraps :deep(.data-table__text .ep-text-whole) { display: inline-block; }
 [data-measuring] .data-table__cell--wraps :deep(.data-table__text) { white-space: nowrap; }
 .data-table__row--expanded { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--background); }
 @media (hover: hover) {
