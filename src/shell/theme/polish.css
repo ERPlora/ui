@@ -199,7 +199,7 @@ ion-select.select-fill-outline::part(text) {
 
 /* ── Dropdowns: the label of an empty outlined field ends before its arrow ───────────────────── */
 /* Empty, the label lies where the value goes. Ionic keeps the arrow's room free beside the value and not beside the
-   label, so the arrow covered the end of a long one («How did you hear about us» in 252px, hub#5445). Ionic's own
+   label, so the arrow covered the end of a long one («How did you hear about us» in 252px). Ionic's own
    measure of that room: the arrow of `md` and its gap. An input or a textarea needs no such rule: with anything beside
    its text Ionic floats the label over the border from the start. */
 ion-select.select-fill-outline.select-label-placement-floating:not(.label-floating)::part(label) {
