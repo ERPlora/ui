@@ -42,10 +42,13 @@ describe.each([1440, 375])('SupportChatComposer: the files about to be sent, %ip
     expect(style('.support-chat-composer__files', 'flex-wrap')).toBe('wrap');
     expect(style('.support-chat-composer__files', 'grid-template-columns')).toMatch(/^(?:none)?$/);
     expect(style('.support-chat-composer__file', 'max-width')).toBe('100%');
+    // A fixed box in the row (10rem again) would break the name into lines of six letters.
+    expect(style('.support-chat-composer__file', 'flex-basis')).toMatch(/^(?:auto)?$/);
+    expect(style('.support-chat-composer__file', 'width')).toMatch(/^(?:auto)?$/);
   });
 
   it('shows the whole name, on more than one line when it is longer than the row, never cut short', () => {
-    expect(style('.support-chat-composer__name', 'white-space')).not.toBe('nowrap');
+    expect(style('.support-chat-composer__name', 'white-space')).toMatch(/^(?:normal)?$/);
     expect(style('.support-chat-composer__name', 'text-overflow')).not.toBe('ellipsis');
     expect(style('.support-chat-composer__name', 'overflow-wrap')).toBe('anywhere');
   });
