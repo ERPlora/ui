@@ -15,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
 import ActionBell from './action-center/ActionBell.vue';
+import TitleText from '../components/TitleText/TitleText.vue';
 import AppsLauncher from './AppsLauncher.vue';
 import HubIcon from './HubIcon.vue';
 import { useLeaveQuestion } from './leave-question';
@@ -172,11 +173,8 @@ async function back(): Promise<void> {
           ref="titleText"
           class="topbar-title"
         >
-          {{ title }}
-          <span
-            v-if="section"
-            class="topbar-section"
-          >{{ section }}</span>
+          <TitleText :text="title" />
+          <template v-if="section">{{ ' ' }}<span class="topbar-section">{{ section }}</span></template>
         </span>
       </ion-title>
 

@@ -11,6 +11,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { CopyLinkButton } from '../CopyLinkButton';
 import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
+import TitleText from '../TitleText/TitleText.vue';
 import { useDismissal } from './dismissal';
 import { hasItsOwnControl, isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
 import { focusFirstField } from './formFocus';
@@ -19,7 +20,6 @@ import en from './locales/en.json';
 import es from './locales/es.json';
 import { comeIntoView, firstMarkIn } from './markInView';
 import { useMissingFields } from './missingFields';
-import { titleParts } from './titleParts';
 import type {
   FormModalError,
   FormModalFieldsSlotProps,
@@ -306,18 +306,7 @@ function onDidPresent(): void {
             :id="titleId"
             class="ep-form-modal__title"
           >
-            <span>
-              <template
-                v-for="(part, at) in titleParts(title)"
-                :key="at"
-              >
-                <span
-                  v-if="part.whole"
-                  class="ep-form-modal__whole"
-                >{{ part.text }}</span>
-                <template v-else>{{ part.text }}</template>
-              </template>
-            </span>
+            <span><TitleText :text="title" /></span>
           </ion-title>
           <ion-buttons slot="end">
             <CopyLinkButton
@@ -487,12 +476,6 @@ ion-modal.ep-form-modal .ion-delegate-host {
 ion-modal.ep-form-modal ion-toolbar {
   --padding-start: 16px;
   --padding-end: 8px;
-}
-/* A number of the title goes whole to the next line rather than break after its hyphen; only one wider than the line
-   breaks inside. */
-ion-modal.ep-form-modal .ep-form-modal__whole {
-  display: inline-block;
-  max-width: 100%;
 }
 ion-modal.ep-form-modal .ep-form-modal__content,
 ion-modal.ep-form-modal .ep-form-modal__form {
