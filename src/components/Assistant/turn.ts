@@ -138,9 +138,10 @@ interface OnPages {
   cancelled: boolean;
 }
 
-/** What a page's reply leaves under the answer: its receipt and the action that shows the page. */
-function showUnder(bubble: Bubble, { receipt, seeOnPage }: PageAnswer): void {
+/** What a page's reply leaves under the answer: its receipt, the file it hands and the action that shows the page. */
+function showUnder(bubble: Bubble, { receipt, handed, seeOnPage }: PageAnswer): void {
   if (receipt) (bubble.pageReceipts ??= []).push(receipt);
+  if (handed) (bubble.handed ??= []).push(handed);
   if (seeOnPage) bubble.seeOnPage = seeOnPage;
 }
 

@@ -68,6 +68,14 @@ describe('a page tool that answers with a reply', () => {
     expect(answer.seeOnPage).toBeUndefined();
   });
 
+  it('leaves the file it hands under the answer, to download, and the model hears none of its content', async () => {
+    const file = { filename: 'inventario-productos.csv', content_type: 'text/csv', content: btoa('Nombre;SKU\nCaña;BEB-01\n') };
+    const tool = proposeTool(() => pageReply({ answer: { filename: file.filename, handed: 'Under your answer.' }, handed: file }));
+    const { answer, assistant } = await turnWith(tool, asks(PROPOSE), says('Aquí tienes la carta.'));
+    expect(answer.handed).toEqual([file]);
+    expect(heard(assistant.state.thread.conversation)).toEqual(['{"filename":"inventario-productos.csv","handed":"Under your answer."}']);
+  });
+
   it('is kept with the conversation of the tab', async () => {
     const storage = memoryStorage();
     openPage(proposeTool(() => pageReply({ receipt: REVIEWED, seeOnPage: SEE_DRAFT })));

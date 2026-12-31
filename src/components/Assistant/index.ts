@@ -17,7 +17,7 @@ export type {
   AssistantToolFile,
   AssistantUsage,
 } from './config';
-export type { AssistantMode, Bubble, ChatMessage } from './history';
+export type { AssistantMode, Bubble, ChatMessage, HandedFile } from './history';
 export { assistantMessages } from './messages';
 export { pageReply } from './pageReply';
 export type { AssistantPageReceipt, AssistantReceiptLink, PageReplyParts, RanOperation } from './pageReply';
