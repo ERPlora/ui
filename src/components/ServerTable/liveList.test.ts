@@ -134,6 +134,31 @@ describe('useLiveList', () => {
     expect(s.wrapper.text()).not.toContain('Nothing here');
   });
 
+  it('a query changed while the stream reconnects never shows the rows of the one before as its own', async () => {
+    const query = ref<{ sort: 'name'; search?: string }>({ sort: 'name' });
+    const s = await mountFollowing(
+      () => useLiveList(OP, () => query.value, () => [{ limit: 50, offset: 0 }]),
+      (list) =>
+        h(DataTable, {
+          testid: 'list',
+          serverSide: true,
+          columns: [{ key: 'name', label: 'Name' }],
+          rows: (list.data.value?.rows ?? []) as { id: string }[],
+          total: list.data.value?.total ?? 0,
+          pageSize: 50,
+          loading: list.pending.value,
+        }),
+    );
+    await s.result(OP, page([row('a'), row('b')], 2));
+    expect(s.wrapper.findAll('[data-testid=list-row]')).toHaveLength(2);
+    s.net.lastStream().push(BYE);
+    await flush();
+    query.value = { sort: 'name', search: 'z' };
+    await flush();
+    expect(s.wrapper.findAll('[data-testid=list-row]')).toHaveLength(0);
+    expect(s.wrapper.find('[data-testid=list-loading]').exists()).toBe(true);
+  });
+
   it('going back to one window drops the extra subscriptions', async () => {
     const s = await setup([
       { limit: 100, offset: 0 },

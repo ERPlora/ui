@@ -4,7 +4,8 @@
  * - Subscribes when the component mounts (at once outside a component, e.g. in an effect scope).
  * - `params` may be a value, a ref or a getter; a change of content (deep) re-subscribes: the open stream
  *   runs only the new query, the others are left alone. The old data stays visible, with `status`
- *   `loading`, until the new result arrives.
+ *   `loading`, until the new result arrives; while the stream reconnects it does not, because nothing says how long
+ *   it would pass for the answer of the new params.
  * - In an Ionic page, or in any component inside one, the page's `ionViewDidLeave` and unmounting release the
  *   subscription after a 2 s grace, so a quick back-navigation reuses it without the server running it again; the
  *   page's `ionViewWillEnter` resumes. A page kept under the one on view follows nothing. The data is never cleared
@@ -72,6 +73,9 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
   const serverData = shallowRef<unknown>(undefined);
   const viewId = shallowRef<string | undefined>(undefined);
   const hasResult = shallowRef(false);
+  /** The params of the current subscription and those `serverData` answers, as `stableJson` keys. */
+  const paramsKey = shallowRef<string | undefined>(undefined);
+  const dataKey = shallowRef<string | undefined>(undefined);
   const streamStatus = shallowRef<StreamStatus>(client.stream.status());
   const error = shallowRef<ApiError | null>(null);
   const overlayVersion = shallowRef(0);
@@ -88,6 +92,7 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
       error.value = event.error;
     } else {
       serverData.value = event.data;
+      dataKey.value = att.key;
       hasResult.value = true;
       error.value = null;
       // A cached result is replayed inside `subscribe()`, before `att.sub` is set: see `subscribe`.
@@ -108,6 +113,7 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
     const previous = current;
     const att: Attachment = { key };
     current = att;
+    paramsKey.value = key;
     hasResult.value = false;
     error.value = null;
     streamStatus.value = client.stream.status();
@@ -173,6 +179,7 @@ export function useLive<Op extends OpName>(op: Op, ...args: LiveArgs<Op>): UseLi
 
   const data = computed(() => {
     void overlayVersion.value;
+    if (streamStatus.value === "reconnecting" && dataKey.value !== paramsKey.value) return undefined;
     const id = viewId.value;
     const server = serverData.value;
     return (id === undefined ? server : client.optimistic.view(id, server)) as OutputOf<Op> | undefined;

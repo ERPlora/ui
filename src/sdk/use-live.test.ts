@@ -91,13 +91,32 @@ describe("useLive: subscription and status", () => {
     await nextTick();
     expect(live.status.value).toBe("reconnecting");
     expect(live.pending.value).toBe(true);
-    expect(live.data.value).toEqual({ items: [], total: 0 });
+    expect(live.data.value).toBeUndefined();
 
     await t.clock.advance(3000);
     t.net.lastStream().push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 2 }, 1));
     await flush();
     expect(live.pending.value).toBe(false);
     expect(live.data.value).toEqual({ items: [], total: 2 });
+  });
+
+  it("while the stream reconnects shows no answer of other params as its own, and its own again when they come back", async () => {
+    const t = createTestClient();
+    const params = ref({ search: "a" });
+    const { live } = mountLive(t.client, "test.item.list", params);
+    const call = await t.goLive();
+    call.push(resultFrame(listSubs(t.client)[0].id, { items: [], total: 1 }, 1));
+    await flush();
+    params.value = { search: "b" };
+    await nextTick();
+    expect(live.data.value).toEqual({ items: [], total: 1 });
+
+    call.push(BYE);
+    await flush();
+    expect(live.data.value).toBeUndefined();
+    params.value = { search: "a" };
+    await nextTick();
+    expect(live.data.value).toEqual({ items: [], total: 1 });
   });
 
   it("is not pending once its params are answered with an error", async () => {
