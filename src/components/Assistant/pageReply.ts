@@ -49,6 +49,9 @@ export interface PageReplyParts {
   seeOnPage?: string;
   /** The operation of the host the tool ran, with how it ended. */
   ran?: RanOperation;
+  /** Whether a tool of the host's own did something on the open page (filled a field, opened a form), which makes it a
+   *  change of the turn; a tool of a page is always one. */
+  changedPage?: boolean;
 }
 
 class PageReply {
@@ -66,6 +69,7 @@ export interface PageReplyOf {
   receipt?: AssistantPageReceipt;
   seeOnPage?: string;
   ran?: RanOperation;
+  changedPage?: boolean;
 }
 
 function contentOf(answered: unknown): string {
@@ -75,6 +79,6 @@ function contentOf(answered: unknown): string {
 
 export function replyOf(answered: unknown): PageReplyOf {
   if (!(answered instanceof PageReply)) return { content: contentOf(answered) };
-  const { answer, receipt, seeOnPage, ran } = answered.parts;
-  return { content: contentOf(answer), ...(receipt ? { receipt } : {}), ...(seeOnPage ? { seeOnPage } : {}), ...(ran ? { ran } : {}) };
+  const { answer, ...shown } = answered.parts;
+  return { content: contentOf(answer), ...shown };
 }

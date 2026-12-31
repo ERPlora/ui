@@ -16,7 +16,7 @@ import { linkPaths, parseMarkdown } from './markdown';
 
 export interface Executed {
   name: string;
-  /** `page`: a tool of the open page, done there. */
+  /** `page`: done on the open page, by a tool of it or of the host. */
   kind: 'query' | 'command' | 'page' | '';
   outcome: 'ok' | 'error' | 'refused' | 'cancelled';
   app?: string;
