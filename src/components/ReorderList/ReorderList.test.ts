@@ -2,11 +2,13 @@
 // (the till's categories, a menu's courses). It only says the new order (`reorder`, the whole list of ids); the
 // page keeps it and paints it back, so a refused save leaves the order the page holds. The first row's «up» and
 // the last row's «down» wait, disabled, and the whole strip locks while a save is in flight.
+import { join } from 'node:path';
 import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import { createShellI18n } from '../../shell/i18n';
+import { componentCss, declaration } from '../__tests__/themeContrast';
 import ReorderList from './ReorderList.vue';
 
 type Control = HTMLElement & { disabled?: boolean };
@@ -118,5 +120,11 @@ describe('ReorderList', () => {
     expect(heard).toBe(2);
     await s.drag(1, 1);
     expect(heard).toBe(2);
+  });
+
+  it('a name longer than the strip wraps in its row: the column of rows never grows past the strip', () => {
+    const css = componentCss(join(__dirname, 'ReorderList.vue'));
+    expect(declaration(css, '.ep-reorder', 'grid-template-columns')).toBe('minmax(0, 1fr)');
+    expect(declaration(css, '.ep-reorder__label', 'min-width')).toBe('0');
   });
 });

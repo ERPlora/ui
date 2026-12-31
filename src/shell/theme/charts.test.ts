@@ -128,7 +128,7 @@ describe('charts.css: the look of the charts', () => {
 
   it('writes the names of a bar list whole, over as many lines as they ask for: a tablet shows no title to read a cut one', () => {
     for (const property of ['white-space', 'overflow', 'text-overflow']) expect(valueOf(css, at('name'), property), property).toBeFalsy();
-    expect(valueOf(base, at('name'), 'overflow-wrap')).toBe('break-word');
+    expect(valueOf(base, at('name'), 'min-width')).toBe('0');
   });
 
   it('writes each label of the bottom axis whole, centred on its place, and hides the ones the chart skips', () => {

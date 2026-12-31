@@ -1,0 +1,51 @@
+/* How a text wraps, shrinks and is cut, said once for the components, the shell and the apps. No other sheet says
+   where a text may break (`src/text-wrapping.test.ts`): a text inherits the first rule, or its element takes a class. */
+
+/* Between words; inside one only when it is wider than a whole line (an e-mail, a link). Not `anywhere`, which also
+   lets a box shrink under its longest word: a short label would be split in a narrow column. A free text inside a flex
+   or grid row gives way with `min-width: 0` on its box. */
+body {
+  overflow-wrap: break-word;
+}
+
+/* A number, an amount, a date or a document code inside a text: it goes whole to the next line, and breaks inside only
+   if it is wider than the line. */
+.ep-text-whole {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+/* A short label (a button, a pill, a tab): each word whole, always. Its box has to be as wide as its longest word. The
+   labels of a footer's tabs are here because each app writes their markup. */
+.ep-text-words,
+ion-footer .tabbar ion-label {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* A text of a row cut on purpose, to one line or to two: it gives up its room to what is beside it and ends in «…». */
+.ep-text-one-line {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ep-text-two-lines {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* On one line nothing wraps, and the «…» would take a box away entire, leaving no digit of the code. */
+.ep-text-one-line .ep-text-whole {
+  display: inline;
+}

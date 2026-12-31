@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../HubIcon.vue';
+import TextWithCodes from '../../components/TextWithCodes/TextWithCodes.vue';
 import { onScreenChange } from '../screen-change';
 import { screenSettled } from '../toast-anchor';
 import { placeClearOfControls } from '../toast-clearance';
@@ -202,12 +203,12 @@ onBeforeUnmount(() => {
               />
             </span>
             <div>
-              <h3>{{ arrival.title }}</h3>
+              <h3><TextWithCodes :text="arrival.title" /></h3>
               <p
                 v-if="line"
                 class="action-arrival__line"
               >
-                {{ line }}
+                <TextWithCodes :text="line" />
               </p>
             </div>
           </div>

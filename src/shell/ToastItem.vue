@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 
 import { useScrollEdges } from '../components/FloorPlan/useScrollEdges';
 import HubIcon from './HubIcon.vue';
+import TextWithCodes from '../components/TextWithCodes/TextWithCodes.vue';
 import { createSwipe, type SwipeAway, type SwipeOut } from './toast-motion';
 import type { Toast, ToastTone } from './toast-store';
 
@@ -110,7 +111,7 @@ function onPointerCancel(): void {
       <span
         ref="message"
         class="ep-toast__message"
-      >{{ toast.message }}</span>
+      ><TextWithCodes :text="toast.message" /></span>
       <ion-button
         v-if="toast.action"
         fill="clear"
@@ -201,7 +202,6 @@ function onPointerCancel(): void {
   max-height: 50cqh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  overflow-wrap: break-word;
   scrollbar-color: var(--ep-toast-muted) transparent;
   scrollbar-width: thin;
   /* A box with `overflow` gives the finger back to the browser, whatever its toast says: while nothing scrolls, the toast

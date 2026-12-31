@@ -35,8 +35,7 @@ describe('ChoiceButton', () => {
     // «Transferencia» in three columns on a phone read «Transferenci / a»: `hyphens: auto` breaks a word at a syllable
     // only where the browser has the dictionary of the page's language, and Chrome without it breaks it at any letter.
     const rule = scopedRule(source, '.choice-button') ?? '';
-    expect(rule).toContain('overflow-wrap: normal;');
-    expect(rule).toContain('word-break: normal;');
+    expect(setup({ pressed: false }).wrapper.get('button').classes()).toContain('ep-text-words');
     expect(rule).not.toMatch(/hyphens|min-width/);
   });
 

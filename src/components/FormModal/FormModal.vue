@@ -11,7 +11,7 @@ import HubIcon from '../../shell/HubIcon.vue';
 import { CopyLinkButton } from '../CopyLinkButton';
 import { focusedElement } from '../focus';
 import { InlineFeedback } from '../InlineFeedback';
-import TitleText from '../TitleText/TitleText.vue';
+import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import { useDismissal } from './dismissal';
 import { hasItsOwnControl, isSaid, PAINTS_ITS_MESSAGE, repeatsAFieldReason, saidUnderAField } from './formFields';
 import { focusFirstField } from './formFocus';
@@ -306,7 +306,7 @@ function onDidPresent(): void {
             :id="titleId"
             class="ep-form-modal__title"
           >
-            <span><TitleText :text="title" /></span>
+            <span><TextWithCodes :text="title" /></span>
           </ion-title>
           <ion-buttons slot="end">
             <CopyLinkButton

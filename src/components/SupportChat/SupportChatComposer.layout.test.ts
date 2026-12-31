@@ -50,6 +50,6 @@ describe.each([1440, 375])('SupportChatComposer: the files about to be sent, %ip
   it('shows the whole name, on more than one line when it is longer than the row, never cut short', () => {
     expect(style('.support-chat-composer__name', 'white-space')).toMatch(/^(?:normal)?$/);
     expect(style('.support-chat-composer__name', 'text-overflow')).not.toBe('ellipsis');
-    expect(style('.support-chat-composer__name', 'overflow-wrap')).toBe('anywhere');
+    expect(style('.support-chat-composer__about', 'min-width')).toMatch(/^0(?:px)?$/);
   });
 });

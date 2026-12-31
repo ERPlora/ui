@@ -85,7 +85,6 @@ async function copy(): Promise<void> {
 .copy-field__row code {
   flex: 1;
   min-width: 0;
-  word-break: break-all;
 }
 .copy-field__row ion-button {
   flex: none;

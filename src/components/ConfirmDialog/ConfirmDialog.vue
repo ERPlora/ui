@@ -8,6 +8,7 @@ import { computed, useId, watch } from 'vue';
 import { Translation, useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import { FormModal, type FormModalError, type FormModalSize } from '../FormModal';
 import en from './locales/en.json';
 import es from './locales/es.json';
@@ -121,7 +122,7 @@ function onTyped(event: CustomEvent<{ value?: string | null }>): void {
           v-if="message"
           class="ep-confirm-dialog__text"
         >
-          {{ message }}
+          <TextWithCodes :text="message" />
         </p>
       </slot>
     </div>
@@ -139,7 +140,7 @@ function onTyped(event: CustomEvent<{ value?: string | null }>): void {
           :name="item.icon"
           aria-hidden="true"
         />
-        <span>{{ item.text }}</span>
+        <span><TextWithCodes :text="item.text" /></span>
       </li>
     </ul>
     <template v-if="requireText">

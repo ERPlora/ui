@@ -73,7 +73,7 @@ describe('AllergenRow', () => {
   });
 
   it('breaks a word longer than the row instead of widening it', () => {
-    expect(declaration(css, '.allergen-row', 'overflow-wrap')).toBe('anywhere');
+    expect(declaration(css, '.allergen-row', 'min-width')).toBe('0');
   });
 
   it('updates when the codes change', async () => {

@@ -211,7 +211,6 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
   margin: 0;
   line-height: 1.45;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .support-chat-message__text a {
   color: var(--bubble-link);
@@ -246,7 +245,6 @@ function shownAs(attachment: SupportChatAttachment): AttachmentKind {
 .support-chat-message__file-name {
   min-width: 0;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 .support-chat-message__file-size {
   flex: none;

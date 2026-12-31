@@ -91,7 +91,6 @@ const binTestid = computed(() => (props.testid ? `${props.testid}-delete` : unde
 .inbox-note__text {
   margin: 0;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .inbox-note__meta {
   display: flex;

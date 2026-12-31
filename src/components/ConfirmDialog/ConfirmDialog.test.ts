@@ -170,6 +170,18 @@ describe('ConfirmDialog', () => {
     expect(wrapper.get('.ep-confirm-dialog__message .own').text()).toBe('It stops working at once');
   });
 
+  it('keeps a document number of its message and of what will happen whole, and both read as they were given', async () => {
+    const wrapper = mountDialog({ message: 'Void of Receipt TICKET-2026-000004.', consequences: ['The sale 20261231-0005 stays open'] });
+    await nextTick();
+    for (const [selector, text, code] of [
+      ['.ep-confirm-dialog__text', 'Void of Receipt TICKET-2026-000004.', 'TICKET-2026-000004.'],
+      ['.ep-confirm-dialog__consequences li', 'The sale 20261231-0005 stays open', '20261231-0005'],
+    ]) {
+      expect(wrapper.get(selector).text()).toBe(text);
+      expect(wrapper.get(`${selector} .ep-text-whole`).text()).toBe(code);
+    }
+  });
+
   it('lists the consequences, each with its icon when it has one', async () => {
     const wrapper = mountDialog({
       consequences: [

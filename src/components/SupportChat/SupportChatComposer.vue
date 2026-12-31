@@ -276,9 +276,6 @@ async function submit(): Promise<void> {
   font-size: 0.8rem;
   line-height: 1.3;
 }
-.support-chat-composer__name {
-  overflow-wrap: anywhere;
-}
 .support-chat-composer__size {
   color: var(--ep-text-muted, #646b78);
 }

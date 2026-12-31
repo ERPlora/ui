@@ -40,6 +40,6 @@ const names = computed(() => formatAllergens(props.codes, locale.value));
   color: var(--ep-text-muted);
   font-size: 0.75rem;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  min-width: 0;
 }
 </style>

@@ -148,7 +148,6 @@ const bill = computed(() => (isBillRequested(props.table) ? 'requested' : undefi
   font-weight: 750;
   line-height: 1;
   letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
 }
 .table-tile__line {
   max-width: 100%;

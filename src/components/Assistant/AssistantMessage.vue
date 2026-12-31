@@ -366,7 +366,6 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
 }
 .assistant-user-text {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .assistant-file-chip {
   display: block;

@@ -41,7 +41,7 @@ defineSlots<{ default?: () => unknown }>();
       class="status-pill__icon"
       :name="icon"
     />
-    <span class="status-pill__label"><slot>{{ label }}</slot></span>
+    <span class="status-pill__label ep-text-words"><slot>{{ label }}</slot></span>
   </span>
 </template>
 
@@ -101,14 +101,13 @@ defineSlots<{ default?: () => unknown }>();
   font-size: 10.5px;
 }
 
-/* Its own `white-space`: a table cell paints its spans on one line, and that would cut the pill. Its
-   own `overflow-wrap`: Ionic's `body` breaks a long word anywhere; here it ends in «…» instead. */
+/* Its own `white-space`: a table cell paints its spans on one line, and that would cut the pill. A
+   word that alone does not fit ends in «…». */
 .status-pill__label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: normal;
-  overflow-wrap: normal;
 }
 
 /* The icon is decoration too: the label says the status. */

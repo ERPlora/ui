@@ -175,7 +175,6 @@ function onDescription(event: CustomEvent<{ value?: string | null }>): void {
 .ep-report-problem__hint {
   margin: 0;
   line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 .ep-report-problem__text {
   font-size: 0.9rem;

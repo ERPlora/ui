@@ -137,7 +137,6 @@ describe('FloorTile', () => {
     expect(painted({})).toEqual(['number', 'line']);
     expect(painted({ width: 48, height: 48, unit: 48 })).toEqual(['number']);
     expect(painted({ width: 107, height: 48, unit: 48 })).toEqual(['number']);
-    expect(rule('.table-tile__number')).toContain('overflow-wrap: anywhere');
   });
 
   it('is grabbed while the plan is edited and lifted while it is dragged', () => {

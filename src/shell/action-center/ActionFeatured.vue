@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../HubIcon.vue';
+import TextWithCodes from '../../components/TextWithCodes/TextWithCodes.vue';
 import type { NoticeActionSlot } from './actions';
 import type { ActionNotice } from './types';
 
@@ -34,7 +35,7 @@ const hasAction = computed(() => props.notice.action !== undefined);
       <span class="action-featured__symbol"><HubIcon :name="notice.icon" /></span>
       <span>{{ t(`actionCenter.severity.${notice.severity}`) }}<template v-if="notice.chip"> · {{ notice.chip }}</template></span>
     </div>
-    <h3>{{ notice.title }}</h3>
+    <h3><TextWithCodes :text="notice.title" /></h3>
     <div
       v-if="notice.figure || (notice.due && dueProgress !== undefined)"
       class="action-featured__data"
@@ -54,7 +55,7 @@ const hasAction = computed(() => props.notice.action !== undefined);
       v-if="notice.body"
       class="action-featured__body"
     >
-      {{ notice.body }}
+      <TextWithCodes :text="notice.body" />
     </p>
     <div
       v-if="resolved"

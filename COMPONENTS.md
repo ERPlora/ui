@@ -47,6 +47,8 @@ renombra o quita un componente actualiza este fichero en el mismo cambio.
 - decir cuándo abre y cuándo cierra un negocio, un tramo tras otro → `OpenHours`
 - enseñar un importe, una fecha, una hora del reloj, una zona horaria o una cantidad (con su unidad) → `formatMoney`,
   `formatDateTime`, `formatTimeOfDay`, `formatTimeZone`, `formatQuantity` (`quantityWithUnit`)
+- un texto ya traducido que lleva dentro el número de un documento («Factura FACT-2026-000001») → `TextWithCodes`
+- cómo se parte, encoge o recorta un texto → las clases `ep-text-*` (ver «Texto: cómo se parte, encoge y recorta»)
 - decir que no hay datos → `EmptyState`
 - confirmar algo que la persona acaba de hacer → `toastSuccess`, `toastError`…
 - un aviso que solo tiene sentido junto a lo que afecta (un error de carga, el rechazo de un formulario) → `InlineFeedback`
@@ -471,6 +473,39 @@ lleva un borde o ese velo.
   `linkLabel` («política de privacidad»), `href` y `testid`; la frase acaba en el enlace y un punto. Sin textos
   propios. Su sitio lo da la página con clases en el propio aviso (centrado bajo un chat, `ion-text-center`).
 - **Ionic:** ninguno (un párrafo con su enlace y los tokens `--ep-*`).
+
+## Texto: cómo se parte, encoge y recorta
+
+Está dicho una sola vez, en `src/shell/theme/text.css`, que `createShell` carga antes que las demás hojas del tema.
+Ningún otro fichero de la librería escribe `overflow-wrap`, `word-break` ni `line-break`: lo comprueba
+`src/text-wrapping.test.ts`, con su lista corta de excepciones y el motivo de cada una.
+
+- **Por defecto, sin poner nada:** un texto se parte entre palabras, y por dentro de una solo si es más ancha que la
+  línea entera (un correo, un enlace). El texto libre de una persona (un mensaje, una dirección, el nombre de un
+  fichero) no necesita más; dentro de una fila flexible o de una rejilla, su caja lleva `min-width: 0` para ceder. No se
+  usa `overflow-wrap: anywhere` ni `word-break: break-all`: dejan que la caja encoja por debajo de su palabra más larga,
+  y un rótulo corto sale partido («Customer» / «s»).
+- **`ep-text-words`, un rótulo corto** (un botón, una pastilla, una pestaña): cada palabra va siempre entera. Su caja
+  tiene que medir al menos su palabra más larga; en una fila flexible no lleva `min-width: 0`, salvo que se recorte.
+- **`ep-text-whole`, un dato entero** (un número, un importe, una fecha, el código de un documento): pasa entero a la
+  línea siguiente y solo se parte por dentro si es más ancho que la línea. Donde nunca puede ser más ancho que la línea
+  (una cifra en su columna) basta `white-space: nowrap`. Dentro de un texto ya traducido la pone `TextWithCodes`. No se
+  cambia el guion por el de no separación (U+2011): el número copiado dejaría de encontrarse.
+- **`ep-text-one-line` y `ep-text-two-lines`, un recorte elegido:** una línea o dos, y después «…». Ceden su sitio
+  (`min-width: 0`) a lo que tienen al lado sin taparlo ni empujarlo. En una fila se elige a propósito uno de los dos, y
+  solo si lo que se pierde no es lo que distingue una fila de otra y el texto entero se lee en otro sitio (su título, su
+  ficha); si no, el texto va entero en las líneas que necesite.
+
+La etiqueta de un `ion-select` con contorno y sin valor acaba antes de su flecha, con «…» si no cabe
+(`src/shell/theme/polish.css`): la página no le hace sitio.
+
+### `TextWithCodes`
+`import { TextWithCodes } from '@erplora/ui/components'`
+- **Para qué sirve:** pinta un texto ya escrito o traducido y mantiene entero cada número o código unido por un guion («20261231-0005», «FACT-2026-000001», «2026-12-31»), que el navegador partiría tras el guion. Lo que se lee, lo que dice el lector de pantalla y lo que se copia no cambian. Una palabra unida por un guion y sin cifras («Fernández-Villaverde») se sigue partiendo por él, como en un texto impreso.
+- **Úsalo cuando** un título, una frase o el concepto de una fila puede llevar el número de un documento y ocupa más de una línea. Ya lo usan `AppTopbar`, `FormModal`, `ConfirmDialog` (el título, el mensaje y las consecuencias), los avisos del centro de avisos y los toasts: la página les pasa su texto y nada más.
+- **No lo uses cuando** el dato va solo en su elemento → la clase `ep-text-whole`; el texto va en una sola línea con «…» → no hace falta.
+- **API:** prop `text`. Va dentro del elemento que da su estilo al texto (`<h2><TextWithCodes :text="…" /></h2>`), porque no pinta una caja propia.
+- **Ionic:** ninguno.
 
 ## Cifras, importes y fechas
 

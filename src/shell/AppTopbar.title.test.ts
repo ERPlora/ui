@@ -17,7 +17,7 @@ async function titleOf(props: { title: string; section?: string }) {
 describe('AppTopbar: a number in its title', () => {
   it('keeps the number of an invoice joined by hyphens in a piece of its own, and the words around it as they are', async () => {
     const title = await titleOf({ title: 'Factura FACT-2026-000001' });
-    expect(title.findAll('.ep-title-text__whole').map((piece) => piece.text())).toEqual(['FACT-2026-000001']);
+    expect(title.findAll('.ep-text-whole').map((piece) => piece.text())).toEqual(['FACT-2026-000001']);
     expect(title.element.textContent).toBe('Factura FACT-2026-000001');
   });
 

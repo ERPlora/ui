@@ -141,7 +141,6 @@ body,
 
   ion-modal ion-title > * {
     white-space: normal;
-    overflow-wrap: break-word;
   }
 }
 
