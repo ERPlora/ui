@@ -47,6 +47,11 @@ describe('text.css: how a text wraps, shrinks and is cut, said once', () => {
     expect(await computed(html, ['display'])).toEqual({ display: 'inline' });
   });
 
+  it('in a two-line text a whole datum is text that never wraps: the «…» cuts its end, and it still goes whole to the next line', async () => {
+    const html = '<p class="ep-text-two-lines">Propina de <b class="ep-text-whole target">20261231-0005</b></p>';
+    expect(await computed(html, ['display', 'white-space'])).toEqual({ display: 'inline', 'white-space': 'nowrap' });
+  });
+
   it('a short label never breaks inside a word', async () => {
     expect(await computed('<button class="ep-text-words target">Transferencia</button>', ['overflow-wrap', 'word-break'])).toEqual({
       'overflow-wrap': 'normal',

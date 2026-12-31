@@ -45,7 +45,10 @@ ion-footer .tabbar ion-label {
   word-break: normal;
 }
 
-/* On one line nothing wraps, and the «…» would take a box away entire, leaving no digit of the code. */
-.ep-text-one-line .ep-text-whole {
+/* In a text that is cut a datum is not a box: the «…» would take it away entire, leaving no digit of the code. In two
+   lines it does not wrap, so the browser still takes it whole to the second one instead of breaking it at a hyphen. */
+.ep-text-one-line .ep-text-whole,
+.ep-text-two-lines .ep-text-whole {
   display: inline;
+  white-space: nowrap;
 }
