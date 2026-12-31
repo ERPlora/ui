@@ -3,6 +3,7 @@ export { useFormRefusal, type FormRefusalOptions } from './formRefusal';
 export { bringMarkIntoView, type SaidByTheForm } from './markInView';
 export { missingOf, useMissingFields, type StoppedByMissing } from './missingFields';
 export { useRefusal, type Refusal, type UseRefusalOptions } from './refusal';
+export { useSaidUnderAField } from './saidUnderField';
 export { useSettingsForm, type SettingsFormOptions } from './settingsForm';
 export { default as SettingsFormFooter } from './SettingsFormFooter.vue';
 export type { SettingsFormFooterState } from './SettingsFormFooter.vue';
