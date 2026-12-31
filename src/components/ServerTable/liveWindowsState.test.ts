@@ -5,7 +5,11 @@ import { computed, ref, shallowRef } from 'vue';
 
 import { liveWindowsState } from './liveWindowsState';
 
-const liveWindow = (status: LiveStatus, error: ApiError | null = null) => ({ status: ref(status), error: ref(error) });
+const liveWindow = (status: LiveStatus, error: ApiError | null = null, pending = status === 'loading') => ({
+  status: ref(status),
+  error: ref(error),
+  pending: ref(pending),
+});
 const failure = (code: string) => ({ code, message: code, status: 500 }) as ApiError;
 
 describe('liveWindowsState', () => {
@@ -19,6 +23,16 @@ describe('liveWindowsState', () => {
     expect(status.value).toBe('error');
     windows.value = [liveWindow('error'), liveWindow('reconnecting')];
     expect(status.value).toBe('reconnecting');
+  });
+
+  it('is pending while any window has no answer for its params yet, whatever the stream says', () => {
+    const windows = shallowRef([liveWindow('live'), liveWindow('live')]);
+    const { pending } = liveWindowsState(computed(() => windows.value));
+    expect(pending.value).toBe(false);
+    windows.value = [liveWindow('live'), liveWindow('reconnecting', null, true)];
+    expect(pending.value).toBe(true);
+    windows.value = [liveWindow('reconnecting', null, false), liveWindow('reconnecting', null, false)];
+    expect(pending.value).toBe(false);
   });
 
   it('gives the first error of the windows, or none', () => {
