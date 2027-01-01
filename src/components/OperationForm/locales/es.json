@@ -1,0 +1,9 @@
+{
+  "operationForm": {
+    "optional": "opcional",
+    "loading": "Cargando el formulario…",
+    "loadError": "No se ha podido cargar el formulario",
+    "retry": "Reintentar",
+    "empty": "No hay nada que rellenar."
+  }
+}
