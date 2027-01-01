@@ -351,11 +351,11 @@ describe('the approved record table presentation', () => {
   });
 
   it('lays the preview out at its content: each cell on one line but a long name, whose codes stay whole, its frame scrolling sideways', () => {
-    expect(rule('.data-table__preview-frame')).toContain('overflow-x: auto');
+    expect(rule('.data-table__preview-frame')).toMatch(/overflow-x: auto;.*container-type: inline-size;/);
     const table = rule('.data-table__preview');
     expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
     expect(['th, .data-table__preview td', 'tbody th'].map((s) => /white-space: \w+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a long name wraps').toEqual(['white-space: nowrap', 'white-space: normal']);
-    expect([':deep(.data-table__text)', 'tbody th :deep(.data-table__cell-content)'].map((s) => /max-width: [^;]+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a phone shows the next column beside the name').toEqual(['max-width: 20rem', 'max-width: min(20rem, 50vw)']);
+    expect([':deep(.data-table__text)', 'tbody th :deep(.data-table__cell-content)'].map((s) => /max-width: [^;]+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a phone shows the next column beside the name').toEqual(['max-width: 20rem', 'max-width: min(20rem, 50cqi)']);
     expect(`${rule('.data-table__preview :deep(.data-table__identity)')} ${rule('.data-table__preview :deep(.data-table__identity-icon)')}`).toMatch(/gap: 4px.*width: 32px/);
     expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)')).toContain('display: inline-block');
     expect(columnsModalSource).not.toContain('crowded');
