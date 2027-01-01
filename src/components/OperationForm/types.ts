@@ -29,3 +29,6 @@ export interface OperationFormModel {
   operation: string;
   fields: OperationFormField[];
 }
+
+/** What a form holds of a field: a text (a number and a day as typed) or a switch. */
+export type OperationFieldValue = string | boolean;

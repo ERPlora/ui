@@ -57,6 +57,19 @@ describe('operationRules', () => {
     expect(rules.missing({ region_code: 'ES-CN' })).toEqual({ country_code: '', rate_pct: '' });
   });
 
+  it('starts a form blank: each field with its default, a text or a day empty and a switch off', () => {
+    const blank = operationRules({
+      operation: 'x.y.create',
+      fields: [field('name'), field('source', { kind: 'choice', default: 'learned' }), field('active', { kind: 'switch' }), field('day', { kind: 'date' })],
+    }).blank();
+    expect(blank).toEqual({ name: '', source: 'learned', active: false, day: '' });
+  });
+
+  it('sends each text without the spaces around it, and leaves out a number, a day or a choice left empty', () => {
+    expect(rules.sent({ country_code: '', region_code: ' ES-CN ', rate_pct: '', valid_from: '' })).toEqual({ region_code: 'ES-CN' });
+    expect(rules.sent({ region_code: '', rate_pct: '7', extra: ' kept ' })).toEqual({ region_code: '', rate_pct: '7', extra: 'kept' });
+  });
+
   it('says nothing is required nor limited while there is no model yet', () => {
     const none = operationRules(undefined);
     expect([none.required('country_code'), none.maxLength('region_code'), none.names()]).toEqual([false, undefined, []]);

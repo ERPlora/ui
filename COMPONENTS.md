@@ -288,7 +288,9 @@ lleva un borde o ese velo.
 - **Para qué sirve:** que un formulario no repita a mano lo que el servidor ya define en el modelo de su operación.
   `useOperationForm(operación)` lee ese modelo (una vez por operación e idioma, al montarse el componente, así que la
   ventana ya lo tiene al abrirse) y da sus `rules`: `required`, `maxLength`, `minLength`, `minimum`, `maximum`, `options`
-  y `missing(valores)`, lo que va en el `missing` de `FormModal`. `OperationFields` pinta con él cada campo, en el orden
+  y `missing(valores)`, lo que va en el `missing` de `FormModal`; `blank()`, los valores de una ficha nueva (el valor por
+  defecto de cada campo), y `sent(valores)`, lo que se envía (cada texto sin espacios alrededor; un número, un día o una
+  opción vacíos no van). `OperationFields` pinta con él cada campo, en el orden
   del modelo, con su etiqueta en el idioma de la persona y el control de su tipo: texto (`ion-input` con su longitud
   máxima y, de ejemplo, el que da el servidor o «opcional» si no es obligatorio), número (`DecimalInput`, entero con
   `whole`), fecha, hora o día y hora (`DateField`, `TimeField`, `DateTimeField`), lista de opciones (`ion-select` en
@@ -300,11 +302,12 @@ lleva un borde o ese velo.
 - **No lo uses cuando** la pantalla tiene lógica propia (un campo que depende de otro, una maquetación a dos columnas,
   líneas) → su propia maquetación, con las reglas de `useOperationForm(…).rules`.
 - **API:** `useOperationForm(operación)` → `model`, `status` (`loading`, `ready`, `error`), `error`, `rules`, `retry()`.
-  `OperationFields`: `form` (lo que devuelve `useOperationForm`), `v-model` (los valores por nombre de campo; uno sin
-  elegir enseña su valor por defecto y no entra en los valores, así que lo pone el servidor), `testid` (cada control es
+  `OperationFields`: `form` (lo que devuelve `useOperationForm`), `v-model` (los valores por nombre de campo, que la
+  página empieza con `rules.blank()`; uno que aún no está enseña su valor por defecto), `testid` (cada control es
   `<testid>-<nombre>`), `fieldErrors` (los del slot de `FormModal`), `disabled` (los campos que se ven y no cambian, la
   clave de un registro que ya existe). El host dice una vez, al arrancar, cómo se lee el modelo:
-  `configureOperationForms({ load: (client, operation) => client.api.call('base.operation.form', { operation }) })`.
+  `configureOperationForms({ load: (client, operation) => client.api.call('base.operation.form', { operation }) })`
+  (`load` recibe también el idioma de la página, el mismo en que contesta el servidor).
   `operationRules(modelo)` da las mismas reglas de un modelo que ya se tiene.
 - **Ionic:** `ion-input`, `ion-select`, `ion-select-option`, `ion-toggle`, `ion-spinner`, `ion-button`, con `DecimalInput`,
   `DateField`, `TimeField`, `DateTimeField` e `InlineFeedback`.

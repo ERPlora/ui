@@ -8,9 +8,9 @@ import { settle } from '../__tests__/settle';
 import { DateField, DateTimeField, TimeField } from '../DateTimeField';
 import { DecimalInput } from '../DecimalInput';
 import { InlineFeedback } from '../InlineFeedback';
-import OperationFields, { type OperationFieldValue } from './OperationFields.vue';
+import OperationFields from './OperationFields.vue';
 import { operationRules } from './operationRules';
-import type { OperationFormField, OperationFormModel } from './types';
+import type { OperationFieldValue, OperationFormField, OperationFormModel } from './types';
 import type { OperationFormStatus, UseOperationForm } from './useOperationForm';
 
 function field(name: string, said: Partial<OperationFormField> = {}): OperationFormField {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The fields of an operation's form as its server describes them (`useOperationForm`), in the order of its model and
 // each with the control of its kind; it goes in `FormModal`'s slot with its `fieldErrors`. The page keeps the values
-// (`v-model`, by the name of each field) and the submit: a field nothing was chosen in shows its default and stays out
-// of the values, so the server applies that default. A field the page paints itself goes in the slot `field-<name>`.
+// (`v-model`, by the name of each field: it starts them with `rules.blank()` and sends `rules.sent(values)`) and the
+// submit; a field not in the values yet shows its default. A field the page paints itself goes in the slot
+// `field-<name>`.
 import { IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner, IonToggle } from '@ionic/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -12,10 +13,9 @@ import { DecimalInput } from '../DecimalInput';
 import { InlineFeedback } from '../InlineFeedback';
 import en from './locales/en.json';
 import es from './locales/es.json';
-import type { OperationFormField } from './types';
+import type { OperationFieldValue, OperationFormField } from './types';
 import type { UseOperationForm } from './useOperationForm';
 
-export type OperationFieldValue = string | boolean;
 
 const values = defineModel<Readonly<Record<string, OperationFieldValue | undefined>>>({ default: () => ({}) });
 const props = withDefaults(
