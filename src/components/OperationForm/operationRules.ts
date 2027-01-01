@@ -43,7 +43,9 @@ function blankOf(field: OperationFormField): OperationFieldValue {
 
 const TEXTS = new Set(['text', 'textarea', 'email', 'phone']);
 const isText = (field: OperationFormField | undefined): boolean => !field || TEXTS.has(field.kind);
-const mustFill = (field: OperationFormField): boolean => field.required || (field.min_length ?? 0) > 0;
+/** Whether a field of `values` cannot go empty: a required one, or a text the server takes at least a character of. */
+const mustFill = (field: OperationFormField, values: Readonly<Record<string, unknown>>): boolean =>
+  field.required || ((field.min_length ?? 0) > 0 && field.name in values);
 
 /** A figure as the server reads it: its number, or what was typed when it is none. */
 function figureOf(field: OperationFormField | undefined, typed: string, options: OperationSentOptions): OperationSentValue | null {
@@ -77,7 +79,8 @@ export function operationRules(model: OperationFormModel | null | undefined): Op
     minimum: (name) => orNone(field(name)?.minimum),
     maximum: (name) => orNone(field(name)?.maximum),
     options: (name) => field(name)?.options ?? [],
-    missing: (values) => missingOf(Object.fromEntries([...byName.values()].filter(mustFill).map(({ name }) => [name, values[name]]))),
+    missing: (values) =>
+      missingOf(Object.fromEntries([...byName.values()].filter((one) => mustFill(one, values)).map(({ name }) => [name, values[name]]))),
     blank: () => Object.fromEntries([...byName.values()].map((one) => [one.name, blankOf(one)])),
     sent: (values, options = {}) =>
       Object.fromEntries(

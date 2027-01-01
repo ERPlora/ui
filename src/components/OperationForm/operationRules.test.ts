@@ -72,10 +72,11 @@ describe('operationRules', () => {
     expect(rules.sent({ region_code: '', rate_pct: '7', extra: ' kept ' })).toEqual({ region_code: '', rate_pct: '7', extra: 'kept' });
   });
 
-  it('marks as missing a text the server takes at least one character of, left empty', () => {
+  it('marks as missing a text the server takes at least one character of, left empty, and not one the form does not send', () => {
     const edit = operationRules({ operation: 'x.y.update', fields: [field('name', { min_length: 1 }), field('city')] });
     expect(edit.missing({ name: '', city: '' })).toEqual({ name: '' });
     expect(edit.missing({ name: 'Ana', city: '' })).toEqual({});
+    expect(edit.missing({ city: '' })).toEqual({});
   });
 
   it('sends a number as the server reads it, with its thousands as the page writes them, and an amount in minor units', () => {
