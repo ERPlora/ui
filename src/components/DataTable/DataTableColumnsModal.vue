@@ -204,6 +204,7 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 .data-table__preview-cell--right { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table__preview-cell--right :deep(.data-table__cell-content) { justify-content: flex-end; }
 .data-table__preview tbody th :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; font-weight: 650; }
+.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; }
 .data-table__preview :deep(.data-table__identity) { gap: 4px; }
 .data-table__preview :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
 .data-table__columns-list { padding: 12px 0 0; background: transparent; }

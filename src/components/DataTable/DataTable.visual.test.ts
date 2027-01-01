@@ -350,14 +350,14 @@ describe('the approved record table presentation', () => {
     expect(columnsModalSource).toContain(':breakpoints="isMobile ? [0, 1] : undefined"');
   });
 
-  it('lays the preview out at its content: each cell on one line, a long text shortened at 20 rem, its frame scrolling sideways', () => {
+  it('lays the preview out at its content: each cell on one line but a long name, whose codes stay whole, its frame scrolling sideways', () => {
     expect(rule('.data-table__preview-frame')).toContain('overflow-x: auto');
     const table = rule('.data-table__preview');
     expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
     expect(rule('.data-table__preview th, .data-table__preview td')).toContain('white-space: nowrap');
     expect(rule('.data-table__preview :deep(.data-table__text)')).toContain('max-width: 20rem');
-    expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
-    expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
+    expect(`${rule('.data-table__preview :deep(.data-table__identity)')} ${rule('.data-table__preview :deep(.data-table__identity-icon)')}`).toMatch(/gap: 4px.*width: 32px/);
+    expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)')).toContain('display: inline-block');
     expect(columnsModalSource).not.toContain('crowded');
   });
 
