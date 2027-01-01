@@ -7,6 +7,7 @@ export * from './DataTable';
 export * from './format';
 export * from './StatusPill';
 export * from './FormModal';
+export * from './OperationForm';
 export * from './ConfirmDialog';
 export * from './ReportProblemModal';
 export * from './UserAvatar';
