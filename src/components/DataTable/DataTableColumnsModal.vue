@@ -213,6 +213,9 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 .data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; }
 .data-table__preview :deep(.data-table__identity) { gap: 4px; }
 .data-table__preview :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
+/* The list measures the width of its name column, so its identity lets the name's lines shrink to nothing; here that
+   would leave the name's box narrower than its longest word. */
+.data-table__preview tbody th :deep(.data-table__identity-text > *) { min-width: auto; }
 .data-table__columns-list { padding: 12px 0 0; background: transparent; }
 .data-table__columns-list ion-item { --background: transparent; --min-height: 56px; }
 .data-table__columns-list ion-checkbox { flex: 1; min-height: 44px; }
