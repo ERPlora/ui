@@ -355,7 +355,7 @@ describe('the approved record table presentation', () => {
     const table = rule('.data-table__preview');
     expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
     expect(rule('.data-table__preview th, .data-table__preview td')).toContain('white-space: nowrap');
-    expect(rule('.data-table__preview :deep(.data-table__text)')).toContain('max-width: 20rem');
+    expect(['', ' tbody th'].map((s) => /max-width: [^;]+/.exec(rule(`.data-table__preview${s} :deep(.data-table__text)`))?.[0]), 'a phone shows the next column beside the name').toEqual(['max-width: 20rem', 'max-width: min(20rem, 50vw)']);
     expect(`${rule('.data-table__preview :deep(.data-table__identity)')} ${rule('.data-table__preview :deep(.data-table__identity-icon)')}`).toMatch(/gap: 4px.*width: 32px/);
     expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)')).toContain('display: inline-block');
     expect(columnsModalSource).not.toContain('crowded');
