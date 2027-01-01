@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Component, nextTick } from 'vue';
 
@@ -89,20 +89,11 @@ describe('DataTableColumnsModal: where each column goes', () => {
     expect((await mountModal({ previewRow: undefined })).find('.data-table__preview').exists()).toBe(false);
   });
 
-  it('gives a column of the preview the width of its widest word, so no word breaks inside it', async () => {
-    // happy-dom lays nothing out: a run of text is 8px a character, and the preview's row is 400px wide.
-    vi.spyOn(Range.prototype, 'getClientRects').mockImplementation(function (this: Range) {
-      return [{ width: this.toString().length * 8 }] as unknown as DOMRectList;
-    });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.classList.contains('data-table__preview') ? 400 : 0;
-    });
-    // 20 letters are 160px, more than the 133px each of three columns gets.
-    const wrapper = await mountModal({ previewRow: { ...MUG, name: 'Supercalifragilistic' }, shown: COLUMNS });
-    await flushPromises();
-    const widths = wrapper.findAll('.data-table__preview col').map((col) => (col.element as HTMLElement).style.width);
-    expect(parseFloat(widths[0])).toBeGreaterThanOrEqual(160);
-    expect(widths.slice(1)).toEqual(['', '']);
+  it('scrolls the preview sideways where its columns do not fit, each as wide as its content, and by keyboard too', async () => {
+    const frame = (await mountModal({ shown: COLUMNS })).find('.data-table__preview-frame');
+    expect([frame.attributes('tabindex'), frame.attributes('role'), frame.attributes('aria-label')]).toEqual(['0', 'region', 'Preview']);
+    expect(frame.find('colgroup').exists()).toBe(false);
+    expect(frame.findAll('[style*="width"]')).toEqual([]);
   });
 
   it('closes with its icon button, named for it, and when Ionic dismisses it', async () => {

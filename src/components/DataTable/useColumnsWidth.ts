@@ -34,8 +34,8 @@ export function columnCellNeed(cell: HTMLElement): number {
   return Math.ceil(widthPx(content) + sidesPx(style, 'padding') + sidesPx(style, 'border'));
 }
 
-function widestWordPx(text: Text, breakCodes = false): number {
-  if (!breakCodes && text.parentElement?.closest(WHOLE_DATUM)) return runPx(text, 0, text.data.length) / cssZoomOf(text.parentElement);
+function widestWordPx(text: Text): number {
+  if (text.parentElement?.closest(WHOLE_DATUM)) return runPx(text, 0, text.data.length) / cssZoomOf(text.parentElement);
   let widest = 0;
   for (const word of text.data.matchAll(WORD)) widest = Math.max(widest, runPx(text, word.index, word.index + word[0].length));
   return widest / cssZoomOf(text.parentElement ?? document.documentElement);
@@ -43,10 +43,10 @@ function widestWordPx(text: Text, breakCodes = false): number {
 
 /** The widest piece of a text that must not break, in CSS px: its widest word or, for a text that never wraps, the
  *  whole of it in a cell that keeps its text whole and nothing anywhere else. */
-function unbrokenPx(text: Text, whole: boolean, breakCodes: boolean): number {
+function unbrokenPx(text: Text, whole: boolean): number {
   const parent = text.parentElement;
   if (!parent) return 0;
-  if (!NO_WRAP.has(getComputedStyle(parent).whiteSpace)) return widestWordPx(text, breakCodes);
+  if (!NO_WRAP.has(getComputedStyle(parent).whiteSpace)) return widestWordPx(text);
   return whole && !parent.closest(GIVES_WAY) ? runPx(text, 0, text.data.length) / cssZoomOf(parent) : 0;
 }
 
@@ -82,11 +82,10 @@ function headerBesidePx(label: Element, content: Element): number {
 /** What a cell needs so that no word of a text that may wrap breaks, in CSS px: the text's widest word, what stands
  *  beside its lines in the content laid out whole and the cell's padding and borders. A text that never wraps is cut,
  *  at most, and does not count; in a cell that keeps its text whole (a figure, a day with its time) it counts whole (an
- *  amount's second line aside). With `breakCodes`, a document number may break at its hyphens. 0 for a cell with no such
- *  text. */
-export function wordCellNeed(cell: HTMLElement, { breakCodes = false } = {}): number {
+ *  amount's second line aside). 0 for a cell with no such text. */
+export function wordCellNeed(cell: HTMLElement): number {
   const whole = cell.classList.contains(WHOLE);
-  return textCellNeed(cell, (text) => unbrokenPx(text, whole, breakCodes));
+  return textCellNeed(cell, (text) => unbrokenPx(text, whole));
 }
 
 /** What a cell needs for the widest piece of its texts, as `piecePx` measures one, in CSS px, with what stands beside

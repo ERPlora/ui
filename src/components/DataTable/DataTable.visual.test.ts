@@ -350,15 +350,15 @@ describe('the approved record table presentation', () => {
     expect(columnsModalSource).toContain(':breakpoints="isMobile ? [0, 1] : undefined"');
   });
 
-  it('keeps a crowded preview readable with a wider identity track and compact icon', () => {
-    expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
-    expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
-    expect(columnsModalSource).toContain("'data-table__preview--crowded': crowdedPreview");
-    expect(columnsModalSource).toContain('usePreviewWidths(() => preview.value, () => crowdedPreview.value)');
-    const icon = rule('.data-table__preview--crowded :deep(.data-table__identity-icon)');
-    expect(icon).toContain('width: 24px');
-    expect(icon).toContain('height: 24px');
-    expect(rule('.data-table__preview--crowded th, .data-table__preview--crowded td')).toContain('padding-inline: 4px');
+  it('lays the preview out at its content: each cell on one line but a long name, whose codes stay whole, its frame scrolling sideways', () => {
+    expect(rule('.data-table__preview-frame')).toMatch(/overflow-x: auto;.*container-type: inline-size;/);
+    const table = rule('.data-table__preview');
+    expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
+    expect(['th, .data-table__preview td', 'tbody th'].map((s) => /white-space: \w+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a long name wraps').toEqual(['white-space: nowrap', 'white-space: normal']);
+    expect([':deep(.data-table__text)', 'tbody th :deep(.data-table__cell-content)'].map((s) => /max-width: [^;]+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a phone shows the next column beside the name').toEqual(['max-width: 20rem', 'max-width: min(20rem, 50cqi)']);
+    expect(`${rule('.data-table__preview :deep(.data-table__identity)')} ${rule('.data-table__preview :deep(.data-table__identity-icon)')}`).toMatch(/gap: 4px.*width: 32px/);
+    expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)')).toContain('display: inline-block');
+    expect(columnsModalSource).not.toContain('crowded');
   });
 
   it('loads with a table-shaped skeleton: a head and six divided rows, never cards', () => {

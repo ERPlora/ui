@@ -3,12 +3,11 @@
 // the columns in the table, and every column but the first, checked when it goes in the table and unchecked when it
 // waits for the row to open. Each pick applies at once.
 import { IonButton, IonCheckbox, IonIcon, IonItem, IonList, IonModal, IonNote } from '@ionic/vue';
-import { computed, ref, useId } from 'vue';
+import { computed, useId } from 'vue';
 
 import type { ColumnPlacement } from './columnFit';
 import { usePhoneWidth } from './useMediaQuery';
 import DataTableCell from './DataTableCell.vue';
-import { usePreviewWidths } from './previewWidths';
 import type { DataTableCellSlot } from './props';
 import type { DataTableColumn, DataTableLabels } from './types';
 import { usePartChrome } from './usePartChrome';
@@ -40,9 +39,6 @@ const titleId = useId();
 const movable = computed(() => props.columns.slice(1));
 const inTable = computed(() => new Set(props.shown.map((column) => column.key)));
 const isMobile = usePhoneWidth();
-const crowdedPreview = computed(() => props.shown.length > 4);
-const preview = ref<HTMLTableElement | null>(null);
-const previewWidths = usePreviewWidths(() => preview.value, () => crowdedPreview.value);
 
 /** Checked while it goes in the table or the person put it there; a column put there that does not fit says so. */
 const putInTable = (column: DataTableColumn<T>): boolean => inTable.value.has(column.key) || props.choice[column.key] === 'table';
@@ -111,21 +107,14 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
         <div
           v-if="previewRow"
           class="data-table__preview-frame"
+          role="region"
+          tabindex="0"
+          :aria-label="label('columnsPreview')"
         >
-          <table
-            ref="preview"
-            :class="['data-table__preview', { 'data-table__preview--crowded': crowdedPreview }]"
-          >
+          <table class="data-table__preview">
             <caption class="data-table__sr-only">
               {{ label('columnsPreview') }}
             </caption>
-            <colgroup>
-              <col
-                v-for="(column, index) in shown"
-                :key="column.key"
-                :style="previewWidths[index] ? { width: previewWidths[index] } : undefined"
-              >
-            </colgroup>
             <thead>
               <tr>
                 <th
@@ -206,18 +195,21 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 .data-table__automatic ion-icon { margin-inline-end: 12px; color: var(--ep-primary-text); }
 .data-table__automatic--active { background: var(--ep-primary-tint); --background: var(--ep-primary-tint); }
 .data-table__preview-title { margin: 6px 0 8px; color: var(--ep-text-muted); font-size: 12px; }
-.data-table__preview-frame { overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--ep-radius-md); background: var(--background); }
-.data-table__preview { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
-.data-table__preview th, .data-table__preview td { min-width: 0; height: 52px; padding: 6px 8px; text-align: start; vertical-align: middle; }
+.data-table__preview-frame { overflow-x: auto; overflow-y: hidden; container-type: inline-size; border: 1px solid var(--border-color); border-radius: var(--ep-radius-md); background: var(--background); }
+.data-table__preview { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
+.data-table__preview th, .data-table__preview td { height: 52px; padding: 6px 8px; text-align: start; vertical-align: middle; white-space: nowrap; }
+/* As in the list: a text longer than a column grows, a description or a message, ends in «…». */
+.data-table__preview :deep(.data-table__text) { max-width: 20rem; }
 .data-table__preview thead th { height: 40px; border-bottom: 1px solid var(--border-color); background: var(--ep-surface-muted); color: var(--ep-text-muted); font-size: 11px; }
 .data-table__preview-cell--right { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table__preview-cell--right :deep(.data-table__cell-content) { justify-content: flex-end; }
+/* The name wraps between its words, and on a phone leaves the next column room to show that the preview goes on. */
+.data-table__preview tbody th { white-space: normal; }
+.data-table__preview tbody th :deep(.data-table__cell-content) { max-width: min(20rem, 50cqi); }
 .data-table__preview tbody th :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; font-weight: 650; }
+.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; }
 .data-table__preview :deep(.data-table__identity) { gap: 4px; }
 .data-table__preview :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
-.data-table__preview--crowded th, .data-table__preview--crowded td { padding-inline: 4px; font-size: 11px; }
-.data-table__preview--crowded :deep(.data-table__identity) { gap: 4px; }
-.data-table__preview--crowded :deep(.data-table__identity-icon) { width: 24px; height: 24px; font-size: 16px; }
 .data-table__columns-list { padding: 12px 0 0; background: transparent; }
 .data-table__columns-list ion-item { --background: transparent; --min-height: 56px; }
 .data-table__columns-list ion-checkbox { flex: 1; min-height: 44px; }
