@@ -4,6 +4,7 @@
     "loading": "Loading the form…",
     "loadError": "The form could not be loaded",
     "retry": "Retry",
-    "empty": "There is nothing to fill in."
+    "empty": "There is nothing to fill in.",
+    "notFigure": "Enter a number."
   }
 }

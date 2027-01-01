@@ -3,19 +3,20 @@
 // each with the control of its kind; it goes in `FormModal`'s slot with its `fieldErrors`. The page keeps the values
 // (`v-model`, by the name of each field: it starts them with `rules.blank()` and sends `rules.sent(values)`) and the
 // submit; a field not in the values yet shows its default. A field the page paints itself goes in the slot
-// `field-<name>`.
-import { IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner, IonToggle } from '@ionic/vue';
-import { computed } from 'vue';
+// `field-<name>`; `only` paints some of them, in its order, for a page that lays them out in parts.
+import { IonButton, IonSpinner } from '@ionic/vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { DateField, DateTimeField, TimeField } from '../DateTimeField';
-import { DecimalInput } from '../DecimalInput';
+import { readFigure } from '../DecimalInput';
+import type { Money } from '../format';
 import { InlineFeedback } from '../InlineFeedback';
+import { useComponentLocale } from '../locale';
 import en from './locales/en.json';
 import es from './locales/es.json';
+import OperationField from './OperationField.vue';
 import type { OperationFieldValue, OperationFormField } from './types';
 import type { UseOperationForm } from './useOperationForm';
-
 
 const values = defineModel<Readonly<Record<string, OperationFieldValue | undefined>>>({ default: () => ({}) });
 const props = withDefaults(
@@ -27,15 +28,29 @@ const props = withDefaults(
     fieldErrors?: Readonly<Record<string, string>>;
     /** The fields shown that cannot change (the key of a record that exists). */
     disabled?: readonly string[];
+    /** The fields painted, in this order; all of the model's without it. */
+    only?: readonly string[];
+    /** `grid`: side by side as many as fit, a long text across them (the form of a record on its page). */
+    layout?: 'stack' | 'grid';
+    /** The money of the amounts. */
+    money?: Money;
+    /** The names of the records the values name, by field, for a record that exists. */
+    labels?: Readonly<Record<string, string>>;
   }>(),
-  { fieldErrors: () => ({}), disabled: () => [] },
+  { fieldErrors: () => ({}), disabled: () => [], only: undefined, layout: 'stack', money: undefined, labels: () => ({}) },
 );
 
 defineSlots<Record<`field-${string}`, (props: { field: OperationFormField; error: string | undefined }) => unknown>>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
+const locale = useComponentLocale();
 
-const fields = computed(() => props.form.model.value?.fields ?? []);
+const fields = computed(() => {
+  const all = props.form.model.value?.fields ?? [];
+  if (!props.only) return all;
+  const byName = new Map(all.map((field) => [field.name, field]));
+  return props.only.flatMap((name) => byName.get(name) ?? []);
+});
 const reading = computed(() => !props.form.model.value && props.form.status.value === 'loading');
 const failed = computed(() => !props.form.model.value && props.form.status.value === 'error');
 const failure = computed(() => {
@@ -43,20 +58,33 @@ const failure = computed(() => {
   return error !== null && typeof error === 'object' && 'message' in error ? String(error.message) : '';
 });
 
-const text = (field: OperationFormField): string => {
-  const value = values.value[field.name] ?? field.default;
-  return value === null || value === undefined ? '' : String(value);
-};
-const checked = (field: OperationFormField): boolean => (values.value[field.name] ?? field.default) === true;
-const set = (name: string, value: unknown): void => {
-  values.value = { ...values.value, [name]: typeof value === 'boolean' ? value : value == null ? '' : String(value) };
-};
-const id = (name: string): string => `${props.testid}-${name}`;
-const errorOf = (name: string): string | undefined => props.fieldErrors[name] || undefined;
-const invalid = (name: string) => ({ 'ion-invalid': !!errorOf(name), 'ion-touched': !!errorOf(name) });
-const off = (name: string): boolean => props.disabled.includes(name);
+/** The figures that could not be read at the last `readable()`, by field. */
+const unread = ref<Record<string, string>>({});
+const tried = ref(false);
+const FIGURES = new Set(['integer', 'number']);
+
+const errorOf = (name: string): string | undefined => props.fieldErrors[name] || unread.value[name] || undefined;
 const placeholderOf = (field: OperationFormField): string | undefined =>
   field.placeholder || (field.required ? undefined : t('operationForm.optional'));
+const set = (name: string, value: OperationFieldValue | undefined): void => {
+  values.value = { ...values.value, [name]: value };
+};
+
+/** Whether every figure shown can be sent: one that is no figure is told under its field, and one that reads two ways
+ *  («1.250») by the field itself. The page does not save while it is not. */
+function readable(): boolean {
+  tried.value = true;
+  const refused = fields.value
+    .filter((field) => FIGURES.has(field.kind))
+    .map((field) => ({ field, read: readFigure(String(values.value[field.name] ?? ''), locale.value) }))
+    .filter(({ read }) => !read.ok);
+  unread.value = Object.fromEntries(
+    refused.filter(({ read }) => !read.ok && read.reason === 'not_figure').map(({ field }) => [field.name, t('operationForm.notFigure')]),
+  );
+  return refused.length === 0;
+}
+
+defineExpose({ readable });
 </script>
 
 <template>
@@ -97,7 +125,7 @@ const placeholderOf = (field: OperationFormField): string | undefined =>
   </p>
   <div
     v-else
-    class="ep-form-fields"
+    :class="['ep-form-fields', { 'ep-operation-fields--grid': layout === 'grid' }]"
   >
     <template
       v-for="field in fields"
@@ -109,112 +137,18 @@ const placeholderOf = (field: OperationFormField): string | undefined =>
         :field="field"
         :error="errorOf(field.name)"
       />
-      <ion-select
-        v-else-if="field.kind === 'choice'"
-        :data-testid="id(field.name)"
-        :name="field.name"
-        :value="text(field)"
-        :label="field.label"
-        label-placement="floating"
-        fill="outline"
-        mode="md"
-        interface="popover"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        :class="invalid(field.name)"
-        @ion-change="set(field.name, $event.detail.value)"
-      >
-        <ion-select-option
-          v-for="option in field.options"
-          :key="option.value"
-          :value="option.value"
-        >
-          {{ option.label }}
-        </ion-select-option>
-      </ion-select>
-      <div
-        v-else-if="field.kind === 'switch'"
-        class="ep-operation-fields__switch"
-      >
-        <ion-toggle
-          :data-testid="id(field.name)"
-          :name="field.name"
-          :checked="checked(field)"
-          label-placement="end"
-          justify="start"
-          :disabled="off(field.name)"
-          @ion-change="set(field.name, $event.detail.checked)"
-        >
-          {{ field.label }}
-        </ion-toggle>
-        <p
-          v-if="errorOf(field.name)"
-          class="ep-operation-fields__error"
-          role="alert"
-        >
-          {{ errorOf(field.name) }}
-        </p>
-      </div>
-      <DecimalInput
-        v-else-if="field.kind === 'integer' || field.kind === 'number'"
-        :testid="id(field.name)"
-        :name="field.name"
-        :whole="field.kind === 'integer'"
-        :model-value="text(field)"
-        :label="field.label"
-        :placeholder="field.placeholder || undefined"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        @update:model-value="set(field.name, $event)"
-      />
-      <DateField
-        v-else-if="field.kind === 'date'"
-        :testid="id(field.name)"
-        :name="field.name"
-        :model-value="text(field)"
-        :label="field.label"
-        :required="field.required"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        @update:model-value="set(field.name, $event)"
-      />
-      <TimeField
-        v-else-if="field.kind === 'time'"
-        :testid="id(field.name)"
-        :name="field.name"
-        :model-value="text(field)"
-        :label="field.label"
-        :required="field.required"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        @update:model-value="set(field.name, $event)"
-      />
-      <DateTimeField
-        v-else-if="field.kind === 'datetime'"
-        :testid="id(field.name)"
-        :name="field.name"
-        :model-value="text(field)"
-        :label="field.label"
-        :required="field.required"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        @update:model-value="set(field.name, $event)"
-      />
-      <ion-input
+      <OperationField
         v-else
-        :data-testid="id(field.name)"
-        :name="field.name"
-        :value="text(field)"
-        :label="field.label"
+        :model-value="values[field.name]"
+        :field="field"
+        :testid="`${testid}-${field.name}`"
+        :error="errorOf(field.name)"
+        :disabled="disabled.includes(field.name)"
         :placeholder="placeholderOf(field)"
-        label-placement="floating"
-        fill="outline"
-        mode="md"
-        :maxlength="field.max_length ?? undefined"
-        :disabled="off(field.name)"
-        :error-text="errorOf(field.name)"
-        :class="invalid(field.name)"
-        @ion-input="set(field.name, $event.detail.value)"
+        :money="money"
+        :record-label="labels[field.name]"
+        :tried="tried"
+        @update:model-value="set(field.name, $event)"
       />
     </template>
   </div>
@@ -229,14 +163,14 @@ const placeholderOf = (field: OperationFormField): string | undefined =>
   color: var(--ion-color-medium-shade, #5f5f5f);
 }
 
-.ep-operation-fields__switch {
-  display: flex;
-  flex-direction: column;
+/* The form of a record on its page: as many fields side by side as fit, a long text across them all. */
+.ep-operation-fields--grid {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  container-type: inline-size;
 }
 
-.ep-operation-fields__error {
-  margin: 4px 0 0;
-  color: var(--ion-color-danger);
-  font-size: 0.75rem;
+.ep-operation-fields--grid > :deep(.ep-operation-fields__wide) {
+  grid-column: 1 / -1;
 }
 </style>

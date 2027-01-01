@@ -16,6 +16,8 @@ function field(name: string, said: Partial<OperationFormField> = {}): OperationF
     options: [],
     placeholder: '',
     default: null,
+    hint: '',
+    search: null,
     ...said,
   };
 }
@@ -68,6 +70,31 @@ describe('operationRules', () => {
   it('sends each text without the spaces around it, and leaves out a number, a day or a choice left empty', () => {
     expect(rules.sent({ country_code: '', region_code: ' ES-CN ', rate_pct: '', valid_from: '' })).toEqual({ region_code: 'ES-CN' });
     expect(rules.sent({ region_code: '', rate_pct: '7', extra: ' kept ' })).toEqual({ region_code: '', rate_pct: '7', extra: 'kept' });
+  });
+
+  it('marks as missing a text the server takes at least one character of, left empty', () => {
+    const edit = operationRules({ operation: 'x.y.update', fields: [field('name', { min_length: 1 }), field('city')] });
+    expect(edit.missing({ name: '', city: '' })).toEqual({ name: '' });
+    expect(edit.missing({ name: 'Ana', city: '' })).toEqual({});
+  });
+
+  it('sends a number as the server reads it, with its thousands as the page writes them, and an amount in minor units', () => {
+    const figures = operationRules({
+      operation: 'x.y.create',
+      fields: [field('seats', { kind: 'integer' }), field('stock', { kind: 'number' }), field('price', { kind: 'money' }), field('group', { kind: 'reference' })],
+    });
+    const money = { currency: 'EUR', decimals: 2 };
+    expect(figures.sent({ seats: '1.000', stock: '1.250,75', price: '12,50', group: '' }, { locale: 'es', money })).toEqual({
+      seats: 1000,
+      stock: '1250.75',
+      price: 1250,
+    });
+    expect(figures.sent({ seats: 'tres', stock: 'x', price: 'y', group: 'g1' }, { locale: 'es', money })).toEqual({
+      seats: 'tres',
+      stock: 'x',
+      price: 'y',
+      group: 'g1',
+    });
   });
 
   it('says nothing is required nor limited while there is no model yet', () => {

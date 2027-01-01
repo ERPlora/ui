@@ -283,34 +283,49 @@ lleva un borde o ese velo.
 - **Dónde abre:** en lo marcado con `data-autofocus`; si no hay nada marcado, en el primer campo en que se escribe y, si no tiene campos, en sus botones. Una hoja que no debe subir el teclado del teléfono (un plato de la carta, las líneas de un pedido) marca con `data-autofocus` y `tabindex="-1"` el bloque que enseña: el foco empieza allí para el lector de pantalla, sin contorno alrededor, porque no es algo que se pulse.
 - **Ionic:** `ion-modal`, `ion-header`, `ion-toolbar`, `ion-title`, `ion-buttons`, `ion-button`, `ion-spinner`; el hueco encima de cada campo de su slot lo da el tema (ver «Reglas»).
 
-### `OperationFields`, `useOperationForm`, `operationRules`, `configureOperationForms`
+### `OperationFields`, `useOperationForm`, `operationFormOf`, `operationRules`, `configureOperationForms`
 `import { OperationFields, useOperationForm } from '@erplora/ui/components'`
 - **Para qué sirve:** que un formulario no repita a mano lo que el servidor ya define en el modelo de su operación.
   `useOperationForm(operación)` lee ese modelo (una vez por operación e idioma, al montarse el componente, así que la
   ventana ya lo tiene al abrirse) y da sus `rules`: `required`, `maxLength`, `minLength`, `minimum`, `maximum`, `options`
-  y `missing(valores)`, lo que va en el `missing` de `FormModal`; `blank()`, los valores de una ficha nueva (el valor por
-  defecto de cada campo), y `sent(valores)`, lo que se envía (cada texto sin espacios alrededor; un número, un día o una
-  opción vacíos no van). `OperationFields` pinta con él cada campo, en el orden
-  del modelo, con su etiqueta en el idioma de la persona y el control de su tipo: texto (`ion-input` con su longitud
-  máxima y, de ejemplo, el que da el servidor o «opcional» si no es obligatorio), número (`DecimalInput`, entero con
-  `whole`), fecha, hora o día y hora (`DateField`, `TimeField`, `DateTimeField`), lista de opciones (`ion-select` en
-  popover) o interruptor (`ion-toggle`). Mientras lee el modelo lo dice con un spinner; si no puede, lo dice con un
-  `InlineFeedback` y «Reintentar»; sin campos, lo dice en una línea.
-- **Úsalo cuando** una ficha sencilla (un alta o una edición de pocos campos) cabe en los controles de arriba: añadir
-  un campo es cambiarlo solo en el servidor. Un campo que pide otro control (un `Combo` que busca en el servidor) se
-  pinta en el slot `field-<nombre>`, que recibe el campo y su motivo.
+  y `missing(valores)`, lo que va en el `missing` de `FormModal` (los obligatorios y los textos que el servidor no
+  acepta vacíos, como el nombre de una edición); `blank()`, los valores de una ficha nueva (el valor por defecto de cada
+  campo), y `sent(valores, { locale, money })`, lo que se envía: cada texto sin espacios alrededor, una cifra con sus
+  miles leídos como los escribe el idioma de la página y un importe en la unidad menor de su moneda (lo que no es una
+  cifra, tal cual, para que el servidor diga por qué), y un número, un importe, un día, una opción o un registro vacíos
+  no van. `OperationFields` pinta con él cada campo, en el orden del modelo, con su etiqueta en el idioma de la persona
+  y el control de su tipo: texto (`ion-input` con su longitud máxima y, de ejemplo, el que da el servidor o «opcional»
+  si no es obligatorio), texto largo (`ion-textarea` que crece, para lo que el modelo guarda como texto largo), email y
+  teléfono (con su teclado; bajo el teléfono, cómo se lee un número sin prefijo), número (`DecimalInput`: entero con
+  `whole`, y una cifra con decimales con `thousands`), importe (`MoneyInput`, en la moneda de `money`), fecha, hora o
+  día y hora (`DateField`, `TimeField`, `DateTimeField`), lista de opciones (`ion-select` en popover, que conserva un
+  valor guardado que ya no está entre sus opciones), interruptor (`ion-toggle`) o el registro que nombra (un `Combo`
+  que lo busca en la lista de sus registros, la que dice el servidor). Ningún texto lo rellena el navegador: el
+  formulario es de otra persona, no de quien escribe. Mientras lee el modelo lo dice con un spinner; si no puede, lo
+  dice con un `InlineFeedback` y «Reintentar»; sin campos, lo dice en una línea.
+- **Úsalo cuando** una ficha (un alta o una edición) cabe en los controles de arriba: añadir un campo es cambiarlo solo
+  en el servidor. Una ficha larga que reparte sus campos en partes (los de siempre a la vista y el resto detrás de «Más
+  datos») pinta un `OperationFields` por parte con `only`. Los campos que un negocio añade a sus fichas se pintan con el
+  mismo componente: la página arma su modelo con `operationFormOf`. Un campo que pide otro control (un `Combo` que
+  busca de otra manera, un selector de color) se pinta en el slot `field-<nombre>`, que recibe el campo y su motivo.
 - **No lo uses cuando** la pantalla tiene lógica propia (un campo que depende de otro, una maquetación a dos columnas,
   líneas) → su propia maquetación, con las reglas de `useOperationForm(…).rules`.
-- **API:** `useOperationForm(operación)` → `model`, `status` (`loading`, `ready`, `error`), `error`, `rules`, `retry()`.
-  `OperationFields`: `form` (lo que devuelve `useOperationForm`), `v-model` (los valores por nombre de campo, que la
+- **API:** `useOperationForm(operación)` → `model`, `status` (`loading`, `ready`, `error`), `error`, `rules`, `retry()`;
+  `operationFormOf(modelo)` da lo mismo de un modelo que ya se tiene (una ref o una función que lo sigue).
+  `OperationFields`: `form` (lo que devuelve cualquiera de los dos), `v-model` (los valores por nombre de campo, que la
   página empieza con `rules.blank()`; uno que aún no está enseña su valor por defecto), `testid` (cada control es
   `<testid>-<nombre>`), `fieldErrors` (los del slot de `FormModal`), `disabled` (los campos que se ven y no cambian, la
-  clave de un registro que ya existe). El host dice una vez, al arrancar, cómo se lee el modelo:
+  clave de un registro que ya existe), `only` (los campos que pinta, en ese orden), `layout` (`stack`, uno debajo de
+  otro; `grid`, tantos lado a lado como quepan y un texto largo a lo ancho, para la ficha de un registro en su página),
+  `money` (la moneda de sus importes) y `labels` (el nombre de los registros que nombran sus valores, en una ficha que
+  ya existe). `readable()` dice si todas sus cifras se pueden enviar: la que no es una cifra lo dice bajo su campo y la
+  que se lee de dos maneras («1.250»), su propio campo; la página no guarda mientras no. El host dice una vez, al
+  arrancar, cómo se lee el modelo:
   `configureOperationForms({ load: (client, operation) => client.api.call('base.operation.form', { operation }) })`
   (`load` recibe también el idioma de la página, el mismo en que contesta el servidor).
   `operationRules(modelo)` da las mismas reglas de un modelo que ya se tiene.
-- **Ionic:** `ion-input`, `ion-select`, `ion-select-option`, `ion-toggle`, `ion-spinner`, `ion-button`, con `DecimalInput`,
-  `DateField`, `TimeField`, `DateTimeField` e `InlineFeedback`.
+- **Ionic:** `ion-input`, `ion-textarea`, `ion-select`, `ion-select-option`, `ion-toggle`, `ion-spinner`, `ion-button`,
+  con `DecimalInput`, `MoneyInput`, `Combo`, `DateField`, `TimeField`, `DateTimeField` e `InlineFeedback`.
 
 ### `SettingsFormFooter`
 `import { SettingsFormFooter } from '@erplora/ui/components'`

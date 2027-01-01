@@ -1,4 +1,4 @@
-import { computed, type ComputedRef, type MaybeRefOrGetter, type Ref, shallowRef, toValue, watch } from 'vue';
+import { computed, type ComputedRef, type MaybeRefOrGetter, type Ref, shallowRef, toRef, toValue, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useLiveClient } from '../../sdk/live-client';
@@ -45,4 +45,17 @@ export function useOperationForm(operation: MaybeRefOrGetter<string>): UseOperat
   watch([() => toValue(operation), locale], () => void read(), { immediate: true });
 
   return { model, status, error, rules: computed(() => operationRules(model.value)), retry: () => void read() };
+}
+
+/** A model already at hand (fields a page builds itself, as the business's own fields of a record) as a form that is
+ *  ready, for `OperationFields` to paint; it follows `model` as it changes. */
+export function operationFormOf(model: MaybeRefOrGetter<OperationFormModel>): UseOperationForm {
+  const held = toRef(model);
+  return {
+    model: held,
+    status: shallowRef<OperationFormStatus>('ready'),
+    error: shallowRef<unknown>(null),
+    rules: computed(() => operationRules(held.value)),
+    retry: () => undefined,
+  };
 }

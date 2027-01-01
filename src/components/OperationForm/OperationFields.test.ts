@@ -26,6 +26,8 @@ function field(name: string, said: Partial<OperationFormField> = {}): OperationF
     options: [],
     placeholder: '',
     default: null,
+    hint: '',
+    search: null,
     ...said,
   };
 }
@@ -178,6 +180,33 @@ describe('OperationFields', () => {
     expect(notice.text()).toContain('The server is not answering.');
     await wrapper.findComponent(IonButton).trigger('click');
     expect(failed.retry).toHaveBeenCalledOnce();
+  });
+
+  it('paints only the fields the page names, in its order', async () => {
+    await setup({ only: ['rate', 'key'] });
+    const order = [...document.querySelectorAll('[data-testid^="record-form-"]')].map((element) => element.getAttribute('data-testid'));
+    expect(order).toEqual(['record-form-rate', 'record-form-key']);
+  });
+
+  it('lays the fields out one under another, or in a grid the page asks for', async () => {
+    const { wrapper } = await setup();
+    expect(wrapper.classes()).toEqual(['ep-form-fields']);
+    wrapper.unmount();
+    const grid = await setup({ layout: 'grid' });
+    expect(grid.wrapper.classes()).toEqual(['ep-form-fields', 'ep-operation-fields--grid']);
+  });
+
+  it('says under a figure that is not one that the form cannot be sent, and lets it go once it is one', async () => {
+    const { wrapper } = await setup({ modelValue: { rate: 'tres', seats: '4' } });
+    const fields = wrapper.vm as unknown as { readable(): boolean };
+    expect(fields.readable()).toBe(false);
+    await settle();
+    const [seats, rate] = wrapper.findAllComponents(DecimalInput);
+    expect([seats.props('errorText'), rate.props('errorText')]).toEqual([undefined, 'Enter a number.']);
+    await wrapper.setProps({ modelValue: { rate: '7,5', seats: '4' } });
+    expect(fields.readable()).toBe(true);
+    await settle();
+    expect(wrapper.findAllComponents(DecimalInput)[1].props('errorText')).toBeUndefined();
   });
 
   it('says a form without a field to fill in', async () => {

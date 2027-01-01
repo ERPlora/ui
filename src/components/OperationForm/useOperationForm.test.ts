@@ -8,7 +8,7 @@ import { LIVE_CLIENT_KEY } from '../../sdk/live-client';
 import { settle } from '../__tests__/settle';
 import { configureOperationForms } from './config';
 import type { OperationFormModel } from './types';
-import { type UseOperationForm, useOperationForm } from './useOperationForm';
+import { operationFormOf, type UseOperationForm, useOperationForm } from './useOperationForm';
 
 const CLIENT = { deviceId: 'device' } as unknown as LiveClient;
 
@@ -28,6 +28,8 @@ function model(operation: string, label = 'Name'): OperationFormModel {
         options: [],
         placeholder: '',
         default: null,
+        hint: '',
+        search: null,
       },
     ],
   };
@@ -116,5 +118,15 @@ describe('useOperationForm', () => {
 
     expect(form.status.value).toBe('error');
     expect(String(form.error.value)).toContain('configureOperationForms');
+  });
+});
+
+describe('operationFormOf', () => {
+  it('gives a model already at hand as a form that is ready, and follows it as it changes', () => {
+    const held = ref(model('customer.customer.update'));
+    const form = operationFormOf(held);
+    expect([form.status.value, form.model.value?.operation, form.rules.value.required('name')]).toEqual(['ready', 'customer.customer.update', true]);
+    held.value = { operation: 'customer.customer.update', fields: [] };
+    expect(form.rules.value.names()).toEqual([]);
   });
 });
