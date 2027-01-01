@@ -18,7 +18,6 @@ const OF_THEIR_OWN: Record<string, string> = {
   'src/shell/theme/order-board.css': 'the dish and station columns of the kitchen totals give way so the quantities stay in sight',
   'src/components/DataTable/DataTableCell.vue': 'the table measures its own columns and words',
   'src/components/DataTable/DataTableChildRow.vue': 'the table measures its own columns and words',
-  'src/components/DataTable/DataTableColumnsModal.vue': 'the table measures its own columns and words',
   'src/components/DataTable/DataTableIdentity.vue': 'the table measures its own columns and words',
   'src/components/DataTable/DataTableRow.vue': 'the table measures its own columns and words',
   'src/components/DataTable/DataTableTags.vue': 'the table measures its own columns and words',
