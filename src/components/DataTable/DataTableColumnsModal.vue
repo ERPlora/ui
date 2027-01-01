@@ -206,11 +206,11 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 .data-table__preview-cell--right { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table__preview-cell--right :deep(.data-table__cell-content) { justify-content: flex-end; }
 /* The name wraps between its words, and on a phone leaves the next column room to show that the preview goes on, but never
-   less than its longest word: the preview scrolls sideways, so no word of it breaks inside. */
+   less than its longest word or document number: the preview scrolls sideways, so none of them breaks inside. */
 .data-table__preview tbody th { white-space: normal; }
 .data-table__preview tbody th :deep(.data-table__cell-content) { min-width: min-content; max-width: min(20rem, 50cqi); }
 .data-table__preview tbody th :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; font-weight: 650; }
-.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; }
+.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; white-space: nowrap; }
 .data-table__preview :deep(.data-table__identity) { gap: 4px; }
 .data-table__preview :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
 /* The list measures the width of its name column, so its identity lets the name's lines shrink to nothing; here that
