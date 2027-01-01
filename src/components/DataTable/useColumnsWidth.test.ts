@@ -163,7 +163,6 @@ describe('wordCellNeed: what a cell needs so that no word of its text breaks', (
     for (const items of [[code('TICKET-2026-000004')], ['Factura ', code('TICKET-2026-000004'), ' de Ana']]) {
       expect(wordCellNeed(onPage(cell(60, 300, [text(items)])))).toBe('TICKET-2026-000004'.length * CHAR_PX + 2 * 8);
     }
-    expect(wordCellNeed(onPage(cell(60, 300, [text([code('TICKET-2026-000004')])])), { breakCodes: true }), 'where it may break').toBe('TICKET-'.length * CHAR_PX + 2 * 8);
     layOutText({ broken: true });
     expect(wordCellNeed(onPage(cell(60, 300, [text([code('TICKET-2026-000004')])]))), 'painted over two lines').toBe('TICKET-2026-000004'.length * CHAR_PX + 2 * 8);
   });

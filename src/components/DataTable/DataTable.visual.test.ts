@@ -350,15 +350,15 @@ describe('the approved record table presentation', () => {
     expect(columnsModalSource).toContain(':breakpoints="isMobile ? [0, 1] : undefined"');
   });
 
-  it('keeps a crowded preview readable with a wider identity track and compact icon', () => {
+  it('lays the preview out at its content: each cell on one line, a long text shortened at 20 rem, its frame scrolling sideways', () => {
+    expect(rule('.data-table__preview-frame')).toContain('overflow-x: auto');
+    const table = rule('.data-table__preview');
+    expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
+    expect(rule('.data-table__preview th, .data-table__preview td')).toContain('white-space: nowrap');
+    expect(rule('.data-table__preview :deep(.data-table__text)')).toContain('max-width: 20rem');
     expect(rule('.data-table__preview :deep(.data-table__identity)')).toContain('gap: 4px');
     expect(rule('.data-table__preview :deep(.data-table__identity-icon)')).toContain('width: 32px');
-    expect(columnsModalSource).toContain("'data-table__preview--crowded': crowdedPreview");
-    expect(columnsModalSource).toContain('usePreviewWidths(() => preview.value, () => crowdedPreview.value)');
-    const icon = rule('.data-table__preview--crowded :deep(.data-table__identity-icon)');
-    expect(icon).toContain('width: 24px');
-    expect(icon).toContain('height: 24px');
-    expect(rule('.data-table__preview--crowded th, .data-table__preview--crowded td')).toContain('padding-inline: 4px');
+    expect(columnsModalSource).not.toContain('crowded');
   });
 
   it('loads with a table-shaped skeleton: a head and six divided rows, never cards', () => {
