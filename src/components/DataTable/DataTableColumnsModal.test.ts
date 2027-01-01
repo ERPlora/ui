@@ -89,6 +89,11 @@ describe('DataTableColumnsModal: where each column goes', () => {
     expect((await mountModal({ previewRow: undefined })).find('.data-table__preview').exists()).toBe(false);
   });
 
+  it('paints each cell of the preview row as the cell of its column, so a value longer than a column grows ends as in the list', async () => {
+    const row = (await mountModal()).find('.data-table__preview tbody tr');
+    expect(row.findAll('th, td').map((cell) => cell.attributes('data-column'))).toEqual(['name', 'price']);
+  });
+
   it('scrolls the preview sideways where its columns do not fit, each as wide as its content, and by keyboard too', async () => {
     const frame = (await mountModal({ shown: COLUMNS })).find('.data-table__preview-frame');
     expect([frame.attributes('tabindex'), frame.attributes('role'), frame.attributes('aria-label')]).toEqual(['0', 'region', 'Preview']);

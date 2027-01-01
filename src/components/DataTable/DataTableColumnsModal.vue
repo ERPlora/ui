@@ -134,6 +134,7 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
                   v-for="(column, index) in shown"
                   :key="column.key"
                   :scope="index === 0 ? 'row' : undefined"
+                  :data-column="column.key"
                   :class="column.align ? `data-table__preview-cell--${column.align}` : undefined"
                 >
                   <DataTableCell
@@ -198,18 +199,23 @@ function onPick(column: DataTableColumn<T>, event: CustomEvent<{ checked: boolea
 .data-table__preview-frame { overflow-x: auto; overflow-y: hidden; container-type: inline-size; border: 1px solid var(--border-color); border-radius: var(--ep-radius-md); background: var(--background); }
 .data-table__preview { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
 .data-table__preview th, .data-table__preview td { height: 52px; padding: 6px 8px; text-align: start; vertical-align: middle; white-space: nowrap; }
-/* As in the list: a text longer than a column grows, a description or a message, ends in «…». */
+/* As in the list, whose cells these are (`data-column`): a text longer than a column grows, a description or a message,
+   ends in «…». */
 .data-table__preview :deep(.data-table__text) { max-width: 20rem; }
 .data-table__preview thead th { height: 40px; border-bottom: 1px solid var(--border-color); background: var(--ep-surface-muted); color: var(--ep-text-muted); font-size: 11px; }
 .data-table__preview-cell--right { text-align: right; font-variant-numeric: tabular-nums; }
 .data-table__preview-cell--right :deep(.data-table__cell-content) { justify-content: flex-end; }
-/* The name wraps between its words, and on a phone leaves the next column room to show that the preview goes on. */
+/* The name wraps between its words, and on a phone leaves the next column room to show that the preview goes on, but never
+   less than its longest word or document number: the preview scrolls sideways, so none of them breaks inside. */
 .data-table__preview tbody th { white-space: normal; }
-.data-table__preview tbody th :deep(.data-table__cell-content) { max-width: min(20rem, 50cqi); }
-.data-table__preview tbody th :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; font-weight: 650; }
-.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; }
+.data-table__preview tbody th :deep(.data-table__cell-content) { min-width: min-content; max-width: min(20rem, 50cqi); }
+.data-table__preview tbody th :deep(.data-table__text) { overflow: visible; text-overflow: clip; white-space: normal; font-weight: 650; }
+.data-table__preview tbody th :deep(.ep-text-whole) { display: inline-block; white-space: nowrap; }
 .data-table__preview :deep(.data-table__identity) { gap: 4px; }
 .data-table__preview :deep(.data-table__identity-icon) { width: 32px; height: 32px; font-size: 18px; }
+/* The list measures the width of its name column, so its identity lets the name's lines shrink to nothing; here that
+   would leave the name's box narrower than its longest word. */
+.data-table__preview tbody th :deep(.data-table__identity-text > *) { min-width: auto; }
 .data-table__columns-list { padding: 12px 0 0; background: transparent; }
 .data-table__columns-list ion-item { --background: transparent; --min-height: 56px; }
 .data-table__columns-list ion-checkbox { flex: 1; min-height: 44px; }

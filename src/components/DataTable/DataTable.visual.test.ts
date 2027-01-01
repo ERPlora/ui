@@ -355,9 +355,9 @@ describe('the approved record table presentation', () => {
     const table = rule('.data-table__preview');
     expect([table.includes('width: max-content; min-width: 100%'), table.includes('table-layout: fixed')]).toEqual([true, false]);
     expect(['th, .data-table__preview td', 'tbody th'].map((s) => /white-space: \w+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a long name wraps').toEqual(['white-space: nowrap', 'white-space: normal']);
-    expect([':deep(.data-table__text)', 'tbody th :deep(.data-table__cell-content)'].map((s) => /max-width: [^;]+/.exec(rule(`.data-table__preview ${s}`))?.[0]), 'a phone shows the next column beside the name').toEqual(['max-width: 20rem', 'max-width: min(20rem, 50cqi)']);
-    expect(`${rule('.data-table__preview :deep(.data-table__identity)')} ${rule('.data-table__preview :deep(.data-table__identity-icon)')}`).toMatch(/gap: 4px.*width: 32px/);
-    expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)')).toContain('display: inline-block');
+    expect([':deep(.data-table__text)', 'tbody th :deep(.data-table__cell-content)'].map((s) => rule(`.data-table__preview ${s}`)), 'a phone shows the next column beside the name, never narrower than its longest word').toEqual(['max-width: 20rem;', 'min-width: min-content; max-width: min(20rem, 50cqi);']);
+    expect(['.data-table__preview :deep(.data-table__identity)', '.data-table__preview :deep(.data-table__identity-icon)', '.data-table__preview tbody th :deep(.data-table__identity-text > *)'].map((s) => rule(s)).join(' '), 'the lines of the name hold its longest word').toMatch(/gap: 4px.*width: 32px.*min-width: auto;$/);
+    expect(rule('.data-table__preview tbody th :deep(.ep-text-whole)'), 'a document number of the name counts whole in its width').toBe('display: inline-block; white-space: nowrap;');
     expect(columnsModalSource).not.toContain('crowded');
   });
 
