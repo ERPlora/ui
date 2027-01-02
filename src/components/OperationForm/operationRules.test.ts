@@ -79,6 +79,15 @@ describe('operationRules', () => {
     expect(edit.missing({ city: '' })).toEqual({});
   });
 
+  it('never marks an optional record, choice or number left empty, which is not sent, whatever length a text of it takes', () => {
+    const optional = operationRules({
+      operation: 'x.y.create',
+      fields: [field('name', { required: true, min_length: 1 }), field('tax_category_key', { kind: 'reference', min_length: 1 })],
+    });
+    expect(optional.missing({ name: 'Wines', tax_category_key: '' })).toEqual({});
+    expect(optional.sent({ name: 'Wines', tax_category_key: '' })).toEqual({ name: 'Wines' });
+  });
+
   it('sends a number as the server reads it, with its thousands as the page writes them, and an amount in minor units', () => {
     const figures = operationRules({
       operation: 'x.y.create',

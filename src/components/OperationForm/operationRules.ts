@@ -43,9 +43,10 @@ function blankOf(field: OperationFormField): OperationFieldValue {
 
 const TEXTS = new Set(['text', 'textarea', 'email', 'phone']);
 const isText = (field: OperationFormField | undefined): boolean => !field || TEXTS.has(field.kind);
-/** Whether a field of `values` cannot go empty: a required one, or a text the server takes at least a character of. */
+/** Whether a field of `values` cannot go empty: a required one, or a text the server takes at least a character of (a
+ *  record, a choice or a number left empty is not sent). */
 const mustFill = (field: OperationFormField, values: Readonly<Record<string, unknown>>): boolean =>
-  field.required || ((field.min_length ?? 0) > 0 && field.name in values);
+  field.required || (isText(field) && (field.min_length ?? 0) > 0 && field.name in values);
 
 /** A figure as the server reads it: its number, or what was typed when it is none. */
 function figureOf(field: OperationFormField | undefined, typed: string, options: OperationSentOptions): OperationSentValue | null {
