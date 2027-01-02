@@ -16,6 +16,7 @@ export type {
   AssistantReportInput,
   AssistantToolFile,
   AssistantUsage,
+  OutsidePage,
 } from './config';
 export type { AssistantMode, Bubble, ChatMessage, HandedFile } from './history';
 export { assistantMessages } from './messages';
