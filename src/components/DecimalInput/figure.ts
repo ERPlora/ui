@@ -53,7 +53,7 @@ export function twoWaysText(text: string, locale: string): string {
 }
 
 /** The language of the page, which the shell keeps in step with the person's. */
-const pageLocale = (): string =>
+export const pageLocale = (): string =>
   (typeof document === 'undefined' ? '' : document.documentElement.lang) || (typeof navigator === 'undefined' ? '' : navigator.language) || 'en';
 
 /** What a whole-number field sends: its number, with its thousands as the page's language writes them («1.000» in
