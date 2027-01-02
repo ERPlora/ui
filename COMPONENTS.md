@@ -289,7 +289,8 @@ lleva un borde o ese velo.
   `useOperationForm(operación)` lee ese modelo (una vez por operación e idioma, al montarse el componente, así que la
   ventana ya lo tiene al abrirse) y da sus `rules`: `required`, `maxLength`, `minLength`, `minimum`, `maximum`, `options`
   y `missing(valores)`, lo que va en el `missing` de `FormModal` (los obligatorios y los textos que el servidor no
-  acepta vacíos, como el nombre de una edición); `blank()`, los valores de una ficha nueva (el valor por defecto de cada
+  acepta vacíos, como el nombre de una edición; un registro, una opción o una cifra opcionales vacíos no cuentan,
+  porque no se envían); `blank()`, los valores de una ficha nueva (el valor por defecto de cada
   campo), y `sent(valores, { locale, money })`, lo que se envía: cada texto sin espacios alrededor, una cifra con sus
   miles leídos como los escribe el idioma de la página y un importe en la unidad menor de su moneda (lo que no es una
   cifra, tal cual, para que el servidor diga por qué), y un número, un importe, un día, una opción o un registro vacíos
