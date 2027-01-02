@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A FormModal with `role="alertdialog"`, not `ion-alert`, so it looks like every other dialog. Like FormModal,
 // `confirm` does not close it: the page does when its action is done (for a plain yes/no, `useConfirm()` does all
-// of that). Without `requireText`, Cancel has the focus: the safe choice on a destructive dialog. A centred card at
+// of that). Without `requireText`, Cancel has the focus: the safe choice on a destructive dialog. With it, the input
+// has it, but on a touch screen what is confirmed does: the keyboard would open over it, unread. A centred card at
 // every width, also on a phone, as Material 3 and iOS confirm in a centred dialog and keep the sheet for tasks.
 import { IonInput } from '@ionic/vue';
 import { computed, useId, watch } from 'vue';
@@ -10,6 +11,7 @@ import { Translation, useI18n } from 'vue-i18n';
 import HubIcon from '../../shell/HubIcon.vue';
 import TextWithCodes from '../TextWithCodes/TextWithCodes.vue';
 import { FormModal, type FormModalError, type FormModalSize } from '../FormModal';
+import { touchScreen } from '../MessageComposer/input';
 import en from './locales/en.json';
 import es from './locales/es.json';
 import type { ConfirmConsequence, ConfirmTone } from './types';
@@ -67,6 +69,9 @@ defineSlots<{ default?: () => unknown }>();
 
 const { t } = useI18n({ useScope: 'local', messages: { en, es } });
 
+/** Where the dialog starts with a text to type on a touch screen: on its message. */
+const startsOnMessage = computed(() => open.value && !!props.requireText && touchScreen());
+
 const messageId = `ep-confirm-dialog-message-${useId()}`;
 
 /** What the person typed in the `requireText` input, as typed (`v-model:typed`): for a page whose server checks it
@@ -116,6 +121,8 @@ function onTyped(event: CustomEvent<{ value?: string | null }>): void {
     <div
       :id="messageId"
       class="ep-confirm-dialog__message"
+      :data-autofocus="startsOnMessage ? '' : undefined"
+      :tabindex="startsOnMessage ? -1 : undefined"
     >
       <slot>
         <p
