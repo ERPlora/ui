@@ -87,6 +87,18 @@ describe('the end of a turn', () => {
     await run(invented);
     expect([consulted.state.thread.bubbles.at(-1)!.notices, invented.state.thread.bubbles.at(-1)!.notices]).toEqual([[], ['unread_link']]);
   });
+
+  it("takes the host's own pages outside the app as known addresses, and no other page of their site", async () => {
+    const said = (url: string): TurnContext => ({
+      ...contextWith(hub([{ type: 'text', text: `Cámbiala en [Mi cuenta](${url}).` }, done({ sources: [] })]).post),
+      outsidePages: () => [{ url: 'https://erplora.example/account', nameKey: 'host.screens.account' }],
+    });
+    const own = said('https://erplora.example/account');
+    await run(own);
+    const other = said('https://erplora.example/plans');
+    await run(other);
+    expect([own.state.thread.bubbles.at(-1)!.notices, other.state.thread.bubbles.at(-1)!.notices]).toEqual([[], ['unread_link']]);
+  });
 });
 
 describe('a request that fails', () => {
