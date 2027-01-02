@@ -194,6 +194,7 @@ export function createAssistant(deps: AssistantDeps) {
     browser: deps.browser,
     imageNames: deps.imageNames,
     lastMessageOnly: deps.lastMessageOnly,
+    outsidePages: deps.outsidePages,
     storage: deps.storage,
     historyKey: deps.historyKey,
     openStorage: deps.openStorage,
@@ -247,6 +248,7 @@ function tabDeps(): AssistantDeps {
     approval: config.approval,
     imageNames: config.imageNames,
     lastMessageOnly: config.lastMessageOnly,
+    outsidePages: config.outsidePages,
     storage: browserStorage('sessionStorage'),
   };
 }

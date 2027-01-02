@@ -9,8 +9,8 @@
 //   through, a headline in the participle and what the person should now see claim it too;
 // - `unread_id`: it writes an identifier (a UUID) that no tool of the turn returned and the person did not write; one
 //   inside a web address belongs to another site's page;
-// - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult and
-//   the person did not write; unchecked when the host does not say what its own tools consulted;
+// - `unread_link`: it writes a web address that no tool of the turn returned, the host's own tools did not consult,
+//   is none of the host's own pages and the person did not write; unchecked when the host does not say what its own tools consulted;
 // - `unknown_screen`: it links a screen this app does not serve.
 import { linkPaths, parseMarkdown } from './markdown';
 
@@ -242,7 +242,8 @@ export function groundingNotices(input: {
   results: string[];
   /** The person's last question. */
   question: string;
-  /** The web addresses the host's own tools consulted in the turn (a web search); none when the host does not say. */
+  /** The web addresses the host's own tools consulted in the turn (a web search) and those of its own pages; none when
+   *  the host does not say what it consulted. */
   sources?: string[];
   screenExists: (path: string) => boolean;
 }): GroundingNotice[] {

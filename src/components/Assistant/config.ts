@@ -66,6 +66,12 @@ export interface AssistantBrowser {
   only?: boolean;
 }
 
+/** A page of the host outside the app (the person's account on erplora.com) and the key of its name. */
+export interface OutsidePage {
+  url: string;
+  nameKey: string;
+}
+
 export interface AssistantConfig {
   /** The route a turn is POSTed to (same origin). */
   turnUrl: string;
@@ -108,6 +114,9 @@ export interface AssistantConfig {
   placeKey?: (screen: string | undefined) => string | null;
   /** The key of the name of a platform screen by its path (`/settings`); none: the menu's name. */
   screenKey?: (path: string) => string | null;
+  /** The pages outside the app an answer may take the person to, with «Go to …» in another tab; any other address of an
+   *  answer leads nowhere. */
+  outsidePages?: () => readonly OutsidePage[];
   /** The key of the line said instead of «Upgrade plan» to whoever may not upgrade, under a spent allowance or a plan
    *  without the assistant; when not given, the line asks whoever runs the business to upgrade. */
   spentNoteKey?: string;

@@ -20,6 +20,7 @@ const mounted: VueWrapper[] = [];
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = '';
+  vi.unstubAllGlobals();
 });
 
 /** Mounted as a page uses it: `v-model:open`. */
@@ -226,6 +227,24 @@ describe('ConfirmDialog: type the name to confirm (`requireText`)', () => {
     expect(disabled(confirmButton(wrapper))).toBe(false);
     await click(confirmButton(wrapper));
     expect(wrapper.emitted('confirm')).toHaveLength(1);
+  });
+
+  it('on a touch screen starts on what it confirms, so the keyboard does not open over it until the input is touched', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
+    const IonInputElement = customElements.get('ion-input') as unknown as { prototype: { setFocus(): Promise<void> } };
+    const setFocus = vi.spyOn(IonInputElement.prototype, 'setFocus').mockResolvedValue(undefined);
+    const wrapper = mountDialog({ ...props, message: 'Everything in it is deleted.' });
+    await settle();
+    expect(setFocus).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(wrapper.get('.ep-confirm-dialog__message').element);
+    setFocus.mockRestore();
+  });
+
+  it('on a touch screen, with nothing to type, Cancel keeps the focus', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(pointer: coarse)' }));
+    const wrapper = mountDialog({ title: 'Delete the draft' });
+    await settle();
+    expect(cancelButton(wrapper).contains(document.activeElement)).toBe(true);
   });
 
   it('ignores the case and the surrounding spaces, never the accents', async () => {

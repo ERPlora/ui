@@ -238,6 +238,11 @@ export function linkPaths(blocks: Block[]): string[] {
   return found;
 }
 
+/** Whether `text` links or writes the address `url`, whole: never one that only begins as it. */
+export function namesAddress(text: string, url: string): boolean {
+  return text.split(/[\s()<>«»"'`*]+/).some((word) => word.replace(/[.,;:!?]+$/, '') === url);
+}
+
 /** The words of `inlines`, without marks; a link by its label. */
 function plainText(inlines: Inline[]): string {
   return inlines

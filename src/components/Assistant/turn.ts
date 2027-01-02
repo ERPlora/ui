@@ -4,7 +4,7 @@
 import { ApiError } from '../../sdk/errors';
 import type { BrowserTurns } from './browserMode';
 import type { AssistantCard } from './card';
-import type { AssistantApproval, AssistantUsage } from './config';
+import type { AssistantApproval, AssistantUsage, OutsidePage } from './config';
 import { type Executed, groundingNotices } from './grounding';
 import { attachedFiles, type Bubble, saveThread, type Thread } from './history';
 import { notOffered, type OfferedPageTools, offeredPageTools, type PageAnswer, type PageCall, type PageOffer, type PageRound, runPageCall, stopped } from './pageTools';
@@ -36,6 +36,8 @@ export interface TurnDeps {
   imageNames?: boolean;
   /** Whether the answer is the model's last message alone (`AssistantConfig.lastMessageOnly`). */
   lastMessageOnly?: boolean;
+  /** The host's own pages outside the app (`AssistantConfig.outsidePages`): their addresses are known. */
+  outsidePages?: () => readonly OutsidePage[];
 }
 
 /** What the assistant shares with its turns: the turn and the request in flight are one for both sides. */
@@ -82,7 +84,7 @@ function finish(s: TurnContext, end: End = {}): null {
       executed: turn.executed,
       results: turn.results,
       question: turn.question,
-      sources: turn.sources,
+      sources: turn.sources && [...turn.sources, ...(s.outsidePages?.() ?? []).map(({ url }) => url)],
       screenExists: s.screenExists,
     });
   }

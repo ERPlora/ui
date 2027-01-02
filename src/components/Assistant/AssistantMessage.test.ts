@@ -63,6 +63,25 @@ describe('AssistantMessage', () => {
     wrapper.unmount();
   });
 
+  it('«Go to …» for a page of the host outside the app it links, in another tab, whose address the answer never shows', async () => {
+    const account = { url: 'https://erplora.example/account', nameKey: 'host.screens.account' };
+    configure({ outsidePages: () => [account, { url: 'https://erplora.example/plans', nameKey: 'host.screens.home' }] });
+    const { wrapper } = await mountBubble(answer({ text: `Se cambia en [tu cuenta](${account.url}), no en [esta](https://evil.example/).` }));
+    const pages = wrapper.findAll('[data-testid="assistant-go-outside"]');
+    // Vue gives an Ionic prop as a property when the element has one, else as an attribute.
+    const given = (el: Element, name: string) => (el as unknown as Record<string, unknown>)[name] ?? el.getAttribute(name);
+    expect(pages.map((page) => [page.text(), given(page.element, 'href'), given(page.element, 'target')])).toEqual([['Ir a Mi cuenta', account.url, '_blank']]);
+    expect(wrapper.find('[data-testid="assistant-answer"] .assistant-md').text()).toBe('Se cambia en tu cuenta, no en esta.');
+    wrapper.unmount();
+  });
+
+  it('an address that only begins as a page of the host is not that page', async () => {
+    configure({ outsidePages: () => [{ url: 'https://erplora.example/account', nameKey: 'host.screens.account' }] });
+    const { wrapper } = await mountBubble(answer({ text: 'Mira [esto](https://erplora.example/account/delete) o https://erplora.example/accounts.' }));
+    expect(wrapper.find('[data-testid="assistant-go-outside"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it('the notices of what it said against what ran, outside the answer', async () => {
     const { wrapper } = await mountBubble(answer({ text: 'He creado Mesa 4.', notices: ['claimed_change'] }));
     expect(wrapper.find('[data-testid="assistant-notice-claimed_change"]').text()).toBe(

@@ -1,21 +1,23 @@
 <script setup lang="ts">
 // Under the assistant's answer goes what the panel adds and the model never writes: «Go to …» for up to four screens it
-// names, «Download …» for each file a read handed (saved by the host, `AssistantConfig.saveFile`), the notices of what it
-// said against what ran, a receipt of each action of the turn, what the open page's tools left (the panel's, in its slot)
-// and a failure with its way out. A receipt says its action by the host's verb (`AssistantConfig.verbKey`) and where it
+// names and for the host's pages outside the app it links (`AssistantConfig.outsidePages`), «Download …» for each file a
+// read handed (saved by the host, `AssistantConfig.saveFile`), the notices of what it said against what ran, a receipt
+// of each action of the turn, what the open page's tools left (the panel's, in its slot) and a failure with its way out.
+// A receipt says its action by the host's verb (`AssistantConfig.verbKey`) and where it
 // happened by the host's screen (`placeKey`) or the app's menu name.
 import { IonButton } from '@ionic/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import HubIcon from '../../shell/HubIcon.vue';
+import { openExternalLink } from '../../shell/open-external';
 import { formatQuantity } from '../format/quantity';
 import AssistantMarkdown from './AssistantMarkdown.vue';
 import AssistantWriting from './AssistantWriting.vue';
 import { assistantConfig, type PlanOffer, spentNoteKeyOf, verbKeyOf } from './config';
 import { errorView } from './guide';
 import type { Bubble, HandedFile } from './history';
-import { linkPaths, parseMarkdown } from './markdown';
+import { linkPaths, namesAddress, parseMarkdown } from './markdown';
 
 const MAX_GO = 4;
 
@@ -53,6 +55,8 @@ const goes = computed(() =>
     .slice(0, MAX_GO)
     .map((path) => ({ path, name: props.nameOf(path) as string })),
 );
+
+const outside = computed(() => (config.outsidePages?.() ?? []).filter(({ url }) => namesAddress(props.bubble.text, url)));
 
 const handed = computed(() => (config.saveFile ? (props.bubble.handed ?? []) : []));
 /** The file whose saving the host has not answered yet, by its place: asked twice, it would be saved twice. */
@@ -170,7 +174,7 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
     </div>
 
     <div
-      v-if="goes.length"
+      v-if="goes.length || outside.length"
       class="assistant-goes"
     >
       <ion-button
@@ -182,6 +186,19 @@ const finished = computed(() => props.bubble.done && props.bubble.text !== '' &&
         @click="emit('go', go.path)"
       >
         {{ t('assistant.goTo', { name: go.name }) }}
+      </ion-button>
+      <ion-button
+        v-for="page in outside"
+        :key="page.url"
+        size="small"
+        fill="outline"
+        :href="page.url"
+        target="_blank"
+        rel="noopener"
+        data-testid="assistant-go-outside"
+        @click="openExternalLink(page.url, $event)"
+      >
+        {{ t('assistant.goTo', { name: t(page.nameKey) }) }}
       </ion-button>
     </div>
 

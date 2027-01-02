@@ -59,6 +59,19 @@ describe("the tab's assistant (`useAssistant`), as the host configured it", () =
     const sent = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as { messages: { content: { filename?: string }[] }[] };
     expect(sent.messages.at(-1)?.content.map((part) => part.filename)).toEqual(['factura.png']);
   });
+
+  it("takes the address of the host's own page outside the app for a known one (`outsidePages`)", async () => {
+    pageConfig();
+    const url = 'https://erplora.example/account';
+    const frames = [{ type: 'text', text: `Cámbiala en [Mi cuenta](${url}).` }, { type: 'done', append: [], pending: [], continuation: null, sources: [] }];
+    vi.stubGlobal('fetch', async () =>
+      new Response(frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } }));
+    configureAssistant({ turnUrl: '/api/assistant/turn', outsidePages: () => [{ url, nameKey: 'host.screens.account' }] });
+    const assistant = useAssistant();
+    assistant.forUser('u1');
+    await assistant.ask('Cámbiame la contraseña');
+    expect(assistant.state.thread.bubbles.at(-1)).toMatchObject({ text: frames[0].text, notices: [] });
+  });
 });
 
 describe('a host whose answer is the last message of the model (`lastMessageOnly`)', () => {
