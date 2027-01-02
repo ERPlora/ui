@@ -84,15 +84,24 @@ describe('text.css: how a text wraps, shrinks and is cut, said once', () => {
     };
     for (const [property, value] of Object.entries(wanted)) expect(valueOf(css, '.ep-text-two-lines', property), property).toBe(value);
   });
+
+  it('a copy of what a text box holds, laid over it, wraps where the box does: as Ionic writes its textarea', async () => {
+    const ionic = ionicStyles('textarea/textarea.ios.css');
+    const wanted = Object.fromEntries(['white-space', 'word-break'].map((property) => [property, valueOf(ionic, '.native-textarea', property)]));
+    expect(wanted, 'what Ionic gives the textarea of an ion-textarea').toEqual({ 'white-space': 'pre-wrap', 'word-break': 'break-word' });
+    expect(await computed('<div class="ep-text-as-textarea target">Hola, Lucía</div>', Object.keys(wanted))).toEqual(wanted);
+  });
 });
 
-/** The styles Ionic gives its select in `md`. */
-function ionicSelectStyles(): string {
+/** The styles Ionic gives its component in `file`, under its `dist/collection/components/`. */
+function ionicStyles(file: string): string {
   const require = createRequire(import.meta.url);
   const vue = dirname(require.resolve('@ionic/vue/package.json'));
   const core = dirname(require.resolve('@ionic/core/package.json', { paths: [vue] }));
-  return readFileSync(join(core, 'dist/collection/components/select/select.md.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  return readFileSync(join(core, 'dist/collection/components', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 }
+
+const ionicSelectStyles = (): string => ionicStyles('select/select.md.css');
 
 describe('polish.css: the label of an empty outlined select ends before its arrow', () => {
   const label = 'ion-select.select-fill-outline.select-label-placement-floating:not(.label-floating)::part(label)';
