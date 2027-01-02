@@ -500,6 +500,10 @@ las líneas que lo escriben.
   (`min-width: 0`) a lo que tienen al lado sin taparlo ni empujarlo. En una fila se elige a propósito uno de los dos, y
   solo si lo que se pierde no es lo que distingue una fila de otra y el texto entero se lee en otro sitio (su título, su
   ficha); si no, el texto va entero en las líneas que necesite.
+- **`ep-text-as-textarea`, la copia de lo escrito puesta encima de su cuadro de texto** (lo que el asistente acaba de
+  cambiar, marcado sobre el texto del redactor): parte las líneas donde las parte el `textarea` de Ionic
+  (`white-space: pre-wrap` y `word-break: break-word`), para que la marca caiga sobre las mismas palabras. Su caja
+  mide lo que el cuadro de texto, así que nunca encoge por debajo de una palabra.
 
 La etiqueta de un `ion-select` con contorno y sin valor acaba antes de su flecha, con «…» si no cabe
 (`src/shell/theme/polish.css`): la página no le hace sitio.

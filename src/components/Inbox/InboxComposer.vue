@@ -219,7 +219,7 @@ function onKeydown(event: KeyboardEvent): void {
         <div
           v-if="marked"
           :key="`${changed?.start}-${changed?.end}-${text.length}`"
-          class="inbox-composer__changed"
+          class="inbox-composer__changed ep-text-as-textarea"
           aria-hidden="true"
           :data-testid="part('changed')"
         >
@@ -384,7 +384,6 @@ function onKeydown(event: KeyboardEvent): void {
   font-family: var(--ion-font-family, inherit);
   font-size: 0.9375rem;
   line-height: normal;
-  white-space: pre-wrap;
   pointer-events: none;
   animation: inbox-composer-changed 0.6s ease 4s forwards;
 }

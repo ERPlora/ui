@@ -8,7 +8,7 @@ import { saysWhereToBreak } from './testing/textWrapping';
 // out split («Customer» over «s») wherever its box was narrower than its longest word, and each window was mended alone.
 
 const SAID_ONCE =
-  'let the text inherit the common rule, or give its element a class of src/shell/theme/text.css (`ep-text-words`, `ep-text-whole`, `ep-text-one-line`, `ep-text-two-lines`)';
+  'let the text inherit the common rule, or give its element a class of src/shell/theme/text.css (`ep-text-words`, `ep-text-whole`, `ep-text-one-line`, `ep-text-two-lines`, `ep-text-as-textarea`)';
 
 const COMMON = 'src/shell/theme/text.css';
 

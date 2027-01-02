@@ -24,6 +24,13 @@ ion-footer .tabbar ion-label {
   word-break: normal;
 }
 
+/* A copy of what a text box holds, laid over it to mark a part: it breaks its lines where Ionic's textarea does, or
+   the mark would fall on other words. Its box is as wide as the text box, so it never shrinks under a word. */
+.ep-text-as-textarea {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 /* A text of a row cut on purpose, to one line or to two: it gives up its room to what is beside it and ends in «…». */
 .ep-text-one-line {
   display: block;

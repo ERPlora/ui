@@ -245,6 +245,7 @@ describe('InboxComposer', () => {
     expect(changed.attributes('aria-hidden')).toBe('true');
     expect(changed.text()).toBe('Hola Lucía,\nel jueves a las 10.');
     expect(changed.find('mark').text()).toBe('el jueves a las 10');
+    expect(changed.classes(), 'its lines break where the text box breaks them').toContain('ep-text-as-textarea');
   });
 
   it('marks nothing while the text is locked, nor past its end', () => {
