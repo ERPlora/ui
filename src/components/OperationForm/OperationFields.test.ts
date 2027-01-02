@@ -131,6 +131,11 @@ describe('OperationFields', () => {
     expect(control('record-form-description')?.placeholder).toBe('opcional');
   });
 
+  it('never calls optional a text the server takes at least one character of, as the name of an edit', async () => {
+    await setup({ form: form({ operation: 'test.record.update', fields: [field('name', { min_length: 1 }), field('city')] }) });
+    expect([control('record-form-name')?.placeholder, control('record-form-city')?.placeholder]).toEqual([undefined, 'optional']);
+  });
+
   it('shows the value of each field, or its default while nothing was chosen', async () => {
     await setup({ modelValue: { key: 'product.books' } });
     expect(control('record-form-key')?.value).toBe('product.books');

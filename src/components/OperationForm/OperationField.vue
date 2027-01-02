@@ -221,9 +221,11 @@ function pick(option: ComboOption | null): void {
 </template>
 
 <style scoped>
+/* In a grid, a switch sits in the middle of its row's height, beside the fields' boxes. */
 .ep-operation-fields__switch {
   display: flex;
   flex-direction: column;
+  justify-content: center;
 }
 
 .ep-operation-fields__error {

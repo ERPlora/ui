@@ -64,8 +64,9 @@ const tried = ref(false);
 const FIGURES = new Set(['integer', 'number']);
 
 const errorOf = (name: string): string | undefined => props.fieldErrors[name] || unread.value[name] || undefined;
+/** The example of a field; without one, «optional» for a field that can be left empty. */
 const placeholderOf = (field: OperationFormField): string | undefined =>
-  field.placeholder || (field.required ? undefined : t('operationForm.optional'));
+  field.placeholder || (field.required || (field.min_length ?? 0) > 0 ? undefined : t('operationForm.optional'));
 const set = (name: string, value: OperationFieldValue | undefined): void => {
   values.value = { ...values.value, [name]: value };
 };
